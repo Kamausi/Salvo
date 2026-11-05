@@ -1,0 +1,291 @@
+{
+  "date": "2026-11-05T06:21:49.408390-05:00",
+  "sourceZipSha256": "4c1bd0ae6214cc6cc8119ce0d8ba1684a1e550e88ee4218a733e24b3bb838f8e",
+  "images": [
+    {
+      "role": "main",
+      "sourceEntry": "file_00000000c14081f5b7e34b5bab0c53ea.png",
+      "sourceSha256": "c5491349ba73dcbd4567b668d78dc466cf040a79eb44ce6794ad244af87b01a1",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2212111,
+      "runtimeSha256": "f4058dab115537a503a72dfeb84dfd7021d309f82099582196b3028ea8c6bfa3",
+      "runtimeBytes": 154024,
+      "dimensions": [
+        1672,
+        941
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-main.f4058dab115537a5.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    },
+    {
+      "role": "multiplayer",
+      "sourceEntry": "file_00000000ad3c81f586a3324778cc7fd5.png",
+      "sourceSha256": "ccfdee88e73362debba664d38efe6fc1bd938b90e6d3886dc71a4278ebcbeb20",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2538435,
+      "runtimeSha256": "6c7fff809a4a54bd8f71b6a414ab21386c937fe1539ec8d4086fee4b48258d69",
+      "runtimeBytes": 242980,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-multiplayer.6c7fff809a4a54bd.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    },
+    {
+      "role": "survival",
+      "sourceEntry": "file_00000000134481f5b7a705341b9d15bf.png",
+      "sourceSha256": "96422766a45ac8c6864d567b38af3c1303fe5b1f315f913b982fecb8a49ff8ca",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2301187,
+      "runtimeSha256": "ce5f473524661469a4cb6878c1ef196767b813176d5b595f7d470e4d866d0e41",
+      "runtimeBytes": 180410,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-survival.ce5f473524661469.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    },
+    {
+      "role": "royale",
+      "sourceEntry": "file_00000000a27081f5b668c55d68e51261.png",
+      "sourceSha256": "f52bc276a350b6b10dbc3cd037b311d92ca19a810d5893ca240c9d8a164f7280",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2206760,
+      "runtimeSha256": "6258173542d4f507143fae7ae7d8bd6dd0e279b1273c403432718058b0db3cf3",
+      "runtimeBytes": 166614,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-royale.6258173542d4f507.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    },
+    {
+      "role": "extraction",
+      "sourceEntry": "file_00000000114881f5b8dbbab3b9deeb98.png",
+      "sourceSha256": "d26d176ad4258ff4e4f263cacb98fcb17a4704c6df939e0c369e247a007b0e6a",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2244129,
+      "runtimeSha256": "9df82963e2022abbbcabc9a0b5d7085f02ef5f756993c199fdb4246f023c5211",
+      "runtimeBytes": 161834,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-extraction.9df82963e2022abb.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    },
+    {
+      "role": "standard",
+      "sourceEntry": "file_00000000f82081f5a468e284383948ae.png",
+      "sourceSha256": "e617e0c5448cc53c4d3c0c991df12b3fbedb33c7d7f53cedaee2807bef07c992",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2955604,
+      "runtimeSha256": "e626abc05f6c2cb0746e87730bd55400a7211ed14416762e20264ca7206b82c8",
+      "runtimeBytes": 329772,
+      "dimensions": [
+        1448,
+        1086
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-standard.e626abc05f6c2cb0.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    },
+    {
+      "role": "competitive",
+      "sourceEntry": "file_00000000989881f59ce617b9bb021927.png",
+      "sourceSha256": "275fc4cb91e65a5811573579b132c5336e2fb92c134490aab2e69ba1805dde54",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2650144,
+      "runtimeSha256": "ea1cc2112dad6a8ae2804c399e739598ee620181b41a26ec2ca4082c83d8770e",
+      "runtimeBytes": 243124,
+      "dimensions": [
+        1448,
+        1086
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-competitive.ea1cc2112dad6a8a.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    },
+    {
+      "role": "zombies",
+      "sourceEntry": "file_00000000862481f597fbc72a1dd2214e.png",
+      "sourceSha256": "fe9cdee3df2043b2e58f898161baa3aef68a99f708eaae703e4e87ca799389be",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2157214,
+      "runtimeSha256": "0369ff6326b1d502ef0d173b74139232972aabb2efb4b3ccd3ebee91cd82f482",
+      "runtimeBytes": 154634,
+      "dimensions": [
+        1448,
+        1086
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-zombies.0369ff6326b1d502.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    },
+    {
+      "role": "holdout",
+      "sourceEntry": "file_00000000e4e481f5b4231d62ee10e3c2.png",
+      "sourceSha256": "127b5449a4c9c73222b4111cb9e460fa1583305012354632abbb0407034057c1",
+      "originalPngUnchanged": true,
+      "sourceBytes": 2665613,
+      "runtimeSha256": "645e14c3c88c5a59a5aef6b697c8482c474f410841bf8b8720c2344503bbc2ef",
+      "runtimeBytes": 252328,
+      "dimensions": [
+        1448,
+        1086
+      ],
+      "dimensionsPreserved": true,
+      "standaloneMatchesRuntime": true,
+      "webAsset": "assets/menu-holdout.645e14c3c88c5a59.webp",
+      "webMatchesRuntime": true,
+      "offlineCacheIntegrity": true
+    }
+  ],
+  "sourceCount": 9,
+  "runtimeCount": 9,
+  "sourceBytes": 21931197,
+  "runtimeBytes": 1885720,
+  "reductionPercent": 91.4017,
+  "runtimeBudgetBytes": 2000000,
+  "originalPngSourcesUnchanged": true,
+  "runtimeEncoding": {
+    "format": "webp",
+    "lossy": true,
+    "quality": 86,
+    "method": 6,
+    "encoder": {
+      "pillow": "12.3.0",
+      "libwebp": "1.6.0"
+    }
+  },
+  "allRuntimeCopiesByteExact": true,
+  "noHostedMenuPngs": true,
+  "noMenuPngsInOfflineCache": true,
+  "modularCatalogContainsDataUrls": false,
+  "mainImagePreloaded": true,
+  "allNineWebpCachedWithIntegrity": true,
+  "blobCompatibility": {
+    "executedProductionPreludeInNodeVm": true,
+    "results": [
+      {
+        "target": "standalone",
+        "blobUrls": 9,
+        "allBlobBytesMatchRuntimeWebp": true,
+        "contentType": "image/webp"
+      },
+      {
+        "target": "web",
+        "webpPathsPreserved": 9,
+        "blobsNotCreated": true
+      }
+    ]
+  },
+  "unchangedNativeAndNetworkFiles": {
+    "sim.cpp": "a7b9e3e66b7db56ac984ab347168e4ed6518e3359398beb26e8d374f7e43c8cb",
+    "sim.wasm": "4394f4c5c6abf37ce0f7be4f62c7f22a82a084caae60e9a793a184493bd1e34c",
+    "deployment-modes.inc": "d853991df5540fe9bb3f9af0a5ab0c7e60b9e7ade7cce184dd3b564a5e719adb",
+    "versus-modes.inc": "9cb60cc99045f7ad9ac5195954507e69436fddaa4403e2d52a3c0e35f03bc064",
+    "server/match_server": "3e546ccbd5881bb18f4b062b1a9c323aedd543bc8d11c46ccf79548453080cdf",
+    "services/target/release/salvo-services": "28d8e0728cd47422f7010900331a6c70966a651fab890f81a249405911f623e9",
+    "network-codec.js": "e8dccf7c14dd92ebc9d823bcc99ffa5c46974e029073bad13a664d989cd746e2"
+  },
+  "standaloneAndWebWasmExact": true,
+  "replayBuildId": "6op9sb",
+  "nativeBaseline": "verification/versus-verification.json",
+  "dockerSourceCopyIncludesHelperAndMenuAssets": true,
+  "dockerImageRebuilt": false,
+  "files": {
+    "make.py": {
+      "bytes": 4641,
+      "sha256": "26630f76a939ff6964b2b3e32d1ee66297e316709b3e0621f3e10d077acdb3c2"
+    },
+    "tools/build_web.py": {
+      "bytes": 9634,
+      "sha256": "b6c3bdb3bf8169d4ea2b7a36e777c3a25ec788b7063c7fd202710f02f31ae6d5"
+    },
+    "tools/menu_art.py": {
+      "bytes": 1749,
+      "sha256": "882120d4cf1d4aeb644d66e00e743116edbc583f027931d5b87223acbeabda3a"
+    },
+    "tools/optimize_menu_art.py": {
+      "bytes": 2957,
+      "sha256": "23010f719fdf20fe1e3e007b3750ae064716e1003ebe3c2d3026b5c4dd757729"
+    },
+    "tools/package_release.py": {
+      "bytes": 13713,
+      "sha256": "ccf190c7560aad631cc97042a168b5f21121060eeb9fa6fd76e88c8744a2b67e"
+    },
+    "assets/menu/PROVENANCE.json": {
+      "bytes": 3737,
+      "sha256": "7ec343267e136f3e7adbb623c49d28eb0df9029f4c422426f5eaf98add14475b"
+    },
+    "assets/menu/runtime/manifest.json": {
+      "bytes": 3906,
+      "sha256": "023e68422c64f19a54f6fa043434b2f41f11588a285b03b4e48d72699ff43503"
+    },
+    "front-end.js": {
+      "bytes": 23982,
+      "sha256": "1fb8b2998e552e65df2d6305c272ac521a22ae4b10635ef530f1f8e45b9b696e"
+    },
+    "front-end.css": {
+      "bytes": 15362,
+      "sha256": "1831bd84ef716bdfe8a372b43f08123cf40abd701753b5893012b1e1f443a73e"
+    },
+    "front-end.html": {
+      "bytes": 1116,
+      "sha256": "397c4a9b007f404d2c584d26da78e186ff31b385b786ba86540f596b16eb13c7"
+    },
+    "FRONT-END.md": {
+      "bytes": 5815,
+      "sha256": "04f3cbba62c9e634e02b199ab68ce428c7aec66b34f930c9c9514b5989314c27"
+    },
+    "deploy/README-game.md": {
+      "bytes": 3101,
+      "sha256": "2995d0d59f5544d1a520f05e50ddeb27a9b6be7fe97ffeee637324aa467e474f"
+    },
+    "salvo.html": {
+      "bytes": 19328223,
+      "sha256": "3a6b34433675e68995b713c509058426040e72236b6e9c733c382abbb534da09"
+    },
+    "web/index.html": {
+      "bytes": 498015,
+      "sha256": "7d050cd4767c04f6988d0c50172eb4cf16f97a1843d6a067f1819a34cc6378f5"
+    },
+    "web/manifest.json": {
+      "bytes": 5539,
+      "sha256": "a4f01b918eff7ed4af7d63732d798026a2fcea44016bb57f49405422b767b10f"
+    },
+    "web/service-worker.js": {
+      "bytes": 6267,
+      "sha256": "66244bb10e4bd8f885bc78abbb866048c8ee7a989f14a3a39bc606bb30b63d75"
+    },
+    "web/assets/script-3.45ef99d8a7fd63fe.js": {
+      "bytes": 1134461,
+      "sha256": "45ef99d8a7fd63feed607788d34396452e5d3f2b6331375e73f44a619f2e165b"
+    }
+  }
+}

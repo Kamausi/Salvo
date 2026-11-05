@@ -1,0 +1,13 @@
+[
+  {
+    "target": "standalone",
+    "blobUrls": 9,
+    "allBlobBytesMatchRuntimeWebp": true,
+    "contentType": "image/webp"
+  },
+  {
+    "target": "web",
+    "webpPathsPreserved": 9,
+    "blobsNotCreated": true
+  }
+]

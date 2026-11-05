@@ -1,0 +1,1169 @@
+{
+  "date": "2026-11-05T06:22:26.427798-05:00",
+  "build": "6op9sb",
+  "scope": "Replace deployed menu PNGs with full-resolution WebP derivatives; preserve original source PNGs, offline support and all layouts; enforce a 2 MB menu-art budget.",
+  "files": {
+    "COMPETITOR-COVERAGE-EXPANSION.md": {
+      "bytes": 13585,
+      "sha256": "afe6c21057d8ab47f4688096b4283c3722041436c2ac3b26265f5d445f9d58cb"
+    },
+    "COMPETITOR-UI-RESEARCH.md": {
+      "bytes": 21280,
+      "sha256": "a3a6d4ac497e86e1623292b1bd0e41e328493acc9a060e007f5f1fa14d230d92"
+    },
+    "CURRENT-BACKLOG.md": {
+      "bytes": 11642,
+      "sha256": "7a49622307921f40272a3e4e89a93fdaf8acf722eb6c5e12782df358823982eb"
+    },
+    "EXPEDITIONS.md": {
+      "bytes": 4326,
+      "sha256": "be7ef2706a8d7779ba1c54a0c9ebfba13e30ef4785b5b572854930c3c3a1eb87"
+    },
+    "FRONT-END.md": {
+      "bytes": 5815,
+      "sha256": "04f3cbba62c9e634e02b199ab68ce428c7aec66b34f930c9c9514b5989314c27"
+    },
+    "REPLAY-SHARING.md": {
+      "bytes": 3754,
+      "sha256": "7acca3efdcbf0da3610e1aba2b7f5e71d25932f0e090b224318f3811caa089cd"
+    },
+    "SUBLEVEL-FIVE.md": {
+      "bytes": 6370,
+      "sha256": "9e093c996abe5693b53536b64ef53289b38c40a4c117276c83feba892e6c915c"
+    },
+    "VERSUS-MODES.md": {
+      "bytes": 5509,
+      "sha256": "48768c135a24a0b9155e9138bfc831de5e6a5b113ee3d181ed8d57017b15db52"
+    },
+    "assets/fonts/PROVENANCE.json": {
+      "bytes": 2749,
+      "sha256": "223282bf1a3bfa4810c5fd06d8d2ddf3a06e282cbbe963223323b119b20d8838"
+    },
+    "assets/fonts/big-shoulders-display-600.ttf": {
+      "bytes": 68572,
+      "sha256": "591df790acca1dd134badab4cecba599b44e00c848b8efbe6ce6f19d376f099b"
+    },
+    "assets/fonts/big-shoulders-display-600.woff": {
+      "bytes": 35092,
+      "sha256": "7d2b0fb6517137e593e12c64a34f4d2b4af280634fc7f6668691a62efbb48410"
+    },
+    "assets/fonts/big-shoulders-display-800.ttf": {
+      "bytes": 68628,
+      "sha256": "bf0476be7f490f266ff6042401d7e28ade650bb9f48d5d42ca23a781930fed3e"
+    },
+    "assets/fonts/big-shoulders-display-800.woff": {
+      "bytes": 34932,
+      "sha256": "93986abeb03a0274353bbb7f539f4eb4872734a8ecb2a1b4ec4804485226572b"
+    },
+    "assets/fonts/big-shoulders-display-OFL.txt": {
+      "bytes": 4396,
+      "sha256": "338f9c050f19daeda1d597243faf79f3a3d437c338af58cb7047617d0ce08771"
+    },
+    "assets/fonts/chivo-400.ttf": {
+      "bytes": 78900,
+      "sha256": "792a9376fb4dec24b88513a5849f8b66f1f222f12c982598be3551c4c027c2f0"
+    },
+    "assets/fonts/chivo-400.woff": {
+      "bytes": 39528,
+      "sha256": "c6bc7e2a81d2d7be8763305b8b841a463dd4bded3b52447344786df18f90c0f1"
+    },
+    "assets/fonts/chivo-500.ttf": {
+      "bytes": 78944,
+      "sha256": "b696534a0344fb0054bcdec9c98454af296e36f9a819fde1dad85394d5fe6bdf"
+    },
+    "assets/fonts/chivo-500.woff": {
+      "bytes": 38928,
+      "sha256": "bcc427498950ae176c9cc1422fb766c3917dda9dba4ece5a8eaa3e001007dd3a"
+    },
+    "assets/fonts/chivo-700.ttf": {
+      "bytes": 78784,
+      "sha256": "b4c4c0770a30f7a10a8e3158076b215ba73827b2491d85dbfb446e0d10b496a7"
+    },
+    "assets/fonts/chivo-700.woff": {
+      "bytes": 38876,
+      "sha256": "37a5ffa0a7a01afee56110c48bdf9bdbc06c920ee57ed0d684cadff9fce780a9"
+    },
+    "assets/fonts/chivo-OFL.txt": {
+      "bytes": 4385,
+      "sha256": "c9b69fa18c372df2b187b49efc57b1ea643b86a938e5af32f6b5a7af1017c891"
+    },
+    "assets/fonts/jetbrains-mono-500.ttf": {
+      "bytes": 112204,
+      "sha256": "3386a05f6ece969e4537de6be894170d20558e82f7d56c8c5d332972ef172160"
+    },
+    "assets/fonts/jetbrains-mono-500.woff": {
+      "bytes": 53688,
+      "sha256": "78fdf4c49bb4744dc37683d0932fa4da553d51b9ced797f917d0f4c8a3d08ab0"
+    },
+    "assets/fonts/jetbrains-mono-OFL.txt": {
+      "bytes": 4399,
+      "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d"
+    },
+    "assets/menu/PROVENANCE.json": {
+      "bytes": 3737,
+      "sha256": "7ec343267e136f3e7adbb623c49d28eb0df9029f4c422426f5eaf98add14475b"
+    },
+    "assets/menu/competitive.png": {
+      "bytes": 2650144,
+      "sha256": "275fc4cb91e65a5811573579b132c5336e2fb92c134490aab2e69ba1805dde54"
+    },
+    "assets/menu/extraction.png": {
+      "bytes": 2244129,
+      "sha256": "d26d176ad4258ff4e4f263cacb98fcb17a4704c6df939e0c369e247a007b0e6a"
+    },
+    "assets/menu/holdout.png": {
+      "bytes": 2665613,
+      "sha256": "127b5449a4c9c73222b4111cb9e460fa1583305012354632abbb0407034057c1"
+    },
+    "assets/menu/main.png": {
+      "bytes": 2212111,
+      "sha256": "c5491349ba73dcbd4567b668d78dc466cf040a79eb44ce6794ad244af87b01a1"
+    },
+    "assets/menu/multiplayer.png": {
+      "bytes": 2538435,
+      "sha256": "ccfdee88e73362debba664d38efe6fc1bd938b90e6d3886dc71a4278ebcbeb20"
+    },
+    "assets/menu/royale.png": {
+      "bytes": 2206760,
+      "sha256": "f52bc276a350b6b10dbc3cd037b311d92ca19a810d5893ca240c9d8a164f7280"
+    },
+    "assets/menu/runtime/competitive.webp": {
+      "bytes": 243124,
+      "sha256": "ea1cc2112dad6a8ae2804c399e739598ee620181b41a26ec2ca4082c83d8770e"
+    },
+    "assets/menu/runtime/extraction.webp": {
+      "bytes": 161834,
+      "sha256": "9df82963e2022abbbcabc9a0b5d7085f02ef5f756993c199fdb4246f023c5211"
+    },
+    "assets/menu/runtime/holdout.webp": {
+      "bytes": 252328,
+      "sha256": "645e14c3c88c5a59a5aef6b697c8482c474f410841bf8b8720c2344503bbc2ef"
+    },
+    "assets/menu/runtime/main.webp": {
+      "bytes": 154024,
+      "sha256": "f4058dab115537a503a72dfeb84dfd7021d309f82099582196b3028ea8c6bfa3"
+    },
+    "assets/menu/runtime/manifest.json": {
+      "bytes": 3906,
+      "sha256": "023e68422c64f19a54f6fa043434b2f41f11588a285b03b4e48d72699ff43503"
+    },
+    "assets/menu/runtime/multiplayer.webp": {
+      "bytes": 242980,
+      "sha256": "6c7fff809a4a54bd8f71b6a414ab21386c937fe1539ec8d4086fee4b48258d69"
+    },
+    "assets/menu/runtime/royale.webp": {
+      "bytes": 166614,
+      "sha256": "6258173542d4f507143fae7ae7d8bd6dd0e279b1273c403432718058b0db3cf3"
+    },
+    "assets/menu/runtime/standard.webp": {
+      "bytes": 329772,
+      "sha256": "e626abc05f6c2cb0746e87730bd55400a7211ed14416762e20264ca7206b82c8"
+    },
+    "assets/menu/runtime/survival.webp": {
+      "bytes": 180410,
+      "sha256": "ce5f473524661469a4cb6878c1ef196767b813176d5b595f7d470e4d866d0e41"
+    },
+    "assets/menu/runtime/zombies.webp": {
+      "bytes": 154634,
+      "sha256": "0369ff6326b1d502ef0d173b74139232972aabb2efb4b3ccd3ebee91cd82f482"
+    },
+    "assets/menu/standard.png": {
+      "bytes": 2955604,
+      "sha256": "e617e0c5448cc53c4d3c0c991df12b3fbedb33c7d7f53cedaee2807bef07c992"
+    },
+    "assets/menu/survival.png": {
+      "bytes": 2301187,
+      "sha256": "96422766a45ac8c6864d567b38af3c1303fe5b1f315f913b982fecb8a49ff8ca"
+    },
+    "assets/menu/zombies.png": {
+      "bytes": 2157214,
+      "sha256": "fe9cdee3df2043b2e58f898161baa3aef68a99f708eaae703e4e87ca799389be"
+    },
+    "build.sh": {
+      "bytes": 479,
+      "sha256": "7988660e03c77c411c04c701b572a46e09e07be600afc7c24addfb8af96151b1"
+    },
+    "deploy/Dockerfile": {
+      "bytes": 3080,
+      "sha256": "a404ef46c130b2dce0e51b356ae43d9df45a1a1377cd9807290f184403366800"
+    },
+    "deploy/README-game.md": {
+      "bytes": 3101,
+      "sha256": "2995d0d59f5544d1a520f05e50ddeb27a9b6be7fe97ffeee637324aa467e474f"
+    },
+    "deployment-modes.inc": {
+      "bytes": 8130,
+      "sha256": "d853991df5540fe9bb3f9af0a5ab0c7e60b9e7ade7cce184dd3b564a5e719adb"
+    },
+    "expedition-ui.js": {
+      "bytes": 2735,
+      "sha256": "b28302866f9b81cda9de026f9a653b3e9f96229a530bfe280a318b1f8a793ea7"
+    },
+    "front-end.css": {
+      "bytes": 15362,
+      "sha256": "1831bd84ef716bdfe8a372b43f08123cf40abd701753b5893012b1e1f443a73e"
+    },
+    "front-end.html": {
+      "bytes": 1116,
+      "sha256": "397c4a9b007f404d2c584d26da78e186ff31b385b786ba86540f596b16eb13c7"
+    },
+    "front-end.js": {
+      "bytes": 23982,
+      "sha256": "1fb8b2998e552e65df2d6305c272ac521a22ae4b10635ef530f1f8e45b9b696e"
+    },
+    "game.template.html": {
+      "bytes": 980352,
+      "sha256": "d8cdf833298ec4eff5f4075cf9d9c2a9785fb65eac9522321c598e24c5eaa94b"
+    },
+    "make.py": {
+      "bytes": 4641,
+      "sha256": "26630f76a939ff6964b2b3e32d1ee66297e316709b3e0621f3e10d077acdb3c2"
+    },
+    "modes/sublevel-five/bridge.js": {
+      "bytes": 10132,
+      "sha256": "4852554351606645e7391aea337a43d51ded8ebcee9f62f99fc96fad2870addb"
+    },
+    "modes/sublevel-five/game.css": {
+      "bytes": 11800,
+      "sha256": "0b219826c99b239eda794d41046e41b3f789e23e29db1c09204f3a9a29716fc8"
+    },
+    "modes/sublevel-five/game.js": {
+      "bytes": 196175,
+      "sha256": "23e9d65436bfff527be5edca61750035603486e96b8e45b693534ad7585d287e"
+    },
+    "modes/sublevel-five/layout.html": {
+      "bytes": 9449,
+      "sha256": "5c7d6d4dd2f2725620a142ed516ad4d5fb5b750673a1b921a0156d3164350804"
+    },
+    "modes/sublevel-five/salvo.css": {
+      "bytes": 6041,
+      "sha256": "15f964f9e681547508570a1f71232629234feee21612e8ad6382eebc344c1cfe"
+    },
+    "network-codec.js": {
+      "bytes": 3331,
+      "sha256": "e8dccf7c14dd92ebc9d823bcc99ffa5c46974e029073bad13a664d989cd746e2"
+    },
+    "replay-capture.js": {
+      "bytes": 3251,
+      "sha256": "dae4831c7bb21abb644eed465ee8d698d5fb44a9a02c43f0a428bd4bfaf3bd29"
+    },
+    "research/competitor-expansion/evidence.json": {
+      "bytes": 15431,
+      "sha256": "11a5a322077f07b66f31c576bbb75fc9b69518b875e2bbd317bf968d4c160d2a"
+    },
+    "salvo.html": {
+      "bytes": 19328223,
+      "sha256": "3a6b34433675e68995b713c509058426040e72236b6e9c733c382abbb534da09"
+    },
+    "server/build.sh": {
+      "bytes": 1463,
+      "sha256": "47022236352ac39cf09a9cefccae795776f60adb6ad5af4b5854770ddf9af591"
+    },
+    "server/match_server": {
+      "bytes": 2265648,
+      "sha256": "3e546ccbd5881bb18f4b062b1a9c323aedd543bc8d11c46ccf79548453080cdf"
+    },
+    "server/match_server.cpp": {
+      "bytes": 72214,
+      "sha256": "cb74b7d4c8b973b5b52c16850321de0f1087cd0e53c0ee4a2744cb8de38460aa"
+    },
+    "server/playfab.h": {
+      "bytes": 3900,
+      "sha256": "162321bd88060566ddcb95d4a6404a270e1ceb89216e7b177e9bbd4fd4057f53"
+    },
+    "server/test_expedition.mjs": {
+      "bytes": 2903,
+      "sha256": "947f477b79e27ce99a89991d81f01f086e4f580ab2197e7ca1a8baee7acd72df"
+    },
+    "server/test_versus.mjs": {
+      "bytes": 4644,
+      "sha256": "5e5149f9a14d1726664559814f619ebb965be39a6af9de6fc9e1c4dbaae725fe"
+    },
+    "server/test_versus_services.mjs": {
+      "bytes": 4071,
+      "sha256": "b8cb3c91970563aa7da72541d471b1af0a650ad16cfbb1db2d36ecf2f4a95600"
+    },
+    "services/Cargo.lock": {
+      "bytes": 49917,
+      "sha256": "17327858c2baba11ada4d29df94f128ba8294445a3270de78f1d5719c69bd12e"
+    },
+    "services/Cargo.toml": {
+      "bytes": 1236,
+      "sha256": "1daef75cfda3d6edb4dc8a08023a37fc255d70e3d65c93f45dcb05f4a0784faa"
+    },
+    "services/src/db.rs": {
+      "bytes": 23051,
+      "sha256": "0fca189e050e3c16cba720b848035d4ecbe5b55761e7084bf18e7ccd686a950a"
+    },
+    "services/src/friends.rs": {
+      "bytes": 4875,
+      "sha256": "790b658ff437bc9ddab6d77f98543af18056f34c5084bf08c4c16a8a7674c432"
+    },
+    "services/src/gateway.rs": {
+      "bytes": 3922,
+      "sha256": "6eba8690800454d3049653525b0600035d7112093663ad8788a54bc90ad2e784"
+    },
+    "services/src/main.rs": {
+      "bytes": 49191,
+      "sha256": "cdad32672114f16ce117e56d30c77f80bb0300e5078dd498deffe45722495b75"
+    },
+    "services/src/mode_tests.rs": {
+      "bytes": 3160,
+      "sha256": "121f8c719d9ce20a43378cf88651a2ea42b345c66ac5663668dfa69fc76e1084"
+    },
+    "services/src/orchestrator.rs": {
+      "bytes": 9496,
+      "sha256": "3fbebd7677afb67d13c6e3386a705214582e0f1a9acde58a565ae32474e462ae"
+    },
+    "services/src/party.rs": {
+      "bytes": 10051,
+      "sha256": "17fb7a719973b9c931d88116fafaf993513d4271bc299f264ba24198a55e8c86"
+    },
+    "services/src/playfab.rs": {
+      "bytes": 21199,
+      "sha256": "e1ccc3a8997351105e5973b16a392214ce97128430e1af7dd6b9c5205803f8df"
+    },
+    "services/src/replays.rs": {
+      "bytes": 7717,
+      "sha256": "3f1f62abb89d25a46fc0ed45e0c0732ea66a99db0d4fa67105b2120f0ee86661"
+    },
+    "services/src/util.rs": {
+      "bytes": 6505,
+      "sha256": "4882213bff8811a08df34ede4729630e2a5c5c2c90c39fb3eb0a5955179804c4"
+    },
+    "services/target/release/salvo-services": {
+      "bytes": 11296968,
+      "sha256": "28d8e0728cd47422f7010900331a6c70966a651fab890f81a249405911f623e9"
+    },
+    "sim.cpp": {
+      "bytes": 269714,
+      "sha256": "a7b9e3e66b7db56ac984ab347168e4ed6518e3359398beb26e8d374f7e43c8cb"
+    },
+    "sim.wasm": {
+      "bytes": 345823,
+      "sha256": "4394f4c5c6abf37ce0f7be4f62c7f22a82a084caae60e9a793a184493bd1e34c"
+    },
+    "test_front_end_browser.py": {
+      "bytes": 8285,
+      "sha256": "b0f2db2a5e37322bd832df176d5bbda80ca0d2c8582b3f3d7e8546f980a27794"
+    },
+    "test_menu_art_browser.py": {
+      "bytes": 8398,
+      "sha256": "bc7c3b0cc7239c786018816f29542ba18b9563e58e7b9bcdb7b2e921ab1970c1"
+    },
+    "test_replay_capture.cjs": {
+      "bytes": 2139,
+      "sha256": "2d2e8c81cbdeacc8cabf62160a805322089fa0fc55a05520e8e4105e28892a3c"
+    },
+    "test_theater_cadence.cjs": {
+      "bytes": 3831,
+      "sha256": "aff789226f5ae2ddede29f65cc9a85d96f6087f92f9690784678902a2a5c0fce"
+    },
+    "test_versus.mjs": {
+      "bytes": 7057,
+      "sha256": "156ffb7ff34322eb53d9d20ccbdca5dd4eb98300eb51d9fd22b5a99e4274068b"
+    },
+    "test_versus_browser.py": {
+      "bytes": 7974,
+      "sha256": "515fbcd392cbf9a2952225d2ed48bb905b8d23b96778aabf2220eed020effe23"
+    },
+    "test_zombies_browser.py": {
+      "bytes": 12091,
+      "sha256": "ac6f61370af41b4935cf8e8d8777d33c8c84d5d7a043e77901460576e39c9c91"
+    },
+    "test_zombies_offline.py": {
+      "bytes": 3041,
+      "sha256": "8149410e99d604fe8234ac0285336f32a3c885004c9cfe39b964d101c5abbb0b"
+    },
+    "test_zombies_visual.py": {
+      "bytes": 2759,
+      "sha256": "d3c35828f860c856ec3ba922957ad27e55d4e6939054782e7ed9eb973d710820"
+    },
+    "tests/run_regressions.sh": {
+      "bytes": 1142,
+      "sha256": "84a25ec19b87149d11b79e056e02c24f5291a6fdf61fc61e7b36aba304e8caae"
+    },
+    "tests/test_cover.cpp": {
+      "bytes": 1847,
+      "sha256": "d43ad64e96db398b72d78a98da5b54d4cda8bccbee02b4be953b5b6fcecde049"
+    },
+    "tests/test_expedition.cpp": {
+      "bytes": 3440,
+      "sha256": "559f8def59a65dc7469ffbeda0c4592ec5ad0c741361942abd61f42ad5690b21"
+    },
+    "tests/test_versus.cpp": {
+      "bytes": 5965,
+      "sha256": "8eda589e36f0283c566eb8558ba19250e7eefe536914588daf9971b1a157187e"
+    },
+    "tests/test_versus_parity.cpp": {
+      "bytes": 731,
+      "sha256": "5872b709561e5a765dec57b8b92627e56418dcf095d78d229758c7bcd51027e9"
+    },
+    "tools/build_fonts.py": {
+      "bytes": 490,
+      "sha256": "c7305b007cad5a776810397276376d54c0bb932764dac3860a919ee8a15c825c"
+    },
+    "tools/build_pwa.py": {
+      "bytes": 2634,
+      "sha256": "bc5bf4868dbbc38837e2f5fd101d921c5d840aac6e4741d2b87a0867ec160ae0"
+    },
+    "tools/build_sublevel.py": {
+      "bytes": 1406,
+      "sha256": "050195e5ee1b328c30d528d064cca32057f32c2f4f48cd376abe0323ec134fb0"
+    },
+    "tools/build_web.py": {
+      "bytes": 9634,
+      "sha256": "b6c3bdb3bf8169d4ea2b7a36e777c3a25ec788b7063c7fd202710f02f31ae6d5"
+    },
+    "tools/menu_art.py": {
+      "bytes": 1749,
+      "sha256": "882120d4cf1d4aeb644d66e00e743116edbc583f027931d5b87223acbeabda3a"
+    },
+    "tools/optimize_menu_art.py": {
+      "bytes": 2957,
+      "sha256": "23010f719fdf20fe1e3e007b3750ae064716e1003ebe3c2d3026b5c4dd757729"
+    },
+    "tools/package_release.py": {
+      "bytes": 13713,
+      "sha256": "ccf190c7560aad631cc97042a168b5f21121060eeb9fa6fd76e88c8744a2b67e"
+    },
+    "vendor/sublevel-five/PROVENANCE.json": {
+      "bytes": 746,
+      "sha256": "f404bae326448375e3b82d9debae4c50f12b03c3ddb5b53f2717dd58ee899ada"
+    },
+    "vendor/sublevel-five/original.html": {
+      "bytes": 217184,
+      "sha256": "56621bb56b33dc007342daaec28329d0590a0bd8f2ad70ca5fc68b4ae9cda7ff"
+    },
+    "verification/menu-art-optimized/artifact-audit.json": {
+      "bytes": 10262,
+      "sha256": "62b493d002eaf27051075a416ba94febfd8791c52ba96a15cc5aeffa180253d9"
+    },
+    "verification/menu-art-optimized/blob-audit.json": {
+      "bytes": 220,
+      "sha256": "6adc56cf59618acb08882bc3327b4eaa10325a8607e2e46e774907038a9b03d4"
+    },
+    "verification/menu-art-optimized/checks.txt": {
+      "bytes": 249,
+      "sha256": "803e7777506b94bd86638293febba072eb14934a774f505ca8e31923f5b04ad1"
+    },
+    "verification/menu-art-optimized/home-portrait.png": {
+      "bytes": 415847,
+      "sha256": "ca8e9541a32a033aed3b29641ce813606230ccd5813e017b425bb87f6a02ee7f"
+    },
+    "verification/menu-art-optimized/menu-art-browser.json": {
+      "bytes": 6392,
+      "sha256": "df9d431b70f9030d71337824be1f7e1e71e859aed9cc58777436147868fda520"
+    },
+    "verification/menu-art-optimized/start-desktop.png": {
+      "bytes": 1902954,
+      "sha256": "13a5a708385463c19abd30f96a14453c61d07d2f495a6e67b385ca9fa9d325e8"
+    },
+    "verification/menu-art-verification.json": {
+      "bytes": 34749,
+      "sha256": "396774fd7a0ccf7c5a3173df09066cd86d7277e1864774c2af1cf8bb3f83c8ac"
+    },
+    "verification/menu-art/artifact-audit.json": {
+      "bytes": 6452,
+      "sha256": "6827b116d0027def38c169094f2461fb350692681daa38cb974c292e1afd12ca"
+    },
+    "verification/menu-art/blob-audit.json": {
+      "bytes": 188,
+      "sha256": "69cf757c758d8c7baf09c6ca52c1b0c86bb05797221a6474aaf4cf411e4eec7b"
+    },
+    "verification/menu-art/build.txt": {
+      "bytes": 138,
+      "sha256": "7a2958fc25597caa22070e226f1de7c23d67371d953354c699034ca456338527"
+    },
+    "verification/menu-art/home-desktop.png": {
+      "bytes": 2153691,
+      "sha256": "c84bddc42de029213b3ba5f099b383795ee450096159bf427909e799b6e3904b"
+    },
+    "verification/menu-art/home-portrait.png": {
+      "bytes": 418257,
+      "sha256": "6c3a652765723a71b9987fa9cf2a91c95c4ede9e228cf4f66eaaccda8d9e8785"
+    },
+    "verification/menu-art/menu-art-browser.json": {
+      "bytes": 2774,
+      "sha256": "c047978509ab5f3312473424c60f78ffd08d85c4e7abe7940d118d0778dfbd30"
+    },
+    "verification/menu-art/multiplayer-desktop.png": {
+      "bytes": 2448907,
+      "sha256": "74b2a67776323911aa432aaffd4be190c3cd4b20908dfdc551c28eada1b8903b"
+    },
+    "verification/menu-art/navigation-browser.json": {
+      "bytes": 909,
+      "sha256": "27b956f3a7ec8a2da784be7a7f50e6d3c8c2243782ef897475e9685dede32413"
+    },
+    "verification/menu-art/regressions.txt": {
+      "bytes": 323,
+      "sha256": "46618febfbd7e2d5ab96423d4f7e52c40866051c6ba1ce0d94a2a1821a98398c"
+    },
+    "verification/menu-art/start-desktop.png": {
+      "bytes": 2351712,
+      "sha256": "85557dae409399f3b72e23740e5683412ba339537c8478a0706b2ac089c8488a"
+    },
+    "verification/menu-art/start-portrait.png": {
+      "bytes": 382124,
+      "sha256": "6a931897fd1f4432c15cf0d8c599e747f96abc30b8038aa3aa39d8e51260e419"
+    },
+    "verification/menu-art/survival-desktop.png": {
+      "bytes": 2391038,
+      "sha256": "8888d4bc96f9a86d24b0fc7ff85184284a5201c9854589956b7791779746810a"
+    },
+    "verification/menu-art/survival-portrait-bottom.png": {
+      "bytes": 424095,
+      "sha256": "9cf7d581d9e492804badeb62b095bf050578f68c6c7655d5c2cfbf1dfbb10bf4"
+    },
+    "verification/native-wsbotl-baseline.json": {
+      "bytes": 14582,
+      "sha256": "7bb3411daa9c292e9907dba4b9eeefa98669c6ff3ae04e1fde12ef4c3e623f8e"
+    },
+    "verification/versus-verification.json": {
+      "bytes": 40489,
+      "sha256": "0a12d3f6c1371d1b7d9d7a6e2aba494f5802065776746f6a1f3f0a6b31970417"
+    },
+    "versus-modes.inc": {
+      "bytes": 10586,
+      "sha256": "9cb60cc99045f7ad9ac5195954507e69436fddaa4403e2d52a3c0e35f03bc064"
+    },
+    "versus-ui.js": {
+      "bytes": 5261,
+      "sha256": "d9917bcddaf85c296301764b30a9b6a5a7c9cf49953e6dccf9960ee686b4d136"
+    },
+    "web/app.webmanifest": {
+      "bytes": 542,
+      "sha256": "993cb7796567157194f2daa9a90d1963f6f9c197c0d328bcd5f89ae3b7e8bbb0"
+    },
+    "web/assets/bootstrap.84b9899e86feb63b.js": {
+      "bytes": 4166,
+      "sha256": "84b9899e86feb63ba4045b222bafef179cfcb6dc4c71d3d8eeb51fc65839a752"
+    },
+    "web/assets/char.1d9a00e6306e44cd.pack": {
+      "bytes": 5158394,
+      "sha256": "1d9a00e6306e44cda8f7f938000d8b6ed31e8643bbf949367c2a54c80d5323d8"
+    },
+    "web/assets/guns.3b4241daa0d2b0b2.pack": {
+      "bytes": 524191,
+      "sha256": "3b4241daa0d2b0b2cdc44351bdee1d352baded75ad53727d7add5a239cb1605f"
+    },
+    "web/assets/hands.8fb78428f89397f2.pack": {
+      "bytes": 379141,
+      "sha256": "8fb78428f89397f25af9c4ae2683b789436cdf61a210a25f26f19cdee1d8ef5f"
+    },
+    "web/assets/menu-competitive.ea1cc2112dad6a8a.webp": {
+      "bytes": 243124,
+      "sha256": "ea1cc2112dad6a8ae2804c399e739598ee620181b41a26ec2ca4082c83d8770e"
+    },
+    "web/assets/menu-extraction.9df82963e2022abb.webp": {
+      "bytes": 161834,
+      "sha256": "9df82963e2022abbbcabc9a0b5d7085f02ef5f756993c199fdb4246f023c5211"
+    },
+    "web/assets/menu-holdout.645e14c3c88c5a59.webp": {
+      "bytes": 252328,
+      "sha256": "645e14c3c88c5a59a5aef6b697c8482c474f410841bf8b8720c2344503bbc2ef"
+    },
+    "web/assets/menu-main.f4058dab115537a5.webp": {
+      "bytes": 154024,
+      "sha256": "f4058dab115537a503a72dfeb84dfd7021d309f82099582196b3028ea8c6bfa3"
+    },
+    "web/assets/menu-multiplayer.6c7fff809a4a54bd.webp": {
+      "bytes": 242980,
+      "sha256": "6c7fff809a4a54bd8f71b6a414ab21386c937fe1539ec8d4086fee4b48258d69"
+    },
+    "web/assets/menu-royale.6258173542d4f507.webp": {
+      "bytes": 166614,
+      "sha256": "6258173542d4f507143fae7ae7d8bd6dd0e279b1273c403432718058b0db3cf3"
+    },
+    "web/assets/menu-standard.e626abc05f6c2cb0.webp": {
+      "bytes": 329772,
+      "sha256": "e626abc05f6c2cb0746e87730bd55400a7211ed14416762e20264ca7206b82c8"
+    },
+    "web/assets/menu-survival.ce5f473524661469.webp": {
+      "bytes": 180410,
+      "sha256": "ce5f473524661469a4cb6878c1ef196767b813176d5b595f7d470e4d866d0e41"
+    },
+    "web/assets/menu-zombies.0369ff6326b1d502.webp": {
+      "bytes": 154634,
+      "sha256": "0369ff6326b1d502ef0d173b74139232972aabb2efb4b3ccd3ebee91cd82f482"
+    },
+    "web/assets/pwa-client.5a454b915b9da5a6.js": {
+      "bytes": 3028,
+      "sha256": "5a454b915b9da5a65a6d74aade3655b73f318350e1c8d75c3a982495ebf3aaf0"
+    },
+    "web/assets/script-1.e89ac35ec8fc43d9.js": {
+      "bytes": 603511,
+      "sha256": "e89ac35ec8fc43d9f61a5adb5ceeaacfa1f5f7c96ec978d8e48ccb852c837102"
+    },
+    "web/assets/script-2.fa4f67bf8d693a18.js": {
+      "bytes": 96605,
+      "sha256": "fa4f67bf8d693a184088d24ff89b9561159d87fc0b591b853d80f9b2c79e9455"
+    },
+    "web/assets/script-3.45ef99d8a7fd63fe.js": {
+      "bytes": 1134461,
+      "sha256": "45ef99d8a7fd63feed607788d34396452e5d3f2b6331375e73f44a619f2e165b"
+    },
+    "web/assets/sim.4394f4c5c6abf37c.wasm": {
+      "bytes": 345823,
+      "sha256": "4394f4c5c6abf37ce0f7be4f62c7f22a82a084caae60e9a793a184493bd1e34c"
+    },
+    "web/assets/sky.2afda957e0087da8.pack": {
+      "bytes": 131185,
+      "sha256": "2afda957e0087da8b9d796024fb0a8aaa1ca6d5c97803ad39fb2ffe87b61c748"
+    },
+    "web/assets/sublevel-five.6f27915313246524.html": {
+      "bytes": 1159727,
+      "sha256": "6f279153132465249626ab01ea2be8ffc6ec189c07ee7275fc6a4a19bfb48244"
+    },
+    "web/assets/tank_hull.803c1733e6423609.glb": {
+      "bytes": 1832684,
+      "sha256": "803c1733e642360981e4905d64a01fea022fb3c3c877054bcda368decfef9de8"
+    },
+    "web/assets/tank_turret.993d24d90b697131.glb": {
+      "bytes": 105912,
+      "sha256": "993d24d90b697131f8fb0d63068405a299cbc29f864478b5eb0deeb004e36052"
+    },
+    "web/assets/vehicle-ac1.d56d76b856aa3349.jpg": {
+      "bytes": 28024,
+      "sha256": "d56d76b856aa33491061b0e5ea10ed162d6cc2b87058b7375c49bf69e3a85eaf"
+    },
+    "web/assets/vehicle-atv.8e5c43bd4df663da.glb": {
+      "bytes": 208352,
+      "sha256": "8e5c43bd4df663daabc083e78f89b5c4ba95e2a09edcdfad6630bd46ebfff2fb"
+    },
+    "web/assets/vehicle-atv_g.9df9af1eefa55467.jpg": {
+      "bytes": 110092,
+      "sha256": "9df9af1eefa55467588ec729b897d380a9a1562d73a0b6175878a4288fa111b2"
+    },
+    "web/assets/vehicle-atv_t.28398962ba169cc6.jpg": {
+      "bytes": 167925,
+      "sha256": "28398962ba169cc665da49b619d79a5de8cd9db755949a800ff709ffb2296997"
+    },
+    "web/assets/vehicle-fa.60556d75cadf2545.jpg": {
+      "bytes": 124101,
+      "sha256": "60556d75cadf254568813bb7dc299dbad556c000dd0eaecaf6a139ab7bc035ff"
+    },
+    "web/assets/vehicle-fa.db42b377c663f938.glb": {
+      "bytes": 98692,
+      "sha256": "db42b377c663f9387f199d42c850d6a50a8ee91ec1f7ab178b840236946560f3"
+    },
+    "web/assets/vehicle-hmg.62410bc5a648719a.jpg": {
+      "bytes": 18207,
+      "sha256": "62410bc5a648719a79891679c984ca66a0225759fea4c575fc2cabc1dea4718b"
+    },
+    "web/assets/vehicle-msh.d7ce4afe6ec314ed.glb": {
+      "bytes": 172976,
+      "sha256": "d7ce4afe6ec314edd209497a3f9bf7e79b5c0c77fe2ffeefd9b15692d22e0e31"
+    },
+    "web/assets/vehicle-msh_g.bdd68db3bc7f3af1.jpg": {
+      "bytes": 149446,
+      "sha256": "bdd68db3bc7f3af1bff92548c68ab99a9897884a0afdda3b92b25c0e83027aa0"
+    },
+    "web/assets/vehicle-msh_t.867bc48a612b732e.jpg": {
+      "bytes": 206549,
+      "sha256": "867bc48a612b732e1d47cf3d37eecdd053bc9110a1a09f015485c1f806269d53"
+    },
+    "web/assets/vehicle-wheels.ff46b23dfc766993.jpg": {
+      "bytes": 18994,
+      "sha256": "ff46b23dfc76699386200b55c1be51e8fa1d7713e3e92cb2b6b3c9626c3bccae"
+    },
+    "web/assets/woodpack.4a8c394d95716771.glb": {
+      "bytes": 262432,
+      "sha256": "4a8c394d957167713e6af0ed921fd08194393370639e122a17c2739a8cf6b1c3"
+    },
+    "web/icon-192.png": {
+      "bytes": 858,
+      "sha256": "52ab2e4272dc076956ca18cd8ed0d1953e2238a9c6316c0fd19040f7afb5d0af"
+    },
+    "web/icon-512.png": {
+      "bytes": 2520,
+      "sha256": "dae6ffa9ccae9fa0d06f832bb8cd8943b06405fff49eddf67260967781f2b09b"
+    },
+    "web/index.html": {
+      "bytes": 498015,
+      "sha256": "7d050cd4767c04f6988d0c50172eb4cf16f97a1843d6a067f1819a34cc6378f5"
+    },
+    "web/manifest.json": {
+      "bytes": 5539,
+      "sha256": "a4f01b918eff7ed4af7d63732d798026a2fcea44016bb57f49405422b767b10f"
+    },
+    "web/service-worker.js": {
+      "bytes": 6267,
+      "sha256": "66244bb10e4bd8f885bc78abbb866048c8ee7a989f14a3a39bc606bb30b63d75"
+    },
+    "zombies-shell.css": {
+      "bytes": 2406,
+      "sha256": "5ca510dbcb5ab328cdabf0088154d7015689135d17db28bae3173c94d28b7b51"
+    },
+    "zombies-shell.js": {
+      "bytes": 10596,
+      "sha256": "c601300886021fc2dd4543b826bd8872cb9c2cf4ffab1394dc257bd34541e32a"
+    }
+  },
+  "checks": {
+    "artifactAudit": "verification/menu-art-optimized/artifact-audit.json",
+    "blobAudit": [
+      {
+        "target": "standalone",
+        "blobUrls": 9,
+        "allBlobBytesMatchRuntimeWebp": true,
+        "contentType": "image/webp"
+      },
+      {
+        "target": "web",
+        "webpPathsPreserved": 9,
+        "blobsNotCreated": true
+      }
+    ],
+    "browser": [
+      {
+        "target": "salvo.html",
+        "images": {
+          "zombies": [
+            1448,
+            1086
+          ],
+          "holdout": [
+            1448,
+            1086
+          ],
+          "main": [
+            1672,
+            941
+          ],
+          "extraction": [
+            1024,
+            1536
+          ],
+          "standard": [
+            1448,
+            1086
+          ],
+          "survival": [
+            1024,
+            1536
+          ],
+          "multiplayer": [
+            1024,
+            1536
+          ],
+          "competitive": [
+            1448,
+            1086
+          ],
+          "royale": [
+            1024,
+            1536
+          ]
+        },
+        "runtimeArt": {
+          "main": {
+            "mime": "image/webp",
+            "bytes": 154024,
+            "webp": true,
+            "sha256": "f4058dab115537a503a72dfeb84dfd7021d309f82099582196b3028ea8c6bfa3"
+          },
+          "multiplayer": {
+            "mime": "image/webp",
+            "bytes": 242980,
+            "webp": true,
+            "sha256": "6c7fff809a4a54bd8f71b6a414ab21386c937fe1539ec8d4086fee4b48258d69"
+          },
+          "survival": {
+            "mime": "image/webp",
+            "bytes": 180410,
+            "webp": true,
+            "sha256": "ce5f473524661469a4cb6878c1ef196767b813176d5b595f7d470e4d866d0e41"
+          },
+          "royale": {
+            "mime": "image/webp",
+            "bytes": 166614,
+            "webp": true,
+            "sha256": "6258173542d4f507143fae7ae7d8bd6dd0e279b1273c403432718058b0db3cf3"
+          },
+          "extraction": {
+            "mime": "image/webp",
+            "bytes": 161834,
+            "webp": true,
+            "sha256": "9df82963e2022abbbcabc9a0b5d7085f02ef5f756993c199fdb4246f023c5211"
+          },
+          "standard": {
+            "mime": "image/webp",
+            "bytes": 329772,
+            "webp": true,
+            "sha256": "e626abc05f6c2cb0746e87730bd55400a7211ed14416762e20264ca7206b82c8"
+          },
+          "competitive": {
+            "mime": "image/webp",
+            "bytes": 243124,
+            "webp": true,
+            "sha256": "ea1cc2112dad6a8ae2804c399e739598ee620181b41a26ec2ca4082c83d8770e"
+          },
+          "zombies": {
+            "mime": "image/webp",
+            "bytes": 154634,
+            "webp": true,
+            "sha256": "0369ff6326b1d502ef0d173b74139232972aabb2efb4b3ccd3ebee91cd82f482"
+          },
+          "holdout": {
+            "mime": "image/webp",
+            "bytes": 252328,
+            "webp": true,
+            "sha256": "645e14c3c88c5a59a5aef6b697c8482c474f410841bf8b8720c2344503bbc2ef"
+          }
+        },
+        "sourceArtBytes": 21931197,
+        "runtimeArtBytes": 1885720,
+        "nineDistinctImages": true,
+        "viewports": [
+          {
+            "viewport": [
+              1920,
+              1080
+            ],
+            "startAccessible": true,
+            "allCardsAccessible": true,
+            "survivalVerticalOrder": true,
+            "correctRoleArt": true
+          },
+          {
+            "viewport": [
+              844,
+              390
+            ],
+            "startAccessible": true,
+            "allCardsAccessible": true,
+            "survivalVerticalOrder": true,
+            "correctRoleArt": true
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "startAccessible": true,
+            "allCardsAccessible": true,
+            "survivalVerticalOrder": true,
+            "correctRoleArt": true
+          }
+        ],
+        "offlineImages": true,
+        "offlineReload": false,
+        "standaloneExternalImages": [],
+        "errors": []
+      },
+      {
+        "target": "web/index.html",
+        "images": {
+          "zombies": [
+            1448,
+            1086
+          ],
+          "holdout": [
+            1448,
+            1086
+          ],
+          "main": [
+            1672,
+            941
+          ],
+          "extraction": [
+            1024,
+            1536
+          ],
+          "standard": [
+            1448,
+            1086
+          ],
+          "survival": [
+            1024,
+            1536
+          ],
+          "multiplayer": [
+            1024,
+            1536
+          ],
+          "competitive": [
+            1448,
+            1086
+          ],
+          "royale": [
+            1024,
+            1536
+          ]
+        },
+        "runtimeArt": {
+          "main": {
+            "mime": "image/webp",
+            "bytes": 154024,
+            "webp": true,
+            "sha256": "f4058dab115537a503a72dfeb84dfd7021d309f82099582196b3028ea8c6bfa3"
+          },
+          "multiplayer": {
+            "mime": "image/webp",
+            "bytes": 242980,
+            "webp": true,
+            "sha256": "6c7fff809a4a54bd8f71b6a414ab21386c937fe1539ec8d4086fee4b48258d69"
+          },
+          "survival": {
+            "mime": "image/webp",
+            "bytes": 180410,
+            "webp": true,
+            "sha256": "ce5f473524661469a4cb6878c1ef196767b813176d5b595f7d470e4d866d0e41"
+          },
+          "royale": {
+            "mime": "image/webp",
+            "bytes": 166614,
+            "webp": true,
+            "sha256": "6258173542d4f507143fae7ae7d8bd6dd0e279b1273c403432718058b0db3cf3"
+          },
+          "extraction": {
+            "mime": "image/webp",
+            "bytes": 161834,
+            "webp": true,
+            "sha256": "9df82963e2022abbbcabc9a0b5d7085f02ef5f756993c199fdb4246f023c5211"
+          },
+          "standard": {
+            "mime": "image/webp",
+            "bytes": 329772,
+            "webp": true,
+            "sha256": "e626abc05f6c2cb0746e87730bd55400a7211ed14416762e20264ca7206b82c8"
+          },
+          "competitive": {
+            "mime": "image/webp",
+            "bytes": 243124,
+            "webp": true,
+            "sha256": "ea1cc2112dad6a8ae2804c399e739598ee620181b41a26ec2ca4082c83d8770e"
+          },
+          "zombies": {
+            "mime": "image/webp",
+            "bytes": 154634,
+            "webp": true,
+            "sha256": "0369ff6326b1d502ef0d173b74139232972aabb2efb4b3ccd3ebee91cd82f482"
+          },
+          "holdout": {
+            "mime": "image/webp",
+            "bytes": 252328,
+            "webp": true,
+            "sha256": "645e14c3c88c5a59a5aef6b697c8482c474f410841bf8b8720c2344503bbc2ef"
+          }
+        },
+        "sourceArtBytes": 21931197,
+        "runtimeArtBytes": 1885720,
+        "nineDistinctImages": true,
+        "viewports": [
+          {
+            "viewport": [
+              1920,
+              1080
+            ],
+            "startAccessible": true,
+            "allCardsAccessible": true,
+            "survivalVerticalOrder": true,
+            "correctRoleArt": true
+          },
+          {
+            "viewport": [
+              844,
+              390
+            ],
+            "startAccessible": true,
+            "allCardsAccessible": true,
+            "survivalVerticalOrder": true,
+            "correctRoleArt": true
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "startAccessible": true,
+            "allCardsAccessible": true,
+            "survivalVerticalOrder": true,
+            "correctRoleArt": true
+          }
+        ],
+        "offlineImages": true,
+        "offlineReload": true,
+        "standaloneExternalImages": null,
+        "errors": []
+      }
+    ],
+    "syntax": "PASS three inline scripts",
+    "loading": "PASS streaming/fallback/readiness/failure",
+    "backendBoundary": "PASS developer scripting remains absent from client",
+    "buildGuards": "PASS 2 MB budget and derivative hash validation, including deliberate corrupted-file rejection",
+    "originalSourcesPreserved": true,
+    "originalDimensionsPreserved": true,
+    "size": {
+      "oldPngBytes": 21931197,
+      "runtimeWebPBytes": 1885720,
+      "reductionPercent": 91.40165491195032,
+      "oldStandaloneBytes": 46055591,
+      "standaloneBytes": 19328223
+    },
+    "visualReview": {
+      "desktop": [
+        1920,
+        1080
+      ],
+      "portrait": [
+        390,
+        844
+      ],
+      "landscape": [
+        844,
+        390
+      ],
+      "layoutUnchanged": true
+    },
+    "unchangedBaseline": {
+      "report": "verification/menu-art-verification.json",
+      "sha256": "396774fd7a0ccf7c5a3173df09066cd86d7277e1864774c2af1cf8bb3f83c8ac",
+      "count": 134,
+      "files": [
+        "COMPETITOR-COVERAGE-EXPANSION.md",
+        "COMPETITOR-UI-RESEARCH.md",
+        "CURRENT-BACKLOG.md",
+        "EXPEDITIONS.md",
+        "REPLAY-SHARING.md",
+        "SUBLEVEL-FIVE.md",
+        "VERSUS-MODES.md",
+        "assets/fonts/PROVENANCE.json",
+        "assets/fonts/big-shoulders-display-600.ttf",
+        "assets/fonts/big-shoulders-display-600.woff",
+        "assets/fonts/big-shoulders-display-800.ttf",
+        "assets/fonts/big-shoulders-display-800.woff",
+        "assets/fonts/big-shoulders-display-OFL.txt",
+        "assets/fonts/chivo-400.ttf",
+        "assets/fonts/chivo-400.woff",
+        "assets/fonts/chivo-500.ttf",
+        "assets/fonts/chivo-500.woff",
+        "assets/fonts/chivo-700.ttf",
+        "assets/fonts/chivo-700.woff",
+        "assets/fonts/chivo-OFL.txt",
+        "assets/fonts/jetbrains-mono-500.ttf",
+        "assets/fonts/jetbrains-mono-500.woff",
+        "assets/fonts/jetbrains-mono-OFL.txt",
+        "assets/menu/PROVENANCE.json",
+        "assets/menu/competitive.png",
+        "assets/menu/extraction.png",
+        "assets/menu/holdout.png",
+        "assets/menu/main.png",
+        "assets/menu/multiplayer.png",
+        "assets/menu/royale.png",
+        "assets/menu/standard.png",
+        "assets/menu/survival.png",
+        "assets/menu/zombies.png",
+        "build.sh",
+        "deploy/Dockerfile",
+        "deployment-modes.inc",
+        "expedition-ui.js",
+        "front-end.css",
+        "front-end.html",
+        "game.template.html",
+        "make.py",
+        "modes/sublevel-five/bridge.js",
+        "modes/sublevel-five/game.css",
+        "modes/sublevel-five/game.js",
+        "modes/sublevel-five/layout.html",
+        "modes/sublevel-five/salvo.css",
+        "network-codec.js",
+        "replay-capture.js",
+        "research/competitor-expansion/evidence.json",
+        "server/build.sh",
+        "server/match_server",
+        "server/match_server.cpp",
+        "server/playfab.h",
+        "server/test_expedition.mjs",
+        "server/test_versus.mjs",
+        "server/test_versus_services.mjs",
+        "services/Cargo.lock",
+        "services/Cargo.toml",
+        "services/src/db.rs",
+        "services/src/friends.rs",
+        "services/src/gateway.rs",
+        "services/src/main.rs",
+        "services/src/mode_tests.rs",
+        "services/src/orchestrator.rs",
+        "services/src/party.rs",
+        "services/src/playfab.rs",
+        "services/src/replays.rs",
+        "services/src/util.rs",
+        "services/target/release/salvo-services",
+        "sim.cpp",
+        "sim.wasm",
+        "test_front_end_browser.py",
+        "test_replay_capture.cjs",
+        "test_theater_cadence.cjs",
+        "test_versus.mjs",
+        "test_versus_browser.py",
+        "test_zombies_browser.py",
+        "test_zombies_offline.py",
+        "test_zombies_visual.py",
+        "tests/run_regressions.sh",
+        "tests/test_cover.cpp",
+        "tests/test_expedition.cpp",
+        "tests/test_versus.cpp",
+        "tests/test_versus_parity.cpp",
+        "tools/build_fonts.py",
+        "tools/build_pwa.py",
+        "tools/build_sublevel.py",
+        "vendor/sublevel-five/PROVENANCE.json",
+        "vendor/sublevel-five/original.html",
+        "verification/menu-art/artifact-audit.json",
+        "verification/menu-art/blob-audit.json",
+        "verification/menu-art/build.txt",
+        "verification/menu-art/home-desktop.png",
+        "verification/menu-art/home-portrait.png",
+        "verification/menu-art/menu-art-browser.json",
+        "verification/menu-art/multiplayer-desktop.png",
+        "verification/menu-art/navigation-browser.json",
+        "verification/menu-art/regressions.txt",
+        "verification/menu-art/start-desktop.png",
+        "verification/menu-art/start-portrait.png",
+        "verification/menu-art/survival-desktop.png",
+        "verification/menu-art/survival-portrait-bottom.png",
+        "verification/native-wsbotl-baseline.json",
+        "verification/versus-verification.json",
+        "versus-modes.inc",
+        "versus-ui.js",
+        "web/app.webmanifest",
+        "web/assets/char.1d9a00e6306e44cd.pack",
+        "web/assets/guns.3b4241daa0d2b0b2.pack",
+        "web/assets/hands.8fb78428f89397f2.pack",
+        "web/assets/pwa-client.5a454b915b9da5a6.js",
+        "web/assets/script-1.e89ac35ec8fc43d9.js",
+        "web/assets/script-2.fa4f67bf8d693a18.js",
+        "web/assets/sim.4394f4c5c6abf37c.wasm",
+        "web/assets/sky.2afda957e0087da8.pack",
+        "web/assets/sublevel-five.6f27915313246524.html",
+        "web/assets/tank_hull.803c1733e6423609.glb",
+        "web/assets/tank_turret.993d24d90b697131.glb",
+        "web/assets/vehicle-ac1.d56d76b856aa3349.jpg",
+        "web/assets/vehicle-atv.8e5c43bd4df663da.glb",
+        "web/assets/vehicle-atv_g.9df9af1eefa55467.jpg",
+        "web/assets/vehicle-atv_t.28398962ba169cc6.jpg",
+        "web/assets/vehicle-fa.60556d75cadf2545.jpg",
+        "web/assets/vehicle-fa.db42b377c663f938.glb",
+        "web/assets/vehicle-hmg.62410bc5a648719a.jpg",
+        "web/assets/vehicle-msh.d7ce4afe6ec314ed.glb",
+        "web/assets/vehicle-msh_g.bdd68db3bc7f3af1.jpg",
+        "web/assets/vehicle-msh_t.867bc48a612b732e.jpg",
+        "web/assets/vehicle-wheels.ff46b23dfc766993.jpg",
+        "web/assets/woodpack.4a8c394d95716771.glb",
+        "web/icon-192.png",
+        "web/icon-512.png",
+        "zombies-shell.css",
+        "zombies-shell.js"
+      ],
+      "nativeAndRustTestsRerun": false,
+      "reason": "Only image encoding, build pipeline, MIME handling and package metadata changed; simulation/server/service and CSS match the prior verified build."
+    }
+  },
+  "limitations": [
+    "WebP is lossy at quality 86; image dimensions are retained and the source PNGs remain unchanged.",
+    "Browser checks use Chromium software WebGL and emulated touch/controller input, not physical-device performance measurements.",
+    "This pass does not change gameplay, in-game geometry or hosting."
+  ]
+}

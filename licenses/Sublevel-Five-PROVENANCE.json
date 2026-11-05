@@ -1,0 +1,24 @@
+{
+  "name": "Sublevel Five",
+  "source": "User-supplied index.html",
+  "sourceSha256": "56621bb56b33dc007342daaec28329d0590a0bd8f2ad70ca5fc68b4ae9cda7ff",
+  "sourceBytes": 217184,
+  "upstream": "vendor/sublevel-five/original.html",
+  "runtime": "modes/sublevel-five",
+  "integration": "Local solo Zombies with SALVO lobby and shared settings",
+  "missingCompanionFiles": [
+    "mysterybox.json",
+    "woodpack.json",
+    "objects.json",
+    "crow.json",
+    "zombie.json",
+    "zombie_b.jpg",
+    "witch.json",
+    "witchanim.json",
+    "m_jug.json",
+    "m_dtap.json",
+    "m_qr.json"
+  ],
+  "externalRequestsAtRuntime": false,
+  "fallbacks": "Supplied procedural map, actors and machines; SALVO weapons, textures and fitted hands are reused"
+}

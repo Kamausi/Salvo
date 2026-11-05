@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/mshumer/Claude-of-Duty",
+  "commit": "d9b237b75c9304ab8d9ef4cfa0c3568c7c11a853",
+  "license": "MIT",
+  "upstreamPath": "src/fx/lights.js",
+  "upstreamSha256": "c29b243f758f63343f892040a6bd6d20800b56990c42e2dc509b157d48451172",
+  "adaptation": "Fixed two-slot combat flash pool, injected Three.js r128, lifecycle reset and input guards; unrelated renderer hooks removed."
+}
