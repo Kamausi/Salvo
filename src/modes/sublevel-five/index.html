@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'"><title>SALVO · Zombies · Sublevel Five</title><style>@@SALVO_INCLUDE:modes/sublevel-five/styles/zombies.css@@</style></head><body><canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="vig"></div><div id="flash"></div>
+  <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
+  <div id="hit"></div><div id="dmgdir"></div>
+  <div id="announce"></div><div id="roundmsg"><b></b><span></span></div><div id="nextround" hidden></div><div id="zinfo" hidden></div>
+  <div id="pointerHint" hidden>CLICK TO CAPTURE MOUSE</div><div id="prompt"></div>
+  <div id="downed" hidden>Quick Revive…</div>
+  <div id="timers"></div>
+  <div class="hud-bl"><div id="perks"></div><div id="hpbar"><i></i></div><div id="sprbar"><i></i></div><div id="zSummary"><strong id="zRound">0</strong><div><span>ROUND</span><span id="zRemaining">INTERMISSION</span><span id="zSector">Intake</span></div></div><canvas id="roundc" width="440" height="220"></canvas></div>
+  <canvas id="minimap" width="360" height="280"></canvas>
+  <div class="hud-br"><div id="reloadMeter" hidden><span id="reloadText"></span><div class="reload-track"><i class="reload-window"></i><i id="reloadCursor"></i></div></div><div id="points">500</div><div id="equip"></div><div id="weapon"></div><div id="ammo"><span class="mag">8</span> <span class="res">/ 80</span></div></div>
+</div>
+<div id="touch" hidden>
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tbtns"><button data-t="ads">Aim</button><button data-t="use">Use</button><button data-t="fire">Fire</button><button data-t="knife">Knife</button><button data-t="frag">Frag</button><button data-t="mine">Mine</button><button data-t="monkey">Monkey</button><button data-t="swap">Swap</button><button data-t="reload">Reload</button></div>
+  <button id="tpause">Pause</button>
+</div>
+
+<section class="screen" id="menu">
+  <div class="dossier">
+    <span class="stamp">Site 5 · Sublevel</span>
+    <h1>Sublevel Five</h1>
+    <p class="lede">Hold the sublevel as long as you can. Board the windows, buy weapons off the walls, open the doors, turn on the power, and survive round after round. The round rules are rebuilt from the original game's zombie scripts.</p>
+    <div class="row"><button class="big" id="startBtn" disabled>Loading…</button><span id="loadmsg">Loading the horde</span></div>
+    <ul class="keys">
+      <li><b>WASD</b> move</li><li><b>Shift</b> sprint</li><li><b>Mouse</b> aim and fire</li><li><b>Right</b> aim down sights</li>
+      <li><b>R</b> reload</li><li><b>Q / wheel</b> swap weapon</li><li><b>F</b> buy, use, rebuild</li><li><b>V</b> knife</li><li><b>G</b> grenade (hold to cook)</li><li><b>C</b> claymore</li><li><b>T</b> cymbal monkey</li><li><b>Tab</b> zombies left</li>
+      <li class="wide"><b>Controller</b> sticks move and look · RT fire · LT aim · X use · B reload · Y swap · RB knife · LB grenade · D-pad down claymore · D-pad up monkey · L3 sprint · Back zombies left</li>
+    </ul>
+    <label class="sens" for="sens">Look sensitivity <input type="range" id="sens" min="0.3" max="3" step="0.05" value="1"></label>
+    <label class="sens" for="bright">Brightness <input type="range" id="bright" min="0.6" max="2.2" step="0.05" value="1"></label>
+    <details>
+      <summary>Field notes: the rules this runs on</summary>
+      <dl class="notes">
+        <dt>Zombie health</dt><dd>150 on round 1, +100 a round through round 9, then +10% a round.</dd>
+        <dt>Horde size</dt><dd>24 + 3 × max(1, round ÷ 5), times 0.15 × round from round 10. Rounds 1–4 send 25%, 30%, 50% and 70% of that: 6, 8, 13, 18.</dd>
+        <dt>Spawn gap</dt><dd>2.0 s, ×0.95 each round, never under 0.08 s. At most 24 alive at once.</dd>
+        <dt>Speed</dt><dd>Move speed only rises at the end of a round, so round 1 is walkers only. After that each zombie rolls between 8 × (round − 1) and that + 35: up to 35 walks, up to 70 runs, above that sprints.</dd>
+        <dt>Tearing</dt><dd>A zombie pulls one board per tear animation (about 1.8 s), and half the time stops to taunt for 1.5–2.6 s before the next. You rebuild a board every 0.6 s (0.3 s with Quick Hands).</dd>
+        <dt>Health</dt><dd>Default difficulty scales damage you take by 100 ÷ 275, so a zombie hit costs about 18 of your 100 health. A hit that would kill you leaves you at 1 health and safe for 1 s instead. Health refills 3 s after the last hit.</dd>
+        <dt>Movement</dt><dd>Backpedalling is 0.7× speed and strafing 0.8×. A sprint lasts 4 s and needs 1 s of meter to start (Long Stride doubles it); the meter refills second for second.</dd>
+        <dt>Rounds</dt><dd>About 12 s between rounds. The tally pulses while you wait, and a countdown shows when the next round starts. Hold Tab for zombies alive and left this round.</dd>
+        <dt>Risers</dt><dd>About a third of the horde claws up out of the yard: they start 45 units (1.14 m) under the ground, climb out, then head for a window.</dd>
+        <dt>Death Machine</dt><dd>A power-up: 30 s of a minigun with no reloads. While you hold it you can't buy perks, wall weapons or upgrades, and your own guns come back when it ends.</dd>
+        <dt>Fire Sale</dt><dd>A power-up: for 30 s the Mystery Crate costs 10 points and won't move.</dd>
+        <dt>The Thief</dt><dd>Every 4 to 6 rounds a thief round replaces the horde (Five's Pentagon Thief). He has 2,000 health per round (60,000 at most), walks until shot, runs once hit and sprints after losing 15%. If he reaches you he takes the gun in your hands and flees: kill him within 30 s to get it back with full ammo, a Max Ammo and a Fire Sale (a Bonfire Sale if he never stole anything). If he escapes, he drops a Max Ammo and the next thief carries your gun.</dd>
+        <dt>Bonfire Sale</dt><dd>Only the thief drops it: for 30 s the Upgrade Bench costs 1,000.</dd>
+        <dt>Last stand</dt><dd>With Quick Revive you go down holding a pistol you can still fire (the Arc Pistol if you own one, otherwise a Service Pistol), while the view drifts the way the original's last-stand sway does. Your gun comes back when you get up.</dd>
+        <dt>Stuck zombies</dt><dd>As in the original's spawn failsafe, a zombie that barely moves for 30 s is removed and sent back into the spawn queue, so a round can't stall.</dd>
+        <dt>Attack spots</dt><dd>Each window has 3 attack spots, as in the original: up to three zombies tear at a window together, the rest wait outside and try again every half second.</dd>
+        <dt>Equipment</dt><dd>You start with 2 frag grenades and get 2 more each round, up to 4. Hold G to cook one (it ticks each second), let go to throw; hold it past its 3 s fuse and it goes off in your hand. Frags refill at the chalk on the Intake's south wall (250). Claymores (1000, Laboratory) give you 2 each round; C plants one in front of you, and it fires at zombies walking into its front. The Bowie Knife (3000, Crypt) makes the knife hit far harder.</dd>
+        <dt>Cymbal monkey</dt><dd>The Mystery Crate can hand you 3 cymbal monkeys. Press T to throw one: once it lands it clangs its cymbals for 8 s and every zombie inside walks to it instead of you, then it blows up. Max Ammo refills them.</dd>
+        <dt>Napalm zombie</dt><dd>From round 5–7 a burning zombie may turn up inside. Up close it winds up and explodes, killing every zombie near it and leaving a fire that burns for 20 s. It also explodes when you kill it, so shoot it from a distance.</dd>
+        <dt>Shrieker</dt><dd>From round 4–7 a pale zombie may appear halfway through a round. Its scream blurs your view and muffles every sound for a few seconds, and its death scream freezes the zombies around it. Only one of the two comes in a round.</dd>
+        <dt>Power-ups</dt><dd>One drops when total points earned pass a target that starts at 2,500 and moves up by 2,000, growing ×1.14 each time. At most 4 a round, from a shuffled bag.</dd>
+        <dt>Points</dt><dd>10 a hit, 50 a kill, 100 a headshot kill, 130 a knife kill, 10 a board (500 a round at most).</dd>
+        <dt>Barriers</dt><dd>Six boards a window. Zombies tear one at a time, then climb through. Windows only spawn once their room is open.</dd>
+      </dl>
+    </details>
+    <p class="small" id="best"></p>
+  </div>
+</section>
+
+<section class="screen" id="pause" hidden>
+  <div class="dossier">
+    <span class="stamp">SALVO / ZOMBIES / SUBLEVEL FIVE</span><h2>Paused</h2><p id="pauseControls"></p>
+    <div class="row"><button class="big" id="resumeBtn">Resume</button><button class="big" id="pauseCamera">Camera: First person</button><button class="big" id="quitBtn">Return to Zombies lobby</button></div>
+    <label class="sens" for="sens2">Look sensitivity <input type="range" id="sens2" min="0.3" max="3" step="0.05" value="1"></label>
+    <label class="sens" for="bright2">Brightness <input type="range" id="bright2" min="0.6" max="2.2" step="0.05" value="1"></label>
+  </div>
+</section>
+
+<section class="screen" id="over" hidden>
+  <div class="dossier">
+    <span class="stamp">Overrun</span>
+    <h2 id="overTitle">You survived 1 round</h2>
+    <dl class="stats">
+      <div><dt>Rounds cleared</dt><dd id="sRound">1</dd></div>
+      <div><dt>Kills</dt><dd id="sKills">0</dd></div>
+      <div><dt>Headshots</dt><dd id="sHeads">0</dd></div>
+      <div><dt>Points</dt><dd id="sPoints">0</dd></div>
+    </dl>
+    <div class="row"><button class="big" id="againBtn">Deploy again</button><button class="big" id="returnLobby">Return to Zombies lobby</button></div>
+    <p class="small" id="best2"></p>
+  </div>
+</section>
+
+<script>@@SALVO_INCLUDE:modes/sublevel-five/vendor/three.min.js@@</script><script>@@SALVO_INCLUDE:modes/sublevel-five/game.js@@</script></body></html>
