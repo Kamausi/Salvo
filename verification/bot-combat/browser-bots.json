@@ -1,0 +1,62 @@
+[
+  {
+    "target": "salvo.html",
+    "tick": 425,
+    "slot": 4,
+    "cover": [
+      8,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "position": [
+      24.3799991607666,
+      0,
+      -6.655271053314209
+    ],
+    "height": 1.2000000476837158,
+    "eye": 1.0200000476837159,
+    "bad": false,
+    "build": "1v2iq1n",
+    "seek": {
+      "same": true,
+      "bad": false,
+      "end": 3611,
+      "checksum": 1077711226
+    },
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "tick": 425,
+    "slot": 4,
+    "cover": [
+      8,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "position": [
+      24.3799991607666,
+      0,
+      -6.655271053314209
+    ],
+    "height": 1.2000000476837158,
+    "eye": 1.0200000476837159,
+    "bad": false,
+    "build": "1v2iq1n",
+    "seek": {
+      "same": true,
+      "bad": false,
+      "end": 3611,
+      "checksum": 1077711226
+    },
+    "consoleErrors": []
+  }
+]

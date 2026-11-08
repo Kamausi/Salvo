@@ -1,0 +1,2434 @@
+salvo.html custom settings, swaps, persistence and reachable controls
+salvo.html independent old presets and every remapped native action
+salvo.html release barriers, ownership, death and physical pause
+salvo.html dynamic training/cover hints and physical menu/Theater paths
+salvo.html raw Zombies boundary and corrupt custom persistence
+salvo.html controller remapping PASS
+web/index.html custom settings, swaps, persistence and reachable controls
+web/index.html independent old presets and every remapped native action
+web/index.html release barriers, ownership, death and physical pause
+web/index.html dynamic training/cover hints and physical menu/Theater paths
+web/index.html raw Zombies boundary and corrupt custom persistence
+web/index.html controller remapping PASS
+[
+  {
+    "target": "salvo.html",
+    "persistence": {
+      "customReload": true,
+      "invalidMapAtomicFallback": true,
+      "reset": true,
+      "settingsReadOnly": true
+    },
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "all14ControlsReachable": true,
+        "reservedButtonsAbsent": true,
+        "disclosurePointerAccessible": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "all14ControlsReachable": true,
+        "reservedButtonsAbsent": true,
+        "disclosurePointerAccessible": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "all14ControlsReachable": true,
+        "reservedButtonsAbsent": true,
+        "disclosurePointerAccessible": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "all14ControlsReachable": true,
+        "reservedButtonsAbsent": true,
+        "disclosurePointerAccessible": true
+      }
+    ],
+    "navigation": {
+      "changed": true,
+      "focus": true,
+      "restored": true,
+      "physicalBack": true
+    },
+    "oldPresetOracle": {
+      "standard": {
+        "crouch": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 76
+        },
+        "beforeProne": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 77
+        },
+        "prone": {
+          "bits": 64,
+          "request": 0,
+          "stance": 2,
+          "tick": 78
+        },
+        "rows": [
+          {
+            "action": "jump",
+            "mask": 1,
+            "request": 0,
+            "first": {
+              "bits": 1,
+              "request": 0,
+              "stance": 0,
+              "tick": 79
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 80
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 81
+            }
+          },
+          {
+            "action": "reloadUse",
+            "mask": 136,
+            "request": 0,
+            "first": {
+              "bits": 136,
+              "request": 0,
+              "stance": 0,
+              "tick": 82
+            },
+            "held": {
+              "bits": 128,
+              "request": 0,
+              "stance": 0,
+              "tick": 83
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 84
+            }
+          },
+          {
+            "action": "swap",
+            "mask": 0,
+            "request": 4,
+            "first": {
+              "bits": 0,
+              "request": 4,
+              "stance": 0,
+              "tick": 85
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 86
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 87
+            }
+          },
+          {
+            "action": "tactical",
+            "mask": 256,
+            "request": 0,
+            "first": {
+              "bits": 256,
+              "request": 0,
+              "stance": 0,
+              "tick": 88
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 89
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 90
+            }
+          },
+          {
+            "action": "lethal",
+            "mask": 0,
+            "request": 9,
+            "first": {
+              "bits": 0,
+              "request": 9,
+              "stance": 0,
+              "tick": 91
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 92
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 93
+            }
+          },
+          {
+            "action": "melee",
+            "mask": 512,
+            "request": 0,
+            "first": {
+              "bits": 512,
+              "request": 0,
+              "stance": 0,
+              "tick": 94
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 95
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 96
+            }
+          },
+          {
+            "action": "streak1",
+            "mask": 0,
+            "request": 13,
+            "first": {
+              "bits": 0,
+              "request": 13,
+              "stance": 0,
+              "tick": 97
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 98
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 99
+            }
+          },
+          {
+            "action": "streak2",
+            "mask": 0,
+            "request": 21,
+            "first": {
+              "bits": 0,
+              "request": 21,
+              "stance": 0,
+              "tick": 100
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 101
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 102
+            }
+          },
+          {
+            "action": "streak3",
+            "mask": 0,
+            "request": 29,
+            "first": {
+              "bits": 0,
+              "request": 29,
+              "stance": 0,
+              "tick": 103
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 104
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 105
+            }
+          },
+          {
+            "action": "field",
+            "mask": 0,
+            "request": 11,
+            "first": {
+              "bits": 0,
+              "request": 11,
+              "stance": 0,
+              "tick": 106
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 107
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 108
+            }
+          }
+        ],
+        "equipment": {
+          "bits": 0,
+          "request": 10,
+          "stance": 0,
+          "tick": 109
+        },
+        "heldEquipment": {
+          "bits": 0,
+          "request": 0,
+          "stance": 0,
+          "tick": 110
+        },
+        "fire": {
+          "bits": 4,
+          "request": 0,
+          "stance": 0,
+          "tick": 111
+        },
+        "fireHeld": {
+          "bits": 4,
+          "request": 0,
+          "stance": 0,
+          "tick": 112
+        },
+        "aim": {
+          "bits": 16,
+          "request": 0,
+          "stance": 0,
+          "tick": 113
+        },
+        "aimHeld": {
+          "bits": 16,
+          "request": 0,
+          "stance": 0,
+          "tick": 114
+        },
+        "sprint": {
+          "bits": 2,
+          "request": 0,
+          "stance": 0,
+          "tick": 115
+        },
+        "latched": {
+          "bits": 2,
+          "request": 0,
+          "stance": 0,
+          "tick": 116
+        },
+        "stopped": {
+          "bits": 0,
+          "request": 0,
+          "stance": 0,
+          "tick": 117
+        }
+      },
+      "tactical": {
+        "crouch": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 76
+        },
+        "beforeProne": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 77
+        },
+        "prone": {
+          "bits": 64,
+          "request": 0,
+          "stance": 2,
+          "tick": 78
+        },
+        "rows": [
+          {
+            "action": "jump",
+            "mask": 1,
+            "request": 0,
+            "first": {
+              "bits": 1,
+              "request": 0,
+              "stance": 0,
+              "tick": 79
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 80
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 81
+            }
+          },
+          {
+            "action": "reloadUse",
+            "mask": 136,
+            "request": 0,
+            "first": {
+              "bits": 136,
+              "request": 0,
+              "stance": 0,
+              "tick": 82
+            },
+            "held": {
+              "bits": 128,
+              "request": 0,
+              "stance": 0,
+              "tick": 83
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 84
+            }
+          },
+          {
+            "action": "swap",
+            "mask": 0,
+            "request": 4,
+            "first": {
+              "bits": 0,
+              "request": 4,
+              "stance": 0,
+              "tick": 85
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 86
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 87
+            }
+          },
+          {
+            "action": "tactical",
+            "mask": 256,
+            "request": 0,
+            "first": {
+              "bits": 256,
+              "request": 0,
+              "stance": 0,
+              "tick": 88
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 89
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 90
+            }
+          },
+          {
+            "action": "lethal",
+            "mask": 0,
+            "request": 9,
+            "first": {
+              "bits": 0,
+              "request": 9,
+              "stance": 0,
+              "tick": 91
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 92
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 93
+            }
+          },
+          {
+            "action": "melee",
+            "mask": 512,
+            "request": 0,
+            "first": {
+              "bits": 512,
+              "request": 0,
+              "stance": 0,
+              "tick": 94
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 95
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 96
+            }
+          },
+          {
+            "action": "streak1",
+            "mask": 0,
+            "request": 13,
+            "first": {
+              "bits": 0,
+              "request": 13,
+              "stance": 0,
+              "tick": 97
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 98
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 99
+            }
+          },
+          {
+            "action": "streak2",
+            "mask": 0,
+            "request": 21,
+            "first": {
+              "bits": 0,
+              "request": 21,
+              "stance": 0,
+              "tick": 100
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 101
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 102
+            }
+          },
+          {
+            "action": "streak3",
+            "mask": 0,
+            "request": 29,
+            "first": {
+              "bits": 0,
+              "request": 29,
+              "stance": 0,
+              "tick": 103
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 104
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 105
+            }
+          },
+          {
+            "action": "field",
+            "mask": 0,
+            "request": 11,
+            "first": {
+              "bits": 0,
+              "request": 11,
+              "stance": 0,
+              "tick": 106
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 107
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 108
+            }
+          }
+        ],
+        "equipment": {
+          "bits": 0,
+          "request": 10,
+          "stance": 0,
+          "tick": 109
+        },
+        "heldEquipment": {
+          "bits": 0,
+          "request": 0,
+          "stance": 0,
+          "tick": 110
+        },
+        "fire": {
+          "bits": 4,
+          "request": 0,
+          "stance": 0,
+          "tick": 111
+        },
+        "fireHeld": {
+          "bits": 4,
+          "request": 0,
+          "stance": 0,
+          "tick": 112
+        },
+        "aim": {
+          "bits": 16,
+          "request": 0,
+          "stance": 0,
+          "tick": 113
+        },
+        "aimHeld": {
+          "bits": 16,
+          "request": 0,
+          "stance": 0,
+          "tick": 114
+        },
+        "sprint": {
+          "bits": 2,
+          "request": 0,
+          "stance": 0,
+          "tick": 115
+        },
+        "latched": {
+          "bits": 2,
+          "request": 0,
+          "stance": 0,
+          "tick": 116
+        },
+        "stopped": {
+          "bits": 0,
+          "request": 0,
+          "stance": 0,
+          "tick": 117
+        }
+      }
+    },
+    "customActionOracle": {
+      "crouch": {
+        "bits": 32,
+        "request": 0,
+        "stance": 1,
+        "tick": 76
+      },
+      "beforeProne": {
+        "bits": 32,
+        "request": 0,
+        "stance": 1,
+        "tick": 77
+      },
+      "prone": {
+        "bits": 64,
+        "request": 0,
+        "stance": 2,
+        "tick": 78
+      },
+      "rows": [
+        {
+          "action": "jump",
+          "mask": 1,
+          "request": 0,
+          "first": {
+            "bits": 1,
+            "request": 0,
+            "stance": 0,
+            "tick": 79
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 80
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 81
+          }
+        },
+        {
+          "action": "reloadUse",
+          "mask": 136,
+          "request": 0,
+          "first": {
+            "bits": 136,
+            "request": 0,
+            "stance": 0,
+            "tick": 82
+          },
+          "held": {
+            "bits": 128,
+            "request": 0,
+            "stance": 0,
+            "tick": 83
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 84
+          }
+        },
+        {
+          "action": "swap",
+          "mask": 0,
+          "request": 4,
+          "first": {
+            "bits": 0,
+            "request": 4,
+            "stance": 0,
+            "tick": 85
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 86
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 87
+          }
+        },
+        {
+          "action": "tactical",
+          "mask": 256,
+          "request": 0,
+          "first": {
+            "bits": 256,
+            "request": 0,
+            "stance": 0,
+            "tick": 88
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 89
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 90
+          }
+        },
+        {
+          "action": "lethal",
+          "mask": 0,
+          "request": 9,
+          "first": {
+            "bits": 0,
+            "request": 9,
+            "stance": 0,
+            "tick": 91
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 92
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 93
+          }
+        },
+        {
+          "action": "melee",
+          "mask": 512,
+          "request": 0,
+          "first": {
+            "bits": 512,
+            "request": 0,
+            "stance": 0,
+            "tick": 94
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 95
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 96
+          }
+        },
+        {
+          "action": "streak1",
+          "mask": 0,
+          "request": 13,
+          "first": {
+            "bits": 0,
+            "request": 13,
+            "stance": 0,
+            "tick": 97
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 98
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 99
+          }
+        },
+        {
+          "action": "streak2",
+          "mask": 0,
+          "request": 21,
+          "first": {
+            "bits": 0,
+            "request": 21,
+            "stance": 0,
+            "tick": 100
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 101
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 102
+          }
+        },
+        {
+          "action": "streak3",
+          "mask": 0,
+          "request": 29,
+          "first": {
+            "bits": 0,
+            "request": 29,
+            "stance": 0,
+            "tick": 103
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 104
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 105
+          }
+        },
+        {
+          "action": "field",
+          "mask": 0,
+          "request": 11,
+          "first": {
+            "bits": 0,
+            "request": 11,
+            "stance": 0,
+            "tick": 106
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 107
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 108
+          }
+        }
+      ],
+      "equipment": {
+        "bits": 0,
+        "request": 10,
+        "stance": 0,
+        "tick": 109
+      },
+      "heldEquipment": {
+        "bits": 0,
+        "request": 0,
+        "stance": 0,
+        "tick": 110
+      },
+      "fire": {
+        "bits": 4,
+        "request": 0,
+        "stance": 0,
+        "tick": 111
+      },
+      "fireHeld": {
+        "bits": 4,
+        "request": 0,
+        "stance": 0,
+        "tick": 112
+      },
+      "aim": {
+        "bits": 16,
+        "request": 0,
+        "stance": 0,
+        "tick": 113
+      },
+      "aimHeld": {
+        "bits": 16,
+        "request": 0,
+        "stance": 0,
+        "tick": 114
+      },
+      "sprint": {
+        "bits": 2,
+        "request": 0,
+        "stance": 0,
+        "tick": 115
+      },
+      "latched": {
+        "bits": 2,
+        "request": 0,
+        "stance": 0,
+        "tick": 116
+      },
+      "stopped": {
+        "bits": 0,
+        "request": 0,
+        "stance": 0,
+        "tick": 117
+      }
+    },
+    "triggerThresholds": {
+      "rows": [
+        {
+          "preset": "standard",
+          "value": 0.29,
+          "pressed": false,
+          "bits": 0
+        },
+        {
+          "preset": "standard",
+          "value": 0.3,
+          "pressed": false,
+          "bits": 0
+        },
+        {
+          "preset": "standard",
+          "value": 0.31,
+          "pressed": false,
+          "bits": 20
+        },
+        {
+          "preset": "standard",
+          "value": 0,
+          "pressed": true,
+          "bits": 0
+        },
+        {
+          "preset": "tactical",
+          "value": 0.29,
+          "pressed": false,
+          "bits": 0
+        },
+        {
+          "preset": "tactical",
+          "value": 0.3,
+          "pressed": false,
+          "bits": 0
+        },
+        {
+          "preset": "tactical",
+          "value": 0.31,
+          "pressed": false,
+          "bits": 20
+        },
+        {
+          "preset": "tactical",
+          "value": 0,
+          "pressed": true,
+          "bits": 0
+        }
+      ],
+      "jump": [
+        {
+          "value": 0.29,
+          "bits": 0
+        },
+        {
+          "value": 0.3,
+          "bits": 0
+        },
+        {
+          "value": 0.31,
+          "bits": 1
+        },
+        {
+          "value": 0.31,
+          "bits": 0
+        },
+        {
+          "value": 0.3,
+          "bits": 0
+        },
+        {
+          "value": 0.31,
+          "bits": 1
+        }
+      ],
+      "digital": {
+        "bits": 20,
+        "request": 0,
+        "stance": 0,
+        "tick": 141
+      },
+      "held": {
+        "bits": 20,
+        "request": 0,
+        "stance": 0,
+        "tick": 142
+      },
+      "adsOrder": {
+        "first": -0.012499999999999997,
+        "second": -0.008783783783783783,
+        "factor": 0.7027027027027027
+      }
+    },
+    "rearmAndOwnership": {
+      "immediate": true,
+      "blocked": true,
+      "fresh": true,
+      "unplug": true,
+      "reconnect": true,
+      "reconnectFresh": true,
+      "replacement": true,
+      "replacementHeld": true,
+      "replacementFresh": true,
+      "nonPadQueue": true,
+      "nonPadConsumed": true,
+      "mouseFire": true,
+      "mouseAim": true,
+      "touchFire": true,
+      "resetBlocked": true,
+      "resetFresh": true
+    },
+    "presetTransitionBarriers": {
+      "customInactive": true,
+      "standardBlocked": true,
+      "standardFresh": true,
+      "analogBlocked": true,
+      "thresholdQuiet": true,
+      "analogFresh": true
+    },
+    "deathSkip": {
+      "jump": true,
+      "held": true,
+      "fire": true
+    },
+    "physicalBoundaries": {
+      "pause": {
+        "paused": true,
+        "pausedReconnectBlocked": true,
+        "hud": true,
+        "back": true,
+        "challenge": true,
+        "closed": true,
+        "resumed": true,
+        "noFire": true,
+        "fresh": true
+      },
+      "comparison": true,
+      "theater": {
+        "play": true,
+        "physicalBack": true
+      }
+    },
+    "dynamicHints": {
+      "training": {
+        "hints": [
+          "Move with the left stick.",
+          "Press RT to jump.",
+          "Press LT to crouch.",
+          "Hold B to aim.",
+          "Aim at a red enemy and press A.",
+          "Press R3 and wait for the reload."
+        ],
+        "bindings": "Controller: left stick move, right stick look. RT jump / mantle \u00b7 LT crouch / hold prone \u00b7 R3 reload / hold use \u00b7 LB swap weapon \u00b7 Y tactical \u00b7 L3 lethal \u00b7 B aim down sights \u00b7 A fire \u00b7 RB sprint \u00b7 X knife \u00b7 D-Pad \u2193 streak 1 \u00b7 D-Pad \u2192 streak 2 \u00b7 D-Pad \u2190 streak 3 \u00b7 D-Pad \u2191 field upgrade. Menus use A / B; Start pauses.",
+        "noXP": true
+      },
+      "cover": {
+        "hint": "R3 \u00b7 Turn corner  /  LT \u00b7 Exit",
+        "first": {
+          "bits": 128,
+          "request": 0,
+          "stance": 1,
+          "tick": 127
+        },
+        "held": {
+          "bits": 128,
+          "request": 0,
+          "stance": 1,
+          "tick": 128
+        },
+        "turning": true
+      }
+    },
+    "zombiesBoundary": {
+      "axes": [
+        0.7,
+        -0.7,
+        0.6,
+        0.6
+      ],
+      "buttonA": true,
+      "triggerValue": 0.31,
+      "keyboardBindings": {
+        "fwd": "KeyW",
+        "back": "KeyS",
+        "left": "KeyA",
+        "right": "KeyD",
+        "sprint": "ShiftLeft",
+        "jump": "Space",
+        "crouch": "KeyC",
+        "prone": "KeyZ",
+        "reload": "KeyR",
+        "lethal": "KeyG",
+        "tact": "KeyT",
+        "field": "KeyX",
+        "melee": "KeyV",
+        "use": "KeyF",
+        "swap": "KeyQ",
+        "prim": "Digit1",
+        "sec": "Digit2",
+        "ks1": "Digit4",
+        "ks2": "Digit5",
+        "ks3": "Digit6",
+        "perf": "KeyP",
+        "ping": "KeyB",
+        "inspect": "KeyI"
+      },
+      "nativeMappingAbsent": true
+    },
+    "screenshots": [
+      "controller-remap-standalone-1920x1080.png",
+      "controller-remap-standalone-390x844.png",
+      "controller-remap-standalone-844x390.png",
+      "controller-remap-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "persistence": {
+      "customReload": true,
+      "invalidMapAtomicFallback": true,
+      "reset": true,
+      "settingsReadOnly": true
+    },
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "all14ControlsReachable": true,
+        "reservedButtonsAbsent": true,
+        "disclosurePointerAccessible": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "all14ControlsReachable": true,
+        "reservedButtonsAbsent": true,
+        "disclosurePointerAccessible": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "all14ControlsReachable": true,
+        "reservedButtonsAbsent": true,
+        "disclosurePointerAccessible": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "all14ControlsReachable": true,
+        "reservedButtonsAbsent": true,
+        "disclosurePointerAccessible": true
+      }
+    ],
+    "navigation": {
+      "changed": true,
+      "focus": true,
+      "restored": true,
+      "physicalBack": true
+    },
+    "oldPresetOracle": {
+      "standard": {
+        "crouch": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 76
+        },
+        "beforeProne": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 77
+        },
+        "prone": {
+          "bits": 64,
+          "request": 0,
+          "stance": 2,
+          "tick": 78
+        },
+        "rows": [
+          {
+            "action": "jump",
+            "mask": 1,
+            "request": 0,
+            "first": {
+              "bits": 1,
+              "request": 0,
+              "stance": 0,
+              "tick": 79
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 80
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 81
+            }
+          },
+          {
+            "action": "reloadUse",
+            "mask": 136,
+            "request": 0,
+            "first": {
+              "bits": 136,
+              "request": 0,
+              "stance": 0,
+              "tick": 82
+            },
+            "held": {
+              "bits": 128,
+              "request": 0,
+              "stance": 0,
+              "tick": 83
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 84
+            }
+          },
+          {
+            "action": "swap",
+            "mask": 0,
+            "request": 4,
+            "first": {
+              "bits": 0,
+              "request": 4,
+              "stance": 0,
+              "tick": 85
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 86
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 87
+            }
+          },
+          {
+            "action": "tactical",
+            "mask": 256,
+            "request": 0,
+            "first": {
+              "bits": 256,
+              "request": 0,
+              "stance": 0,
+              "tick": 88
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 89
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 90
+            }
+          },
+          {
+            "action": "lethal",
+            "mask": 0,
+            "request": 9,
+            "first": {
+              "bits": 0,
+              "request": 9,
+              "stance": 0,
+              "tick": 91
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 92
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 93
+            }
+          },
+          {
+            "action": "melee",
+            "mask": 512,
+            "request": 0,
+            "first": {
+              "bits": 512,
+              "request": 0,
+              "stance": 0,
+              "tick": 94
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 95
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 96
+            }
+          },
+          {
+            "action": "streak1",
+            "mask": 0,
+            "request": 13,
+            "first": {
+              "bits": 0,
+              "request": 13,
+              "stance": 0,
+              "tick": 97
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 98
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 99
+            }
+          },
+          {
+            "action": "streak2",
+            "mask": 0,
+            "request": 21,
+            "first": {
+              "bits": 0,
+              "request": 21,
+              "stance": 0,
+              "tick": 100
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 101
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 102
+            }
+          },
+          {
+            "action": "streak3",
+            "mask": 0,
+            "request": 29,
+            "first": {
+              "bits": 0,
+              "request": 29,
+              "stance": 0,
+              "tick": 103
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 104
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 105
+            }
+          },
+          {
+            "action": "field",
+            "mask": 0,
+            "request": 11,
+            "first": {
+              "bits": 0,
+              "request": 11,
+              "stance": 0,
+              "tick": 106
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 107
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 108
+            }
+          }
+        ],
+        "equipment": {
+          "bits": 0,
+          "request": 10,
+          "stance": 0,
+          "tick": 109
+        },
+        "heldEquipment": {
+          "bits": 0,
+          "request": 0,
+          "stance": 0,
+          "tick": 110
+        },
+        "fire": {
+          "bits": 4,
+          "request": 0,
+          "stance": 0,
+          "tick": 111
+        },
+        "fireHeld": {
+          "bits": 4,
+          "request": 0,
+          "stance": 0,
+          "tick": 112
+        },
+        "aim": {
+          "bits": 16,
+          "request": 0,
+          "stance": 0,
+          "tick": 113
+        },
+        "aimHeld": {
+          "bits": 16,
+          "request": 0,
+          "stance": 0,
+          "tick": 114
+        },
+        "sprint": {
+          "bits": 2,
+          "request": 0,
+          "stance": 0,
+          "tick": 115
+        },
+        "latched": {
+          "bits": 2,
+          "request": 0,
+          "stance": 0,
+          "tick": 116
+        },
+        "stopped": {
+          "bits": 0,
+          "request": 0,
+          "stance": 0,
+          "tick": 117
+        }
+      },
+      "tactical": {
+        "crouch": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 76
+        },
+        "beforeProne": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 77
+        },
+        "prone": {
+          "bits": 64,
+          "request": 0,
+          "stance": 2,
+          "tick": 78
+        },
+        "rows": [
+          {
+            "action": "jump",
+            "mask": 1,
+            "request": 0,
+            "first": {
+              "bits": 1,
+              "request": 0,
+              "stance": 0,
+              "tick": 79
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 80
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 81
+            }
+          },
+          {
+            "action": "reloadUse",
+            "mask": 136,
+            "request": 0,
+            "first": {
+              "bits": 136,
+              "request": 0,
+              "stance": 0,
+              "tick": 82
+            },
+            "held": {
+              "bits": 128,
+              "request": 0,
+              "stance": 0,
+              "tick": 83
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 84
+            }
+          },
+          {
+            "action": "swap",
+            "mask": 0,
+            "request": 4,
+            "first": {
+              "bits": 0,
+              "request": 4,
+              "stance": 0,
+              "tick": 85
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 86
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 87
+            }
+          },
+          {
+            "action": "tactical",
+            "mask": 256,
+            "request": 0,
+            "first": {
+              "bits": 256,
+              "request": 0,
+              "stance": 0,
+              "tick": 88
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 89
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 90
+            }
+          },
+          {
+            "action": "lethal",
+            "mask": 0,
+            "request": 9,
+            "first": {
+              "bits": 0,
+              "request": 9,
+              "stance": 0,
+              "tick": 91
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 92
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 93
+            }
+          },
+          {
+            "action": "melee",
+            "mask": 512,
+            "request": 0,
+            "first": {
+              "bits": 512,
+              "request": 0,
+              "stance": 0,
+              "tick": 94
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 95
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 96
+            }
+          },
+          {
+            "action": "streak1",
+            "mask": 0,
+            "request": 13,
+            "first": {
+              "bits": 0,
+              "request": 13,
+              "stance": 0,
+              "tick": 97
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 98
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 99
+            }
+          },
+          {
+            "action": "streak2",
+            "mask": 0,
+            "request": 21,
+            "first": {
+              "bits": 0,
+              "request": 21,
+              "stance": 0,
+              "tick": 100
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 101
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 102
+            }
+          },
+          {
+            "action": "streak3",
+            "mask": 0,
+            "request": 29,
+            "first": {
+              "bits": 0,
+              "request": 29,
+              "stance": 0,
+              "tick": 103
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 104
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 105
+            }
+          },
+          {
+            "action": "field",
+            "mask": 0,
+            "request": 11,
+            "first": {
+              "bits": 0,
+              "request": 11,
+              "stance": 0,
+              "tick": 106
+            },
+            "held": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 107
+            },
+            "release": {
+              "bits": 0,
+              "request": 0,
+              "stance": 0,
+              "tick": 108
+            }
+          }
+        ],
+        "equipment": {
+          "bits": 0,
+          "request": 10,
+          "stance": 0,
+          "tick": 109
+        },
+        "heldEquipment": {
+          "bits": 0,
+          "request": 0,
+          "stance": 0,
+          "tick": 110
+        },
+        "fire": {
+          "bits": 4,
+          "request": 0,
+          "stance": 0,
+          "tick": 111
+        },
+        "fireHeld": {
+          "bits": 4,
+          "request": 0,
+          "stance": 0,
+          "tick": 112
+        },
+        "aim": {
+          "bits": 16,
+          "request": 0,
+          "stance": 0,
+          "tick": 113
+        },
+        "aimHeld": {
+          "bits": 16,
+          "request": 0,
+          "stance": 0,
+          "tick": 114
+        },
+        "sprint": {
+          "bits": 2,
+          "request": 0,
+          "stance": 0,
+          "tick": 115
+        },
+        "latched": {
+          "bits": 2,
+          "request": 0,
+          "stance": 0,
+          "tick": 116
+        },
+        "stopped": {
+          "bits": 0,
+          "request": 0,
+          "stance": 0,
+          "tick": 117
+        }
+      }
+    },
+    "customActionOracle": {
+      "crouch": {
+        "bits": 32,
+        "request": 0,
+        "stance": 1,
+        "tick": 76
+      },
+      "beforeProne": {
+        "bits": 32,
+        "request": 0,
+        "stance": 1,
+        "tick": 77
+      },
+      "prone": {
+        "bits": 64,
+        "request": 0,
+        "stance": 2,
+        "tick": 78
+      },
+      "rows": [
+        {
+          "action": "jump",
+          "mask": 1,
+          "request": 0,
+          "first": {
+            "bits": 1,
+            "request": 0,
+            "stance": 0,
+            "tick": 79
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 80
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 81
+          }
+        },
+        {
+          "action": "reloadUse",
+          "mask": 136,
+          "request": 0,
+          "first": {
+            "bits": 136,
+            "request": 0,
+            "stance": 0,
+            "tick": 82
+          },
+          "held": {
+            "bits": 128,
+            "request": 0,
+            "stance": 0,
+            "tick": 83
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 84
+          }
+        },
+        {
+          "action": "swap",
+          "mask": 0,
+          "request": 4,
+          "first": {
+            "bits": 0,
+            "request": 4,
+            "stance": 0,
+            "tick": 85
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 86
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 87
+          }
+        },
+        {
+          "action": "tactical",
+          "mask": 256,
+          "request": 0,
+          "first": {
+            "bits": 256,
+            "request": 0,
+            "stance": 0,
+            "tick": 88
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 89
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 90
+          }
+        },
+        {
+          "action": "lethal",
+          "mask": 0,
+          "request": 9,
+          "first": {
+            "bits": 0,
+            "request": 9,
+            "stance": 0,
+            "tick": 91
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 92
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 93
+          }
+        },
+        {
+          "action": "melee",
+          "mask": 512,
+          "request": 0,
+          "first": {
+            "bits": 512,
+            "request": 0,
+            "stance": 0,
+            "tick": 94
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 95
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 96
+          }
+        },
+        {
+          "action": "streak1",
+          "mask": 0,
+          "request": 13,
+          "first": {
+            "bits": 0,
+            "request": 13,
+            "stance": 0,
+            "tick": 97
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 98
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 99
+          }
+        },
+        {
+          "action": "streak2",
+          "mask": 0,
+          "request": 21,
+          "first": {
+            "bits": 0,
+            "request": 21,
+            "stance": 0,
+            "tick": 100
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 101
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 102
+          }
+        },
+        {
+          "action": "streak3",
+          "mask": 0,
+          "request": 29,
+          "first": {
+            "bits": 0,
+            "request": 29,
+            "stance": 0,
+            "tick": 103
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 104
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 105
+          }
+        },
+        {
+          "action": "field",
+          "mask": 0,
+          "request": 11,
+          "first": {
+            "bits": 0,
+            "request": 11,
+            "stance": 0,
+            "tick": 106
+          },
+          "held": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 107
+          },
+          "release": {
+            "bits": 0,
+            "request": 0,
+            "stance": 0,
+            "tick": 108
+          }
+        }
+      ],
+      "equipment": {
+        "bits": 0,
+        "request": 10,
+        "stance": 0,
+        "tick": 109
+      },
+      "heldEquipment": {
+        "bits": 0,
+        "request": 0,
+        "stance": 0,
+        "tick": 110
+      },
+      "fire": {
+        "bits": 4,
+        "request": 0,
+        "stance": 0,
+        "tick": 111
+      },
+      "fireHeld": {
+        "bits": 4,
+        "request": 0,
+        "stance": 0,
+        "tick": 112
+      },
+      "aim": {
+        "bits": 16,
+        "request": 0,
+        "stance": 0,
+        "tick": 113
+      },
+      "aimHeld": {
+        "bits": 16,
+        "request": 0,
+        "stance": 0,
+        "tick": 114
+      },
+      "sprint": {
+        "bits": 2,
+        "request": 0,
+        "stance": 0,
+        "tick": 115
+      },
+      "latched": {
+        "bits": 2,
+        "request": 0,
+        "stance": 0,
+        "tick": 116
+      },
+      "stopped": {
+        "bits": 0,
+        "request": 0,
+        "stance": 0,
+        "tick": 117
+      }
+    },
+    "triggerThresholds": {
+      "rows": [
+        {
+          "preset": "standard",
+          "value": 0.29,
+          "pressed": false,
+          "bits": 0
+        },
+        {
+          "preset": "standard",
+          "value": 0.3,
+          "pressed": false,
+          "bits": 0
+        },
+        {
+          "preset": "standard",
+          "value": 0.31,
+          "pressed": false,
+          "bits": 20
+        },
+        {
+          "preset": "standard",
+          "value": 0,
+          "pressed": true,
+          "bits": 0
+        },
+        {
+          "preset": "tactical",
+          "value": 0.29,
+          "pressed": false,
+          "bits": 0
+        },
+        {
+          "preset": "tactical",
+          "value": 0.3,
+          "pressed": false,
+          "bits": 0
+        },
+        {
+          "preset": "tactical",
+          "value": 0.31,
+          "pressed": false,
+          "bits": 20
+        },
+        {
+          "preset": "tactical",
+          "value": 0,
+          "pressed": true,
+          "bits": 0
+        }
+      ],
+      "jump": [
+        {
+          "value": 0.29,
+          "bits": 0
+        },
+        {
+          "value": 0.3,
+          "bits": 0
+        },
+        {
+          "value": 0.31,
+          "bits": 1
+        },
+        {
+          "value": 0.31,
+          "bits": 0
+        },
+        {
+          "value": 0.3,
+          "bits": 0
+        },
+        {
+          "value": 0.31,
+          "bits": 1
+        }
+      ],
+      "digital": {
+        "bits": 20,
+        "request": 0,
+        "stance": 0,
+        "tick": 141
+      },
+      "held": {
+        "bits": 20,
+        "request": 0,
+        "stance": 0,
+        "tick": 142
+      },
+      "adsOrder": {
+        "first": -0.012499999999999997,
+        "second": -0.008783783783783783,
+        "factor": 0.7027027027027027
+      }
+    },
+    "rearmAndOwnership": {
+      "immediate": true,
+      "blocked": true,
+      "fresh": true,
+      "unplug": true,
+      "reconnect": true,
+      "reconnectFresh": true,
+      "replacement": true,
+      "replacementHeld": true,
+      "replacementFresh": true,
+      "nonPadQueue": true,
+      "nonPadConsumed": true,
+      "mouseFire": true,
+      "mouseAim": true,
+      "touchFire": true,
+      "resetBlocked": true,
+      "resetFresh": true
+    },
+    "presetTransitionBarriers": {
+      "customInactive": true,
+      "standardBlocked": true,
+      "standardFresh": true,
+      "analogBlocked": true,
+      "thresholdQuiet": true,
+      "analogFresh": true
+    },
+    "deathSkip": {
+      "jump": true,
+      "held": true,
+      "fire": true
+    },
+    "physicalBoundaries": {
+      "pause": {
+        "paused": true,
+        "pausedReconnectBlocked": true,
+        "hud": true,
+        "back": true,
+        "challenge": true,
+        "closed": true,
+        "resumed": true,
+        "noFire": true,
+        "fresh": true
+      },
+      "comparison": true,
+      "theater": {
+        "play": true,
+        "physicalBack": true
+      }
+    },
+    "dynamicHints": {
+      "training": {
+        "hints": [
+          "Move with the left stick.",
+          "Press RT to jump.",
+          "Press LT to crouch.",
+          "Hold B to aim.",
+          "Aim at a red enemy and press A.",
+          "Press R3 and wait for the reload."
+        ],
+        "bindings": "Controller: left stick move, right stick look. RT jump / mantle \u00b7 LT crouch / hold prone \u00b7 R3 reload / hold use \u00b7 LB swap weapon \u00b7 Y tactical \u00b7 L3 lethal \u00b7 B aim down sights \u00b7 A fire \u00b7 RB sprint \u00b7 X knife \u00b7 D-Pad \u2193 streak 1 \u00b7 D-Pad \u2192 streak 2 \u00b7 D-Pad \u2190 streak 3 \u00b7 D-Pad \u2191 field upgrade. Menus use A / B; Start pauses.",
+        "noXP": true
+      },
+      "cover": {
+        "hint": "R3 \u00b7 Turn corner  /  LT \u00b7 Exit",
+        "first": {
+          "bits": 128,
+          "request": 0,
+          "stance": 1,
+          "tick": 127
+        },
+        "held": {
+          "bits": 128,
+          "request": 0,
+          "stance": 1,
+          "tick": 128
+        },
+        "turning": true
+      }
+    },
+    "zombiesBoundary": {
+      "axes": [
+        0.7,
+        -0.7,
+        0.6,
+        0.6
+      ],
+      "buttonA": true,
+      "triggerValue": 0.31,
+      "keyboardBindings": {
+        "fwd": "KeyW",
+        "back": "KeyS",
+        "left": "KeyA",
+        "right": "KeyD",
+        "sprint": "ShiftLeft",
+        "jump": "Space",
+        "crouch": "KeyC",
+        "prone": "KeyZ",
+        "reload": "KeyR",
+        "lethal": "KeyG",
+        "tact": "KeyT",
+        "field": "KeyX",
+        "melee": "KeyV",
+        "use": "KeyF",
+        "swap": "KeyQ",
+        "prim": "Digit1",
+        "sec": "Digit2",
+        "ks1": "Digit4",
+        "ks2": "Digit5",
+        "ks3": "Digit6",
+        "perf": "KeyP",
+        "ping": "KeyB",
+        "inspect": "KeyI"
+      },
+      "nativeMappingAbsent": true
+    },
+    "screenshots": [
+      "controller-remap-web-1920x1080.png",
+      "controller-remap-web-390x844.png",
+      "controller-remap-web-844x390.png",
+      "controller-remap-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

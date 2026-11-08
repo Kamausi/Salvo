@@ -1,0 +1,12 @@
+$ node tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+$ node test_world_audio.cjs
+PASS world audio: snapshot eligibility, opening/wreck/exit removal, range/occlusion, motion/teleport, own-seat priority, bounded reused voices, suspension/disconnection, seamless unclipped buffers; RMS {
+  loot: 0.048452956034813026,
+  tank: 0.27107425180274347,
+  jeep: 0.27107425185649947
+}
+$ node test_visual_audio.cjs
+PASS visual audio: default-off migration, event filtering, camera-relative sectors, merge/priority/caps, expiry, pause/seek/background, no old caption UI
+$ node test_combat_audio.cjs
+PASS combat audio: 7 maps, material/bridge mappings, 3D occlusion/corner cells/destroyed cover, real impact endpoints, 20–144 FPS cadence, airborne/silent/vehicle/stance/teleport/landing/reset, all Riposte recipes

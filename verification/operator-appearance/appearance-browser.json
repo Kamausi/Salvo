@@ -1,0 +1,412 @@
+[
+  {
+    "target": "salvo.html",
+    "twoRealClients": true,
+    "identicalCanonicalAppearance": true,
+    "viewerSlots": [
+      0,
+      2
+    ],
+    "reconnectRetained": true,
+    "killcamDepartureHistory": true,
+    "localReplayRetained": true,
+    "legacyFallback": true,
+    "resourceDisposal": true,
+    "geometry": {
+      "weapons": [
+        {
+          "wid": 0,
+          "lo": false,
+          "coated": 14481
+        },
+        {
+          "wid": 0,
+          "lo": true,
+          "coated": 14481
+        },
+        {
+          "wid": 4,
+          "lo": false,
+          "coated": 14481
+        },
+        {
+          "wid": 4,
+          "lo": true,
+          "coated": 14481
+        },
+        {
+          "wid": 9,
+          "lo": false,
+          "coated": 8601
+        },
+        {
+          "wid": 9,
+          "lo": true,
+          "coated": 8601
+        },
+        {
+          "wid": 1,
+          "lo": false,
+          "coated": 12336
+        },
+        {
+          "wid": 1,
+          "lo": true,
+          "coated": 12336
+        },
+        {
+          "wid": 5,
+          "lo": false,
+          "coated": 1620
+        },
+        {
+          "wid": 5,
+          "lo": true,
+          "coated": 1620
+        }
+      ],
+      "finishes": [
+        {
+          "id": 0,
+          "animated": false
+        },
+        {
+          "id": 1,
+          "animated": false
+        },
+        {
+          "id": 2,
+          "animated": false
+        },
+        {
+          "id": 3,
+          "animated": false
+        },
+        {
+          "id": 4,
+          "animated": false
+        },
+        {
+          "id": 5,
+          "animated": false
+        },
+        {
+          "id": 6,
+          "animated": false
+        },
+        {
+          "id": 7,
+          "animated": false
+        },
+        {
+          "id": 8,
+          "animated": true
+        },
+        {
+          "id": 9,
+          "animated": false
+        },
+        {
+          "id": 10,
+          "animated": false
+        },
+        {
+          "id": 11,
+          "animated": false
+        },
+        {
+          "id": 12,
+          "animated": true
+        },
+        {
+          "id": 13,
+          "animated": true
+        },
+        {
+          "id": 14,
+          "animated": false
+        },
+        {
+          "id": 15,
+          "animated": false
+        },
+        {
+          "id": 16,
+          "animated": false
+        },
+        {
+          "id": 17,
+          "animated": false
+        },
+        {
+          "id": 18,
+          "animated": false
+        },
+        {
+          "id": 19,
+          "animated": false
+        },
+        {
+          "id": 20,
+          "animated": false
+        },
+        {
+          "id": 21,
+          "animated": false
+        },
+        {
+          "id": 22,
+          "animated": false
+        },
+        {
+          "id": 23,
+          "animated": false
+        },
+        {
+          "id": 24,
+          "animated": false
+        },
+        {
+          "id": 25,
+          "animated": false
+        },
+        {
+          "id": 26,
+          "animated": true
+        },
+        {
+          "id": 27,
+          "animated": true
+        },
+        {
+          "id": 28,
+          "animated": false
+        },
+        {
+          "id": 29,
+          "animated": true
+        }
+      ]
+    },
+    "replays": [
+      {
+        "capture": false,
+        "view": 3,
+        "ticks": 79,
+        "events": 8
+      },
+      {
+        "capture": true,
+        "view": 0,
+        "ticks": 72,
+        "events": 8
+      }
+    ],
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "twoRealClients": true,
+    "identicalCanonicalAppearance": true,
+    "viewerSlots": [
+      0,
+      2
+    ],
+    "reconnectRetained": true,
+    "killcamDepartureHistory": true,
+    "localReplayRetained": true,
+    "legacyFallback": true,
+    "resourceDisposal": true,
+    "geometry": {
+      "weapons": [
+        {
+          "wid": 0,
+          "lo": false,
+          "coated": 14481
+        },
+        {
+          "wid": 0,
+          "lo": true,
+          "coated": 14481
+        },
+        {
+          "wid": 4,
+          "lo": false,
+          "coated": 14481
+        },
+        {
+          "wid": 4,
+          "lo": true,
+          "coated": 14481
+        },
+        {
+          "wid": 9,
+          "lo": false,
+          "coated": 8601
+        },
+        {
+          "wid": 9,
+          "lo": true,
+          "coated": 8601
+        },
+        {
+          "wid": 1,
+          "lo": false,
+          "coated": 12336
+        },
+        {
+          "wid": 1,
+          "lo": true,
+          "coated": 12336
+        },
+        {
+          "wid": 5,
+          "lo": false,
+          "coated": 1620
+        },
+        {
+          "wid": 5,
+          "lo": true,
+          "coated": 1620
+        }
+      ],
+      "finishes": [
+        {
+          "id": 0,
+          "animated": false
+        },
+        {
+          "id": 1,
+          "animated": false
+        },
+        {
+          "id": 2,
+          "animated": false
+        },
+        {
+          "id": 3,
+          "animated": false
+        },
+        {
+          "id": 4,
+          "animated": false
+        },
+        {
+          "id": 5,
+          "animated": false
+        },
+        {
+          "id": 6,
+          "animated": false
+        },
+        {
+          "id": 7,
+          "animated": false
+        },
+        {
+          "id": 8,
+          "animated": true
+        },
+        {
+          "id": 9,
+          "animated": false
+        },
+        {
+          "id": 10,
+          "animated": false
+        },
+        {
+          "id": 11,
+          "animated": false
+        },
+        {
+          "id": 12,
+          "animated": true
+        },
+        {
+          "id": 13,
+          "animated": true
+        },
+        {
+          "id": 14,
+          "animated": false
+        },
+        {
+          "id": 15,
+          "animated": false
+        },
+        {
+          "id": 16,
+          "animated": false
+        },
+        {
+          "id": 17,
+          "animated": false
+        },
+        {
+          "id": 18,
+          "animated": false
+        },
+        {
+          "id": 19,
+          "animated": false
+        },
+        {
+          "id": 20,
+          "animated": false
+        },
+        {
+          "id": 21,
+          "animated": false
+        },
+        {
+          "id": 22,
+          "animated": false
+        },
+        {
+          "id": 23,
+          "animated": false
+        },
+        {
+          "id": 24,
+          "animated": false
+        },
+        {
+          "id": 25,
+          "animated": false
+        },
+        {
+          "id": 26,
+          "animated": true
+        },
+        {
+          "id": 27,
+          "animated": true
+        },
+        {
+          "id": 28,
+          "animated": false
+        },
+        {
+          "id": 29,
+          "animated": true
+        }
+      ]
+    },
+    "replays": [
+      {
+        "capture": false,
+        "view": 3,
+        "ticks": 79,
+        "events": 8
+      },
+      {
+        "capture": true,
+        "view": 0,
+        "ticks": 72,
+        "events": 8
+      }
+    ],
+    "errors": []
+  }
+]

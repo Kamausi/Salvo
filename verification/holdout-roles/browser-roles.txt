@@ -1,0 +1,69 @@
+[
+  {
+    "target": "salvo.html",
+    "fourRoles": true,
+    "preference": true,
+    "pauseSelectionAndCombatLock": true,
+    "keyboardRallyAndReboundRepair": true,
+    "controllerTriage": true,
+    "engineerBuildPrice": 337,
+    "touchResupply": true,
+    "captureSeeks": {
+      "used": true,
+      "reset": true,
+      "again": true
+    },
+    "legacyCaptureHidden": true,
+    "mobileBounds": [
+      {
+        "id": "gear",
+        "x": 89.36000061035156,
+        "y": 343.8999938964844,
+        "w": 67.4637451171875,
+        "h": 17.3599853515625
+      },
+      {
+        "id": "tField",
+        "x": 596,
+        "y": 126,
+        "w": 42,
+        "h": 42
+      }
+    ],
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "fourRoles": true,
+    "preference": true,
+    "pauseSelectionAndCombatLock": true,
+    "keyboardRallyAndReboundRepair": true,
+    "controllerTriage": true,
+    "engineerBuildPrice": 337,
+    "touchResupply": true,
+    "captureSeeks": {
+      "used": true,
+      "reset": true,
+      "again": true
+    },
+    "legacyCaptureHidden": true,
+    "mobileBounds": [
+      {
+        "id": "gear",
+        "x": 89.36000061035156,
+        "y": 343.8999938964844,
+        "w": 67.4637451171875,
+        "h": 17.3599853515625
+      },
+      {
+        "id": "tField",
+        "x": 596,
+        "y": 126,
+        "w": 42,
+        "h": 42
+      }
+    ],
+    "errors": []
+  }
+]
+PASS Holdout roles in standalone/web: lobby, field binding, purchases, pause, touch, captures, default controls

@@ -1,0 +1,9 @@
+RUN menus-standalone-desktop
+PASSED menus-standalone-desktop (92.786s)
+RUN menus-standalone-mobile
+PASSED menus-standalone-mobile (36.08s)
+RUN menus-web-desktop
+PASSED menus-web-desktop (98.263s)
+RUN menus-web-mobile
+PASSED menus-web-mobile (37.299s)
+PASSED: /workspace/salvo-verse-lore/pass-friend-presence/menus-final/index.html

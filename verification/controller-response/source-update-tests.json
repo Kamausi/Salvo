@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "tests": 13,
+  "testFile": "tests/test_source_update.py",
+  "scope": "tiny source-update fixtures; no full source extraction"
+}

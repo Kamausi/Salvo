@@ -1,0 +1,12 @@
+{
+  "scope": "Device-local Zombies records and result lifecycle; no native or Rust implementation changes.",
+  "recoveredChecks": [
+    "A concurrent browser run hit a 15-second menu screenshot timeout. The final sweep runs serially with the existing 0.5 software render scale and passes all four cases.",
+    "The old account fixture did not load. A freshly generated fixture passed signed services tests and both Career browser targets; stale test expectations were corrected for the existing 26 modes and 34 final account records.",
+    "Visual review found the side-panel Run records action hidden in landscape layouts. A compact-lobby action was added and checked through actual click/close/focus flows in both orientations."
+  ],
+  "fixtures": "Five lifecycle results per build use production headshot, damage, round-end, pause, retry and disposal paths via a test-only inspection probe. Additional history rows are synthetic pagination data. The Zombies test uses a GET-only account UI fixture; the separate Career test exercises real local services.",
+  "nativeEvidence": "Native binaries and source hashes match revision 70. They were exercised by real services/Career tests but were not rebuilt in this pass.",
+  "finalUiFollowup": "After the compact-lobby action, both standalone/web Zombies Career flows and all four menu cases were rerun. No gameplay, offline caching or account-runtime code changed in that final UI follow-up.",
+  "distribution": "No private fixture JSON, service database or test credentials are copied into verification or release archives."
+}

@@ -1,0 +1,9 @@
+{
+  "passed": [
+    "test_zombies_audio_browser.py",
+    "test_sound_captions_browser.py",
+    "test_hud_layouts_browser.py",
+    "test_controller_sticks_browser.py",
+    "test_front_end_browser.py"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "tools/weapon_data.py": {
+    "bytes": 3567,
+    "sha256": "ec18b973273a3f40d170a4ca8badf6e5d56a960349ddc7e8ded54cf49918f28f"
+  },
+  "weapon-compare.js": {
+    "bytes": 4710,
+    "sha256": "cefa202ac0537e326c00564bbabdbeaa7d8b7f723c4202eebad1c5ea3dff4a24"
+  },
+  "weapon-compare-ui.js": {
+    "bytes": 12297,
+    "sha256": "feac4195bb689e8b4c478a06141cffff5d7ee9f6b1fa3b322d11c04be60897fb"
+  },
+  "weapon-compare.html": {
+    "bytes": 3223,
+    "sha256": "f1cdf04e31e20aaaa342fd80fb796a25ec868dd22dc15b9a1639cd3c40be45a7"
+  },
+  "weapon-compare.css": {
+    "bytes": 6115,
+    "sha256": "be7f0b7a571ca43f477df5c800eda73088a0fad30b79b16430b9352af8375d85"
+  },
+  "game.template.html": {
+    "bytes": 1012285,
+    "sha256": "b051ab9d0a98d64783864116c0acdfa9130f71a8ee62bc5838317a4434e62ae7"
+  },
+  "make.py": {
+    "bytes": 6674,
+    "sha256": "f8df242a48c629163195ce9e10e75b9fa8e954e712384a01fec4b06f3e05a35f"
+  },
+  "tools/build_web.py": {
+    "bytes": 9634,
+    "sha256": "b6c3bdb3bf8169d4ea2b7a36e777c3a25ec788b7063c7fd202710f02f31ae6d5"
+  }
+}

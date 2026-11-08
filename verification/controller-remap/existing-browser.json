@@ -1,0 +1,9 @@
+{
+  "passed": [
+    "test_controller_settings_browser.py",
+    "test_controller_response_browser.py",
+    "test_dialog_navigation_browser.py",
+    "test_social_dialog_navigation_browser.py",
+    "test_front_end_browser.py"
+  ]
+}

@@ -1,0 +1,850 @@
+salvo.html preferences, settings and persistence
+salvo.html native HUD preservation and responsive bounds
+salvo.html mode isolation and validated welcome lifecycle fixtures
+salvo.html HUD layouts PASS
+web/index.html preferences, settings and persistence
+web/index.html native HUD preservation and responsive bounds
+web/index.html mode isolation and validated welcome lifecycle fixtures
+web/index.html HUD layouts PASS
+[
+  {
+    "target": "salvo.html",
+    "defaultClassic": true,
+    "deviceProfilePersistence": true,
+    "corruptStorageFallback": true,
+    "keyboardSelection": true,
+    "touchSelection": true,
+    "settingsAndDialogBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 660,
+          "y": 288.75,
+          "width": 600,
+          "height": 502.5
+        },
+        "resetReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 173.1875,
+          "width": 352,
+          "height": 497.609375
+        },
+        "resetReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 122,
+          "y": 26.5,
+          "width": 600,
+          "height": 337
+        },
+        "resetReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "resetReachable": true
+      }
+    ],
+    "nativeDeployments": [
+      {
+        "mode": 0,
+        "family": "multiplayer",
+        "engineTick": 90,
+        "unchangedChecksum": true,
+        "independentProfile": true
+      },
+      {
+        "mode": 15,
+        "family": "holdout",
+        "engineTick": 90,
+        "unchangedChecksum": true,
+        "independentProfile": true
+      },
+      {
+        "mode": 19,
+        "family": "royale",
+        "engineTick": 90,
+        "unchangedChecksum": true,
+        "independentProfile": true
+      },
+      {
+        "mode": 20,
+        "family": "extraction",
+        "engineTick": 90,
+        "unchangedChecksum": true,
+        "independentProfile": true
+      }
+    ],
+    "controller": {
+      "opened": true,
+      "chosen": true,
+      "closed": true,
+      "startCloses": true,
+      "focus": [
+        "hudLayoutClose",
+        "classic",
+        "compact"
+      ]
+    },
+    "presentationFixturePreservation": [
+      {
+        "layout": "classic",
+        "criticalVisible": [
+          "#hp",
+          "#ammo",
+          "#wname",
+          "#slots",
+          "#gear",
+          "#nades",
+          "#flagRow",
+          "#capBar",
+          "#announce",
+          "#squadHud",
+          "#activeReload",
+          "#reloadTxt",
+          "#coverHint",
+          "#dmg i:first-child",
+          "#nwarn > div",
+          "#dailyTracker",
+          "#holdWallet",
+          "#ksbar"
+        ],
+        "enabledAccessibility": {
+          "enabled": true,
+          "saved": true,
+          "cue": true,
+          "caption": true,
+          "unchanged": true
+        }
+      },
+      {
+        "layout": "compact",
+        "criticalVisible": [
+          "#hp",
+          "#ammo",
+          "#wname",
+          "#slots",
+          "#gear",
+          "#nades",
+          "#flagRow",
+          "#capBar",
+          "#announce",
+          "#squadHud",
+          "#activeReload",
+          "#reloadTxt",
+          "#coverHint",
+          "#dmg i:first-child",
+          "#nwarn > div",
+          "#dailyTracker",
+          "#holdWallet",
+          "#ksbar"
+        ],
+        "enabledAccessibility": {
+          "enabled": true,
+          "saved": true,
+          "cue": true,
+          "caption": true,
+          "unchanged": true
+        }
+      },
+      {
+        "layout": "minimal",
+        "criticalVisible": [
+          "#hp",
+          "#ammo",
+          "#wname",
+          "#slots",
+          "#gear",
+          "#nades",
+          "#flagRow",
+          "#capBar",
+          "#announce",
+          "#squadHud",
+          "#activeReload",
+          "#reloadTxt",
+          "#coverHint",
+          "#dmg i:first-child",
+          "#nwarn > div",
+          "#dailyTracker",
+          "#holdWallet",
+          "#ksbar"
+        ],
+        "enabledAccessibility": {
+          "enabled": true,
+          "saved": true,
+          "cue": true,
+          "caption": true,
+          "unchanged": true
+        }
+      }
+    ],
+    "classicGeometryRestored": true,
+    "hardcorePreserved": true,
+    "maxScaleHoldoutBounds": [
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "layout": "classic",
+        "scale": 1.3,
+        "gate": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "portraitGateRetained": true,
+        "dailyHiddenWhilePaused": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "layout": "compact",
+        "scale": 1.3,
+        "gate": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "portraitGateRetained": true,
+        "dailyHiddenWhilePaused": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "layout": "minimal",
+        "scale": 1.3,
+        "gate": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "portraitGateRetained": true,
+        "dailyHiddenWhilePaused": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "layout": "classic",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 171.375,
+          "height": 150.1875
+        },
+        "daily": {
+          "x": 14,
+          "y": 233,
+          "width": 160,
+          "height": 59.1875
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "layout": "compact",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 171.375,
+          "height": 150.1875
+        },
+        "daily": {
+          "x": 14,
+          "y": 233,
+          "width": 160,
+          "height": 59.1875
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "layout": "minimal",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 130.1875
+        },
+        "daily": {
+          "x": 14,
+          "y": 213,
+          "width": 160,
+          "height": 59.1875
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "layout": "classic",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 101
+        },
+        "daily": {
+          "x": 14,
+          "y": 195,
+          "width": 160,
+          "height": 48
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "layout": "compact",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 101
+        },
+        "daily": {
+          "x": 14,
+          "y": 195,
+          "width": 160,
+          "height": 48
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "layout": "minimal",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 87
+        },
+        "daily": {
+          "x": 14,
+          "y": 181,
+          "width": 160,
+          "height": 48
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      }
+    ],
+    "practiceIsolation": {
+      "training": true,
+      "practice": true,
+      "layout": "classic",
+      "context": "",
+      "noReward": true
+    },
+    "replayIsolation": {
+      "state": "theater",
+      "layout": "classic",
+      "context": ""
+    },
+    "zombiesIsolation": true,
+    "validatedWelcomeFixtures": {
+      "selected": true,
+      "disconnected": true,
+      "resumed": true,
+      "handoff": true,
+      "modalRetained": true,
+      "modalClosed": true
+    },
+    "accessibilityNotAutoEnabled": true,
+    "screenshots": [
+      "hud-layout-picker-standalone-1920x1080.png",
+      "hud-layout-picker-standalone-390x844.png",
+      "hud-layout-picker-standalone-844x390.png",
+      "hud-layout-picker-standalone-568x320.png",
+      "hud-layout-standalone-1920x1080-classic.png",
+      "hud-layout-standalone-1920x1080-compact.png",
+      "hud-layout-standalone-1920x1080-minimal.png",
+      "hud-layout-standalone-390x844-classic-scale1.3.png",
+      "hud-layout-standalone-390x844-compact-scale1.3.png",
+      "hud-layout-standalone-390x844-minimal-scale1.3.png",
+      "hud-layout-standalone-844x390-classic-scale1.3.png",
+      "hud-layout-standalone-844x390-compact-scale1.3.png",
+      "hud-layout-standalone-844x390-minimal-scale1.3.png",
+      "hud-layout-standalone-568x320-classic-scale1.3.png",
+      "hud-layout-standalone-568x320-compact-scale1.3.png",
+      "hud-layout-standalone-568x320-minimal-scale1.3.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "defaultClassic": true,
+    "deviceProfilePersistence": true,
+    "corruptStorageFallback": true,
+    "keyboardSelection": true,
+    "touchSelection": true,
+    "settingsAndDialogBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 660,
+          "y": 288.75,
+          "width": 600,
+          "height": 502.5
+        },
+        "resetReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 173.1875,
+          "width": 352,
+          "height": 497.609375
+        },
+        "resetReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 122,
+          "y": 26.5,
+          "width": 600,
+          "height": 337
+        },
+        "resetReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "resetReachable": true
+      }
+    ],
+    "nativeDeployments": [
+      {
+        "mode": 0,
+        "family": "multiplayer",
+        "engineTick": 90,
+        "unchangedChecksum": true,
+        "independentProfile": true
+      },
+      {
+        "mode": 15,
+        "family": "holdout",
+        "engineTick": 90,
+        "unchangedChecksum": true,
+        "independentProfile": true
+      },
+      {
+        "mode": 19,
+        "family": "royale",
+        "engineTick": 90,
+        "unchangedChecksum": true,
+        "independentProfile": true
+      },
+      {
+        "mode": 20,
+        "family": "extraction",
+        "engineTick": 90,
+        "unchangedChecksum": true,
+        "independentProfile": true
+      }
+    ],
+    "controller": {
+      "opened": true,
+      "chosen": true,
+      "closed": true,
+      "startCloses": true,
+      "focus": [
+        "hudLayoutClose",
+        "classic",
+        "compact"
+      ]
+    },
+    "presentationFixturePreservation": [
+      {
+        "layout": "classic",
+        "criticalVisible": [
+          "#hp",
+          "#ammo",
+          "#wname",
+          "#slots",
+          "#gear",
+          "#nades",
+          "#flagRow",
+          "#capBar",
+          "#announce",
+          "#squadHud",
+          "#activeReload",
+          "#reloadTxt",
+          "#coverHint",
+          "#dmg i:first-child",
+          "#nwarn > div",
+          "#dailyTracker",
+          "#holdWallet",
+          "#ksbar"
+        ],
+        "enabledAccessibility": {
+          "enabled": true,
+          "saved": true,
+          "cue": true,
+          "caption": true,
+          "unchanged": true
+        }
+      },
+      {
+        "layout": "compact",
+        "criticalVisible": [
+          "#hp",
+          "#ammo",
+          "#wname",
+          "#slots",
+          "#gear",
+          "#nades",
+          "#flagRow",
+          "#capBar",
+          "#announce",
+          "#squadHud",
+          "#activeReload",
+          "#reloadTxt",
+          "#coverHint",
+          "#dmg i:first-child",
+          "#nwarn > div",
+          "#dailyTracker",
+          "#holdWallet",
+          "#ksbar"
+        ],
+        "enabledAccessibility": {
+          "enabled": true,
+          "saved": true,
+          "cue": true,
+          "caption": true,
+          "unchanged": true
+        }
+      },
+      {
+        "layout": "minimal",
+        "criticalVisible": [
+          "#hp",
+          "#ammo",
+          "#wname",
+          "#slots",
+          "#gear",
+          "#nades",
+          "#flagRow",
+          "#capBar",
+          "#announce",
+          "#squadHud",
+          "#activeReload",
+          "#reloadTxt",
+          "#coverHint",
+          "#dmg i:first-child",
+          "#nwarn > div",
+          "#dailyTracker",
+          "#holdWallet",
+          "#ksbar"
+        ],
+        "enabledAccessibility": {
+          "enabled": true,
+          "saved": true,
+          "cue": true,
+          "caption": true,
+          "unchanged": true
+        }
+      }
+    ],
+    "classicGeometryRestored": true,
+    "hardcorePreserved": true,
+    "maxScaleHoldoutBounds": [
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "layout": "classic",
+        "scale": 1.3,
+        "gate": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "portraitGateRetained": true,
+        "dailyHiddenWhilePaused": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "layout": "compact",
+        "scale": 1.3,
+        "gate": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "portraitGateRetained": true,
+        "dailyHiddenWhilePaused": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "layout": "minimal",
+        "scale": 1.3,
+        "gate": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        "portraitGateRetained": true,
+        "dailyHiddenWhilePaused": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "layout": "classic",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 171.375,
+          "height": 150.1875
+        },
+        "daily": {
+          "x": 14,
+          "y": 233,
+          "width": 160,
+          "height": 59.1875
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "layout": "compact",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 171.375,
+          "height": 150.1875
+        },
+        "daily": {
+          "x": 14,
+          "y": 233,
+          "width": 160,
+          "height": 59.1875
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "layout": "minimal",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 130.1875
+        },
+        "daily": {
+          "x": 14,
+          "y": 213,
+          "width": 160,
+          "height": 59.1875
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "layout": "classic",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 101
+        },
+        "daily": {
+          "x": 14,
+          "y": 195,
+          "width": 160,
+          "height": 48
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "layout": "compact",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 101
+        },
+        "daily": {
+          "x": 14,
+          "y": 195,
+          "width": 160,
+          "height": 48
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "layout": "minimal",
+        "scale": 1.3,
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 87
+        },
+        "daily": {
+          "x": 14,
+          "y": 181,
+          "width": 160,
+          "height": 48
+        },
+        "noOverlap": true,
+        "portraitGateRetained": false
+      }
+    ],
+    "practiceIsolation": {
+      "training": true,
+      "practice": true,
+      "layout": "classic",
+      "context": "",
+      "noReward": true
+    },
+    "replayIsolation": {
+      "state": "theater",
+      "layout": "classic",
+      "context": ""
+    },
+    "zombiesIsolation": true,
+    "validatedWelcomeFixtures": {
+      "selected": true,
+      "disconnected": true,
+      "resumed": true,
+      "handoff": true,
+      "modalRetained": true,
+      "modalClosed": true
+    },
+    "accessibilityNotAutoEnabled": true,
+    "screenshots": [
+      "hud-layout-picker-web-1920x1080.png",
+      "hud-layout-picker-web-390x844.png",
+      "hud-layout-picker-web-844x390.png",
+      "hud-layout-picker-web-568x320.png",
+      "hud-layout-web-1920x1080-classic.png",
+      "hud-layout-web-1920x1080-compact.png",
+      "hud-layout-web-1920x1080-minimal.png",
+      "hud-layout-web-390x844-classic-scale1.3.png",
+      "hud-layout-web-390x844-compact-scale1.3.png",
+      "hud-layout-web-390x844-minimal-scale1.3.png",
+      "hud-layout-web-844x390-classic-scale1.3.png",
+      "hud-layout-web-844x390-compact-scale1.3.png",
+      "hud-layout-web-844x390-minimal-scale1.3.png",
+      "hud-layout-web-568x320-classic-scale1.3.png",
+      "hud-layout-web-568x320-compact-scale1.3.png",
+      "hud-layout-web-568x320-minimal-scale1.3.png"
+    ],
+    "consoleErrors": []
+  }
+]

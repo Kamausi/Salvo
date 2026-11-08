@@ -1,0 +1,22 @@
+salvo.html setup 21
+salvo.html mode 21 PASS
+salvo.html setup 22
+salvo.html mode 22 PASS
+salvo.html setup 23
+salvo.html mode 23 PASS
+salvo.html setup 15
+salvo.html mode 15 PASS
+salvo.html setup 20
+salvo.html mode 20 PASS
+salvo.html team-survival browser PASS
+web/index.html setup 21
+web/index.html mode 21 PASS
+web/index.html setup 22
+web/index.html mode 22 PASS
+web/index.html setup 23
+web/index.html mode 23 PASS
+web/index.html setup 15
+web/index.html mode 15 PASS
+web/index.html setup 20
+web/index.html mode 20 PASS
+web/index.html team-survival browser PASS

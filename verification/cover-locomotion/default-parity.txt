@@ -1,0 +1,1 @@
+PASS 7920 WASM weapon reconciliations, 336 exact trigger receipts, no world/events advancement, authoritative checksums unchanged from prior release

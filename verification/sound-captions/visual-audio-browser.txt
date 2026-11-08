@@ -1,0 +1,26 @@
+[
+  {
+    "target": "salvo.html",
+    "defaultOff": true,
+    "oldCaptionUIRemoved": true,
+    "soundHooks": true,
+    "mutedAndNoAudioContext": true,
+    "savedToggleAndPreview": true,
+    "cameraRotation": true,
+    "responsiveBounds": true,
+    "expiryPauseSeekAndDisable": true,
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "defaultOff": true,
+    "oldCaptionUIRemoved": true,
+    "soundHooks": true,
+    "mutedAndNoAudioContext": true,
+    "savedToggleAndPreview": true,
+    "cameraRotation": true,
+    "responsiveBounds": true,
+    "expiryPauseSeekAndDisable": true,
+    "errors": []
+  }
+]

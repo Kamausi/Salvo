@@ -1,0 +1,1 @@
+PASS: 18,000 replayed inputs, 100 full ring wraps, exact quantized fields, fixed 180 buffers, FIFO acknowledgements, overflow/reconnect and input isolation.

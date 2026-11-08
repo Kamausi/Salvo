@@ -1,0 +1,44 @@
+[
+  {
+    "target": "salvo.html",
+    "soundHooks": [
+      "Gunfire",
+      "Explosion",
+      "Grenade bounce",
+      "Helicopter"
+    ],
+    "defaultOffAndLegacyIgnored": true,
+    "independentSavedToggles": true,
+    "mutedAndNoAudioContext": true,
+    "mergedBursts": true,
+    "twoLines": true,
+    "priority": true,
+    "rotation": true,
+    "checksumUnchanged": true,
+    "lifecycle": true,
+    "viewports": 7,
+    "replayToolbarClear": true,
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "soundHooks": [
+      "Gunfire",
+      "Explosion",
+      "Grenade bounce",
+      "Helicopter"
+    ],
+    "defaultOffAndLegacyIgnored": true,
+    "independentSavedToggles": true,
+    "mutedAndNoAudioContext": true,
+    "mergedBursts": true,
+    "twoLines": true,
+    "priority": true,
+    "rotation": true,
+    "checksumUnchanged": true,
+    "lifecycle": true,
+    "viewports": 7,
+    "replayToolbarClear": true,
+    "consoleErrors": []
+  }
+]

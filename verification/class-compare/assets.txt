@@ -1,0 +1,1 @@
+PASSED: /workspace/salvo-verse-lore/pass-class-compare/assets-final/index.html

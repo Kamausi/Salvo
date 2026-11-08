@@ -1,0 +1,682 @@
+salvo.html Career, focus eligibility and controlled repeats
+salvo.html real cancel cleanup and delayed HTTP response isolation
+salvo.html specialized modal precedence and responsive controller focus
+salvo.html dialog navigation PASS
+web/index.html Career, focus eligibility and controlled repeats
+web/index.html real cancel cleanup and delayed HTTP response isolation
+web/index.html specialized modal precedence and responsive controller focus
+web/index.html dialog navigation PASS
+[
+  {
+    "target": "salvo.html",
+    "careerHistory": {
+      "first": [
+        25,
+        24,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6
+      ],
+      "walkedRow": true,
+      "selected": 24,
+      "detail": "VictoryTeam deathmatchVellara \u00b7 Jan 15, 08:00 AMStandard rulesKills / deaths24 / 2Score2,400XP earned100Time played1:30Headshots1Assists24",
+      "walkedNext": true,
+      "secondPage": {
+        "ids": [
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "totals": true,
+        "page": 2
+      },
+      "previousPageRestored": true,
+      "modeQueryAndStableTotals": true
+    },
+    "careerSources": {
+      "device": true,
+      "mode": true,
+      "zombies": true,
+      "closed": true,
+      "aborted": true,
+      "focus": true,
+      "menu": true
+    },
+    "eligibleControlsAndRepeat": {
+      "eligibleOnly": true,
+      "noRepeat": true,
+      "repeat": true,
+      "stickFirst": true,
+      "stickQuiet": true,
+      "stickRepeat": true,
+      "range": true,
+      "checkbox": true,
+      "textFocus": true,
+      "select": true,
+      "selectBack": true,
+      "reconnectHeld": true,
+      "reconnectFresh": true,
+      "once": true,
+      "recoverWithoutClick": true,
+      "removedFocusSafe": true,
+      "closed": true
+    },
+    "heldInputAndTactical": {
+      "openingA": true,
+      "firstClose": true,
+      "reenterB": true,
+      "freshBack": true,
+      "heldStick": true,
+      "freshStick": true,
+      "physicalStart": true,
+      "menu": true
+    },
+    "delayedResponses": {
+      "careerResponse": "released",
+      "careerClean": true,
+      "leaderboardResponse": "released",
+      "leaderboardClean": true,
+      "serverResponse": "released",
+      "serverClean": true,
+      "recoveryResponse": "released",
+      "recoveryClean": true
+    },
+    "leaderboard": {
+      "search": true,
+      "skipDisabled": true
+    },
+    "serverBrowser": {
+      "checked": true,
+      "restored": true,
+      "next": true,
+      "previous": true,
+      "noJoin": true
+    },
+    "specializedPrecedence": {
+      "weapon": true,
+      "hud": true,
+      "challenges": true,
+      "allClosed": true,
+      "stillMenu": true
+    },
+    "readOnlySimulationAndProgression": true,
+    "simulationScopes": "Exact checksum/tick around dialog segments; explicit lobby transitions initialize their normal preview simulation.",
+    "noUnderlyingDeploy": true,
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 380,
+          "y": 241.3125,
+          "width": 1160,
+          "height": 597.375
+        },
+        "focusedControlVisible": true,
+        "backRestoresEntry": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 7.796875,
+          "y": 21.09375,
+          "width": 374.390625,
+          "height": 801.796875
+        },
+        "focusedControlVisible": true,
+        "backRestoresEntry": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 16.875,
+          "y": 15.59375,
+          "width": 810.234375,
+          "height": 358.796875
+        },
+        "focusedControlVisible": true,
+        "backRestoresEntry": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 11.359375,
+          "y": 8,
+          "width": 545.265625,
+          "height": 304
+        },
+        "focusedControlVisible": true,
+        "backRestoresEntry": true
+      }
+    ],
+    "httpFixtures": {
+      "account": "25 explicit fixture records, 20/5 pages, retained totals and mode filter",
+      "rankings": "12 local fixture rows",
+      "directory": "12 full non-joinable fixture servers",
+      "recovery": "delayed fake key, cancelled before delivery",
+      "requests": [
+        {
+          "path": "/v1/leaderboard",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/presence",
+          "method": "POST",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": "before=6"
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": "mode=0"
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard",
+          "method": "GET",
+          "query": "limit=10&offset=0"
+        },
+        {
+          "path": "/v1/ranked",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard/seasons",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard",
+          "method": "GET",
+          "query": "limit=10&offset=0&division=Bronze"
+        },
+        {
+          "path": "/v1/ranked",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard",
+          "method": "GET",
+          "query": "limit=10&offset=0&division=Bronze"
+        },
+        {
+          "path": "/v1/ranked",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard/seasons",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/servers",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/servers",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/auth/recovery-key",
+          "method": "POST",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        }
+      ]
+    },
+    "screenshots": [
+      "dialog-navigation-standalone-1920x1080.png",
+      "dialog-navigation-standalone-390x844.png",
+      "dialog-navigation-standalone-844x390.png",
+      "dialog-navigation-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "careerHistory": {
+      "first": [
+        25,
+        24,
+        23,
+        22,
+        21,
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10,
+        9,
+        8,
+        7,
+        6
+      ],
+      "walkedRow": true,
+      "selected": 24,
+      "detail": "VictoryTeam deathmatchVellara \u00b7 Jan 15, 08:00 AMStandard rulesKills / deaths24 / 2Score2,400XP earned100Time played1:30Headshots1Assists24",
+      "walkedNext": true,
+      "secondPage": {
+        "ids": [
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "totals": true,
+        "page": 2
+      },
+      "previousPageRestored": true,
+      "modeQueryAndStableTotals": true
+    },
+    "careerSources": {
+      "device": true,
+      "mode": true,
+      "zombies": true,
+      "closed": true,
+      "aborted": true,
+      "focus": true,
+      "menu": true
+    },
+    "eligibleControlsAndRepeat": {
+      "eligibleOnly": true,
+      "noRepeat": true,
+      "repeat": true,
+      "stickFirst": true,
+      "stickQuiet": true,
+      "stickRepeat": true,
+      "range": true,
+      "checkbox": true,
+      "textFocus": true,
+      "select": true,
+      "selectBack": true,
+      "reconnectHeld": true,
+      "reconnectFresh": true,
+      "once": true,
+      "recoverWithoutClick": true,
+      "removedFocusSafe": true,
+      "closed": true
+    },
+    "heldInputAndTactical": {
+      "openingA": true,
+      "firstClose": true,
+      "reenterB": true,
+      "freshBack": true,
+      "heldStick": true,
+      "freshStick": true,
+      "physicalStart": true,
+      "menu": true
+    },
+    "delayedResponses": {
+      "careerResponse": "released",
+      "careerClean": true,
+      "leaderboardResponse": "released",
+      "leaderboardClean": true,
+      "serverResponse": "released",
+      "serverClean": true,
+      "recoveryResponse": "released",
+      "recoveryClean": true
+    },
+    "leaderboard": {
+      "search": true,
+      "skipDisabled": true
+    },
+    "serverBrowser": {
+      "checked": true,
+      "restored": true,
+      "next": true,
+      "previous": true,
+      "noJoin": true
+    },
+    "specializedPrecedence": {
+      "weapon": true,
+      "hud": true,
+      "challenges": true,
+      "allClosed": true,
+      "stillMenu": true
+    },
+    "readOnlySimulationAndProgression": true,
+    "simulationScopes": "Exact checksum/tick around dialog segments; explicit lobby transitions initialize their normal preview simulation.",
+    "noUnderlyingDeploy": true,
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 380,
+          "y": 241.3125,
+          "width": 1160,
+          "height": 597.375
+        },
+        "focusedControlVisible": true,
+        "backRestoresEntry": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 7.796875,
+          "y": 21.09375,
+          "width": 374.390625,
+          "height": 801.796875
+        },
+        "focusedControlVisible": true,
+        "backRestoresEntry": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 16.875,
+          "y": 15.59375,
+          "width": 810.234375,
+          "height": 358.796875
+        },
+        "focusedControlVisible": true,
+        "backRestoresEntry": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 11.359375,
+          "y": 8,
+          "width": 545.265625,
+          "height": 304
+        },
+        "focusedControlVisible": true,
+        "backRestoresEntry": true
+      }
+    ],
+    "httpFixtures": {
+      "account": "25 explicit fixture records, 20/5 pages, retained totals and mode filter",
+      "rankings": "12 local fixture rows",
+      "directory": "12 full non-joinable fixture servers",
+      "recovery": "delayed fake key, cancelled before delivery",
+      "requests": [
+        {
+          "path": "/v1/leaderboard",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/presence",
+          "method": "POST",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": "before=6"
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": "mode=0"
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard",
+          "method": "GET",
+          "query": "limit=10&offset=0"
+        },
+        {
+          "path": "/v1/ranked",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard/seasons",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard",
+          "method": "GET",
+          "query": "limit=10&offset=0&division=Bronze"
+        },
+        {
+          "path": "/v1/ranked",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard",
+          "method": "GET",
+          "query": "limit=10&offset=0&division=Bronze"
+        },
+        {
+          "path": "/v1/ranked",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/leaderboard/seasons",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/servers",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/servers",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/auth/recovery-key",
+          "method": "POST",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        },
+        {
+          "path": "/v1/career",
+          "method": "GET",
+          "query": ""
+        }
+      ]
+    },
+    "screenshots": [
+      "dialog-navigation-web-1920x1080.png",
+      "dialog-navigation-web-390x844.png",
+      "dialog-navigation-web-844x390.png",
+      "dialog-navigation-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

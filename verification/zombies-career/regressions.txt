@@ -1,0 +1,50 @@
+RUN tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+RUN test_career_records.cjs
+PASS career model: bounded history, retained totals, immutable saves, modes/cursors, unknown vs zero, malformed saves/responses
+RUN test_zombies_records.cjs
+PASS Zombies records: 50-run history, lifetime difficulty totals, pagination, immutable saves, validated results, retained personal bests, bounded counters and ordered single-result sessions
+RUN test_zombies_clock.cjs
+PASS identical 600 ticks and deadlines at 30/60/120/144 Hz
+PASS pause freezes deadlines and discards partial accumulator
+PASS deadline/FIFO ordering survives cancelled-slot reuse
+PASS self-scheduling zero delay cannot monopolize a tick
+PASS reset inside dispatch cancels stale actions and preserves fresh work
+PASS pause inside dispatch stops subsequent due work until resume
+PASS fixed 64-task budget rejects overflow without dropping valid actions
+PASS stall catch-up is bounded to six ticks
+PASS invalid deltas do not mutate the simulation
+PASS dispose cancels work permanently, including after reset
+{"pass":true,"cases":10,"hz":60,"taskCapacity":64,"maxCatchup":6}
+RUN test_prediction_history.cjs
+PASS: 18,000 replayed inputs, 100 full ring wraps, exact quantized fields, fixed 180 buffers, FIFO acknowledgements, overflow/reconnect and input isolation.
+RUN test_replay_capture.cjs
+PASS presentation replay: valid and capped timelines, binary bounds, finite data, chronology, source exclusion, message schema and seek index
+PASS captured contributions/reload state, legacy unknown values, bounds and malformed schemas
+PASS captured cover: corners, peek, seek, missing/invalid state and legacy recordings
+RUN test_theater_cadence.cjs
+PASS Theater cadence: server60/custom75, correct checkpoint indices, final/short checksums, local600 and malformed metadata
+RUN test_replay_shares.cjs
+PASS replay links: viewer/raw URL round trip, no credentials or active schemes, file-build fallback, content-length and streaming size caps, HTTP errors
+RUN test_final_kill.cjs
+PASS final kill: latest valid attacker, same-frame order, suicide/invalid slots excluded, missing/legacy/truncated recordings, copied metadata
+RUN test_loading.cjs
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+RUN test_asset_pack.cjs
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads
+RUN test_network_codec.cjs
+PASS codec: valid delta, every truncation, invalid masks/counts/floats/schema, immutable source
+PASS negotiated weapon extension: bounded state/receipts, ordering, acknowledgements, malformed fields and every truncation
+PASS combat extension: reload timings, changed-row stats, no-change mask, negotiation, truncation and hostile fields
+PASS cover extension: negotiation, seven bounded fields, legacy omission and every truncation
+RUN test_match_ui.cjs
+PASS 24-mode scoreboard schemas, unavailable-data distinction, time formatting and active-reload presentation states
+RUN test_client_reliability.cjs
+PASS: 3 script syntax checks; Unicode and legacy codes; streak reset; per-canvas out-of-order draws; clipboard rejection/success; stale showcase error and pagination; hostile ranked values.
+RUN test_visual_audio.cjs
+PASS visual audio: default-off migration, event filtering, camera-relative sectors, merge/priority/caps, expiry, pause/seek/background, no old caption UI
+RUN test_music.cjs
+PASS music: opt-in, separate arrangements, audio clock, no catch-up burst, voice cap, combat duck, pause/replay/hidden/mute/suspend cleanup
+RUN test_backend_boundary.cjs
+PASS backend boundary: no editor, interpreter, worker or modifier source in client; metadata-only catalog; legacy script-only replays refused; captured outputs supported
+PASS 17 scoped regression scripts

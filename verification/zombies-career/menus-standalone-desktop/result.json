@@ -1,0 +1,415 @@
+{
+  "scenario": "menus",
+  "target": "standalone",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "status": "passed",
+  "steps": [
+    {
+      "number": 1,
+      "action": "visible",
+      "selector": "#frontStart",
+      "status": "passed",
+      "seconds": 0.028
+    },
+    {
+      "number": 2,
+      "action": "click",
+      "selector": "#frontStart",
+      "status": "passed",
+      "seconds": 0.127
+    },
+    {
+      "number": 3,
+      "action": "probe",
+      "name": "route",
+      "equals": "home",
+      "status": "passed",
+      "observed": "home",
+      "seconds": 0.033
+    },
+    {
+      "number": 4,
+      "action": "bounds",
+      "selector": "[data-route=multiplayer]",
+      "status": "passed",
+      "box": {
+        "x": 144,
+        "y": 293.1875,
+        "width": 399,
+        "height": 598.5
+      },
+      "seconds": 0.034
+    },
+    {
+      "number": 5,
+      "action": "bounds",
+      "selector": "[data-route=extraction]",
+      "status": "passed",
+      "box": {
+        "x": 1377,
+        "y": 293.1875,
+        "width": 399,
+        "height": 598.5
+      },
+      "seconds": 0.012
+    },
+    {
+      "number": 6,
+      "action": "capture",
+      "name": "main-menu",
+      "status": "passed",
+      "seconds": 0.292
+    },
+    {
+      "number": 7,
+      "action": "click",
+      "selector": "[data-route=multiplayer]",
+      "status": "passed",
+      "seconds": 0.077
+    },
+    {
+      "number": 8,
+      "action": "click",
+      "selector": "[data-route=standard]",
+      "status": "passed",
+      "seconds": 0.196
+    },
+    {
+      "number": 9,
+      "action": "probe",
+      "name": "route",
+      "equals": "standard",
+      "status": "passed",
+      "observed": "standard",
+      "seconds": 0.016
+    },
+    {
+      "number": 10,
+      "action": "visible",
+      "selector": "#deploy",
+      "status": "passed",
+      "seconds": 2.236
+    },
+    {
+      "number": 11,
+      "action": "capture",
+      "name": "standard-lobby",
+      "status": "passed",
+      "seconds": 13.111
+    },
+    {
+      "number": 12,
+      "action": "click",
+      "selector": "#frontBack",
+      "status": "passed",
+      "seconds": 3.749
+    },
+    {
+      "number": 13,
+      "action": "click",
+      "selector": "[data-route=competitive]",
+      "status": "passed",
+      "seconds": 4.184
+    },
+    {
+      "number": 14,
+      "action": "probe",
+      "name": "route",
+      "equals": "competitive",
+      "status": "passed",
+      "observed": "competitive",
+      "seconds": 0.007
+    },
+    {
+      "number": 15,
+      "action": "capture",
+      "name": "competitive-lobby",
+      "status": "passed",
+      "seconds": 3.941
+    },
+    {
+      "number": 16,
+      "action": "click",
+      "selector": "#frontHome",
+      "status": "passed",
+      "seconds": 3.547
+    },
+    {
+      "number": 17,
+      "action": "click",
+      "selector": "[data-route=survival]",
+      "status": "passed",
+      "seconds": 3.491
+    },
+    {
+      "number": 18,
+      "action": "capture",
+      "name": "survival-menu",
+      "status": "passed",
+      "seconds": 2.084
+    },
+    {
+      "number": 19,
+      "action": "click",
+      "selector": "[data-route=zombies]",
+      "status": "passed",
+      "seconds": 0.061
+    },
+    {
+      "number": 20,
+      "action": "probe",
+      "name": "route",
+      "equals": "zombies",
+      "status": "passed",
+      "observed": "zombies",
+      "seconds": 0.005
+    },
+    {
+      "number": 21,
+      "action": "visible",
+      "selector": "#deploy",
+      "status": "passed",
+      "seconds": 0.006
+    },
+    {
+      "number": 22,
+      "action": "capture",
+      "name": "zombies-lobby",
+      "status": "passed",
+      "seconds": 0.326
+    },
+    {
+      "number": 23,
+      "action": "click",
+      "selector": "#frontBack",
+      "status": "passed",
+      "seconds": 0.042
+    },
+    {
+      "number": 24,
+      "action": "click",
+      "selector": "[data-route=holdout]",
+      "status": "passed",
+      "seconds": 0.145
+    },
+    {
+      "number": 25,
+      "action": "probe",
+      "name": "route",
+      "equals": "holdout",
+      "status": "passed",
+      "observed": "holdout",
+      "seconds": 0.004
+    },
+    {
+      "number": 26,
+      "action": "visible",
+      "selector": "#deploy",
+      "status": "passed",
+      "seconds": 0.028
+    },
+    {
+      "number": 27,
+      "action": "capture",
+      "name": "holdout-lobby",
+      "status": "passed",
+      "seconds": 2.47
+    },
+    {
+      "number": 28,
+      "action": "click",
+      "selector": "#frontHome",
+      "status": "passed",
+      "seconds": 3.375
+    },
+    {
+      "number": 29,
+      "action": "click",
+      "selector": "[data-route=royale]",
+      "status": "passed",
+      "seconds": 8.725
+    },
+    {
+      "number": 30,
+      "action": "probe",
+      "name": "route",
+      "equals": "royale",
+      "status": "passed",
+      "observed": "royale",
+      "seconds": 0.02
+    },
+    {
+      "number": 31,
+      "action": "visible",
+      "selector": "#deploy",
+      "status": "passed",
+      "seconds": 0.009
+    },
+    {
+      "number": 32,
+      "action": "capture",
+      "name": "royale-lobby",
+      "status": "passed",
+      "seconds": 7.528
+    },
+    {
+      "number": 33,
+      "action": "click",
+      "selector": "#frontHome",
+      "status": "passed",
+      "seconds": 3.268
+    },
+    {
+      "number": 34,
+      "action": "click",
+      "selector": "[data-route=extraction]",
+      "status": "passed",
+      "seconds": 6.167
+    },
+    {
+      "number": 35,
+      "action": "probe",
+      "name": "route",
+      "equals": "extraction",
+      "status": "passed",
+      "observed": "extraction",
+      "seconds": 0.023
+    },
+    {
+      "number": 36,
+      "action": "visible",
+      "selector": "#deploy",
+      "status": "passed",
+      "seconds": 0.007
+    },
+    {
+      "number": 37,
+      "action": "capture",
+      "name": "extraction-lobby",
+      "status": "passed",
+      "seconds": 7.531
+    }
+  ],
+  "events": [
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "fixture",
+      "message": "Anonymous leaderboard: empty ladder"
+    },
+    {
+      "kind": "console",
+      "message": "[DOM] Input elements should have autocomplete attributes (suggested: \"new-password\"): (More info: https://goo.gl/9p2vKq) %o"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "[DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    },
+    {
+      "kind": "console",
+      "message": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+    }
+  ],
+  "screenshots": [
+    "main-menu.jpg",
+    "standard-lobby.jpg",
+    "competitive-lobby.jpg",
+    "survival-menu.jpg",
+    "zombies-lobby.jpg",
+    "holdout-lobby.jpg",
+    "royale-lobby.jpg",
+    "extraction-lobby.jpg"
+  ],
+  "started": 1793969647.356788,
+  "serviceFixtures": [
+    "GET http://localhost:8080/v1/leaderboard: empty local ladder"
+  ],
+  "browser": "154.0.8037.57",
+  "rendererRequested": "software",
+  "qualityPreset": 1,
+  "worldRenderScale": 0.5,
+  "build": "2q5lz7",
+  "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "seconds": 88.788
+}

@@ -1,0 +1,1 @@
+PASS fortifications: 112 layouts, hold/cancel, credits, collision, repairs/upgrades/rebuild, occupied sites, shared quote race, sentry ammo/LOS/friendly obstruction/attribution, enemy target, atomic import, bot purchases, restart

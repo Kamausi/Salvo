@@ -1,0 +1,1 @@
+PASS 16560 unchanged native-rule WASM ticks across all 23 non-Holdout modes, two maps, including cover/active reload against prior release

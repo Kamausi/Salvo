@@ -1,0 +1,1 @@
+PASS friend presence client: anonymous silence, cadence, transitions, backoff, legacy endpoint, ordered leave, account/service isolation, stale response, pagehide/pageshow and activity labels

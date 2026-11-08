@@ -1,0 +1,38 @@
+{
+  "class-compare.js": {
+    "bytes": 4552,
+    "sha256": "1be72282d05a83ef726506c28ebfe7099ebabac402f975238e54ec1a7338e37a"
+  },
+  "class-compare-ui.js": {
+    "bytes": 7822,
+    "sha256": "c69824e1cd446a539255d406d80c2bb72cace000f8f37fbbef0c5981515d407c"
+  },
+  "class-compare.html": {
+    "bytes": 1677,
+    "sha256": "5329c91c948365e9a305dd2acb4e6f071fbf53e6ccf8a47b98b0e28a95f40b22"
+  },
+  "class-compare.css": {
+    "bytes": 3474,
+    "sha256": "77c65c33e4ec9bc245ee4e4cde78caa964313164c7d510f77f06e8000f7cc58c"
+  },
+  "game.template.html": {
+    "bytes": 1012907,
+    "sha256": "f13717b7f8c55f0126e84b9ecf04109aa844596bcee4329fe2ca3f1f46bc6efa"
+  },
+  "front-end.js": {
+    "bytes": 31304,
+    "sha256": "23189982449d39a91871886488a31d81d9a659f4db99e8325c1d766b003ec28e"
+  },
+  "make.py": {
+    "bytes": 6881,
+    "sha256": "a437ab432d234a0cf0073b90f10b518f5c0cb9f40cc12dfecc2c043c5ed308fa"
+  },
+  "tools/build_web.py": {
+    "bytes": 9634,
+    "sha256": "b6c3bdb3bf8169d4ea2b7a36e777c3a25ec788b7063c7fd202710f02f31ae6d5"
+  },
+  "deploy/Dockerfile": {
+    "bytes": 4449,
+    "sha256": "703e0fb116722b85a91a9facb4ca8568c879fcc8151e395764ef1d7dbdf19097"
+  }
+}

@@ -1,0 +1,316 @@
+[
+  {
+    "target": "salvo.html",
+    "readOnlyDraftsAndCancel": true,
+    "cancelClearsDraft": true,
+    "signedRatings": [
+      {
+        "current": 62,
+        "candidate": 46,
+        "delta": -16
+      },
+      {
+        "current": 64,
+        "candidate": 88,
+        "delta": 24
+      },
+      {
+        "current": 91,
+        "candidate": 40,
+        "delta": -51
+      },
+      {
+        "current": 60,
+        "candidate": 86,
+        "delta": 26
+      },
+      {
+        "current": 79,
+        "candidate": 72,
+        "delta": -7
+      }
+    ],
+    "candidateEffects": "+ Hidden from enemy minimaps\n\u2212 15% less damage range\n+ 30% more damage range",
+    "sameWeaponNoOp": true,
+    "exactSameWeaponAndReplacementApply": true,
+    "oneSavePerApply": true,
+    "caps": {
+      "primary": 2,
+      "gunfighter": 3,
+      "secondary": 1
+    },
+    "invalidDrafts": {
+      "refused": true,
+      "unchanged": true,
+      "writes": []
+    },
+    "pick10PreviewAndRefusal": true,
+    "staleValidation": [
+      {
+        "mutation": "PROG.wk[1]=0",
+        "refusedWithoutMutation": true
+      },
+      {
+        "mutation": "PROG.own.w[1]=0",
+        "refusedWithoutMutation": true
+      },
+      {
+        "mutation": "PROG.cls=1",
+        "refusedWithoutMutation": true
+      },
+      {
+        "mutation": "curClass().name=\"Changed outside comparison\"",
+        "refusedWithoutMutation": true
+      }
+    ],
+    "lockedWeaponAndAttachmentPreviews": true,
+    "controller": {
+      "opened": true,
+      "changed": true,
+      "selected": true,
+      "tacticalR3NoBack": true,
+      "back": true,
+      "discarded": true,
+      "startCloses": true
+    },
+    "keyboardAndTouch": true,
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "panel": {
+          "x": 620,
+          "y": 30.765625,
+          "width": 680,
+          "height": 1018.46875
+        },
+        "attachmentAndApplyControlsReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "panel": {
+          "x": 19,
+          "y": 14,
+          "width": 352,
+          "height": 816
+        },
+        "attachmentAndApplyControlsReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "panel": {
+          "x": 82,
+          "y": 8,
+          "width": 680,
+          "height": 374
+        },
+        "attachmentAndApplyControlsReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "panel": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "attachmentAndApplyControlsReachable": true
+      }
+    ],
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "screenshots": [
+      "weapon-build-compare-standalone-1920x1080.png",
+      "weapon-build-compare-standalone-390x844.png",
+      "weapon-build-compare-standalone-844x390.png",
+      "weapon-build-compare-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "readOnlyDraftsAndCancel": true,
+    "cancelClearsDraft": true,
+    "signedRatings": [
+      {
+        "current": 62,
+        "candidate": 46,
+        "delta": -16
+      },
+      {
+        "current": 64,
+        "candidate": 88,
+        "delta": 24
+      },
+      {
+        "current": 91,
+        "candidate": 40,
+        "delta": -51
+      },
+      {
+        "current": 60,
+        "candidate": 86,
+        "delta": 26
+      },
+      {
+        "current": 79,
+        "candidate": 72,
+        "delta": -7
+      }
+    ],
+    "candidateEffects": "+ Hidden from enemy minimaps\n\u2212 15% less damage range\n+ 30% more damage range",
+    "sameWeaponNoOp": true,
+    "exactSameWeaponAndReplacementApply": true,
+    "oneSavePerApply": true,
+    "caps": {
+      "primary": 2,
+      "gunfighter": 3,
+      "secondary": 1
+    },
+    "invalidDrafts": {
+      "refused": true,
+      "unchanged": true,
+      "writes": []
+    },
+    "pick10PreviewAndRefusal": true,
+    "staleValidation": [
+      {
+        "mutation": "PROG.wk[1]=0",
+        "refusedWithoutMutation": true
+      },
+      {
+        "mutation": "PROG.own.w[1]=0",
+        "refusedWithoutMutation": true
+      },
+      {
+        "mutation": "PROG.cls=1",
+        "refusedWithoutMutation": true
+      },
+      {
+        "mutation": "curClass().name=\"Changed outside comparison\"",
+        "refusedWithoutMutation": true
+      }
+    ],
+    "lockedWeaponAndAttachmentPreviews": true,
+    "controller": {
+      "opened": true,
+      "changed": true,
+      "selected": true,
+      "tacticalR3NoBack": true,
+      "back": true,
+      "discarded": true,
+      "startCloses": true
+    },
+    "keyboardAndTouch": true,
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "panel": {
+          "x": 620,
+          "y": 30.765625,
+          "width": 680,
+          "height": 1018.46875
+        },
+        "attachmentAndApplyControlsReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "panel": {
+          "x": 19,
+          "y": 14,
+          "width": 352,
+          "height": 816
+        },
+        "attachmentAndApplyControlsReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "panel": {
+          "x": 82,
+          "y": 8,
+          "width": 680,
+          "height": 374
+        },
+        "attachmentAndApplyControlsReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "panel": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "attachmentAndApplyControlsReachable": true
+      }
+    ],
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "screenshots": [
+      "weapon-build-compare-web-1920x1080.png",
+      "weapon-build-compare-web-390x844.png",
+      "weapon-build-compare-web-844x390.png",
+      "weapon-build-compare-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

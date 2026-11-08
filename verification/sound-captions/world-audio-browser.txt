@@ -1,0 +1,298 @@
+[
+  {
+    "target": "salvo.html",
+    "audio": {
+      "measurements": [
+        {
+          "sound": "loot",
+          "blocked": false,
+          "channels": [
+            {
+              "rms": 0.010554773052975546,
+              "peak": 0.0724615752696991
+            },
+            {
+              "rms": 0.02276941551707898,
+              "peak": 0.162740558385849
+            }
+          ]
+        },
+        {
+          "sound": "loot",
+          "blocked": true,
+          "channels": [
+            {
+              "rms": 0.0016250533698997328,
+              "peak": 0.013349592685699463
+            },
+            {
+              "rms": 0.0036539973454120145,
+              "peak": 0.03034396283328533
+            }
+          ]
+        },
+        {
+          "sound": "tank",
+          "blocked": false,
+          "channels": [
+            {
+              "rms": 0.05155405128849269,
+              "peak": 0.18231213092803955
+            },
+            {
+              "rms": 0.09534902384412176,
+              "peak": 0.3278230130672455
+            }
+          ]
+        },
+        {
+          "sound": "tank",
+          "blocked": true,
+          "channels": [
+            {
+              "rms": 0.01511650958000564,
+              "peak": 0.05357001721858978
+            },
+            {
+              "rms": 0.0278375138218796,
+              "peak": 0.09739665687084198
+            }
+          ]
+        },
+        {
+          "sound": "jeep",
+          "blocked": false,
+          "channels": [
+            {
+              "rms": 0.06813270636947648,
+              "peak": 0.2240128517150879
+            },
+            {
+              "rms": 0.11972605914394414,
+              "peak": 0.39215216040611267
+            }
+          ]
+        },
+        {
+          "sound": "jeep",
+          "blocked": true,
+          "channels": [
+            {
+              "rms": 0.020244732925933297,
+              "peak": 0.06767924875020981
+            },
+            {
+              "rms": 0.035366124486201564,
+              "peak": 0.11507169902324677
+            }
+          ]
+        }
+      ],
+      "defaultOff": true,
+      "realVoiceLimit": 4,
+      "sharedBufferBytes": 384000
+    },
+    "integration": {
+      "modes": [
+        {
+          "mode": 19,
+          "map": 4,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 19,
+          "map": 5,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 19,
+          "map": 6,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 20,
+          "map": 4,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 20,
+          "map": 5,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 20,
+          "map": 6,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        }
+      ],
+      "vehicleTravel": 5.4155453401152,
+      "driverExit": true,
+      "wreckRemoval": true,
+      "ownVehicleSuppressed": true,
+      "mutedAndNoContextCues": true,
+      "soundCaptions": true,
+      "lifecycle": true,
+      "stats": {
+        "started": 22,
+        "stopped": 22,
+        "peakVoices": 4,
+        "bytes": 384000
+      }
+    },
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "audio": {
+      "measurements": [
+        {
+          "sound": "loot",
+          "blocked": false,
+          "channels": [
+            {
+              "rms": 0.010554773052975546,
+              "peak": 0.0724615752696991
+            },
+            {
+              "rms": 0.02276941551707898,
+              "peak": 0.162740558385849
+            }
+          ]
+        },
+        {
+          "sound": "loot",
+          "blocked": true,
+          "channels": [
+            {
+              "rms": 0.0016250533698997328,
+              "peak": 0.013349592685699463
+            },
+            {
+              "rms": 0.0036539973454120145,
+              "peak": 0.03034396283328533
+            }
+          ]
+        },
+        {
+          "sound": "tank",
+          "blocked": false,
+          "channels": [
+            {
+              "rms": 0.05155405128849269,
+              "peak": 0.18231213092803955
+            },
+            {
+              "rms": 0.09534902384412176,
+              "peak": 0.3278230130672455
+            }
+          ]
+        },
+        {
+          "sound": "tank",
+          "blocked": true,
+          "channels": [
+            {
+              "rms": 0.01511650958000564,
+              "peak": 0.05357001721858978
+            },
+            {
+              "rms": 0.0278375138218796,
+              "peak": 0.09739665687084198
+            }
+          ]
+        },
+        {
+          "sound": "jeep",
+          "blocked": false,
+          "channels": [
+            {
+              "rms": 0.06813270636947648,
+              "peak": 0.2240128517150879
+            },
+            {
+              "rms": 0.11972605914394414,
+              "peak": 0.39215216040611267
+            }
+          ]
+        },
+        {
+          "sound": "jeep",
+          "blocked": true,
+          "channels": [
+            {
+              "rms": 0.020244732925933297,
+              "peak": 0.06767924875020981
+            },
+            {
+              "rms": 0.035366124486201564,
+              "peak": 0.11507169902324677
+            }
+          ]
+        }
+      ],
+      "defaultOff": true,
+      "realVoiceLimit": 4,
+      "sharedBufferBytes": 384000
+    },
+    "integration": {
+      "modes": [
+        {
+          "mode": 19,
+          "map": 4,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 19,
+          "map": 5,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 19,
+          "map": 6,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 20,
+          "map": 4,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 20,
+          "map": 5,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        },
+        {
+          "mode": 20,
+          "map": 6,
+          "openedMask": 1,
+          "checksumUnchanged": true
+        }
+      ],
+      "vehicleTravel": 5.4155453401152,
+      "driverExit": true,
+      "wreckRemoval": true,
+      "ownVehicleSuppressed": true,
+      "mutedAndNoContextCues": true,
+      "soundCaptions": true,
+      "lifecycle": true,
+      "stats": {
+        "started": 22,
+        "stopped": 22,
+        "peakVoices": 4,
+        "bytes": 384000
+      }
+    },
+    "consoleErrors": []
+  }
+]

@@ -1,0 +1,25 @@
+[
+  {
+    "scripted": false,
+    "ticks": 1525,
+    "checkpoints": 50,
+    "ops": 3001,
+    "downs": 0,
+    "revives": 0,
+    "audited": 501,
+    "allRoles": true,
+    "legacyDenied": true,
+    "lateJoin": true,
+    "reconnect": true,
+    "combatLock": true,
+    "cooldown": true,
+    "armor": 35,
+    "extensionBytes": 66
+  },
+  {
+    "scripted": true,
+    "captureFrames": 255,
+    "roleSelection": true,
+    "ability": true
+  }
+]

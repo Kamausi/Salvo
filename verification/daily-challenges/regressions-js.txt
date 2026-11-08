@@ -1,0 +1,20 @@
+$ node tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+$ node test_daily_challenges.cjs
+PASS daily challenges: deterministic legacy selection, bounded validation/pins, immutable provisional rows, stable fraction sorting, all gain categories, result-only goals, practice exclusion and exactly-once bank
+$ node test_career_records.cjs
+PASS career model: bounded history, retained totals, immutable saves, modes/cursors, unknown vs zero, malformed saves/responses
+$ node test_client_reliability.cjs
+PASS: 3 script syntax checks; Unicode and legacy codes; streak reset; per-canvas out-of-order draws; clipboard rejection/success; stale showcase error and pagination; hostile ranked values.
+$ node test_match_ui.cjs
+PASS 24-mode scoreboard schemas, unavailable-data distinction, time formatting and active-reload presentation states
+$ node test_prediction_history.cjs
+PASS: 18,000 replayed inputs, 100 full ring wraps, exact quantized fields, fixed 180 buffers, FIFO acknowledgements, overflow/reconnect and input isolation.
+$ node test_theater_director.cjs
+PASS Theater director bounded targets, canonical ties, objective/combat interest, hold/death behavior, FFA, pause/reset/rewind, immutable snapshots and grouped cadence
+$ node test_theater_cadence.cjs
+PASS Theater cadence: server60/custom75, correct checkpoint indices, final/short checksums, local600 and malformed metadata
+$ node test_loading.cjs
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+$ node test_asset_pack.cjs
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads

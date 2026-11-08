@@ -1,0 +1,26 @@
+$ node tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+$ node test_zombies_audio.cjs
+PASS Zombies audio: eight source categories, shared range/gain/pan validation, rotation, finite input, bounded bursts/sectors and independent caption/cue expiry
+$ node test_zombies_clock.cjs
+PASS identical 600 ticks and deadlines at 30/60/120/144 Hz
+PASS pause freezes deadlines and discards partial accumulator
+PASS deadline/FIFO ordering survives cancelled-slot reuse
+PASS self-scheduling zero delay cannot monopolize a tick
+PASS reset inside dispatch cancels stale actions and preserves fresh work
+PASS pause inside dispatch stops subsequent due work until resume
+PASS fixed 64-task budget rejects overflow without dropping valid actions
+PASS stall catch-up is bounded to six ticks
+PASS invalid deltas do not mutate the simulation
+PASS dispose cancels work permanently, including after reset
+{"pass":true,"cases":10,"hz":60,"taskCapacity":64,"maxCatchup":6}
+$ node test_zombies_records.cjs
+PASS Zombies records: 50-run history, lifetime difficulty totals, pagination, immutable saves, validated results, retained personal bests, bounded counters and ordered single-result sessions
+$ node test_sound_captions.cjs
+PASS sound captions: independent default-off preferences, bounded burst merging/priority, two lines, directions, audibility filters, live-source removal, lifecycle cancellation and no stale replay
+$ node test_visual_audio.cjs
+PASS visual audio: default-off migration, event filtering, camera-relative sectors, merge/priority/caps, expiry, pause/seek/background, no old caption UI
+$ node test_loading.cjs
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+$ node test_asset_pack.cjs
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads

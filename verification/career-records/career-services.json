@@ -1,0 +1,33 @@
+{
+  "signedResultsOnly": true,
+  "accountIsolation": true,
+  "modeCount": 24,
+  "legacyUnknown": true,
+  "pagination": [
+    20,
+    11
+  ],
+  "restartPersistence": true,
+  "concurrentRetries": 8,
+  "conflictRejected": true,
+  "realServer": {
+    "retryAfterLostResponse": true,
+    "resultsScreenReconnect": true,
+    "duplicateSessionRejected": true,
+    "attempts": 2,
+    "uniqueParticipants": 2,
+    "reconnectedSeconds": 9,
+    "leaverSeconds": 2,
+    "contributions": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "modified": true
+  }
+}

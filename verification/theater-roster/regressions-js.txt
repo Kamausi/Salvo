@@ -1,0 +1,22 @@
+$ node tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+$ node test_theater_roster.cjs
+PASS Theater roster canonical slots, historical/legacy/local names, bounded history, recorded states/stats, FFA/team/alive/search filters and immutable inputs
+$ node test_theater_cadence.cjs
+PASS Theater cadence: server60/custom75, correct checkpoint indices, final/short checksums, local600 and malformed metadata
+$ node test_replay_capture.cjs
+PASS presentation replay: valid and capped timelines, binary bounds, finite data, chronology, source exclusion, message schema and seek index
+PASS captured contributions/reload state, legacy unknown values, bounds and malformed schemas
+PASS captured cover: corners, peek, seek, missing/invalid state and legacy recordings
+$ node test_replay_shares.cjs
+PASS replay links: viewer/raw URL round trip, no credentials or active schemes, file-build fallback, content-length and streaming size caps, HTTP errors
+$ node test_final_kill.cjs
+PASS final kill: latest valid attacker, same-frame order, suicide/invalid slots excluded, missing/legacy/truncated recordings, copied metadata
+$ node test_appearance.cjs
+PASS appearance validation, immutable profiles, roster bounds, all viewer mappings, chronological replay/seek and legacy fallback
+$ node test_sound_captions.cjs
+PASS sound captions: independent default-off preferences, bounded burst merging/priority, two lines, directions, audibility filters, live-source removal, lifecycle cancellation and no stale replay
+$ node test_loading.cjs
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+$ node test_asset_pack.cjs
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads

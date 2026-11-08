@@ -36,14 +36,17 @@
     <div class="streak" id="streak"></div>
     <div class="hold-wallet" id="holdWallet" hidden><span><b id="holdCredits">600</b> CR</span><span>ARMOR <b id="holdArmor">0</b>/75</span><span id="holdGrade">GRADE 0</span></div>
     <div class="hp" id="hp"><div class="row"><span>Health</span><b id="hpN">100</b></div><div class="track"><i id="hpBar"></i></div></div>
+    <div id="dailyTracker" hidden><div class="daily-track-top"><span id="dailyTrackPeriod">Daily challenge</span><b id="dailyTrackCount"></b></div><span id="dailyTrackTitle"></span><span class="daily-meter"><i id="dailyTrackFill"></i></span><span id="dailyTrackState"></span></div>
   </div>
   <div class="hud-br">
     <div class="reload" id="reloadTxt"></div>
+    <div id="activeReload" hidden aria-label="Active reload timing"><div class="ar-label"><span id="arLabel">Active reload</span><kbd id="arKey">R</kbd></div><div class="ar-track"><i class="ar-window"></i><i id="arCursor"></i></div></div>
     <div class="wrow"><div class="slots" id="slots"></div><canvas class="wsil" id="wsil" width="300" height="92"></canvas></div>
     <div class="wname" id="wname">K-7 Carbine</div>
     <svg class="pips" id="pips" viewBox="0 0 300 64" aria-hidden="true"></svg>
     <div class="amrow"><span class="gear" id="gear"></span><span class="nades" id="nades"></span><div class="ammo" id="ammo"><span class="mag" id="mag">30</span><span class="res">/ ∞</span></div></div>
   </div>
+  <div id="coverHint" hidden></div>
   <div class="hud-bc"><div class="perf" id="perf"></div></div>
   <div class="cross" id="cross"><i class="h" id="cL"></i><i class="h" id="cR"></i><i class="v" id="cU"></i><i class="v" id="cD"></i><i class="dot"></i></div>
   <div class="hit" id="hitm"></div>
@@ -144,7 +147,7 @@
           </div></div>
         <div class="opt"><span class="lbl" id="lRules">Rules</span>
           <div class="seg" role="group" aria-labelledby="lRules" id="optRules">
-            <button data-b="1" title="30 health, slow regeneration, no minimap">Hardcore</button><button data-b="2" title="A kill starts a 30 s fuse; keep killing or blow up">Cranked</button><button data-b="4" title="Only headshots and knives do damage">Headshots</button><button data-b="16" title="Lower forward sprint, crouched cover brace and jump away from cover">Cover movement</button><button data-b="8" title="Bots never shoot or throw; a readout shows your time-to-kill. No XP.">Practice</button>
+            <button data-b="1" title="30 health, slow regeneration, no minimap">Hardcore</button><button data-b="2" title="A kill starts a 30 s fuse; keep killing or blow up">Cranked</button><button data-b="4" title="Only headshots and knives do damage">Headshots</button><button data-b="16" title="Crouch facing a wall to attach. Move along it, aim to peek, Use at an edge to turn. Crouch, sprint or pull away to exit; jump toward low cover to vault.">Cover movement</button><button data-b="32" title="Press Reload again in the marked window to finish early. A miss adds 0.75 seconds. No damage bonus.">Active reload</button><button data-b="8" title="Bots never shoot or throw; a readout shows your time-to-kill. No XP.">Practice</button>
           </div></div>
         <div class="opt"><span class="lbl" id="lMod">Private-server modifier</span>
           <div class="seg" role="group" aria-labelledby="lMod" id="optMod"></div><div class="mdesc" id="modDesc"></div></div>
@@ -154,6 +157,7 @@
         <button class="deploy" id="deploy" disabled>Loading</button>
         <button class="btn2" id="trainingStart">Guided training · no XP</button>
         <button class="btn2" id="leaderboardOpen">Season leaderboard</button>
+        <button class="btn2" id="dailyOpen">Challenges</button>
         <div class="mmst" id="mmSt"></div>
         <div class="dsum" id="dsum"></div>
         <div class="err" id="err" hidden></div>
@@ -175,6 +179,7 @@
       <div class="mh"><span class="tag">Create a class</span><h2>Loadout</h2></div>
       <div class="ctabs" id="ctabs" aria-label="Classes"></div>
       <div class="pts" id="pts"></div>
+      <button class="btn2" id="classCompareOpen">Compare classes</button>
     </div>
     <div class="mcol loadout-work">
       <button class="btn2 loadout-back" id="loadoutBack" hidden>← Class overview</button>
@@ -232,13 +237,15 @@
           <div class="seg" role="group" aria-labelledby="lGfx" id="optGfx">
             <button data-v="0">Auto</button><button data-v="1">Low</button><button data-v="2">Medium</button><button data-v="3">High</button>
           </div></div>
-        <div class="opt"><label for="sens">Look sensitivity</label><input type="range" id="sens" min="0.3" max="2.5" step="0.05" value="1"></div>
-        <div class="opt"><label for="adsSens">Aiming sensitivity <span class="hint" id="adsSensV"></span></label><input type="range" id="adsSens" min="0.3" max="1.5" step="0.05" value="1"></div>
+        <div class="opt"><label for="sens">Mouse / touch look sensitivity</label><input type="range" id="sens" min="0.3" max="2.5" step="0.05" value="1"></div>
+        <div class="opt"><label for="adsSens">Mouse / touch aiming sensitivity <span class="hint" id="adsSensV"></span></label><input type="range" id="adsSens" min="0.3" max="1.5" step="0.05" value="1"></div>
         <div class="opt"><label for="fovR">Field of view <span class="hint" id="fovV"></span></label><input type="range" id="fovR" min="60" max="100" step="1" value="74"></div>
       </div>
       <div class="card opts" id="qolCard"></div>
+      <div class="card opts" id="hudLayoutCard"><h3>HUD layouts</h3><p>Classic, Compact or Minimal. Save a separate layout for Multiplayer, Competitive, Holdout, Battle Royale and Extraction.</p><button class="btn2" id="hudLayoutOpen">Choose HUD layout</button></div>
       <div class="card opts"><h3>Performance capture</h3><p>Capture frame times and network corrections while playing. Reports stay on your device.</p><button id="diagReset">Start fresh capture</button> <button id="diagExport">Download report</button><span id="diagStatus" role="status"></span></div>
       <div class="card opts" id="accCard"></div>
+      <div class="card opts" id="controllerSettingsCard"></div>
       <div class="card opts" id="bindCard"></div>
       <div class="card opts" id="xhCard"></div>
       <div class="card opts"><span class="lbl">Controls</span>
@@ -274,19 +281,88 @@
 <div class="kcam" id="kcam" hidden><span class="t">Killcam</span><span class="n" id="kcamName"></span><span class="h">click to skip</span></div>
 <div class="specL" id="specL" hidden></div>
 <button class="btn2" id="chatToggle" hidden>Chat · Enter</button><div id="chatPreview" hidden></div>
+<dialog id="careerPanel" aria-labelledby="careerTitle">
+ <header><div><span class="tag">SALVO / Service record</span><h2 id="careerTitle">Combat record</h2></div><button class="btn2" id="careerClose">Close</button></header>
+ <div class="career-tools"><div class="chips" role="group" aria-label="Record source"><button id="careerAccount" aria-pressed="false">Account</button><button id="careerDevice" aria-pressed="false">This device</button></div><label>Mode <select id="careerMode"></select></label><label id="careerDifficultyLabel" hidden>Difficulty <select id="careerDifficulty"><option value="">All difficulties</option><option value="recruit">Recruit</option><option value="standard">Standard</option><option value="veteran">Veteran</option></select></label><button class="btn2" id="careerRefresh">Refresh</button></div>
+ <p id="careerStatus" role="status"></p>
+ <div class="career-summary" id="careerTotals"></div>
+ <div class="career-overview" id="careerOverview"></div>
+ <div class="career-content"><section><div class="chh"><b id="careerHistoryTitle">Match history</b><span id="careerPage"></span></div><div id="careerHistory"></div><div class="career-paging"><button class="btn2" id="careerPrev">Previous</button><button class="btn2" id="careerNext">Next</button></div></section><section id="careerDetail" aria-labelledby="careerDetailTitle"></section></div>
+</dialog>
+
+<dialog id="dailyPanel" aria-labelledby="dailyTitle">
+  <header class="daily-head"><div><span class="tag">On this device</span><h2 id="dailyTitle">Challenges</h2></div><button class="btn2" id="dailyClose">Back</button></header>
+  <div class="daily-body"><div class="daily-controls"><label>Period <select id="dailyPeriod"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label><label>Sort <select id="dailySort"><option value="near">Near complete</option><option value="original">Original order</option></select></label><span id="dailyReset"></span></div><div id="dailyList"></div><p id="dailyStatus"></p></div>
+</dialog>
+
+<dialog id="hudLayoutPanel" aria-labelledby="hudLayoutTitle" aria-describedby="hudLayoutNote">
+  <header class="hud-layout-head"><div><span class="tag">On this device</span><h2 id="hudLayoutTitle">HUD layout</h2></div><button class="btn2" id="hudLayoutClose">Back</button></header>
+  <div class="hud-layout-body">
+    <label class="hud-layout-family" for="hudLayoutFamily">Mode family<select id="hudLayoutFamily"><option value="multiplayer">Multiplayer</option><option value="competitive">Competitive</option><option value="holdout">Holdout</option><option value="royale">Battle Royale</option><option value="extraction">Extraction</option></select></label>
+    <p id="hudLayoutScope"></p>
+    <div class="hud-layout-choices" role="group" aria-label="HUD layout">
+      <button class="btn2" data-hud-layout="classic" aria-pressed="true"><span class="hud-layout-diagram" aria-hidden="true"><i class="layout-map"></i><i class="layout-score"></i><i class="layout-feed"></i><i class="layout-health"></i><i class="layout-weapon"></i><i class="layout-aim"></i></span><b>Classic</b></button>
+      <button class="btn2" data-hud-layout="compact" aria-pressed="false"><span class="hud-layout-diagram" aria-hidden="true"><i class="layout-map"></i><i class="layout-score"></i><i class="layout-feed"></i><i class="layout-health"></i><i class="layout-weapon"></i><i class="layout-aim"></i></span><b>Compact</b></button>
+      <button class="btn2" data-hud-layout="minimal" aria-pressed="false"><span class="hud-layout-diagram" aria-hidden="true"><i class="layout-score"></i><i class="layout-health"></i><i class="layout-weapon"></i><i class="layout-aim"></i></span><b>Minimal</b></button>
+    </div>
+    <p id="hudLayoutSummary" role="status" aria-live="polite"></p>
+    <p id="hudLayoutNote">Health, ammunition, equipment, objectives, squad information and combat warnings stay available. HUD size, captions and visual sound cues keep their own settings. Hardcore rules still apply.</p>
+    <div class="hud-layout-footer"><span>Saved automatically · Zombies has separate layouts</span><button class="btn2" id="hudLayoutReset">Restore Classic</button></div>
+  </div>
+</dialog>
+
+<dialog id="weaponComparePanel" aria-labelledby="weaponCompareTitle" aria-describedby="weaponCompareNote">
+  <header class="weapon-compare-head"><div><span class="tag" id="weaponCompareScope">Loadout</span><h2 id="weaponCompareTitle">Compare weapons</h2></div><button class="btn2" id="weaponCompareClose">Back</button></header>
+  <div class="weapon-compare-body">
+    <label class="weapon-compare-choice" for="weaponCompareCandidate">Compare with<select id="weaponCompareCandidate"></select></label>
+    <div class="weapon-compare-pair">
+      <section id="weaponCompareCurrent"><span class="lbl">Equipped</span><img alt=""><h3></h3><p></p><div class="weapon-compare-effects" data-effects></div></section>
+      <section id="weaponCompareStock"><span class="lbl">Candidate</span><img alt=""><h3></h3><p></p><div class="weapon-compare-effects" data-effects></div></section>
+    </div>
+    <table class="weapon-compare-table"><caption>Relative ratings · 0–100</caption><thead><tr><th scope="col">Rating</th><th scope="col">Equipped</th><th scope="col">Candidate</th><th scope="col">Change</th></tr></thead><tbody id="weaponCompareRatings"></tbody></table>
+    <p id="weaponCompareNote">Ratings include each build's attachments. Other attachment effects appear above. Perks and match rules are excluded.</p>
+    <details id="weaponCompareDamage">
+      <summary id="weaponCompareDamageToggle">Damage at range</summary>
+      <div class="weapon-compare-damage-controls">
+        <label for="weaponCompareDistance">Distance <output id="weaponCompareDistanceValue" for="weaponCompareDistance">0 m</output><input id="weaponCompareDistance" type="range" min="0" max="139" step="1" value="0"></label>
+        <label for="weaponCompareHitZone">Hit location<select id="weaponCompareHitZone"><option value="body">Body</option><option value="head">Head</option></select></label>
+        <label for="weaponCompareHealth">Target health<select id="weaponCompareHealth"><option value="100">Standard · 100 HP</option><option value="30">Hardcore · 30 HP</option></select></label>
+      </div>
+      <table class="weapon-compare-table weapon-compare-technical"><caption>Build specifications</caption><thead><tr><th scope="col">Stat</th><th scope="col">Equipped</th><th scope="col">Candidate</th></tr></thead><tbody id="weaponCompareTechnical"></tbody></table>
+      <p class="weapon-compare-damage-note" id="weaponCompareDamageNote">TTK is a nominal RPM estimate from first hit to last hit, assuming ideal repeated hits and trigger pulls within one magazine. Spread, armour, perks, penetration, mode buffs, tick timing and reloads are excluded. Shotguns show damage per pellet, without STK or TTK; launchers show handling only.</p>
+    </details>
+    <fieldset id="weaponCompareAttachments"><legend>Candidate attachments <span id="weaponCompareAttachmentCount"></span></legend><div id="weaponCompareAttachmentList"></div><button class="btn2" id="weaponCompareClearAttachments" type="button">Clear attachments</button></fieldset>
+    <footer class="weapon-compare-footer"><p id="weaponCompareStatus" role="status" aria-live="polite"></p><button class="btn2 primary" id="weaponCompareEquip">Apply build</button></footer>
+  </div>
+</dialog>
+
+<dialog id="classComparePanel" aria-labelledby="classCompareTitle" aria-describedby="classCompareNote">
+  <header class="class-compare-head"><div><span class="tag">Saved loadouts</span><h2 id="classCompareTitle">Compare classes</h2></div><button class="btn2" id="classCompareClose">Back</button></header>
+  <div class="class-compare-body">
+    <label class="class-compare-choice" for="classCompareCandidate">Compare with<select id="classCompareCandidate"></select></label>
+    <div class="class-compare-pair"><section><span class="lbl">Selected class</span><h3 id="classCompareCurrentName"></h3><p id="classCompareCurrentPoints"></p></section><section><span class="lbl">Candidate</span><h3 id="classCompareCandidateName"></h3><p id="classCompareCandidatePoints"></p></section></div>
+    <div class="class-compare-filters"><label class="class-compare-filter"><input id="classCompareDifferences" type="checkbox">Differences only</label><span id="classCompareCount" aria-live="polite"></span></div>
+    <table class="class-compare-table"><caption>Saved equipment · differences highlighted</caption><thead><tr><th scope="col">Slot</th><th scope="col">Selected</th><th scope="col">Candidate</th></tr></thead><tbody id="classCompareRows"></tbody></table>
+    <p id="classCompareEmpty" hidden>No equipment differences.</p>
+    <p id="classCompareNote">Operator kit and cosmetics are shared across classes. Counts show carried equipment; wildcard bonuses are listed separately.</p>
+    <footer class="class-compare-footer"><p id="classCompareStatus" role="status" aria-live="polite"></p><button class="btn2 primary" id="classCompareUse">Use class</button></footer>
+  </div>
+</dialog>
+
 <dialog id="leaderboardPanel" aria-labelledby="leaderboardTitle">
  <header><div><span class="tag">SALVO / Ranked play</span><h2 id="leaderboardTitle">Leaderboard</h2><p id="leaderboardSeason">Current season</p></div><button class="btn2" id="leaderboardClose">Close</button></header>
  <p id="leaderboardOwn"></p>
- <div id="leaderboardFilters"><label>Find a player<input id="leaderboardSearch" type="search" maxlength="64" autocomplete="off" placeholder="Search the top 50"></label><label>Division<select id="leaderboardDivision"><option value="">All divisions</option><option>Iron</option><option>Bronze</option><option>Silver</option><option>Gold</option><option>Platinum</option><option>Diamond</option><option>Champion</option></select></label><button class="btn2" id="leaderboardRefresh">Refresh</button></div>
- <p id="leaderboardStatus" role="status" aria-live="polite"></p>
+ <div id="leaderboardFilters"><label id="leaderboardSeasonFilter" hidden>Season<select id="leaderboardSeasonSelect"><option value="">Current season</option></select></label><label id="leaderboardSearchLabel">Find a player<input id="leaderboardSearch" type="search" maxlength="64" autocomplete="off" placeholder="Search all ranked players"></label><label id="leaderboardDivisionLabel">Division<select id="leaderboardDivision"><option value="">All divisions</option><option>Iron</option><option>Bronze</option><option>Silver</option><option>Gold</option><option>Platinum</option><option>Diamond</option><option>Champion</option></select></label><button class="btn2" id="leaderboardRefresh">Refresh</button></div>
+ <p id="leaderboardHistoryStatus" role="status"></p><p id="leaderboardStatus" role="status" aria-live="polite"></p>
  <div class="lbScroll"><table id="leaderboardTable"><caption class="sr-only">Published seasonal rankings</caption><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Division</th><th scope="col">SR</th><th scope="col">Wins</th><th scope="col">Losses</th><th scope="col">Matches</th><th scope="col">Win rate</th></tr></thead><tbody id="leaderboardRows"></tbody></table></div>
  <p id="leaderboardEmpty" hidden></p><nav id="leaderboardPaging" aria-label="Leaderboard pages"><button class="btn2" id="leaderboardPrev">Previous</button><span id="leaderboardPage"></span><button class="btn2" id="leaderboardNext">Next</button></nav>
 </dialog>
 <dialog id="replayShares" aria-labelledby="replaySharesTitle"><header><h2 id="replaySharesTitle">Shared replays</h2><button class="btn2" id="shareClose">Close</button></header><p class="hint">Anyone with a link can watch the recording, including player names. Links expire after seven days. Five shares per account, up to 16 MiB each.</p><button class="btn2 primary" id="shareCreate">Create public link</button><p id="shareHint" class="hint"></p><label class="lbl" for="shareOutput">Replay link</label><div class="shareActions"><input id="shareOutput" readonly placeholder="Create or select a link"><button class="btn2" id="shareCopy">Copy</button></div><div class="shareActions"><span class="lbl">Your shared recordings</span><button class="btn2" id="shareRefresh">Refresh</button></div><div id="shareRows"></div><form id="shareImportForm"><label class="lbl" for="shareImport">Open a shared replay link</label><div class="shareActions"><input id="shareImport" type="url" required placeholder="Paste a SALVO replay link"><button class="btn2">Open replay</button></div></form><p id="shareStatus" role="status" aria-live="polite"></p></dialog>
 <dialog id="friendsPanel" aria-labelledby="friendsTitle"><header><div><span class="lbl">Social</span><h2 id="friendsTitle">Friends</h2></div><button class="btn2" id="friendsClose">Close</button></header>
  <form id="friendsRequestForm"><label class="lbl" for="friendsName">Add by account name</label><div class="friendsActions"><input id="friendsName" maxlength="16" autocomplete="off" placeholder="Exact account name" required><button class="btn2 primary" id="friendsRequestSend">Send request</button></div></form>
- <div class="friendsActions friendsFilters"><label>Show <select id="friendsFilter"><option value="friend">Friends</option><option value="incoming">Received requests</option><option value="outgoing">Sent requests</option></select></label><input id="friendsSearch" type="search" placeholder="Filter names" aria-label="Filter friends by name" maxlength="32"><button class="btn2" id="friendsRefresh">Refresh</button></div>
- <div class="friendsActions"><p id="friendsPartyHint" class="hint"></p><button class="btn2" id="friendsCreateParty">Create party</button></div><section id="friendsInvites" aria-label="Party invitations"></section><p id="friendsCounts" class="hint"></p><div id="friendsRows"></div><p id="friendsStatus" role="status" aria-live="polite"></p><label class="friendsPreference"><input type="checkbox" id="friendsAllow"> Allow new friend requests</label><p class="hint">Up to 100 friends and pending requests combined. Turning requests off keeps existing friends and pending requests. This list does not report online status.</p></dialog>
+ <div class="friendsActions friendsFilters"><label>Show <select id="friendsFilter"><option value="friend">Friends</option><option value="online">Online friends</option><option value="incoming">Received requests</option><option value="outgoing">Sent requests</option></select></label><input id="friendsSearch" type="search" placeholder="Filter names" aria-label="Filter friends by name" maxlength="32"><button class="btn2" id="friendsRefresh">Refresh</button></div>
+ <div class="friendsActions"><p id="friendsPartyHint" class="hint"></p><button class="btn2" id="friendsCreateParty">Create party</button></div><section id="friendsInvites" aria-label="Party invitations"></section><p id="friendsCounts" class="hint"></p><div id="friendsRows"></div><p id="friendsStatus" role="status" aria-live="polite"></p><label class="friendsPreference"><input type="checkbox" id="friendsAllow"> Allow new friend requests</label><p class="hint">Up to 100 friends and pending requests combined. Turning requests off keeps existing friends and pending requests.</p><label class="friendsPreference" id="friendsPresenceLabel" hidden><input type="checkbox" id="friendsPresence"> Show my activity to friends</label><label class="friendsPreference" id="friendsMessagesLabel" hidden><input type="checkbox" id="friendsMessages"> Allow messages with friends</label><p class="hint" id="friendsMessagesHint" hidden>Turning messages off keeps history. Removing a friend clears your shared message history.</p></dialog>
+<dialog id="directMessagesPanel" aria-labelledby="directMessageTitle"><header><div><span class="lbl">Friends · Messages</span><h2 id="directMessageTitle"><span id="directMessageName"></span></h2></div><button class="btn2" id="directMessageClose">Close</button></header><p class="hint">Only you and this friend can open this conversation. Latest 200 messages are saved.</p><div class="directMessageActions"><button class="btn2" id="directMessageOlder">Older messages</button><button class="btn2" id="directMessageRefresh">Refresh</button></div><div id="directMessageLines" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation"></div><form id="directMessageForm"><label class="lbl" for="directMessageInput">Message · 240 characters</label><div class="directMessageActions"><input id="directMessageInput" maxlength="480" autocomplete="off" placeholder="Message your friend"><button class="btn2 primary" id="directMessageSend">Send</button></div></form><p id="directMessagePermission" class="hint"></p><p id="directMessageStatus" role="status" aria-live="polite"></p></dialog>
 <dialog id="partyChatPanel" aria-labelledby="partyChatTitle"><header><h2 id="partyChatTitle">Party chat</h2><button class="btn2" id="partyChatClose">Close</button></header><p class="hint">Visible to current party members. Latest 50 messages; cleared when the party ends or services restart.</p><div id="partyChatLines" role="log" aria-live="polite" aria-relevant="additions"></div><form id="partyChatForm"><label for="partyChatInput" class="lbl">Message</label><div class="partyChatCompose"><input id="partyChatInput" maxlength="240" autocomplete="off" placeholder="Message your party"><button class="btn2 primary" id="partyChatSend">Send</button></div></form><p id="partyChatStatus" role="status"></p><div class="partyChatCompose"><label><input id="partyChatOff" type="checkbox"> Disable party chat</label><button class="btn2" id="partyChatUnmute">Unmute everyone</button></div></dialog>
 <dialog id="serverBrowser" aria-labelledby="serverBrowserTitle"><header><div><span class="lbl">Online</span><h2 id="serverBrowserTitle">Public servers</h2></div><button class="btn2" id="serverBrowserClose">Close</button></header>
  <div class="serverFilters"><label>Search<input id="serverSearch" type="search" placeholder="Server or address" maxlength="100"></label><label>Mode<select id="serverMode"><option value="">All modes</option></select></label><label>Map<select id="serverMap"><option value="">All maps</option></select></label></div>
@@ -295,6 +371,7 @@
  <p class="hint">Listed by your configured services. Availability can change; the match server checks access and version when you join.</p></dialog>
 <dialog id="recoveryPanel" aria-labelledby="recoveryTitle"><header><h2 id="recoveryTitle">Account recovery</h2><button class="btn2" id="recoveryClose">Close</button></header><p id="recoveryHint"></p><form id="recoveryForm"><label id="recoveryNameRow">Account name<input id="recoveryName" maxlength="16" autocomplete="username"></label><label id="recoveryCodeRow">Recovery key<input id="recoveryCode" maxlength="128" autocomplete="off" spellcheck="false"></label><label><span id="recoveryPasswordLabel">Password</span><input id="recoveryPassword" type="password" required minlength="8" maxlength="128"></label><label id="recoveryConfirmRow">Confirm new password<input id="recoveryConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password"></label><button class="btn2" type="submit" id="recoverySubmit">Reset password</button></form><div id="recoveryResult" hidden><label for="recoveryKeyOut">Your private recovery key</label><textarea id="recoveryKeyOut" rows="3" readonly autocomplete="off" spellcheck="false"></textarea><button class="btn2" id="recoveryCopy">Copy key</button></div><p id="recoveryStatus" role="status" aria-live="polite"></p></dialog>
 <div id="visualAudio" hidden aria-hidden="true"><svg viewBox="0 0 256 256" focusable="false"></svg></div>
+<section id="soundSubtitles" class="subtitleLines" hidden aria-label="Sound captions"><span hidden></span><span hidden></span></section>
 <section id="chatPanel" role="dialog" aria-label="Match chat" hidden>
  <div class="row"><b>Match chat</b><button class="btn2" id="chatClose">Close</button></div>
  <p>Typing stops your controls; the online match keeps running.</p>
@@ -313,13 +390,24 @@
     <button class="btn2" id="thBack">−10 s</button><button class="btn2" id="thFwd">+10 s</button><button class="btn2" id="thPrevE" hidden>◀ Event</button><button class="btn2" id="thNextE" hidden>Event ▶</button>
     <button class="btn2" id="thSpeed">1×</button>
     <button class="btn2" id="thCam">First person</button>
+    <button class="btn2" id="thDirector" aria-pressed="false" title="Follow recorded fights and objective carriers automatically · Controller X">Auto camera: Off</button>
     <button class="btn2" id="thWhoB">Follow: <span id="thWho"></span></button>
+    <button class="btn2" id="thPlayers" aria-haspopup="dialog" aria-controls="theaterRoster" aria-expanded="false">Players</button>
     <button class="btn2" id="thFinal">Final kill</button><button class="btn2" id="thPhoto">Photo mode</button>
     <button class="btn2" id="thShare">Share replay</button><button class="btn2" id="thSave">Save file</button>
     <button class="btn2" id="thExit">Exit</button>
   </div>
   <div class="help">Space pause · ← → skip 10 s · ↑ ↓ speed · C camera · Tab next soldier · drag to look, then W A S D Q E to fly · Esc exit</div>
 </div>
+<dialog id="theaterRoster" aria-labelledby="thRosterTitle" aria-describedby="thRosterHint">
+ <header><h2 id="thRosterTitle">Players</h2><button class="btn2" id="thRosterClose">Close</button></header>
+ <div class="thRosterFilters"><label class="thRosterSearch">Find player<input id="thRosterSearch" type="search" maxlength="24" autocomplete="off" placeholder="Player name"></label><label>Team<select id="thRosterTeam"><option value="all">All teams</option><option value="0">Team 1</option><option value="1">Team 2</option></select></label><label class="thRosterAlive"><input id="thRosterAlive" type="checkbox"> Alive only</label></div>
+ <p id="thRosterStatus" role="status" aria-live="polite"></p>
+ <div class="thRosterHead" aria-hidden="true"><span>Player</span><span>Status</span><span>K / D</span><span>Score</span></div>
+ <div id="thRosterRows"></div>
+ <p id="thRosterHint">Choose a player to follow. Playback pauses while this list is open.</p>
+</dialog>
+
 <section id="photoPanel" hidden aria-label="Photo mode">
  <div class="row"><span class="lab">Photo mode</span><button class="btn2" id="photoClose">Back to Theater</button></div>
  <label class="xrow"><span>Field of view</span><input id="photoFov" aria-label="Photo field of view" type="range" min="25" max="110" value="70"></label>
@@ -335,7 +423,8 @@
   <div class="panel">
     <div class="big">Paused</div>
     <div class="board" id="pauseBoard"></div>
-    <div class="btns"><button class="btn2 primary" id="resume">Resume</button><button class="btn2" id="quit">Quit to menu</button></div>
+    <div id="holdRolePause" hidden></div>
+    <div class="btns"><button class="btn2 primary" id="resume">Resume</button><button class="btn2" id="dailyPauseOpen">Challenges</button><button class="btn2" id="hudLayoutPauseOpen">HUD layout</button><button class="btn2" id="quit">Quit to menu</button></div>
     <div class="btns" id="reportRow" hidden><select id="reportWho" style="background:transparent;border:1px solid var(--line);color:var(--bone);padding:7px"></select><select id="reportWhy" style="background:transparent;border:1px solid var(--line);color:var(--bone);padding:7px"><option>Cheating</option><option>Abusive name</option><option>Griefing</option></select><button class="btn2" id="reportGo">Report</button></div>
   </div>
 </div>

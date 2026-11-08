@@ -1,0 +1,24 @@
+[
+  {
+    "build": "salvo.html",
+    "actualServiceSendReceive": true,
+    "markupEscaped": true,
+    "muteAndUnmute": true,
+    "optionalDisable": true,
+    "draftCleared": true,
+    "membershipChangeCloses": true,
+    "mobileFits": true,
+    "errors": []
+  },
+  {
+    "build": "web/index.html",
+    "actualServiceSendReceive": true,
+    "markupEscaped": true,
+    "muteAndUnmute": true,
+    "optionalDisable": true,
+    "draftCleared": true,
+    "membershipChangeCloses": true,
+    "mobileFits": true,
+    "errors": []
+  }
+]

@@ -1,0 +1,38 @@
+standalone PASS
+web PASS
+[
+  {
+    "target": "salvo.html",
+    "rootChoices": 4,
+    "separateLobbies": 6,
+    "independentLobbyPresets": true,
+    "rankedRequiresServices": true,
+    "referenceLoadoutGeometry": true,
+    "searchableSettings": true,
+    "seasonViews": true,
+    "armoryIdempotent": true,
+    "extractionDeployment": true,
+    "royaleDeployment": true,
+    "responsive": true,
+    "touchNavigation": true,
+    "gamepadButtonHarness": true,
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "rootChoices": 4,
+    "separateLobbies": 6,
+    "independentLobbyPresets": true,
+    "rankedRequiresServices": true,
+    "referenceLoadoutGeometry": true,
+    "searchableSettings": true,
+    "seasonViews": true,
+    "armoryIdempotent": true,
+    "extractionDeployment": true,
+    "royaleDeployment": true,
+    "responsive": true,
+    "touchNavigation": true,
+    "gamepadButtonHarness": true,
+    "errors": []
+  }
+]

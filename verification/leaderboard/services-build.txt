@@ -1,0 +1,77 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.services
+#1 transferring dockerfile: 649B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/salvo-toolchain:latest
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 212B done
+#3 DONE 0.0s
+
+#4 [verified 1/2] FROM docker.io/library/salvo-toolchain:latest
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 84.81kB done
+#5 DONE 0.0s
+
+#6 [verified 2/2] RUN --mount=type=secret,id=build_ca --mount=type=bind,source=services,target=/context,ro --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/services/target mkdir -p /src/services /proof && cp -a /context/Cargo.toml /context/Cargo.lock /context/src /src/services/ && cd /src/services && export CARGO_HTTP_CAINFO=/run/secrets/build_ca && cargo test --release --locked && cargo build --release --locked && cp target/release/salvo-services /proof/ && rustc --version > /proof/compiler.txt
+#6 4.281    Compiling salvo-services v0.1.0 (/src/services)
+#6 15.22     Finished `release` profile [optimized] target(s) in 11.07s
+#6 15.23      Running unittests src/main.rs (target/release/deps/salvo_services-dcb8d5545ec639bc)
+#6 15.23 
+#6 15.23 running 38 tests
+#6 15.25 test career::tests::legacy_report_is_idempotent_and_missing_stats_are_unknown ... ok
+#6 15.25 test career::tests::idempotent_rewards_conflicts_and_atomic_rollback ... ok
+#6 15.25 test career::tests::malformed_reports_cannot_write_partial_history ... ok
+#6 15.26 test db::recovery_tests::atomic_one_use_and_rotation ... ok
+#6 15.26 test career::tests::pagination_privacy_totals_and_unknown_contributions ... ok
+#6 15.27 test career::tests::ranked_retry_does_not_repeat_sr_or_abandon ... ok
+#6 15.27 test career::tests::existing_matches_survive_migration_without_invented_objectives ... ok
+#6 15.27 test db::tests::ranked_season_carry_and_abandon ... ok
+#6 15.28 test friends::tests::consent_and_isolation ... ok
+#6 15.29 test friends::tests::preferences_and_validation ... ok
+#6 15.30 test friends::tests::limit_counts_pending ... ok
+#6 15.30 test leaderboard::tests::exact_rating_order_ties_divisions_and_literal_search ... ok
+#6 15.32 test leaderboard::tests::query_validation_and_empty_season ... ok
+#6 15.32 test leaderboard::tests::full_ladder_pages_search_and_own_rank ... ok
+#6 15.32 test mode_tests::versus_directory_matchmaking_and_signed_results ... ok
+#6 15.32 test party::tests::chat_membership_bounds_and_lifecycle ... ok
+#6 15.32 test party::tests::invitation_lifecycle ... ok
+#6 15.32 test party::tests::invite_capacity_preserves_old_party ... ok
+#6 15.32 test party::tests::party_flow ... ok
+#6 15.33 test mode_tests::unknown_or_ranked_versus_sessions_are_rejected ... ok
+#6 15.34 test db::recovery_tests::existing_accounts_migrate ... ok
+#6 15.34 test presence::tests::expiry_ordering_and_tabs ... ok
+#6 15.34 test presence::tests::bounded_capacity_and_validation ... ok
+#6 15.34 test presence::tests::hiding_preserves_sequence_tombstones ... ok
+#6 15.35 test presence::tests::repeated_sequence_cannot_extend_expiry ... ok
+#6 15.35 test presence::tests::token_expiry_and_account_isolation ... ok
+#6 15.35 test replays::native_tests::native_operation_recordings_and_malformed_inputs ... ok
+#6 15.35 test replays::tests::supported_shapes ... ok
+#6 15.35 test util::recovery_key_tests::entropy_shape_and_domain ... ok
+#6 15.35 test util::recovery_key_tests::token_versions ... ok
+#6 15.35 test util::tests::levels_match_client ... ok
+#6 15.35 test util::tests::names ... ok
+#6 15.35 test presence::tests::friends_only_preferences_revocation_and_bans ... ok
+#6 15.35 test util::tests::token_roundtrip_and_tamper ... ok
+#6 15.40 test db::recovery_tests::presence_migration_preserves_accounts ... ok
+#6 15.41 test util::tests::passwords ... ok
+#6 15.42 test leaderboard::tests::migration_preserves_ratings_and_visibility ... ok
+#6 15.43 test playfab::tests::allocation_tls_gateway_persistence_and_shutdown ... ok
+#6 15.43 
+#6 15.43 test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+#6 15.43 
+#6 15.56    Compiling salvo-services v0.1.0 (/src/services)
+#6 28.61     Finished `release` profile [optimized] target(s) in 13.14s
+#6 DONE 28.7s
+
+#7 [stage-1 1/1] COPY --from=verified /proof/ /
+#7 DONE 0.0s
+
+#8 exporting to client directory
+#8 copying files 11.49MB 0.0s done
+#8 DONE 0.0s

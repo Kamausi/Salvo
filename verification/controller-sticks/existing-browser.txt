@@ -1,0 +1,5 @@
+PASS test_controller_settings_browser.py
+PASS test_controller_response_browser.py
+PASS test_controller_remap_browser.py
+PASS test_class_compare_browser.py
+PASS test_front_end_browser.py

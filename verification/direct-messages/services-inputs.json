@@ -1,0 +1,74 @@
+{
+  "compiler": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "tests": 42,
+  "files": {
+    "services/Cargo.toml": {
+      "bytes": 1236,
+      "sha256": "1daef75cfda3d6edb4dc8a08023a37fc255d70e3d65c93f45dcb05f4a0784faa"
+    },
+    "services/Cargo.lock": {
+      "bytes": 49917,
+      "sha256": "17327858c2baba11ada4d29df94f128ba8294445a3270de78f1d5719c69bd12e"
+    },
+    "services/src/career.rs": {
+      "bytes": 15312,
+      "sha256": "10f6bc7aae20aad720506d4feccd519b24cbb586d07f9c6495a534d64a9f7078"
+    },
+    "services/src/db.rs": {
+      "bytes": 26002,
+      "sha256": "23c6d28b0cc2668816bb04803ce6994da7784110e9582e3ef7e0e71b0e4dc403"
+    },
+    "services/src/direct_messages.rs": {
+      "bytes": 11548,
+      "sha256": "c295eb1f6638e1dce079eeb724efbe1000b832895b35602d6aad4a9d3e4643d7"
+    },
+    "services/src/friends.rs": {
+      "bytes": 4924,
+      "sha256": "aa4e70cf5fefc76d519ee480b2f12af2a559f94fc98e85b23bf102ea8a0cf840"
+    },
+    "services/src/gateway.rs": {
+      "bytes": 3922,
+      "sha256": "6eba8690800454d3049653525b0600035d7112093663ad8788a54bc90ad2e784"
+    },
+    "services/src/leaderboard.rs": {
+      "bytes": 9692,
+      "sha256": "5c6643d1fd40b101e72e3af1294be8a33a66a19b33440115460f6aaf12ab2128"
+    },
+    "services/src/main.rs": {
+      "bytes": 51371,
+      "sha256": "ca2dacfdb4c1be66e58d5a51137c5ae56af62084df69c08545cc5863c4aafc2f"
+    },
+    "services/src/mode_tests.rs": {
+      "bytes": 3232,
+      "sha256": "e9f51185bb6e3edee518a3b8d733c45d39c888beeb2fd60205dadd645f22d94e"
+    },
+    "services/src/orchestrator.rs": {
+      "bytes": 9496,
+      "sha256": "d5b457f8dcb810e3b3998299a0fc191a6dcfcc072f2b7514ed79c0e8cae4cf85"
+    },
+    "services/src/party.rs": {
+      "bytes": 10051,
+      "sha256": "17fb7a719973b9c931d88116fafaf993513d4271bc299f264ba24198a55e8c86"
+    },
+    "services/src/playfab.rs": {
+      "bytes": 21275,
+      "sha256": "5fec801e1bc91cffb6c77a7965bb5ac0fe6c54038bbaacc5d01adc6d93d9da55"
+    },
+    "services/src/presence.rs": {
+      "bytes": 7463,
+      "sha256": "38b412396a57395ddcc818328a4fe2c4f04e2b0c1ad12578493b1f3a0ee29442"
+    },
+    "services/src/replays.rs": {
+      "bytes": 7717,
+      "sha256": "a295ab7749a5120b760e6efaf8988b99e33bc45568a3fbaabb9000146b9f4288"
+    },
+    "services/src/util.rs": {
+      "bytes": 6505,
+      "sha256": "4882213bff8811a08df34ede4729630e2a5c5c2c90c39fb3eb0a5955179804c4"
+    },
+    "services/target/release/salvo-services": {
+      "bytes": 11582960,
+      "sha256": "c9faac5b67872998108eef5e11d372fda79432a1d3a773ce3e78a3f7f8368883"
+    }
+  }
+}

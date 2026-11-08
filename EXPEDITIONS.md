@@ -10,9 +10,13 @@ The perimeter begins closing after 25 seconds and reaches the center over 215 se
 
 ## Extraction
 
-One to four defenders face sixteen AI opponents on a valley map. The squad enters together with 50 armor; patrols start around the eight caches. Hostile damage against defenders is multiplied by 0.6 within this PvE mode. Three caches contain intel; at least one must be recovered. All surviving defenders must gather within five meters of the extraction beacon. Hold Use for eight seconds while no enemy is within six meters. Squad damage, leaving, losing ground contact or contesting interrupts progress. A squad wipe or eight-minute timeout loses the raid; successful extraction awards score according to recovered intel. There is one life and no timed respawn.
+One to four defenders face sixteen AI opponents on a valley map. The squad enters together with 50 armor; patrols start around the eight caches. Hostile damage against defenders is multiplied by 0.6 within this PvE mode. Three caches contain intel; at least one must be recovered. All surviving defenders must gather within five meters of the extraction beacon. Hold Use for eight seconds while no enemy is within six meters. Squad damage, leaving, losing ground contact or contesting interrupts progress. A squad wipe or eight-minute timeout loses the raid; successful extraction awards score according to recovered intel. There is one life and no timed respawn. In non-hardcore squads, a first eligible lethal body shot can down a defender for a teammate rescue; see TEAM-SURVIVAL.md. Downed survivors cannot complete extraction and must be recovered before the whole surviving squad can leave. Solo deaths remain ordinary deaths.
 
 The existing class is used before finding a weapon cache; a scavenged weapon survives reconnect/class updates. Bots route toward supplies, intel, the perimeter and extraction using existing navigation and combat. An exit patrol responds to recovered intel; other hostile squads guard caches. There is **no persistent stash, loss of saved inventory, insurance, trader economy or opposing human extraction squad**. This is a PvE intel raid, not a complete DMZ/Tarkov system. Multiplayer lobbies require an actual running service/server; bundled executables do not provide hosting.
+
+## Supply audio
+
+Unopened caches now emit positional supply beacons. The default-off Visualize sound effects option adds gold crate icons to the existing sound ring; opened, distant and inaudible sources are removed. See WORLD-AUDIO.md for ranges, wall attenuation and lifecycle checks.
 
 ## Cover movement (custom rule bit 16)
 
@@ -22,7 +26,7 @@ Available under Standard → Custom match → Rules, or dedicated-server `--rule
 - Crouch, stop and aim beside solid cover to brace. Spread is multiplied by 0.65 and recoil by 0.75. Real collision geometry within 0.62 m determines eligibility.
 - Crouch near cover, move away and jump to push off. The movement starts on the ground and has a 1.1-second cooldown; it cannot reset jumps in the air.
 
-This borrows Gears' commitment and cover emphasis while retaining SALVO's first-person controls. It does not implement sticky third-person cover, authored wall-bounce animations, corner transitions or multiplayer active reload. Local Zombies has its own optional active reload, documented in SUBLEVEL-FIVE.md. Existing mantling/ledge behavior remains.
+Wall attachment, lateral travel, low/high peeks and outside-corner turns now extend this rule; see COVER-LOCOMOTION.md for controls, authoritative state and limits. Authored third-person wall-bounce animation and cinematic executions remain absent. Multiplayer active reload is a separate optional rule, documented in COMBAT-CONTRIBUTIONS.md. Local Zombies retains its separate implementation in SUBLEVEL-FIVE.md.
 
 ## Validation and limits
 

@@ -1,0 +1,124 @@
+[
+  {
+    "target": "salvo.html",
+    "mode": 24,
+    "menu": true,
+    "desktopAndTouch": true,
+    "actualResult": {
+      "ended": true,
+      "score": [
+        3,
+        2
+      ],
+      "phase": 2,
+      "overtime": false,
+      "mode": 24,
+      "stats": [
+        0,
+        6,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "target": "salvo.html",
+    "mode": 25,
+    "menu": true,
+    "desktopAndTouch": true,
+    "actualResult": {
+      "ended": true,
+      "score": [
+        2,
+        1
+      ],
+      "phase": 2,
+      "overtime": true,
+      "mode": 25,
+      "stats": [
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "target": "salvo.html",
+    "nativeTheater": {
+      "mode": 25,
+      "bad": false,
+      "first": 2557892708,
+      "seek": 2557892708
+    }
+  },
+  {
+    "target": "web/index.html",
+    "mode": 24,
+    "menu": true,
+    "desktopAndTouch": true,
+    "actualResult": {
+      "ended": true,
+      "score": [
+        3,
+        2
+      ],
+      "phase": 2,
+      "overtime": false,
+      "mode": 24,
+      "stats": [
+        0,
+        6,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "target": "web/index.html",
+    "mode": 25,
+    "menu": true,
+    "desktopAndTouch": true,
+    "actualResult": {
+      "ended": true,
+      "score": [
+        2,
+        1
+      ],
+      "phase": 2,
+      "overtime": true,
+      "mode": 25,
+      "stats": [
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3
+      ]
+    }
+  },
+  {
+    "target": "web/index.html",
+    "nativeTheater": {
+      "mode": 25,
+      "bad": false,
+      "first": 2557892708,
+      "seek": 2557892708
+    }
+  }
+]

@@ -1,0 +1,1 @@
+{"pass":true,"modeMapCases":52,"ticksPerCase":900,"checkpointComparisons":1560,"rule":0,"oldBuild":"1gkqa4z"}

@@ -1,0 +1,65 @@
+[
+  {
+    "target": "salvo.html",
+    "negotiatedPreference": true,
+    "prepRoleIntent": true,
+    "ability": {
+      "role": {
+        "slot": 0,
+        "role": 3,
+        "cooldown": 39.949989318847656,
+        "uses": 1
+      },
+      "slot": 0,
+      "badSnapshots": 0,
+      "pending": 2,
+      "ammo": 30,
+      "capacity": 30,
+      "field": "\u00d71SSupport40s"
+    },
+    "reconnect": {
+      "slot": 0,
+      "role": {
+        "slot": 0,
+        "role": 3,
+        "cooldown": 39.49989318847656,
+        "uses": 1
+      },
+      "badSnapshots": 0,
+      "ammo": 30
+    },
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "negotiatedPreference": true,
+    "prepRoleIntent": true,
+    "ability": {
+      "role": {
+        "slot": 0,
+        "role": 3,
+        "cooldown": 39.98332977294922,
+        "uses": 1
+      },
+      "slot": 0,
+      "badSnapshots": 0,
+      "pending": 2,
+      "ammo": 30,
+      "capacity": 30,
+      "field": "\u00d71SSupport40s"
+    },
+    "reconnect": {
+      "slot": 0,
+      "role": {
+        "slot": 0,
+        "role": 3,
+        "cooldown": 39.533233642578125,
+        "uses": 1
+      },
+      "badSnapshots": 0,
+      "ammo": 30
+    },
+    "errors": []
+  }
+]
+PASS actual browser/server role negotiation, selection, HUD, resupply and reconnect on both targets

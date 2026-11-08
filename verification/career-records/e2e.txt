@@ -1,0 +1,88 @@
+PASS register
+PASS duplicate name refused (case-insensitive)
+PASS wrong password refused
+PASS login
+PASS other interface version gets 426
+PASS unsigned match result refused
+[23:28:33] Salvo match server on port 7790 (protocol 2), services connected
+[23:28:33] match 1: mode 0 map 0 seed 832990757, 12 soldiers
+PASS matchmake spawns a server: ws://localhost:7790
+[23:28:33] Salvo match server on port 7791 (protocol 2), private, services connected
+[23:28:33] match 1: mode 1 map 0 seed 230185759, 12 soldiers
+PASS private match code SV7GD3
+PASS join by code resolves to the private server
+[23:28:39] kick Player: That private match code is wrong.
+PASS wrong private code refused
+[23:28:39] Rook joined slot 0 (team 0) signed in
+PASS signed-in player joins private match
+[23:28:39] Salvo match server on port 7796 (protocol 2), services connected
+[23:28:39] match 1: mode 0 map 0 seed 2000503082, 4 soldiers
+[23:28:40] Vex joined slot 0 (team 0) signed in
+PASS player joins the timed server
+[23:28:42] Forger joined slot 2 (team 1)
+PASS forged token falls back to guest (no account credit)
+waiting for the 1-minute match to end…
+[23:29:39] replay of match 1: 7036 ops, 3600 ticks
+[23:29:47] match 2: mode 0 map 0 seed 917826860, 4 soldiers
+PASS progression credited by the server: {"deaths":0,"heads":0,"kills":0,"level":1,"matches":1,"placed":false,"rating":1000,"score":0,"seconds":59,"v":1,"wins":1,"xp":500}
+PASS player not in that match got nothing
+PASS telemetry accepted
+PASS telemetry summary
+PASS player report filed
+PASS admin endpoints need the key
+PASS moderators see reports
+PASS party created: 7EB2VX
+PASS joining a missing party is refused
+PASS second player joins the party
+PASS only the leader can launch
+PASS launch waits for unready members: waiting on Ash
+[23:29:49] Salvo match server on port 7792 (protocol 2), private, services connected
+[23:29:49] match 1: mode 1 map 2 seed 350354241, 12 soldiers
+PASS leader launches a private party match
+PASS the member sees the same match on the next poll
+[23:29:55] Wren joined slot 0 (team 0) signed in
+[23:29:55] Ash joined slot 6 (team 1) signed in
+PASS both party members are in the match
+[23:29:55] Wren left
+[23:29:55] Ash left
+PASS when the leader leaves, the next member leads
+PASS a malformed code is refused
+PASS sharing needs an account
+PASS two items shared
+PASS liking toggles
+PASS the most liked comes first, and my like is marked
+PASS filter by kind and search by name
+PASS three reports hide an item
+PASS only the author (or a moderator) deletes
+[23:30:01] replay of match 1: 0 ops, 5265 ticks
+[23:30:03] Vex left
+[23:30:03] Forger left
+[23:30:09] match 2: mode 0 map 5 seed 1641556902, 12 soldiers
+[23:30:47] replay of match 2: 1852 ops, 3600 ticks
+[23:30:55] match 3: mode 0 map 0 seed 133765951, 4 soldiers
+PASS a new player is unranked with five placement matches
+[23:31:00] Salvo match server on port 7793 (protocol 2), services connected
+[23:31:00] match 1: mode 4 map 0 seed 776357521, 8 soldiers
+PASS the ranked queue starts a ranked server
+[23:31:06] Lark joined slot 0 (team 0) signed in
+PASS ranked rules: 4v4, 4 on an arena
+[23:31:06] kick Player: Sign in to play on this server.
+PASS guests cannot join a ranked match
+[23:31:06] Lark left
+PASS the casual queue never lands on the ranked server
+PASS after placements: Lark 1119 Silver 2, Pike 881 Iron
+PASS casual matches do not move ranked SR
+PASS results from the newer modes (10-15) are accepted
+PASS leaving a ranked match: a strike, a 5 min lock and lost SR (881 → 856)
+PASS a locked player cannot queue ranked: ranked is locked for 5 more minute(s) after leaving a ranked match
+PASS casual play is still open to them
+PASS the season is reported
+PASS the ladder lists placed players by SR
+2026-11-05T23:31:06.693136Z  WARN salvo_services: ban updated name=Rook minutes=60
+PASS ban applied
+[23:31:08] kick Rook: This account is suspended.
+[23:31:08] Rook left
+PASS banned player removed from the live match: This account is suspended.
+PASS banned account cannot sign in
+PASS private servers stay out of the public list
+[23:31:08] shutting down

@@ -1,0 +1,688 @@
+[
+  {
+    "target": "salvo.html",
+    "oldV1Migration": {
+      "version": 1,
+      "preset": "tactical",
+      "look": 1.65,
+      "ads": 0.75,
+      "invertY": true,
+      "moveDeadzone": 0.08,
+      "lookDeadzone": 0.21,
+      "curve": "classic",
+      "curvePower": 2
+    },
+    "keyboardAndPersistence": {
+      "version": 1,
+      "preset": "tactical",
+      "look": 1.65,
+      "ads": 0.75,
+      "invertY": true,
+      "moveDeadzone": 0.08,
+      "lookDeadzone": 0.21,
+      "curve": "custom",
+      "curvePower": 2.05
+    },
+    "preview": {
+      "count": 17,
+      "midpoint": [
+        56,
+        44.40876405290185
+      ],
+      "label": "50% stick travel \u2192 24.1% turn response. After deadzone; sensitivity applies separately."
+    },
+    "resetAndCorruptFields": true,
+    "settingsReadOnlyForProgressionAndSimulation": true,
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "allControlsReachable": true,
+        "customPower": 2.55
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "allControlsReachable": true,
+        "customPower": 2.6
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "allControlsReachable": true,
+        "customPower": 2.6
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "allControlsReachable": true,
+        "customPower": 2.6
+      }
+    ],
+    "navigation": {
+      "linear": true,
+      "precision": true,
+      "custom": true,
+      "range": true,
+      "menuLookIsolated": true,
+      "physicalBack": true
+    },
+    "nativeEquations": {
+      "rows": [
+        {
+          "curve": "classic",
+          "power": 2,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.02,
+          "pitch": 0.016,
+          "expectedYaw": -0.02,
+          "expectedPitch": 0.016,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "linear",
+          "power": 2,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.04,
+          "pitch": 0.032,
+          "expectedYaw": -0.04,
+          "expectedPitch": 0.032,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "precision",
+          "power": 2,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.009999999999999998,
+          "pitch": 0.007999999999999998,
+          "expectedYaw": -0.009999999999999998,
+          "expectedPitch": 0.007999999999999998,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 1,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.04,
+          "pitch": 0.032,
+          "expectedYaw": -0.04,
+          "expectedPitch": 0.032,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.02,
+          "pitch": 0.016,
+          "expectedYaw": -0.02,
+          "expectedPitch": 0.016,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 3,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.009999999999999998,
+          "pitch": 0.007999999999999998,
+          "expectedYaw": -0.009999999999999998,
+          "expectedPitch": 0.007999999999999998,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.01515716566510398,
+          "pitch": 0.012125732532083185,
+          "expectedYaw": -0.01515716566510398,
+          "expectedPitch": 0.012125732532083185,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": true,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.0069231378308177655,
+          "pitch": 0.005538510264654213,
+          "expectedYaw": -0.0069231378308177655,
+          "expectedPitch": 0.005538510264654213,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": true,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.01515716566510398,
+          "pitch": -0.012125732532083185,
+          "expectedYaw": -0.01515716566510398,
+          "expectedPitch": -0.012125732532083185,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": false,
+          "stun": true,
+          "dt": 0.016666666666666666,
+          "yaw": -0.0060628662660415925,
+          "pitch": 0.004850293012833275,
+          "expectedYaw": -0.0060628662660415925,
+          "expectedPitch": 0.004850293012833275,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.008333333333333333,
+          "yaw": -0.00757858283255199,
+          "pitch": 0.0060628662660415925,
+          "expectedYaw": -0.00757858283255199,
+          "expectedPitch": 0.0060628662660415925,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": 0,
+          "pitch": 0,
+          "expectedYaw": 0,
+          "expectedPitch": 0,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        }
+      ],
+      "adsOrder": {
+        "first": -0.024999999999999998,
+        "second": -0.017567567567567565,
+        "factor": 0.7027027027027027
+      }
+    },
+    "triggerRearm": {
+      "before": true,
+      "immediate": true,
+      "heldBlocked": true,
+      "releasedQuiet": true,
+      "freshAccepted": true
+    },
+    "pause": {
+      "quiet": true,
+      "resumed": true
+    },
+    "theater": {
+      "unchanged": true,
+      "play": true,
+      "physicalBack": true
+    },
+    "zombiesBoundary": {
+      "axes": [
+        0.57,
+        -0.57,
+        0.57,
+        -0.57
+      ],
+      "trigger": true,
+      "nativeCurveAbsent": true
+    },
+    "screenshots": [
+      "controller-response-standalone-1920x1080.png",
+      "controller-response-standalone-390x844.png",
+      "controller-response-standalone-844x390.png",
+      "controller-response-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "oldV1Migration": {
+      "version": 1,
+      "preset": "tactical",
+      "look": 1.65,
+      "ads": 0.75,
+      "invertY": true,
+      "moveDeadzone": 0.08,
+      "lookDeadzone": 0.21,
+      "curve": "classic",
+      "curvePower": 2
+    },
+    "keyboardAndPersistence": {
+      "version": 1,
+      "preset": "tactical",
+      "look": 1.65,
+      "ads": 0.75,
+      "invertY": true,
+      "moveDeadzone": 0.08,
+      "lookDeadzone": 0.21,
+      "curve": "custom",
+      "curvePower": 2.05
+    },
+    "preview": {
+      "count": 17,
+      "midpoint": [
+        56,
+        44.40876405290185
+      ],
+      "label": "50% stick travel \u2192 24.1% turn response. After deadzone; sensitivity applies separately."
+    },
+    "resetAndCorruptFields": true,
+    "settingsReadOnlyForProgressionAndSimulation": true,
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "allControlsReachable": true,
+        "customPower": 2.55
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "allControlsReachable": true,
+        "customPower": 2.6
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "allControlsReachable": true,
+        "customPower": 2.6
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "allControlsReachable": true,
+        "customPower": 2.6
+      }
+    ],
+    "navigation": {
+      "linear": true,
+      "precision": true,
+      "custom": true,
+      "range": true,
+      "menuLookIsolated": true,
+      "physicalBack": true
+    },
+    "nativeEquations": {
+      "rows": [
+        {
+          "curve": "classic",
+          "power": 2,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.02,
+          "pitch": 0.016,
+          "expectedYaw": -0.02,
+          "expectedPitch": 0.016,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "linear",
+          "power": 2,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.04,
+          "pitch": 0.032,
+          "expectedYaw": -0.04,
+          "expectedPitch": 0.032,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "precision",
+          "power": 2,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.009999999999999998,
+          "pitch": 0.007999999999999998,
+          "expectedYaw": -0.009999999999999998,
+          "expectedPitch": 0.007999999999999998,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 1,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.04,
+          "pitch": 0.032,
+          "expectedYaw": -0.04,
+          "expectedPitch": 0.032,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.02,
+          "pitch": 0.016,
+          "expectedYaw": -0.02,
+          "expectedPitch": 0.016,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 3,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.009999999999999998,
+          "pitch": 0.007999999999999998,
+          "expectedYaw": -0.009999999999999998,
+          "expectedPitch": 0.007999999999999998,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.01515716566510398,
+          "pitch": 0.012125732532083185,
+          "expectedYaw": -0.01515716566510398,
+          "expectedPitch": 0.012125732532083185,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": true,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.0069231378308177655,
+          "pitch": 0.005538510264654213,
+          "expectedYaw": -0.0069231378308177655,
+          "expectedPitch": 0.005538510264654213,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": true,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": -0.01515716566510398,
+          "pitch": -0.012125732532083185,
+          "expectedYaw": -0.01515716566510398,
+          "expectedPitch": -0.012125732532083185,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": false,
+          "stun": true,
+          "dt": 0.016666666666666666,
+          "yaw": -0.0060628662660415925,
+          "pitch": 0.004850293012833275,
+          "expectedYaw": -0.0060628662660415925,
+          "expectedPitch": 0.004850293012833275,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.008333333333333333,
+          "yaw": -0.00757858283255199,
+          "pitch": 0.0060628662660415925,
+          "expectedYaw": -0.00757858283255199,
+          "expectedPitch": 0.0060628662660415925,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        },
+        {
+          "curve": "custom",
+          "power": 2.4,
+          "ads": false,
+          "invert": false,
+          "stun": false,
+          "dt": 0.016666666666666666,
+          "yaw": 0,
+          "pitch": 0,
+          "expectedYaw": 0,
+          "expectedPitch": 0,
+          "exact": true,
+          "movement": true,
+          "quantized": true,
+          "adsBit": false,
+          "nativeTick": true
+        }
+      ],
+      "adsOrder": {
+        "first": -0.024999999999999998,
+        "second": -0.017567567567567565,
+        "factor": 0.7027027027027027
+      }
+    },
+    "triggerRearm": {
+      "before": true,
+      "immediate": true,
+      "heldBlocked": true,
+      "releasedQuiet": true,
+      "freshAccepted": true
+    },
+    "pause": {
+      "quiet": true,
+      "resumed": true
+    },
+    "theater": {
+      "unchanged": true,
+      "play": true,
+      "physicalBack": true
+    },
+    "zombiesBoundary": {
+      "axes": [
+        0.57,
+        -0.57,
+        0.57,
+        -0.57
+      ],
+      "trigger": true,
+      "nativeCurveAbsent": true
+    },
+    "screenshots": [
+      "controller-response-web-1920x1080.png",
+      "controller-response-web-390x844.png",
+      "controller-response-web-844x390.png",
+      "controller-response-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

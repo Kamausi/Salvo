@@ -1,0 +1,92 @@
+[
+  {
+    "target": "salvo.html",
+    "realSignInAndSend": true,
+    "friendBadgeAndUnread": true,
+    "historyPages": 2,
+    "readOnlyAtBottom": true,
+    "literalMarkup": true,
+    "lostAckRetrySingleInsert": true,
+    "bothPreferences": true,
+    "closeAbortsAndIgnoresLateResponse": true,
+    "accountAndServiceIsolation": true,
+    "pagehideClears": true,
+    "deployClears": true,
+    "legacyFallback": true,
+    "removedFriendDeniesAndClears": true,
+    "keyboardSendStaysInLobby": true,
+    "noMessageLocalStorage": true,
+    "mobileBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 112,
+          "y": 19.5,
+          "width": 620,
+          "height": 351
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 11.703125,
+          "y": 182.5,
+          "width": 366.59375,
+          "height": 479
+        }
+      }
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "realSignInAndSend": true,
+    "friendBadgeAndUnread": true,
+    "historyPages": 2,
+    "readOnlyAtBottom": true,
+    "literalMarkup": true,
+    "lostAckRetrySingleInsert": true,
+    "bothPreferences": true,
+    "closeAbortsAndIgnoresLateResponse": true,
+    "accountAndServiceIsolation": true,
+    "pagehideClears": true,
+    "deployClears": true,
+    "legacyFallback": true,
+    "removedFriendDeniesAndClears": true,
+    "keyboardSendStaysInLobby": true,
+    "noMessageLocalStorage": true,
+    "mobileBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 112,
+          "y": 19.5,
+          "width": 620,
+          "height": 351
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 11.703125,
+          "y": 182.5,
+          "width": 366.59375,
+          "height": 479
+        }
+      }
+    ],
+    "consoleErrors": []
+  }
+]

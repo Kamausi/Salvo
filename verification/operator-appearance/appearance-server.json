@@ -1,0 +1,60 @@
+[
+  {
+    "scripted": false,
+    "slot": 3,
+    "profile": [
+      4,
+      2220038296,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "invalidRejected": 7,
+    "legacy": true,
+    "lateJoin": true,
+    "reconnect": true,
+    "departureReset": true,
+    "recording": {
+      "ticks": 79,
+      "checkpoints": 2,
+      "ops": 183,
+      "downs": 0,
+      "revives": 0
+    }
+  },
+  {
+    "scripted": true,
+    "slot": 3,
+    "profile": [
+      4,
+      1648974990,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "invalidRejected": 7,
+    "legacy": true,
+    "lateJoin": true,
+    "reconnect": true,
+    "departureReset": true,
+    "recording": {
+      "frames": 13
+    }
+  }
+]

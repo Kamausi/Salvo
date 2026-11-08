@@ -1,0 +1,276 @@
+[
+  {
+    "target": "salvo.html",
+    "high": {
+      "state": "play",
+      "text": "F \u00b7 Turn corner  /  C \u00b7 Exit",
+      "flags": 524336,
+      "found": {
+        "i": 4,
+        "b": [
+          -24,
+          0,
+          20,
+          -17,
+          6.199999809265137,
+          30,
+          2
+        ],
+        "x": -17.02,
+        "z": 19.62
+      },
+      "cover": [
+        5,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hint": 3,
+      "height": 1.2000000476837158
+    },
+    "turn": {
+      "during": [
+        5,
+        2,
+        2,
+        0.0396825447678566,
+        0,
+        1,
+        0
+      ],
+      "after": [
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "label": "Turning corner",
+      "exit": true
+    },
+    "inside": {
+      "cover": [
+        5,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hint": 3,
+      "text": "USE \u00b7 Turn corner  /  CROUCH \u00b7 Exit"
+    },
+    "insideTouch": {
+      "after": [
+        7,
+        2,
+        0,
+        0,
+        0.2916666865348816,
+        1,
+        0
+      ],
+      "held": [
+        7,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "low": {
+      "state": "play",
+      "text": "In cover \u00b7 C to exit",
+      "flags": 524336,
+      "found": {
+        "i": 38,
+        "b": [
+          -4.199999809265137,
+          0,
+          3.5999999046325684,
+          -3,
+          0.8500000238418579,
+          4.799999713897705,
+          10
+        ],
+        "x": -3.5999999046325684,
+        "z": 3.2199999046325685
+      },
+      "cover": [
+        39,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hint": 2,
+      "height": 1.2000000476837158
+    },
+    "peek": {
+      "before": 1.2000000476837158,
+      "height": 1.7999999523162842,
+      "returned": 1.2000000476837158
+    },
+    "vault": {
+      "cover": 0,
+      "mantle": 0.3316666781902313
+    },
+    "mobileBounds": {
+      "x": 295.8359375,
+      "y": 350,
+      "width": 252.328125,
+      "height": 22
+    },
+    "touchUseInput": true,
+    "captureSeekAndFollow": true,
+    "legacyCapture": true,
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "high": {
+      "state": "play",
+      "text": "F \u00b7 Turn corner  /  C \u00b7 Exit",
+      "flags": 524336,
+      "found": {
+        "i": 4,
+        "b": [
+          -24,
+          0,
+          20,
+          -17,
+          6.199999809265137,
+          30,
+          2
+        ],
+        "x": -17.02,
+        "z": 19.62
+      },
+      "cover": [
+        5,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hint": 3,
+      "height": 1.2000000476837158
+    },
+    "turn": {
+      "during": [
+        5,
+        2,
+        2,
+        0.0396825447678566,
+        0,
+        1,
+        0
+      ],
+      "after": [
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "label": "Turning corner",
+      "exit": true
+    },
+    "inside": {
+      "cover": [
+        5,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hint": 3,
+      "text": "USE \u00b7 Turn corner  /  CROUCH \u00b7 Exit"
+    },
+    "insideTouch": {
+      "after": [
+        7,
+        2,
+        0,
+        0,
+        0.2916666865348816,
+        1,
+        0
+      ],
+      "held": [
+        7,
+        2,
+        0,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    "low": {
+      "state": "play",
+      "text": "In cover \u00b7 C to exit",
+      "flags": 524336,
+      "found": {
+        "i": 38,
+        "b": [
+          -4.199999809265137,
+          0,
+          3.5999999046325684,
+          -3,
+          0.8500000238418579,
+          4.799999713897705,
+          10
+        ],
+        "x": -3.5999999046325684,
+        "z": 3.2199999046325685
+      },
+      "cover": [
+        39,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hint": 2,
+      "height": 1.2000000476837158
+    },
+    "peek": {
+      "before": 1.2000000476837158,
+      "height": 1.7999999523162842,
+      "returned": 1.2000000476837158
+    },
+    "vault": {
+      "cover": 0,
+      "mantle": 0.3316666781902313
+    },
+    "mobileBounds": {
+      "x": 295.8359375,
+      "y": 350,
+      "width": 252.328125,
+      "height": 22
+    },
+    "touchUseInput": true,
+    "captureSeekAndFollow": true,
+    "legacyCapture": true,
+    "consoleErrors": []
+  }
+]

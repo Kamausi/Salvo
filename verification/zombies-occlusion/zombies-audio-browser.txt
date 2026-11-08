@@ -1,0 +1,34 @@
+[
+  {
+    "target": "salvo.html",
+    "categories": [
+      "step",
+      "groan",
+      "board",
+      "shriek",
+      "fire",
+      "blast",
+      "monkey",
+      "bounce"
+    ],
+    "optionGameplayParity": true,
+    "layoutCases": 12,
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "categories": [
+      "step",
+      "groan",
+      "board",
+      "shriek",
+      "fire",
+      "blast",
+      "monkey",
+      "bounce"
+    ],
+    "optionGameplayParity": true,
+    "layoutCases": 12,
+    "consoleErrors": []
+  }
+]

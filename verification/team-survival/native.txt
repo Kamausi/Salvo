@@ -1,0 +1,75 @@
+PASS: 1886 randomized/map/layer path comparisons; obstacle invalidation; no corner cutting; stamp wrap; bounds; failed-route backoff
+Disconnected workload, 200 requests: reference 132.784 ms / 1000000 expansions; cached 0.243 ms / 0 expansions (including rebuild)
+PASS 18 ladder approaches/roof arrivals and 18 descents; wall/gap rejection; safe timeout handling
+PASS remote human orders, nearest/tied issuers, team/alive/expiry filtering, approach cancellation, safe roof descent, scripted-objective priority
+PASS Holdout depot placement: seven maps, sixteen seeds, open separated reachable ground
+PASS authoritative proximity, eligibility, prices, hold cancellation, release latch, cooldown and no wasted restocks
+PASS shared armory race, weapon cache, three upgrade tiers, quote changes, reconnect/death persistence
+PASS damage reward bounds, weapon-only upgrades, armor depletion/headshot bypass, credit cap and view isolation
+map 0 prep purchases 4
+map 1 prep purchases 4
+map 2 prep purchases 4
+map 3 prep purchases 4
+map 4 prep purchases 4
+map 5 prep purchases 4
+map 6 prep purchases 4
+PASS squad bots purchase armor during preparation on all seven maps
+map 0 route 44.24m, 44 nodes, reversible and checkpoint spawns clear
+map 1 route 84.49m, 83 nodes, reversible and checkpoint spawns clear
+map 2 route 41.14m, 38 nodes, reversible and checkpoint spawns clear
+map 3 route 32.49m, 31 nodes, reversible and checkpoint spawns clear
+map 4 route 111.94m, 103 nodes, reversible and checkpoint spawns clear
+map 5 route 124.38m, 120 nodes, reversible and checkpoint spawns clear
+map 6 route 122.08m, 109 nodes, reversible and checkpoint spawns clear
+PASS payload escort scaling/cap, contest, rollback floor, eligibility/walls, checkpoint rewards, overtime and touch loss
+PASS leg swap/reset, distance and time targets, draws, team-relative snapshots, checksums and bot objectives
+finished map 0 times 57.72176 35.40032 scores 0 1
+finished map 1 times 116.87685 68.84692 scores 0 1
+finished map 2 times 58.45525 32.91646 scores 0 1
+finished map 3 times 44.03550 25.99136 scores 0 1
+finished map 4 times 152.38486 89.56686 scores 0 1
+finished map 5 times 170.18051 99.58108 scores 0 1
+finished map 6 times 162.01584 97.68154 scores 0 1
+PASS all seven maps complete both delivery legs, checkpoints, warmups, side swap and faster-delivery victory
+PASS optional forward roadie sprint, height/recovery, ADS/backward exclusions, geometry bracing, grounded push-off, no air jump and bounded recovery state
+PASS distinct reachable caches, canceled holds, one-use rewards, armor and server loadout enforcement on three maps
+PASS 32-player cap, final survivor, shrinking boundary, outside damage, permanent deaths and no-survivor draw
+PASS extraction gathering, interruption, contest, successful hold, timeout and squad wipe
+PASS 32-player collision-separated deployment on seven maps
+PASS Guardian respawns, leader lock, reconnect/spectate safety and round leader rotation
+PASS Dodgeball FIFO, distinct queued returns, delayed last-player rescue, suicide/friendly-kill exclusion and simultaneous wipe
+PASS Gridiron connected home/rotating flag routes on seven maps; free weapon switching, five-second hold/reset, touchdown, carrier death/drop and timed return
+PASS carrier disconnect, 2/2/1 scoring, no-possession timeout draw, leader/alive timeout tiebreaks and bounded round cap
+PASS viewer normalization, objective/return checksum coverage and fall elimination without free respawn
+PASS grounded pickup/scoring, frozen round damage/score lock and per-viewer event normalization
+0 3822147994
+1 3462711019
+2 778830645
+3 751240812
+4 751240812
+5 3439398318
+6 751240812
+7 751240812
+8 751240812
+9 751240812
+10 751240812
+11 3456128307
+12 2928302385
+13 2262902961
+14 1919232728
+15 1724796079
+16 2088610194
+17 847580123
+18 3554590481
+19 2276747278
+20 4292813486
+21 643881635
+22 3359725014
+23 3815526330
+24 3402984081
+25 3873624220
+26 3814783727
+27 1000124772
+28 3446672395
+29 362632156
+30 2772084889

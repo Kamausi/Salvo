@@ -1,0 +1,2478 @@
+salvo.html accessibility controls, legacy default and saved preference
+salvo.html actual C++ EV_DAMAGE, tint-only scaling, death/respawn and retry
+salvo.html Zombies damage hooks, pause controls and authenticated preference bridge
+salvo.html damage feedback PASS
+web/index.html accessibility controls, legacy default and saved preference
+web/index.html actual C++ EV_DAMAGE, tint-only scaling, death/respawn and retry
+web/index.html Zombies damage hooks, pause controls and authenticated preference bridge
+web/index.html damage feedback PASS
+[
+  {
+    "target": "salvo.html",
+    "settings": {
+      "legacyDefault": true,
+      "savedReload": true,
+      "corruptFallback": [
+        "__proto__",
+        true
+      ],
+      "malformedJSONFallback": true,
+      "readOnly": true,
+      "navigation": {
+        "off": true,
+        "reduced": true,
+        "standard": true,
+        "physicalBack": true
+      }
+    },
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "nativeDamage": {
+      "rows": [
+        {
+          "pref": "standard",
+          "scale": 1,
+          "damageEvents": 5,
+          "spawnEvents": 1,
+          "stages": [
+            {
+              "name": "hit",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0.8,
+              "timer": 0.5,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "decay",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0.48,
+              "timer": 0.3,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "clear",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.6,
+                  "0.9",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "health35",
+              "hp": 35,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "35",
+              "hpBar": "35%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.09999999999999998,
+                  "0.15",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1929011111,
+              "tick": 87
+            },
+            {
+              "name": "health34",
+              "hp": 34,
+              "alive": 1,
+              "opacity": 0.55,
+              "timer": 0,
+              "hpText": "34",
+              "hpBar": "34%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1787206174,
+              "tick": 88
+            },
+            {
+              "name": "dead",
+              "hp": 0,
+              "alive": 0,
+              "opacity": 0.55,
+              "timer": 0,
+              "hpText": "0",
+              "hpBar": "0%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ]
+              ],
+              "sum": -535078192,
+              "tick": 89
+            },
+            {
+              "name": "respawn",
+              "hp": 100,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "100",
+              "hpBar": "100%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -575889911,
+              "tick": 268
+            },
+            {
+              "name": "secondHit",
+              "hp": 90,
+              "alive": 1,
+              "opacity": 0.8,
+              "timer": 0.5,
+              "hpText": "90",
+              "hpBar": "90%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -1797650632,
+              "tick": 269
+            }
+          ],
+          "paused": true,
+          "immediateOff": true,
+          "retryClear": true,
+          "menuClear": true
+        },
+        {
+          "pref": "reduced",
+          "scale": 0.5,
+          "damageEvents": 5,
+          "spawnEvents": 1,
+          "stages": [
+            {
+              "name": "hit",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0.4,
+              "timer": 0.5,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "decay",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0.24,
+              "timer": 0.3,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "clear",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.6,
+                  "0.9",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "health35",
+              "hp": 35,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "35",
+              "hpBar": "35%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.09999999999999998,
+                  "0.15",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1929011111,
+              "tick": 87
+            },
+            {
+              "name": "health34",
+              "hp": 34,
+              "alive": 1,
+              "opacity": 0.275,
+              "timer": 0,
+              "hpText": "34",
+              "hpBar": "34%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1787206174,
+              "tick": 88
+            },
+            {
+              "name": "dead",
+              "hp": 0,
+              "alive": 0,
+              "opacity": 0.275,
+              "timer": 0,
+              "hpText": "0",
+              "hpBar": "0%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ]
+              ],
+              "sum": -535078192,
+              "tick": 89
+            },
+            {
+              "name": "respawn",
+              "hp": 100,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "100",
+              "hpBar": "100%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -575889911,
+              "tick": 268
+            },
+            {
+              "name": "secondHit",
+              "hp": 90,
+              "alive": 1,
+              "opacity": 0.4,
+              "timer": 0.5,
+              "hpText": "90",
+              "hpBar": "90%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -1797650632,
+              "tick": 269
+            }
+          ],
+          "paused": true,
+          "immediateOff": true,
+          "retryClear": true,
+          "menuClear": true
+        },
+        {
+          "pref": "off",
+          "scale": 0,
+          "damageEvents": 5,
+          "spawnEvents": 1,
+          "stages": [
+            {
+              "name": "hit",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0.5,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "decay",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0.3,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "clear",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.6,
+                  "0.9",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "health35",
+              "hp": 35,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "35",
+              "hpBar": "35%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.09999999999999998,
+                  "0.15",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1929011111,
+              "tick": 87
+            },
+            {
+              "name": "health34",
+              "hp": 34,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "34",
+              "hpBar": "34%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1787206174,
+              "tick": 88
+            },
+            {
+              "name": "dead",
+              "hp": 0,
+              "alive": 0,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "0",
+              "hpBar": "0%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ]
+              ],
+              "sum": -535078192,
+              "tick": 89
+            },
+            {
+              "name": "respawn",
+              "hp": 100,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "100",
+              "hpBar": "100%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -575889911,
+              "tick": 268
+            },
+            {
+              "name": "secondHit",
+              "hp": 90,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0.5,
+              "hpText": "90",
+              "hpBar": "90%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -1797650632,
+              "tick": 269
+            }
+          ],
+          "paused": true,
+          "immediateOff": true,
+          "retryClear": true,
+          "menuClear": true
+        }
+      ],
+      "practiceNoRewards": true,
+      "deathCounterDelta": 0,
+      "unexpectedProgressKeys": []
+    },
+    "nativeParity": true,
+    "zombiesDamage": [
+      {
+        "pref": "standard",
+        "scale": 1,
+        "hit": {
+          "hp": 80,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "80%",
+          "opacity": 0.22
+        },
+        "down": {
+          "hp": 1,
+          "maxHp": 100,
+          "downed": true,
+          "reviveT": 4,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)",
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "0%",
+          "opacity": 1
+        },
+        "revived": {
+          "hp": 100,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 241,
+          "arc": [],
+          "hpbar": "100%",
+          "opacity": 0
+        },
+        "retry": {
+          "hp": 100,
+          "tick": 0,
+          "opacity": 0
+        },
+        "finished": {
+          "mode": "over",
+          "tick": 0,
+          "opacity": 0
+        },
+        "paused": true
+      },
+      {
+        "pref": "reduced",
+        "scale": 0.5,
+        "hit": {
+          "hp": 80,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "80%",
+          "opacity": 0.11
+        },
+        "down": {
+          "hp": 1,
+          "maxHp": 100,
+          "downed": true,
+          "reviveT": 4,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)",
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "0%",
+          "opacity": 0.5
+        },
+        "revived": {
+          "hp": 100,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 241,
+          "arc": [],
+          "hpbar": "100%",
+          "opacity": 0
+        },
+        "retry": {
+          "hp": 100,
+          "tick": 0,
+          "opacity": 0
+        },
+        "finished": {
+          "mode": "over",
+          "tick": 0,
+          "opacity": 0
+        },
+        "paused": true
+      },
+      {
+        "pref": "off",
+        "scale": 0,
+        "hit": {
+          "hp": 80,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "80%",
+          "opacity": 0
+        },
+        "down": {
+          "hp": 1,
+          "maxHp": 100,
+          "downed": true,
+          "reviveT": 4,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)",
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "0%",
+          "opacity": 0
+        },
+        "revived": {
+          "hp": 100,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 241,
+          "arc": [],
+          "hpbar": "100%",
+          "opacity": 0
+        },
+        "retry": {
+          "hp": 100,
+          "tick": 0,
+          "opacity": 0
+        },
+        "finished": {
+          "mode": "over",
+          "tick": 0,
+          "opacity": 0
+        },
+        "paused": true
+      }
+    ],
+    "zombiesParity": [
+      {
+        "pref": "standard",
+        "state": "{\"tick\":600,\"hp\":100,\"points\":500,\"kills\":0,\"round\":1,\"toSpawn\":3,\"enemies\":[[4.985222957353547,28.515890831877552,150,\"tear\",0],[-4.310369112483359,24.23021068781948,150,\"approach\",0],[10.898735401262972,30.49622530639018,150,\"approach\",0]],\"random\":2738494424}"
+      },
+      {
+        "pref": "reduced",
+        "state": "{\"tick\":600,\"hp\":100,\"points\":500,\"kills\":0,\"round\":1,\"toSpawn\":3,\"enemies\":[[4.985222957353547,28.515890831877552,150,\"tear\",0],[-4.310369112483359,24.23021068781948,150,\"approach\",0],[10.898735401262972,30.49622530639018,150,\"approach\",0]],\"random\":2738494424}"
+      },
+      {
+        "pref": "off",
+        "state": "{\"tick\":600,\"hp\":100,\"points\":500,\"kills\":0,\"round\":1,\"toSpawn\":3,\"enemies\":[[4.985222957353547,28.515890831877552,150,\"tear\",0],[-4.310369112483359,24.23021068781948,150,\"approach\",0],[10.898735401262972,30.49622530639018,150,\"approach\",0]],\"random\":2738494424}"
+      }
+    ],
+    "bridgeValidation": {
+      "validPreferenceRoundTrip": true,
+      "invalidEnumIgnored": true,
+      "wrongSourceAndTokenIgnored": true,
+      "returnAndRelaunch": true,
+      "nativeUntouched": true,
+      "immediatePausedTint": true,
+      "physicalChildAandB": true,
+      "disposed": {
+        "disposed": true,
+        "tint": 0,
+        "audioClosed": true
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nativeSetting": {
+          "x": 453,
+          "y": 611.625,
+          "width": 616,
+          "height": 29
+        },
+        "keyboardTouchAndReachability": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "nativeSetting": {
+          "x": 117,
+          "y": 744.625,
+          "width": 244,
+          "height": 29
+        },
+        "keyboardTouchAndReachability": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "nativeSetting": {
+          "x": 349,
+          "y": 315.4375,
+          "width": 456,
+          "height": 29
+        },
+        "keyboardTouchAndReachability": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "nativeSetting": {
+          "x": 117,
+          "y": 145.4375,
+          "width": 422,
+          "height": 29
+        },
+        "keyboardTouchAndReachability": true
+      }
+    ],
+    "zombiesResponsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "pauseButton": {
+          "x": 169,
+          "y": 753.796875,
+          "width": 254.015625,
+          "height": 44
+        },
+        "readOnlyWhilePaused": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "pauseButton": {
+          "x": 35,
+          "y": 660.6875,
+          "width": 297.203125,
+          "height": 44
+        },
+        "readOnlyWhilePaused": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "pauseButton": {
+          "x": 82.296875,
+          "y": 329.203125,
+          "width": 255.6875,
+          "height": 44
+        },
+        "readOnlyWhilePaused": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "pauseButton": {
+          "x": 35,
+          "y": 243.40625,
+          "width": 224,
+          "height": 44
+        },
+        "readOnlyWhilePaused": true
+      }
+    ],
+    "screenshots": [
+      "damage-feedback-standalone-1920x1080.png",
+      "damage-feedback-standalone-390x844.png",
+      "damage-feedback-standalone-844x390.png",
+      "damage-feedback-standalone-568x320.png",
+      "damage-feedback-standalone-zombies-1920x1080.png",
+      "damage-feedback-standalone-zombies-390x844.png",
+      "damage-feedback-standalone-zombies-844x390.png",
+      "damage-feedback-standalone-zombies-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "settings": {
+      "legacyDefault": true,
+      "savedReload": true,
+      "corruptFallback": [
+        "__proto__",
+        true
+      ],
+      "malformedJSONFallback": true,
+      "readOnly": true,
+      "navigation": {
+        "off": true,
+        "reduced": true,
+        "standard": true,
+        "physicalBack": true
+      }
+    },
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "nativeDamage": {
+      "rows": [
+        {
+          "pref": "standard",
+          "scale": 1,
+          "damageEvents": 5,
+          "spawnEvents": 1,
+          "stages": [
+            {
+              "name": "hit",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0.8,
+              "timer": 0.5,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "decay",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0.48,
+              "timer": 0.3,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "clear",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.6,
+                  "0.9",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "health35",
+              "hp": 35,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "35",
+              "hpBar": "35%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.09999999999999998,
+                  "0.15",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1929011111,
+              "tick": 87
+            },
+            {
+              "name": "health34",
+              "hp": 34,
+              "alive": 1,
+              "opacity": 0.55,
+              "timer": 0,
+              "hpText": "34",
+              "hpBar": "34%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1787206174,
+              "tick": 88
+            },
+            {
+              "name": "dead",
+              "hp": 0,
+              "alive": 0,
+              "opacity": 0.55,
+              "timer": 0,
+              "hpText": "0",
+              "hpBar": "0%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ]
+              ],
+              "sum": -535078192,
+              "tick": 89
+            },
+            {
+              "name": "respawn",
+              "hp": 100,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "100",
+              "hpBar": "100%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -575889911,
+              "tick": 268
+            },
+            {
+              "name": "secondHit",
+              "hp": 90,
+              "alive": 1,
+              "opacity": 0.8,
+              "timer": 0.5,
+              "hpText": "90",
+              "hpBar": "90%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -1797650632,
+              "tick": 269
+            }
+          ],
+          "paused": true,
+          "immediateOff": true,
+          "retryClear": true,
+          "menuClear": true
+        },
+        {
+          "pref": "reduced",
+          "scale": 0.5,
+          "damageEvents": 5,
+          "spawnEvents": 1,
+          "stages": [
+            {
+              "name": "hit",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0.4,
+              "timer": 0.5,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "decay",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0.24,
+              "timer": 0.3,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "clear",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.6,
+                  "0.9",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "health35",
+              "hp": 35,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "35",
+              "hpBar": "35%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.09999999999999998,
+                  "0.15",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1929011111,
+              "tick": 87
+            },
+            {
+              "name": "health34",
+              "hp": 34,
+              "alive": 1,
+              "opacity": 0.275,
+              "timer": 0,
+              "hpText": "34",
+              "hpBar": "34%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1787206174,
+              "tick": 88
+            },
+            {
+              "name": "dead",
+              "hp": 0,
+              "alive": 0,
+              "opacity": 0.275,
+              "timer": 0,
+              "hpText": "0",
+              "hpBar": "0%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ]
+              ],
+              "sum": -535078192,
+              "tick": 89
+            },
+            {
+              "name": "respawn",
+              "hp": 100,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "100",
+              "hpBar": "100%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -575889911,
+              "tick": 268
+            },
+            {
+              "name": "secondHit",
+              "hp": 90,
+              "alive": 1,
+              "opacity": 0.4,
+              "timer": 0.5,
+              "hpText": "90",
+              "hpBar": "90%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -1797650632,
+              "tick": 269
+            }
+          ],
+          "paused": true,
+          "immediateOff": true,
+          "retryClear": true,
+          "menuClear": true
+        },
+        {
+          "pref": "off",
+          "scale": 0,
+          "damageEvents": 5,
+          "spawnEvents": 1,
+          "stages": [
+            {
+              "name": "hit",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0.5,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "decay",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0.3,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "clear",
+              "hp": 80,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "80",
+              "hpBar": "80%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.6,
+                  "0.9",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": 2088700092,
+              "tick": 86
+            },
+            {
+              "name": "health35",
+              "hp": 35,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "35",
+              "hpBar": "35%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0.09999999999999998,
+                  "0.15",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1929011111,
+              "tick": 87
+            },
+            {
+              "name": "health34",
+              "hp": 34,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "34",
+              "hpBar": "34%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-0.477274rad)"
+                ]
+              ],
+              "sum": -1787206174,
+              "tick": 88
+            },
+            {
+              "name": "dead",
+              "hp": 0,
+              "alive": 0,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "0",
+              "hpBar": "0%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.19999999999999996,
+                  "0.3",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0.7,
+                  "1",
+                  "rotate(1.5708rad)"
+                ]
+              ],
+              "sum": -535078192,
+              "tick": 89
+            },
+            {
+              "name": "respawn",
+              "hp": 100,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0,
+              "hpText": "100",
+              "hpBar": "100%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -575889911,
+              "tick": 268
+            },
+            {
+              "name": "secondHit",
+              "hp": 90,
+              "alive": 1,
+              "opacity": 0,
+              "timer": 0.5,
+              "hpText": "90",
+              "hpBar": "90%",
+              "flash": 0.5,
+              "arcs": [
+                [
+                  1.2,
+                  "1",
+                  "rotate(1.5708rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ],
+                [
+                  0,
+                  "0",
+                  "rotate(-1.46282rad)"
+                ]
+              ],
+              "sum": -1797650632,
+              "tick": 269
+            }
+          ],
+          "paused": true,
+          "immediateOff": true,
+          "retryClear": true,
+          "menuClear": true
+        }
+      ],
+      "practiceNoRewards": true,
+      "deathCounterDelta": 0,
+      "unexpectedProgressKeys": []
+    },
+    "nativeParity": true,
+    "zombiesDamage": [
+      {
+        "pref": "standard",
+        "scale": 1,
+        "hit": {
+          "hp": 80,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "80%",
+          "opacity": 0.22
+        },
+        "down": {
+          "hp": 1,
+          "maxHp": 100,
+          "downed": true,
+          "reviveT": 4,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)",
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "0%",
+          "opacity": 1
+        },
+        "revived": {
+          "hp": 100,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 241,
+          "arc": [],
+          "hpbar": "100%",
+          "opacity": 0
+        },
+        "retry": {
+          "hp": 100,
+          "tick": 0,
+          "opacity": 0
+        },
+        "finished": {
+          "mode": "over",
+          "tick": 0,
+          "opacity": 0
+        },
+        "paused": true
+      },
+      {
+        "pref": "reduced",
+        "scale": 0.5,
+        "hit": {
+          "hp": 80,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "80%",
+          "opacity": 0.11
+        },
+        "down": {
+          "hp": 1,
+          "maxHp": 100,
+          "downed": true,
+          "reviveT": 4,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)",
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "0%",
+          "opacity": 0.5
+        },
+        "revived": {
+          "hp": 100,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 241,
+          "arc": [],
+          "hpbar": "100%",
+          "opacity": 0
+        },
+        "retry": {
+          "hp": 100,
+          "tick": 0,
+          "opacity": 0
+        },
+        "finished": {
+          "mode": "over",
+          "tick": 0,
+          "opacity": 0
+        },
+        "paused": true
+      },
+      {
+        "pref": "off",
+        "scale": 0,
+        "hit": {
+          "hp": 80,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "80%",
+          "opacity": 0
+        },
+        "down": {
+          "hp": 1,
+          "maxHp": 100,
+          "downed": true,
+          "reviveT": 4,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 0,
+          "arc": [
+            "rotate(2.22045e-16rad)",
+            "rotate(2.22045e-16rad)"
+          ],
+          "hpbar": "0%",
+          "opacity": 0
+        },
+        "revived": {
+          "hp": 100,
+          "maxHp": 100,
+          "downed": false,
+          "reviveT": 0,
+          "perks": [],
+          "points": 500,
+          "kills": 0,
+          "round": 0,
+          "tick": 241,
+          "arc": [],
+          "hpbar": "100%",
+          "opacity": 0
+        },
+        "retry": {
+          "hp": 100,
+          "tick": 0,
+          "opacity": 0
+        },
+        "finished": {
+          "mode": "over",
+          "tick": 0,
+          "opacity": 0
+        },
+        "paused": true
+      }
+    ],
+    "zombiesParity": [
+      {
+        "pref": "standard",
+        "state": "{\"tick\":600,\"hp\":100,\"points\":500,\"kills\":0,\"round\":1,\"toSpawn\":3,\"enemies\":[[4.985222957353547,28.515890831877552,150,\"tear\",0],[-4.310369112483359,24.23021068781948,150,\"approach\",0],[10.898735401262972,30.49622530639018,150,\"approach\",0]],\"random\":2738494424}"
+      },
+      {
+        "pref": "reduced",
+        "state": "{\"tick\":600,\"hp\":100,\"points\":500,\"kills\":0,\"round\":1,\"toSpawn\":3,\"enemies\":[[4.985222957353547,28.515890831877552,150,\"tear\",0],[-4.310369112483359,24.23021068781948,150,\"approach\",0],[10.898735401262972,30.49622530639018,150,\"approach\",0]],\"random\":2738494424}"
+      },
+      {
+        "pref": "off",
+        "state": "{\"tick\":600,\"hp\":100,\"points\":500,\"kills\":0,\"round\":1,\"toSpawn\":3,\"enemies\":[[4.985222957353547,28.515890831877552,150,\"tear\",0],[-4.310369112483359,24.23021068781948,150,\"approach\",0],[10.898735401262972,30.49622530639018,150,\"approach\",0]],\"random\":2738494424}"
+      }
+    ],
+    "bridgeValidation": {
+      "validPreferenceRoundTrip": true,
+      "invalidEnumIgnored": true,
+      "wrongSourceAndTokenIgnored": true,
+      "returnAndRelaunch": true,
+      "nativeUntouched": true,
+      "immediatePausedTint": true,
+      "physicalChildAandB": true,
+      "disposed": {
+        "disposed": true,
+        "tint": 0,
+        "audioClosed": true
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "nativeSetting": {
+          "x": 453,
+          "y": 611.625,
+          "width": 616,
+          "height": 29
+        },
+        "keyboardTouchAndReachability": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "nativeSetting": {
+          "x": 117,
+          "y": 744.625,
+          "width": 244,
+          "height": 29
+        },
+        "keyboardTouchAndReachability": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "nativeSetting": {
+          "x": 349,
+          "y": 315.4375,
+          "width": 456,
+          "height": 29
+        },
+        "keyboardTouchAndReachability": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "nativeSetting": {
+          "x": 117,
+          "y": 145.4375,
+          "width": 422,
+          "height": 29
+        },
+        "keyboardTouchAndReachability": true
+      }
+    ],
+    "zombiesResponsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "pauseButton": {
+          "x": 169,
+          "y": 753.796875,
+          "width": 254.015625,
+          "height": 44
+        },
+        "readOnlyWhilePaused": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "pauseButton": {
+          "x": 35,
+          "y": 660.6875,
+          "width": 297.203125,
+          "height": 44
+        },
+        "readOnlyWhilePaused": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "pauseButton": {
+          "x": 82.296875,
+          "y": 329.203125,
+          "width": 255.6875,
+          "height": 44
+        },
+        "readOnlyWhilePaused": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "pauseButton": {
+          "x": 35,
+          "y": 243.40625,
+          "width": 224,
+          "height": 44
+        },
+        "readOnlyWhilePaused": true
+      }
+    ],
+    "screenshots": [
+      "damage-feedback-web-1920x1080.png",
+      "damage-feedback-web-390x844.png",
+      "damage-feedback-web-844x390.png",
+      "damage-feedback-web-568x320.png",
+      "damage-feedback-web-zombies-1920x1080.png",
+      "damage-feedback-web-zombies-390x844.png",
+      "damage-feedback-web-zombies-844x390.png",
+      "damage-feedback-web-zombies-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

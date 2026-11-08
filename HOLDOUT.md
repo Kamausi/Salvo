@@ -4,6 +4,8 @@ Holdout (mode 15) has an authoritative, match-local economy on all seven maps. S
 
 ## Playing
 
+Four fixed fortification sites now add barricades and sentries with construction, repairs, rearming and three grades. See [HOLDOUT-FORTIFICATIONS.md](HOLDOUT-FORTIFICATIONS.md) for costs and controls. They use the same match credits as the depots below.
+
 One to four defending soldiers start with 600 credits each. Earn one credit per ten effective infantry damage dealt (fractional credit carries over), 100 per kill, 50 for a headshot kill and 50 per assist. Shooting down an enemy gunship awards 300 credits once. Living defenders receive 100 + 25 × wave number when a wave is cleared, with the reward's wave multiplier capped at 100. Credits cap at 99,999 and reset next match; they are not account currency or ranked progression.
 
 A 25-second preparation period precedes each wave. Fallen defenders return for the break; surviving defenders receive free health, ammunition, lethal and tactical restocks when the next wave starts. A squad wipe ends the match. Enemy counts and boss/aircraft health scale with the configured defending squad, including bot-filled seats. Rush, marksman and mixed heavy infantry waves recur. Bosses arrive every fifth wave. Every fourth wave also attempts an enemy gunship, subject to the shared two-aircraft pool. Shoot it down or survive until it withdraws after 32 seconds; a wave remains open until its aircraft is gone.
@@ -49,3 +51,11 @@ All economy and pending-purchase state participates in replay checksums. The new
 - Existing native, browser-JS/script and delayed-network regression suites remain part of release verification.
 
 Balance still needs human matches. The automated results establish behavior and reproducibility, not difficulty or economy balance with real players. Production hosting remains separate.
+
+## Defender rescues
+
+Non-hardcore squads now use the native/WASM downed-state and three-second teammate rescue described in TEAM-SURVIVAL.md. Hostiles never enter that state. Rescue takes priority over nearby purchase depots; solo deaths remain ordinary deaths. Remaining casualties recover at preparation, and the next wave resets the one-down allowance.
+
+## Squad roles
+
+The lobby now offers Vanguard, Medic, Engineer and Support, each using the existing field-upgrade button during combat. Roles can change during preparation. Medic revives take two seconds and restore 60% health; other defenders retain three seconds and 40%. Engineer prices are 25% lower at fortification sites, and Support resupply costs 100 CR. See HOLDOUT-ROLES.md for all effects, limits, network compatibility and tests.

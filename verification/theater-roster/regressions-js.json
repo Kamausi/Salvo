@@ -1,0 +1,14 @@
+{
+  "passed": [
+    "tests_syntax.mjs",
+    "test_theater_roster.cjs",
+    "test_theater_cadence.cjs",
+    "test_replay_capture.cjs",
+    "test_replay_shares.cjs",
+    "test_final_kill.cjs",
+    "test_appearance.cjs",
+    "test_sound_captions.cjs",
+    "test_loading.cjs",
+    "test_asset_pack.cjs"
+  ]
+}

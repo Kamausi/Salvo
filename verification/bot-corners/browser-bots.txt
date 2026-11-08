@@ -1,0 +1,1 @@
+PASS both builds: real bot corner turn/completion and edge exposure, stance-aware follow camera, desktop/mobile rendering, backward seek and exact full-match replay

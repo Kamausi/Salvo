@@ -1,0 +1,297 @@
+[
+  {
+    "mode": 21,
+    "map": 0,
+    "rounds": 5,
+    "scores": [
+      2,
+      3
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 13,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 4105954688
+  },
+  {
+    "mode": 21,
+    "map": 1,
+    "rounds": 4,
+    "scores": [
+      3,
+      1
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 6,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 198766337
+  },
+  {
+    "mode": 21,
+    "map": 2,
+    "rounds": 5,
+    "scores": [
+      2,
+      3
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 10,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 1456560664
+  },
+  {
+    "mode": 21,
+    "map": 3,
+    "rounds": 5,
+    "scores": [
+      3,
+      2
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 1,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 3007243730
+  },
+  {
+    "mode": 21,
+    "map": 4,
+    "rounds": 4,
+    "scores": [
+      3,
+      1
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 10,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 410313081
+  },
+  {
+    "mode": 21,
+    "map": 5,
+    "rounds": 5,
+    "scores": [
+      3,
+      2
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 0,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 1625980064
+  },
+  {
+    "mode": 21,
+    "map": 6,
+    "rounds": 3,
+    "scores": [
+      3,
+      0
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 1,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 3353553391
+  },
+  {
+    "mode": 22,
+    "map": 0,
+    "rounds": 5,
+    "scores": [
+      3,
+      2
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 1,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 1412390564
+  },
+  {
+    "mode": 22,
+    "map": 1,
+    "rounds": 4,
+    "scores": [
+      3,
+      1
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 2,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 3599183249
+  },
+  {
+    "mode": 22,
+    "map": 2,
+    "rounds": 3,
+    "scores": [
+      3,
+      0
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 17,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 378540731
+  },
+  {
+    "mode": 22,
+    "map": 3,
+    "rounds": 5,
+    "scores": [
+      2,
+      3
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 1,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 2442036478
+  },
+  {
+    "mode": 22,
+    "map": 4,
+    "rounds": 4,
+    "scores": [
+      3,
+      1
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 13,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 329703587
+  },
+  {
+    "mode": 22,
+    "map": 5,
+    "rounds": 3,
+    "scores": [
+      3,
+      0
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 2,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 1361682158
+  },
+  {
+    "mode": 22,
+    "map": 6,
+    "rounds": 3,
+    "scores": [
+      3,
+      0
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 3,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 520398824
+  },
+  {
+    "mode": 23,
+    "map": 0,
+    "rounds": 4,
+    "scores": [
+      6,
+      2
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 0,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 2781613895
+  },
+  {
+    "mode": 23,
+    "map": 1,
+    "rounds": 4,
+    "scores": [
+      6,
+      2
+    ],
+    "carrierTicks": 335,
+    "reinforcementTicks": 0,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 3977097759
+  },
+  {
+    "mode": 23,
+    "map": 2,
+    "rounds": 3,
+    "scores": [
+      6,
+      0
+    ],
+    "carrierTicks": 492,
+    "reinforcementTicks": 0,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 2621639363
+  },
+  {
+    "mode": 23,
+    "map": 3,
+    "rounds": 4,
+    "scores": [
+      6,
+      2
+    ],
+    "carrierTicks": 527,
+    "reinforcementTicks": 0,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 1743538710
+  },
+  {
+    "mode": 23,
+    "map": 4,
+    "rounds": 4,
+    "scores": [
+      6,
+      2
+    ],
+    "carrierTicks": 137,
+    "reinforcementTicks": 0,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 1224808217
+  },
+  {
+    "mode": 23,
+    "map": 5,
+    "rounds": 5,
+    "scores": [
+      6,
+      4
+    ],
+    "carrierTicks": 0,
+    "reinforcementTicks": 0,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 1286985677
+  },
+  {
+    "mode": 23,
+    "map": 6,
+    "rounds": 4,
+    "scores": [
+      6,
+      2
+    ],
+    "carrierTicks": 1532,
+    "reinforcementTicks": 0,
+    "touchdowns": 0,
+    "finished": true,
+    "checksum": 2073738884
+  }
+]
+PASS versus: 378,000 all-bot ticks, all seven maps, real round wins, timed touchdowns/drop, Guardian lock/rotation and repeat-run determinism, 3150 native/WASM checkpoints identical

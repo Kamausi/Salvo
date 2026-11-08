@@ -1,0 +1,30 @@
+{
+  "controller-settings.js": {
+    "bytes": 4404,
+    "sha256": "65f5f553a1b88be68a74554b61d4c78505dd12a94844ac433496a98f567ca681"
+  },
+  "controller-settings-ui.js": {
+    "bytes": 7659,
+    "sha256": "604e0584f9a37e30852fa892d941f1a110a6305caec318155867da47b4d18c23"
+  },
+  "game.template.html": {
+    "bytes": 1012285,
+    "sha256": "b051ab9d0a98d64783864116c0acdfa9130f71a8ee62bc5838317a4434e62ae7"
+  },
+  "player-tools.js": {
+    "bytes": 60525,
+    "sha256": "ec00afae8fda72a558a6906160e196c62e51455ca5585bf6a41dd89afd44cfb2"
+  },
+  "hold-roles-ui.js": {
+    "bytes": 4122,
+    "sha256": "d50002fd3d02373b7a5e2b222de32daf8dbd86b7c4a3c55781f021687da60d57"
+  },
+  "objective-rounds-ui.js": {
+    "bytes": 3993,
+    "sha256": "af2dfbf3ba4d10e3fc4706d970b3807e392521b618b15f571d4f845de9231e94"
+  },
+  "front-end.js": {
+    "bytes": 31254,
+    "sha256": "7c58ff33ea622484856303a95af990581ad9c2bd4c60405b72a5e350fba8d16d"
+  }
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "test": "tests_syntax.mjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_leaderboard.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_client_reliability.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_friend_presence.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_loading.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_asset_pack.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_network_codec.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_match_ui.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_career_records.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_zombies_records.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_appearance.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_prediction_history.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_replay_capture.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_theater_cadence.cjs",
+    "exitCode": 0
+  },
+  {
+    "test": "test_replay_shares.cjs",
+    "exitCode": 0
+  }
+]

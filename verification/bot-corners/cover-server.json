@@ -1,0 +1,17 @@
+{
+  "pass": true,
+  "ticks": 362,
+  "checkpoints": 12,
+  "ops": 681,
+  "downs": 0,
+  "revives": 0,
+  "audited": 110,
+  "attached": 91,
+  "turns": 9,
+  "peeks": 15,
+  "roundTripMs": 160,
+  "omittedInputMessages": 2,
+  "predictedErrorCorrected": true,
+  "reconnectAuthoritativeState": true,
+  "extensionBytes": 30
+}

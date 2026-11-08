@@ -1,0 +1,16 @@
+$ node tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+$ node test_ranked_history.cjs
+PASS ranked history contracts: archive identity, bounded descending catalogs, pagination cursors, legacy live fallback and season-preserving My rank URLs.
+$ node test_leaderboard.cjs
+PASS leaderboard contract: full-ladder pages, global filtered ranks, bounded metadata, malformed/duplicate rows, legacy responses, hostile values and encoded filters.
+$ node test_career_records.cjs
+PASS career model: bounded history, retained totals, immutable saves, modes/cursors, unknown vs zero, malformed saves/responses
+$ node test_direct_messages.cjs
+PASS direct messages: Unicode limits, hostile response rejection, literal markup, ordering, pagination, deduplication, retention and refresh
+$ node test_friend_presence.cjs
+PASS friend presence client: anonymous silence, cadence, transitions, backoff, legacy endpoint, ordered leave, account/service isolation, stale response, pagehide/pageshow and activity labels
+$ node test_loading.cjs
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+$ node test_asset_pack.cjs
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads

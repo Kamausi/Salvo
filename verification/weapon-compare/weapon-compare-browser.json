@@ -1,0 +1,296 @@
+[
+  {
+    "target": "salvo.html",
+    "readOnlyPreview": true,
+    "lockedPreviewNoSpend": true,
+    "ratings": [
+      {
+        "current": 62,
+        "candidate": 46,
+        "delta": -16,
+        "text": "Damage6246-16"
+      },
+      {
+        "current": 64,
+        "candidate": 88,
+        "delta": 24,
+        "text": "Fire rate6488+24"
+      },
+      {
+        "current": 91,
+        "candidate": 36,
+        "delta": -55,
+        "text": "Range9136-55"
+      },
+      {
+        "current": 60,
+        "candidate": 86,
+        "delta": 26,
+        "text": "Mobility6086+26"
+      },
+      {
+        "current": 79,
+        "candidate": 72,
+        "delta": -7,
+        "text": "Control7972-7"
+      }
+    ],
+    "explicitEquipSaved": true,
+    "ownershipRevalidated": true,
+    "sameWeaponPreservesAttachments": true,
+    "secondaryAndOverkill": true,
+    "refusedActions": {
+      "invalid": true,
+      "unchanged": true,
+      "budget": true
+    },
+    "staleContext": {
+      "closed": true,
+      "unchanged": true
+    },
+    "controller": {
+      "opened": true,
+      "selected": true,
+      "back": true,
+      "startCloses": true
+    },
+    "keyboard": true,
+    "touch": true,
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 620,
+          "y": 218.703125,
+          "width": 680,
+          "height": 642.59375
+        },
+        "actionsReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 84.03125,
+          "width": 352,
+          "height": 675.9375
+        },
+        "actionsReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 82,
+          "y": 8,
+          "width": 680,
+          "height": 374
+        },
+        "actionsReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "actionsReachable": true
+      }
+    ],
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      }
+    },
+    "lifecycle": {
+      "hub": true,
+      "tab": true,
+      "deploy": true,
+      "theater": true,
+      "zombies": true,
+      "validatedWelcomeFixture": true
+    },
+    "screenshots": [
+      "weapon-compare-standalone-1920x1080.png",
+      "weapon-compare-standalone-390x844.png",
+      "weapon-compare-standalone-844x390.png",
+      "weapon-compare-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "readOnlyPreview": true,
+    "lockedPreviewNoSpend": true,
+    "ratings": [
+      {
+        "current": 62,
+        "candidate": 46,
+        "delta": -16,
+        "text": "Damage6246-16"
+      },
+      {
+        "current": 64,
+        "candidate": 88,
+        "delta": 24,
+        "text": "Fire rate6488+24"
+      },
+      {
+        "current": 91,
+        "candidate": 36,
+        "delta": -55,
+        "text": "Range9136-55"
+      },
+      {
+        "current": 60,
+        "candidate": 86,
+        "delta": 26,
+        "text": "Mobility6086+26"
+      },
+      {
+        "current": 79,
+        "candidate": 72,
+        "delta": -7,
+        "text": "Control7972-7"
+      }
+    ],
+    "explicitEquipSaved": true,
+    "ownershipRevalidated": true,
+    "sameWeaponPreservesAttachments": true,
+    "secondaryAndOverkill": true,
+    "refusedActions": {
+      "invalid": true,
+      "unchanged": true,
+      "budget": true
+    },
+    "staleContext": {
+      "closed": true,
+      "unchanged": true
+    },
+    "controller": {
+      "opened": true,
+      "selected": true,
+      "back": true,
+      "startCloses": true
+    },
+    "keyboard": true,
+    "touch": true,
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 620,
+          "y": 218.703125,
+          "width": 680,
+          "height": 642.59375
+        },
+        "actionsReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 84.03125,
+          "width": 352,
+          "height": 675.9375
+        },
+        "actionsReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 82,
+          "y": 8,
+          "width": 680,
+          "height": 374
+        },
+        "actionsReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "actionsReachable": true
+      }
+    ],
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      }
+    },
+    "lifecycle": {
+      "hub": true,
+      "tab": true,
+      "deploy": true,
+      "theater": true,
+      "zombies": true,
+      "validatedWelcomeFixture": true
+    },
+    "screenshots": [
+      "weapon-compare-web-1920x1080.png",
+      "weapon-compare-web-390x844.png",
+      "weapon-compare-web-844x390.png",
+      "weapon-compare-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

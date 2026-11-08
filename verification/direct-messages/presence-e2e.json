@@ -1,0 +1,22 @@
+{
+  "authenticated": true,
+  "noStore": true,
+  "acceptedFriendsOnly": true,
+  "pendingAndUnrelatedHidden": true,
+  "cannotReportForOtherAccount": true,
+  "invalidReportsRejected": true,
+  "lobbyPlayingAwayOffline": true,
+  "multiTabAggregation": true,
+  "orderedOffline": true,
+  "immediateOptOut": true,
+  "hiddenPulsesInvisible": true,
+  "visibilityTogglePreservesOrdering": true,
+  "preferenceAndFriendshipSurviveRestart": true,
+  "presenceClearsOnRestart": true,
+  "revokedTokenHidden": true,
+  "bannedAccountHidden": true,
+  "perAccountCapacity": 8,
+  "rateLimit": 120,
+  "realExpirySeconds": 60,
+  "friendRemovalStopsVisibility": true
+}

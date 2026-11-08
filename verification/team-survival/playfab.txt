@@ -1,0 +1,1 @@
+PASS official GSDK: standby, allocated map/modifier, active health, connected players, graceful shutdown

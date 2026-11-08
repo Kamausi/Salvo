@@ -1,0 +1,22 @@
+[
+  {
+    "scripted": false,
+    "ticks": 696,
+    "checkpoints": 23,
+    "ops": 712,
+    "downs": 0,
+    "revives": 0,
+    "audited": 226,
+    "legacyDenied": true,
+    "lateJoin": true,
+    "reconnect": true,
+    "collisionCorrection": true,
+    "price": 450,
+    "extensionBytes": 194
+  },
+  {
+    "scripted": true,
+    "captureFrames": 115,
+    "builtCapture": true
+  }
+]

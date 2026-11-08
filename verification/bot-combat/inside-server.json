@@ -1,0 +1,22 @@
+{
+  "pass": true,
+  "beforeJoin": [
+    -16.6200008392334,
+    0,
+    23.65545654296875
+  ],
+  "afterJoin": [
+    -16.6200008392334,
+    0,
+    23.6200008392334
+  ],
+  "innerAudited": 170,
+  "roundTripMs": 160,
+  "heldUse": true,
+  "adjacentMovement": true,
+  "ticks": 516,
+  "checkpoints": 17,
+  "ops": 1032,
+  "downs": 0,
+  "revives": 0
+}

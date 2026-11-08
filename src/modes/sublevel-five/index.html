@@ -11,6 +11,8 @@
   <canvas id="minimap" width="360" height="280"></canvas>
   <div class="hud-br"><div id="reloadMeter" hidden><span id="reloadText"></span><div class="reload-track"><i class="reload-window"></i><i id="reloadCursor"></i></div></div><div id="points">500</div><div id="equip"></div><div id="weapon"></div><div id="ammo"><span class="mag">8</span> <span class="res">/ 80</span></div></div>
 </div>
+<section id="zSoundSubtitles" hidden aria-label="Sound captions"><span hidden></span><span hidden></span></section>
+<div id="zSoundCues" hidden aria-hidden="true"><svg viewBox="0 0 256 256" focusable="false"></svg></div>
 <div id="touch" hidden>
   <div id="stick"><div id="knob"></div></div>
   <div class="tbtns"><button data-t="ads">Aim</button><button data-t="use">Use</button><button data-t="fire">Fire</button><button data-t="knife">Knife</button><button data-t="frag">Frag</button><button data-t="mine">Mine</button><button data-t="monkey">Monkey</button><button data-t="swap">Swap</button><button data-t="reload">Reload</button></div>
@@ -68,6 +70,7 @@
     <div class="row"><button class="big" id="resumeBtn">Resume</button><button class="big" id="pauseCamera">Camera: First person</button><button class="big" id="quitBtn">Return to Zombies lobby</button></div>
     <label class="sens" for="sens2">Look sensitivity <input type="range" id="sens2" min="0.3" max="3" step="0.05" value="1"></label>
     <label class="sens" for="bright2">Brightness <input type="range" id="bright2" min="0.6" max="2.2" step="0.05" value="1"></label>
+    <span class="stamp">Accessibility</span><div class="row"><button class="big" id="zCaptionToggle" aria-pressed="false">Sound captions: Off</button><button class="big" id="zCueToggle" aria-pressed="false">Visualize sound effects: Off</button><button class="big" type="button" id="zDamageScreenToggle" data-value="standard">Damage screen effect: Standard</button></div>
   </div>
 </section>
 

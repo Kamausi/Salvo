@@ -1,0 +1,1762 @@
+[
+  {
+    "target": "salvo.html",
+    "oldCustomV1Migration": {
+      "version": 1,
+      "preset": "custom",
+      "look": 1.65,
+      "ads": 0.75,
+      "invertY": true,
+      "moveDeadzone": 0.08,
+      "lookDeadzone": 0.21,
+      "curve": "custom",
+      "curvePower": 2.4,
+      "bindings": {
+        "jump": 7,
+        "crouch": 6,
+        "reloadUse": 11,
+        "swap": 4,
+        "tactical": 3,
+        "lethal": 10,
+        "aim": 1,
+        "fire": 0,
+        "sprint": 5,
+        "melee": 2,
+        "streak1": 13,
+        "streak2": 15,
+        "streak3": 14,
+        "field": 12
+      },
+      "stickLayout": "standard"
+    },
+    "persistenceAndReset": true,
+    "invalidLayoutPreservesTuningAndButtons": true,
+    "settingsReadOnly": true,
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "allControlsReachable": true,
+        "allFourLayoutsSelectable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "allControlsReachable": true,
+        "allFourLayoutsSelectable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "allControlsReachable": true,
+        "allFourLayoutsSelectable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "allControlsReachable": true,
+        "allFourLayoutsSelectable": true
+      }
+    ],
+    "navigation": {
+      "southpaw": true,
+      "legacy": true,
+      "legacySouthpaw": true,
+      "binding": true,
+      "rightStickIgnored": true,
+      "rawLeftNavigates": true,
+      "physicalBack": true
+    },
+    "nativeEquations": {
+      "rows": [
+        {
+          "layout": "standard",
+          "variant": "default",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.01971335857220119,
+          "pitch": 0.02574905354245538,
+          "move": [
+            0.19767441860465115,
+            0.37209302325581395
+          ],
+          "expectedMove": [
+            0.19767441860465115,
+            0.37209302325581395
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "tuned",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.027869883216550106,
+          "pitch": 0.03872334055391524,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "ads",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.012729757469180997,
+          "pitch": 0.017687147442193723,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "inverted",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.027869883216550106,
+          "pitch": -0.03872334055391524,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "stun",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.011147953286620044,
+          "pitch": 0.015489336221566098,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "halfFrame",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.013934941608275053,
+          "pitch": 0.01936167027695762,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "roleDeadzone",
+          "raw": [
+            0.3,
+            -0.3,
+            0.3,
+            -0.3
+          ],
+          "yaw": -0.002164611462738734,
+          "pitch": 0.0017316891701909872,
+          "move": [
+            0,
+            -0.0
+          ],
+          "expectedMove": [
+            0,
+            -0.0
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "default",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0019537587885343427,
+          "pitch": 0.005538128718226069,
+          "move": [
+            0.627906976744186,
+            0.8023255813953488
+          ],
+          "expectedMove": [
+            0.627906976744186,
+            0.8023255813953488
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "tuned",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0024335163680828838,
+          "pitch": 0.007097803193908699,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "ads",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0011115250438000202,
+          "pitch": 0.003241969566947488,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "inverted",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0024335163680828838,
+          "pitch": -0.007097803193908699,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "stun",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0009734065472331536,
+          "pitch": 0.00283912127756348,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "halfFrame",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0012167581840414419,
+          "pitch": 0.0035489015969543494,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "roleDeadzone",
+          "raw": [
+            0.3,
+            -0.3,
+            0.3,
+            -0.3
+          ],
+          "yaw": -0.002164611462738734,
+          "pitch": 0.0017316891701909872,
+          "move": [
+            0,
+            -0.0
+          ],
+          "expectedMove": [
+            0,
+            -0.0
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "default",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0019537587885343427,
+          "pitch": 0.02574905354245538,
+          "move": [
+            0.627906976744186,
+            0.37209302325581395
+          ],
+          "expectedMove": [
+            0.627906976744186,
+            0.37209302325581395
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "tuned",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0024335163680828838,
+          "pitch": 0.03872334055391524,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "ads",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0011115250438000202,
+          "pitch": 0.017687147442193723,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "inverted",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0024335163680828838,
+          "pitch": -0.03872334055391524,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "stun",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0009734065472331536,
+          "pitch": 0.015489336221566098,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "halfFrame",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0012167581840414419,
+          "pitch": 0.01936167027695762,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "roleDeadzone",
+          "raw": [
+            0.3,
+            -0.3,
+            0.3,
+            -0.3
+          ],
+          "yaw": -0.002164611462738734,
+          "pitch": 0.0017316891701909872,
+          "move": [
+            0,
+            -0.0
+          ],
+          "expectedMove": [
+            0,
+            -0.0
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "default",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.01971335857220119,
+          "pitch": 0.005538128718226069,
+          "move": [
+            0.19767441860465115,
+            0.8023255813953488
+          ],
+          "expectedMove": [
+            0.19767441860465115,
+            0.8023255813953488
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "tuned",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.027869883216550106,
+          "pitch": 0.007097803193908699,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "ads",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.012729757469180997,
+          "pitch": 0.003241969566947488,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "inverted",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.027869883216550106,
+          "pitch": -0.007097803193908699,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "stun",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.011147953286620044,
+          "pitch": 0.00283912127756348,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "halfFrame",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.013934941608275053,
+          "pitch": 0.0035489015969543494,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "roleDeadzone",
+          "raw": [
+            0.3,
+            -0.3,
+            0.3,
+            -0.3
+          ],
+          "yaw": -0.002164611462738734,
+          "pitch": 0.0017316891701909872,
+          "move": [
+            0,
+            -0.0
+          ],
+          "expectedMove": [
+            0,
+            -0.0
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        }
+      ],
+      "adsOrder": {
+        "first": -0.024999999999999998,
+        "second": -0.017567567567567565,
+        "factor": 0.7027027027027027
+      }
+    },
+    "logicalSprintAndPhysicalClicks": [
+      {
+        "layout": "standard",
+        "logicalMovement": true,
+        "neutralStops": true,
+        "lookCannotSprint": true,
+        "physicalR3": true
+      },
+      {
+        "layout": "southpaw",
+        "logicalMovement": true,
+        "neutralStops": true,
+        "lookCannotSprint": true,
+        "physicalR3": true
+      },
+      {
+        "layout": "legacy",
+        "logicalMovement": true,
+        "neutralStops": true,
+        "lookCannotSprint": true,
+        "physicalR3": true
+      },
+      {
+        "layout": "legacySouthpaw",
+        "logicalMovement": true,
+        "neutralStops": true,
+        "lookCannotSprint": true,
+        "physicalR3": true
+      }
+    ],
+    "rearm": {
+      "immediate": true,
+      "heldBlocked": true,
+      "freshAccepted": true,
+      "reconnectBlocked": true,
+      "reconnectFresh": true,
+      "resetBlocked": true,
+      "resetFresh": true
+    },
+    "inputOwnership": {
+      "keyboardForward": true,
+      "mouseLook": true,
+      "mouseFire": true,
+      "touchLook": true,
+      "touchFire": true
+    },
+    "pause": {
+      "quiet": true,
+      "physicalStartResumes": true
+    },
+    "theater": {
+      "unchanged": true,
+      "play": true,
+      "physicalBack": true
+    },
+    "physicalDialogBack": true,
+    "zombiesBoundary": {
+      "axes": [
+        0.31,
+        -0.46,
+        0.68,
+        -0.83
+      ],
+      "trigger": true,
+      "nativeLayoutAbsent": true
+    },
+    "practiceNoProgression": true,
+    "screenshots": [
+      "controller-sticks-standalone-1920x1080.png",
+      "controller-sticks-standalone-390x844.png",
+      "controller-sticks-standalone-844x390.png",
+      "controller-sticks-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "oldCustomV1Migration": {
+      "version": 1,
+      "preset": "custom",
+      "look": 1.65,
+      "ads": 0.75,
+      "invertY": true,
+      "moveDeadzone": 0.08,
+      "lookDeadzone": 0.21,
+      "curve": "custom",
+      "curvePower": 2.4,
+      "bindings": {
+        "jump": 7,
+        "crouch": 6,
+        "reloadUse": 11,
+        "swap": 4,
+        "tactical": 3,
+        "lethal": 10,
+        "aim": 1,
+        "fire": 0,
+        "sprint": 5,
+        "melee": 2,
+        "streak1": 13,
+        "streak2": 15,
+        "streak3": 14,
+        "field": 12
+      },
+      "stickLayout": "standard"
+    },
+    "persistenceAndReset": true,
+    "invalidLayoutPreservesTuningAndButtons": true,
+    "settingsReadOnly": true,
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "allControlsReachable": true,
+        "allFourLayoutsSelectable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "allControlsReachable": true,
+        "allFourLayoutsSelectable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "allControlsReachable": true,
+        "allFourLayoutsSelectable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "allControlsReachable": true,
+        "allFourLayoutsSelectable": true
+      }
+    ],
+    "navigation": {
+      "southpaw": true,
+      "legacy": true,
+      "legacySouthpaw": true,
+      "binding": true,
+      "rightStickIgnored": true,
+      "rawLeftNavigates": true,
+      "physicalBack": true
+    },
+    "nativeEquations": {
+      "rows": [
+        {
+          "layout": "standard",
+          "variant": "default",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.01971335857220119,
+          "pitch": 0.02574905354245538,
+          "move": [
+            0.19767441860465115,
+            0.37209302325581395
+          ],
+          "expectedMove": [
+            0.19767441860465115,
+            0.37209302325581395
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "tuned",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.027869883216550106,
+          "pitch": 0.03872334055391524,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "ads",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.012729757469180997,
+          "pitch": 0.017687147442193723,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "inverted",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.027869883216550106,
+          "pitch": -0.03872334055391524,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "stun",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.011147953286620044,
+          "pitch": 0.015489336221566098,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "halfFrame",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.013934941608275053,
+          "pitch": 0.01936167027695762,
+          "move": [
+            0.13749999999999998,
+            0.325
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "standard",
+          "variant": "roleDeadzone",
+          "raw": [
+            0.3,
+            -0.3,
+            0.3,
+            -0.3
+          ],
+          "yaw": -0.002164611462738734,
+          "pitch": 0.0017316891701909872,
+          "move": [
+            0,
+            -0.0
+          ],
+          "expectedMove": [
+            0,
+            -0.0
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "default",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0019537587885343427,
+          "pitch": 0.005538128718226069,
+          "move": [
+            0.627906976744186,
+            0.8023255813953488
+          ],
+          "expectedMove": [
+            0.627906976744186,
+            0.8023255813953488
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "tuned",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0024335163680828838,
+          "pitch": 0.007097803193908699,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "ads",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0011115250438000202,
+          "pitch": 0.003241969566947488,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "inverted",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0024335163680828838,
+          "pitch": -0.007097803193908699,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "stun",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0009734065472331536,
+          "pitch": 0.00283912127756348,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "halfFrame",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0012167581840414419,
+          "pitch": 0.0035489015969543494,
+          "move": [
+            0.6,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.6,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "southpaw",
+          "variant": "roleDeadzone",
+          "raw": [
+            0.3,
+            -0.3,
+            0.3,
+            -0.3
+          ],
+          "yaw": -0.002164611462738734,
+          "pitch": 0.0017316891701909872,
+          "move": [
+            0,
+            -0.0
+          ],
+          "expectedMove": [
+            0,
+            -0.0
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "default",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0019537587885343427,
+          "pitch": 0.02574905354245538,
+          "move": [
+            0.627906976744186,
+            0.37209302325581395
+          ],
+          "expectedMove": [
+            0.627906976744186,
+            0.37209302325581395
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "tuned",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0024335163680828838,
+          "pitch": 0.03872334055391524,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "ads",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0011115250438000202,
+          "pitch": 0.017687147442193723,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "inverted",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0024335163680828838,
+          "pitch": -0.03872334055391524,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "stun",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0009734065472331536,
+          "pitch": 0.015489336221566098,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "halfFrame",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.0012167581840414419,
+          "pitch": 0.01936167027695762,
+          "move": [
+            0.6,
+            0.325
+          ],
+          "expectedMove": [
+            0.6,
+            0.325
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacy",
+          "variant": "roleDeadzone",
+          "raw": [
+            0.3,
+            -0.3,
+            0.3,
+            -0.3
+          ],
+          "yaw": -0.002164611462738734,
+          "pitch": 0.0017316891701909872,
+          "move": [
+            0,
+            -0.0
+          ],
+          "expectedMove": [
+            0,
+            -0.0
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "default",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.01971335857220119,
+          "pitch": 0.005538128718226069,
+          "move": [
+            0.19767441860465115,
+            0.8023255813953488
+          ],
+          "expectedMove": [
+            0.19767441860465115,
+            0.8023255813953488
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "tuned",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.027869883216550106,
+          "pitch": 0.007097803193908699,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "ads",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.012729757469180997,
+          "pitch": 0.003241969566947488,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "inverted",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.027869883216550106,
+          "pitch": -0.007097803193908699,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "stun",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.011147953286620044,
+          "pitch": 0.00283912127756348,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "halfFrame",
+          "raw": [
+            0.31,
+            -0.46,
+            0.68,
+            -0.83
+          ],
+          "yaw": -0.013934941608275053,
+          "pitch": 0.0035489015969543494,
+          "move": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "expectedMove": [
+            0.13749999999999998,
+            0.7874999999999999
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        },
+        {
+          "layout": "legacySouthpaw",
+          "variant": "roleDeadzone",
+          "raw": [
+            0.3,
+            -0.3,
+            0.3,
+            -0.3
+          ],
+          "yaw": -0.002164611462738734,
+          "pitch": 0.0017316891701909872,
+          "move": [
+            0,
+            -0.0
+          ],
+          "expectedMove": [
+            0,
+            -0.0
+          ],
+          "exactLook": true,
+          "exactMovement": true,
+          "quantized": true,
+          "adsBit": true,
+          "nativeTick": true
+        }
+      ],
+      "adsOrder": {
+        "first": -0.024999999999999998,
+        "second": -0.017567567567567565,
+        "factor": 0.7027027027027027
+      }
+    },
+    "logicalSprintAndPhysicalClicks": [
+      {
+        "layout": "standard",
+        "logicalMovement": true,
+        "neutralStops": true,
+        "lookCannotSprint": true,
+        "physicalR3": true
+      },
+      {
+        "layout": "southpaw",
+        "logicalMovement": true,
+        "neutralStops": true,
+        "lookCannotSprint": true,
+        "physicalR3": true
+      },
+      {
+        "layout": "legacy",
+        "logicalMovement": true,
+        "neutralStops": true,
+        "lookCannotSprint": true,
+        "physicalR3": true
+      },
+      {
+        "layout": "legacySouthpaw",
+        "logicalMovement": true,
+        "neutralStops": true,
+        "lookCannotSprint": true,
+        "physicalR3": true
+      }
+    ],
+    "rearm": {
+      "immediate": true,
+      "heldBlocked": true,
+      "freshAccepted": true,
+      "reconnectBlocked": true,
+      "reconnectFresh": true,
+      "resetBlocked": true,
+      "resetFresh": true
+    },
+    "inputOwnership": {
+      "keyboardForward": true,
+      "mouseLook": true,
+      "mouseFire": true,
+      "touchLook": true,
+      "touchFire": true
+    },
+    "pause": {
+      "quiet": true,
+      "physicalStartResumes": true
+    },
+    "theater": {
+      "unchanged": true,
+      "play": true,
+      "physicalBack": true
+    },
+    "physicalDialogBack": true,
+    "zombiesBoundary": {
+      "axes": [
+        0.31,
+        -0.46,
+        0.68,
+        -0.83
+      ],
+      "trigger": true,
+      "nativeLayoutAbsent": true
+    },
+    "practiceNoProgression": true,
+    "screenshots": [
+      "controller-sticks-web-1920x1080.png",
+      "controller-sticks-web-390x844.png",
+      "controller-sticks-web-844x390.png",
+      "controller-sticks-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

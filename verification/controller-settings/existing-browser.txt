@@ -1,0 +1,2 @@
+PASS test_weapon_compare_browser.py
+PASS test_front_end_browser.py

@@ -1,0 +1,23 @@
+{
+  "realHttp": true,
+  "noStore": true,
+  "legacyDefaultRows": 50,
+  "placedPlayersTraversed": 137,
+  "noDuplicatesOrOmissions": true,
+  "filtersBeyond50": true,
+  "globalFilteredRanks": true,
+  "ownRankBeyond50": 127,
+  "authenticatedMyRank": true,
+  "invalidFiltersRejected": true,
+  "liveRankMoves": true,
+  "bannedOldSeasonUnplacedExcluded": true,
+  "seasonRollover": true,
+  "rateLimitPerMinute": 60,
+  "loadFixturePlayers": 10000,
+  "pageQueryMilliseconds": [
+    43.17,
+    43.59,
+    44.11
+  ],
+  "pageResponseUnderBytes": 5000
+}

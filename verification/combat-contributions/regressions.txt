@@ -1,0 +1,543 @@
+SYNTAX OK 3 inline scripts
+PASS presentation replay: valid and capped timelines, binary bounds, finite data, chronology, source exclusion, message schema and seek index
+PASS captured contributions/reload state, legacy unknown values, bounds and malformed schemas
+PASS Theater cadence: server60/custom75, correct checkpoint indices, final/short checksums, local600 and malformed metadata
+PASS replay links: viewer/raw URL round trip, no credentials or active schemes, file-build fallback, content-length and streaming size caps, HTTP errors
+PASS final kill: latest valid attacker, same-frame order, suicide/invalid slots excluded, missing/legacy/truncated recordings, copied metadata
+Rendering: exact triangle attributes, bounds, mixed geometry, uint32/fallback, and prop resource lifetimes passed
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads
+PASS codec: valid delta, every truncation, invalid masks/counts/floats/schema, immutable source
+PASS negotiated weapon extension: bounded state/receipts, ordering, acknowledgements, malformed fields and every truncation
+PASS combat extension: reload timings, changed-row stats, no-change mask, negotiation, truncation and hostile fields
+PASS 24-mode scoreboard schemas, unavailable-data distinction, time formatting and active-reload presentation states
+PASS: 18,000 replayed inputs, 100 full ring wraps, exact quantized fields, fixed 180 buffers, FIFO acknowledgements, overflow/reconnect and input isolation.
+PASS identical 600 ticks and deadlines at 30/60/120/144 Hz
+PASS pause freezes deadlines and discards partial accumulator
+PASS deadline/FIFO ordering survives cancelled-slot reuse
+PASS self-scheduling zero delay cannot monopolize a tick
+PASS reset inside dispatch cancels stale actions and preserves fresh work
+PASS pause inside dispatch stops subsequent due work until resume
+PASS fixed 64-task budget rejects overflow without dropping valid actions
+PASS stall catch-up is bounded to six ticks
+PASS invalid deltas do not mutate the simulation
+PASS dispose cancels work permanently, including after reset
+{"pass":true,"cases":10,"hz":60,"taskCapacity":64,"maxCatchup":6}
+PASS: 3 script syntax checks; Unicode and legacy codes; streak reset; per-canvas out-of-order draws; clipboard rejection/success; stale showcase error and pagination; hostile ranked values.
+PASS visual audio: default-off migration, event filtering, camera-relative sectors, merge/priority/caps, expiry, pause/seek/background, no old caption UI
+PASS combat audio: 7 maps, material/bridge mappings, 3D occlusion/corner cells/destroyed cover, real impact endpoints, 20–144 FPS cadence, airborne/silent/vehicle/stance/teleport/landing/reset, all Riposte recipes
+PASS music: opt-in, separate arrangements, audio clock, no catch-up burst, voice cap, combat duck, pause/replay/hidden/mute/suspend cleanup
+PASS feedback: 11 weapons; bursts, held semiautomatic, queued cooldown/sprint, cancellation, reset, RPM, weapon-specific confirmation
+PASS WASM shot-count parity weapon 0: 12
+PASS WASM shot-count parity weapon 1: 15
+PASS WASM shot-count parity weapon 2: 1
+PASS WASM shot-count parity weapon 3: 1
+PASS WASM shot-count parity weapon 4: 1
+PASS WASM shot-count parity weapon 5: 11
+PASS WASM shot-count parity weapon 6: 1
+PASS WASM shot-count parity weapon 7: 1
+PASS WASM shot-count parity weapon 8: 3
+PASS WASM shot-count parity weapon 9: 1
+PASS WASM shot-count parity weapon 10: 1
+PASS exact shot identities, duplicate receipts, rejected inputs, starvation ordinals, weapon mismatch, bounds and reset
+PASS delayed shot keeps identity across ACKs; dropped trigger retired by authoritative watermark
+PASS 7920 WASM weapon reconciliations, 336 exact trigger receipts, no world/events advancement
+PASS 31 team-survival native/WASM fixtures: bleedout, kill/assist credit, interruptions, walls, combat lockout, revives on seven real maps, mode objectives, view remapping and prediction
+{"cases":31,"checksums":[[0,1400600410],[1,4206352016],[2,2058414453],[3,564535340],[4,564535340],[5,477707502],[6,564535340],[7,564535340],[8,564535340],[9,564535340],[10,564535340],[11,67021811],[12,1570416625],[13,848664942],[14,1425363032],[15,2371628783],[16,1692560863],[17,2047299118],[18,3444708241],[19,870370557],[20,71993547],[21,2700265871],[22,1005967958],[23,2191800698],[24,1869403942],[25,2789322396],[26,1679467567],[27,3754808007],[28,3778526712],[29,4083569307],[30,2877051353]],"realNavigationMaps":7,"productionTestHooks":false}
+PASS Holdout: seven maps, 25,200 ticks, 16 purchases, holds/release, wallet persistence, wave progression, repeat-run determinism
+PASS all seven maps: ten cleared waves, bosses on five/ten, break reinforcements, victory and squad-wipe defeat
+[
+  {
+    "map": 0,
+    "seed": 73,
+    "ticks": 23764,
+    "max": 38.72102737426758,
+    "contests": 2987,
+    "escorts": 7477,
+    "checkpoints": 2,
+    "legs": 1,
+    "over": 1,
+    "checksum": 631232773
+  },
+  {
+    "map": 1,
+    "seed": 73,
+    "ticks": 19916,
+    "max": 52.503135681152344,
+    "contests": 3702,
+    "escorts": 8587,
+    "checkpoints": 1,
+    "legs": 1,
+    "over": 1,
+    "checksum": 3011485008
+  },
+  {
+    "map": 2,
+    "seed": 73,
+    "ticks": 18425,
+    "max": 41.14213180541992,
+    "contests": 4379,
+    "escorts": 9416,
+    "checkpoints": 2,
+    "legs": 1,
+    "over": 1,
+    "checksum": 2512025881
+  },
+  {
+    "map": 3,
+    "seed": 73,
+    "ticks": 23765,
+    "max": 30.05157470703125,
+    "contests": 1301,
+    "escorts": 5423,
+    "checkpoints": 2,
+    "legs": 1,
+    "over": 1,
+    "checksum": 4079288366
+  },
+  {
+    "map": 4,
+    "seed": 73,
+    "ticks": 15662,
+    "max": 23.990053176879883,
+    "contests": 1616,
+    "escorts": 4748,
+    "checkpoints": 0,
+    "legs": 1,
+    "over": 1,
+    "checksum": 4285427063
+  },
+  {
+    "map": 5,
+    "seed": 73,
+    "ticks": 14600,
+    "max": 36.483604431152344,
+    "contests": 1768,
+    "escorts": 6455,
+    "checkpoints": 0,
+    "legs": 1,
+    "over": 1,
+    "checksum": 898181557
+  },
+  {
+    "map": 6,
+    "seed": 73,
+    "ticks": 16017,
+    "max": 37.91676330566406,
+    "contests": 824,
+    "escorts": 5492,
+    "checkpoints": 0,
+    "legs": 1,
+    "over": 1,
+    "checksum": 1527408483
+  }
+]
+PASS Payload bots on seven maps: movement, contest, escorts, side swaps, complete matches and repeat-run determinism
+[
+  {
+    "map": 0,
+    "seed": 73,
+    "ticks": 18000,
+    "scores": [
+      47,
+      66
+    ],
+    "sites": 5,
+    "heldTicks": 7038,
+    "lockedTicks": 695,
+    "checksum": -40464076
+  },
+  {
+    "map": 1,
+    "seed": 73,
+    "ticks": 18000,
+    "scores": [
+      112,
+      30
+    ],
+    "sites": 5,
+    "heldTicks": 8665,
+    "lockedTicks": 4295,
+    "checksum": 669365887
+  },
+  {
+    "map": 2,
+    "seed": 73,
+    "ticks": 18000,
+    "scores": [
+      18,
+      20
+    ],
+    "sites": 5,
+    "heldTicks": 2384,
+    "lockedTicks": 788,
+    "checksum": -1587915459
+  },
+  {
+    "map": 3,
+    "seed": 73,
+    "ticks": 18000,
+    "scores": [
+      74,
+      55
+    ],
+    "sites": 5,
+    "heldTicks": 7900,
+    "lockedTicks": 3027,
+    "checksum": 391054641
+  },
+  {
+    "map": 4,
+    "seed": 73,
+    "ticks": 18000,
+    "scores": [
+      34,
+      59
+    ],
+    "sites": 4,
+    "heldTicks": 5601,
+    "lockedTicks": 823,
+    "checksum": 1089669043
+  },
+  {
+    "map": 5,
+    "seed": 73,
+    "ticks": 18000,
+    "scores": [
+      61,
+      106
+    ],
+    "sites": 5,
+    "heldTicks": 10239,
+    "lockedTicks": 2962,
+    "checksum": -150604502
+  },
+  {
+    "map": 6,
+    "seed": 73,
+    "ticks": 18000,
+    "scores": [
+      60,
+      0
+    ],
+    "sites": 3,
+    "heldTicks": 3715,
+    "lockedTicks": 826,
+    "checksum": -2049935710
+  }
+]
+PASS Headquarters: all seven maps capture, score and rotate; repeated-run determinism
+[
+  {
+    "map": 0,
+    "seed": 73,
+    "ticks": 14400,
+    "scores": [
+      60,
+      74
+    ],
+    "carriers": 11,
+    "checksum": 1878197598
+  },
+  {
+    "map": 1,
+    "seed": 73,
+    "ticks": 14400,
+    "scores": [
+      27,
+      73
+    ],
+    "carriers": 10,
+    "checksum": -536815699
+  },
+  {
+    "map": 2,
+    "seed": 73,
+    "ticks": 14400,
+    "scores": [
+      9,
+      69
+    ],
+    "carriers": 8,
+    "checksum": 2046004473
+  },
+  {
+    "map": 3,
+    "seed": 73,
+    "ticks": 14400,
+    "scores": [
+      59,
+      55
+    ],
+    "carriers": 11,
+    "checksum": -213489239
+  },
+  {
+    "map": 4,
+    "seed": 73,
+    "ticks": 10035,
+    "scores": [
+      19,
+      100
+    ],
+    "carriers": 6,
+    "checksum": 1689418472
+  },
+  {
+    "map": 5,
+    "seed": 73,
+    "ticks": 9870,
+    "scores": [
+      10,
+      100
+    ],
+    "carriers": 4,
+    "checksum": -785097198
+  },
+  {
+    "map": 6,
+    "seed": 73,
+    "ticks": 12650,
+    "scores": [
+      38,
+      100
+    ],
+    "carriers": 7,
+    "checksum": -2077457624
+  }
+]
+PASS Oddball scoring on all seven maps and repeated-run determinism
+PASS K-9 burst: 3 shot(s) per pull (got 3)
+PASS R-4 revolver: 1 shot(s) per pull (got 1)
+PASS X-1 crossbow: 1 shot(s) per pull (got 1)
+PASS K-7 carbine (control): fires on a pull (1 shot)
+PASS X-1 crossbow: a second pull right after fires nothing (shots 1)
+PASS K-9 burst stops if the weapon is swapped mid-burst (shots 1)
+PASS K-9 mixed-mode match is deterministic between two runs
+PASS: new weapons behave
+PASS a sandbag wall starts whole and solid (520 hp)
+PASS one blast damages it (220 hp left, stage 1)
+PASS a second blast destroys it
+PASS its ground is open again and it has left the world
+PASS houses are not destructible
+PASS cover takes damage in a five-minute match (52 stage changes, 22 destroyed: kinds {"1":2,"3":1,"15":2,"16":9,"20":4,"22":4})
+PASS a tank drives through a hedgerow (20 hedges before, this one flattened)
+PASS on an arena only barricades break (4 gone)
+PASS deterministic
+PASS: destruction works
+PASS ordered to a spot, your squad moves there (43 m → 3 m)
+PASS an order can be cancelled
+PASS practice: bots fire 0 shots and hurt you 0 times in two minutes
+ALL PASS
+PASS Conquest on the valley: squadmates average 19.8 m from their leader (3216 samples)
+PASS your squad keeps within 17.5 m of you
+PASS Breakthrough on the basin: squadmates average 23.7 m from their leader
+ALL PASS
+PASS map 0: 50 ladder climbs, 161 bot-seconds on roofs (top 5.25 m), 12 climbed back down
+PASS map 1: 81 ladder climbs, 242 bot-seconds on roofs (top 5.25 m), 15 climbed back down
+PASS map 2: 34 ladder climbs, 70 bot-seconds on roofs (top 4.55 m), 4 climbed back down
+PASS map 3: 56 ladder climbs, 177 bot-seconds on roofs (top 7.45 m), 18 climbed back down
+PASS perched bots climb back down (49)
+PASS jump at a 2.6 m container wall catches the ledge (hands at 2.60 m)
+PASS shimmy along the edge (x -8.45)
+PASS climb up onto the top (y 2.60)
+PASS crouch lets go and drops to the ground (y 0.00)
+PASS drainpipe climbs to the roof (y 5.20)
+PASS town drainpipe reaches the roof of G (y 5.20)
+{"crewed":4,"shots":20,"hullHits":10,"kills":4,"maxMove":135.27209622065348,"sum":-69524869}
+PASS bots crew tanks (4 of 4 crewed at some point)
+PASS crewed tanks route across the map (135.3 m from spawn)
+PASS crewed tanks fire their main guns (20 shells)
+PASS tanks hit each other (10 hull hits, 4 destroyed)
+PASS deterministic with tankers (1989871697 / 1989871697)
+PASS: tankers work
+mode 0 map 0 30 fps   identical
+mode 0 map 0 120 fps  identical
+mode 0 map 0 144 fps  identical
+mode 0 map 0 rerun    identical
+mode 5 map 1 30 fps   identical
+mode 5 map 1 120 fps  identical
+mode 5 map 1 144 fps  identical
+mode 5 map 1 rerun    identical
+mode 6 map 2 30 fps   identical
+mode 6 map 2 120 fps  identical
+mode 6 map 2 144 fps  identical
+mode 6 map 2 rerun    identical
+mode 3 map 0 30 fps   identical
+mode 3 map 0 120 fps  identical
+mode 3 map 0 144 fps  identical
+mode 3 map 0 rerun    identical
+mode 7 map 1 30 fps   identical
+mode 7 map 1 120 fps  identical
+mode 7 map 1 144 fps  identical
+mode 7 map 1 rerun    identical
+mode 4 map 4 30 fps   identical
+mode 4 map 4 120 fps  identical
+mode 4 map 4 144 fps  identical
+mode 4 map 4 rerun    identical
+mode 13 map 2 30 fps   identical
+mode 13 map 2 120 fps  identical
+mode 13 map 2 144 fps  identical
+mode 13 map 2 rerun    identical
+mode 14 map 4 30 fps   identical
+mode 14 map 4 120 fps  identical
+mode 14 map 4 144 fps  identical
+mode 14 map 4 rerun    identical
+PASS: deterministic
+PASS a creative_device starts with the match; fields, implicit Self, else, = definitions: Lock manager ready,Access denied at level 2,Unlocked,Locked again,opened 1 times, locked: yes
+PASS overriding without <override> is rejected
+PASS <override> with nothing to override is rejected
+PASS an unknown parent class is rejected
+PASS setting a non-var field is rejected
+PASS a device's OnBegin must be <suspends>
+PASS <computes> functions may not change the game
+PASS <computes> functions may not set globals
+PASS inheritance, archetype construction Name{Field := v}, methods and set Obj.Field: kid with 3 hits,10
+PASS a component attaches, simulates (OnSimulate), is found, detaches (OnEndSimulation); a failed condition undoes AddComponent: bleeding starts on S1,act damage 1 7,act damage 1 7,act damage 1 7,act damage 1 7,found it at 4,bleeding stopped after 4 ticks,gone,rolled back
+PASS maps: set, += , value copies, ordered iteration, failing lookup: Vale=3,Orin=5,Teo=1,2,missing fails
+PASS defer runs on finishing and on cancellation: fast cleaned up,slow cleaned up,winner 2
+PASS enums, struct values, case arms, block, tuples: fighting,sudden death,equal: score_line{Name := Vale, Points := 3},(1, two, Warmup) two,eight
+PASS a case that misses an enum value (and has no _) must be in a failure context
+PASS struct fields are immutable
+PASS unknown enum values are caught before running
+PASS @editable fields take the server settings: tuned 2.5
+PASS a setting of the wrong type or for no field stops the script with a clear message
+PASS interfaces with default bodies, a class with a parent and an interface, and failable casts: worth 20,plain,not a scorer,a kill_bonus is a pickup
+PASS a class that skips an interface method is rejected
+PASS an implementation must keep the interface's effects
+PASS only one parent may be a class
+PASS interfaces and <abstract> classes cannot be constructed
+PASS a concrete class must fill in what its <abstract> parent left open
+PASS type error: N needs an int, not a float
+PASS type error: this set needs an int, not a string
+PASS type error: an int can't take += a float
+PASS type error: Sleep's argument 1 needs a float, not a string
+PASS type error: Add's parameter B needs an int, not a string
+PASS type error: the map key needs a string, not an int
+PASS type error: unknown type 'widget'
+PASS type error: pt.X needs an int, not a string
+PASS type error: this function's result needs an int, not a rational
+PASS type error: Heal needs a float, not a string
+PASS type error: S needs a string, not an int
+PASS type error: V needs an int, not an agent
+PASS int widens to float in declarations, sets and += 
+PASS generic functions run, and inline if-then-else: a,array{1, 2},inline if
+PASS a generic result takes the type of its arguments
+PASS one type variable binds one type per call
+PASS subtype constraints are checked at the call
+PASS an undeclared type variable is an unknown type
+PASS event{}: Await, Subscribe, and a rolled-back Signal: awaited 7,subscriber 7
+PASS event(t) types what Signal takes
+PASS a script can't redefine a built-in device
+PASS named arguments, closures over a block, recursion, task Await/Cancel/Active: hi!,hi?hi?,count 5, 5! = 120,task gave 14; cancelled one active: no
+PASS unknown named arguments are rejected
+PASS named arguments are type checked
+PASS nested functions keep their effects
+PASS entities: lifecycle hooks, a child turned with its parent, GetParent, Remove takes children too: crate up at 5,top at (5, 1, 2), spawned with its parent: yes,parent found,crate gone,after remove: no
+PASS props reach the host only when they change: [[{"id":1,"mesh":"crate","x":5,"y":0,"z":1,"yaw":90,"s":1},{"id":2,"mesh":"barrel","x":5,"y":1,"z":2,"yaw":90,"s":1}],[]]
+PASS entity methods are checked
+PASS a career saved after one match loads into the next: {"Careers":{"c":"career","f":{"Kills":6,"Matches":2,"BestStreak":4}}}
+PASS and the script greets the returning player from the saved record: S0: match 2, 4 career kills
+PASS only <persistable> structs can be saved
+PASS a weak_map is keyed by soldier
+PASS saved data lives at the top level
+PASS a generic class box(t) built as box(int){Value := 3}: 6
+PASS a generic class's fields take its type arguments
+PASS and so do reads of them
+PASS a field with no default must be given
+PASS <private> and <protected> members work inside their class and subclasses
+PASS and are refused outside: 12: Balance is <private> to acct | 13: Balance is <private> to acct | 14: Secret is <protected>: only acct and its subclasses can use it
+PASS Mod, Quotient, Int[], Sqrt, Clamp, IntPow, Ceil and array += : 2 -3 4,zero divisor and fractions fail,array{1, 2, 3} 4 10 1024 2
+PASS rationals: exact, reduced, turned into ints by Floor/Ceil/Round, into floats by Float(): 7/2 3 4 4 1 7 -4,exact,3.5 5.25
+PASS a rational is not an int until rounded, nor a float until Float()
+PASS ints overflow only past 64 bits: ERR int overflow (outside -2^63 .. 2^63 - 1)
+PASS 64-bit ints are exact at both ends, in literals, sums, products, Mod/Quotient, IntPow, rationals and Int[]: 9223372036854775807 | 9223372036854775806 | 9223372036854775807 | 9007199254740993 9007199254740995 27021597764222979 | exact comparisons | 7 9223372 | 4611686018427387904 9223372036854775807/2 4611686018427387903 | -9223372036854775808 | 1000000000000000000
+PASS a literal past 2^63 - 1 is refused
+PASS and 2^63 - 1 + 1 overflows
+PASS a saved 64-bit int round-trips exactly: {"Bank":{"i":"9223372036854775807"}}
+PASS the Juggernaut modifier (device + component) runs on the sim: ! S4 is the Juggernaut / ! S2 took down the Juggernaut / ! S4 is the Juggernaut
+PASS and a match with it is deterministic (1801515869)
+PASS King of the Hill: a capture_zone device is marked, moves and is taken (10 zone updates, 3 captures, score 8-22)
+PASS and the device-driven match is deterministic
+PASS a pickup prefab on the sim: collected, hidden, with a beacon and its child crate shown (props 3 / S0 took the pickup / props 2 / props 3 / S0 took the pickup / props 2)
+PASS and entity-driven matches stay deterministic
+PASS MapIndex() reads the match's map (map 0, map 4, map 6; with no sim: map -1)
+PASS a solid entity blocks sight while spawned (see: 1 → 0 → 1) and the nav grid (1806 → 1809 → 1806 blocked cells)
+PASS players see 4 sandwall segments and get both solid boxes for prediction ([{"id":1,"mesh":"","x":-14.5,"y":0,"z":1.5,"yaw":90,"s":1,"boxes":[[-14.5,1.5,0.3,1.5]],"bh":1.15},{"id":6,"mesh":"","x":-14.5,"y":0,"z":1.5,"yaw":0,"s":1,"boxes":[[-14.5,1.5,0.3,1.5]],"bh":3}])
+PASS a wall turned 45° is 7 boxes and blocks sight across it
+PASS with Health 200 it survives one blast, breaks on the next, fires BrokenEvent and is removed (the wall came down)
+PASS Fortress: sabotage wrecks the west core, East scores 12, and it is rebuilt (Fortress: wreck the enemy core, guard your own / The West core is down: +10 to East / The West core is rebuilt)
+PASS the HUD shows both cores' health and "down" (West core 200   ·   East core 300 | West core 100   ·   East core 300 | West core down   ·   East core 300 | West core 300   ·   East core 300)
+PASS two cores and eight breakable walls are solid (10)
+PASS with BotTarget/BotGoal bots deal 5019 damage to cores in eight 150 s bot matches (0 wrecks), without them 616 (0)
+PASS and bots chasing script objectives stay deterministic
+PASS a team's own explosions leave its prop alone (500); the enemy's wear it down (300)
+PASS modifier bounty.svs compiles
+PASS modifier career.svs compiles
+PASS modifier collections-check.svs compiles
+PASS modifier constructors-check.svs compiles
+PASS modifier fortress.svs compiles
+PASS modifier functions-check.svs compiles
+PASS modifier gun-rush.svs compiles
+PASS modifier headhunter.svs compiles
+PASS modifier hill.svs compiles
+PASS modifier juggernaut.svs compiles
+PASS modifier messages-check.svs compiles
+PASS modifier modules-check.svs compiles
+PASS modifier overloads-check.svs compiles
+PASS modifier overtime.svs compiles
+PASS modifier spatial-check.svs compiles
+PASS modifier supply.svs compiles
+PASS modifier trig-check.svs compiles
+PASS modifier vampire.svs compiles
+ALL PASS
+PASS Verse semantic repairs: scoped branch/rush cleanup, eager spawn/branch, race cancellation/ties, sync, transactional subscriptions, incompatible effects
+PASS rush continuation while its scope is alive; completed task references remain bounded
+PASS transactional RNG/live-value restoration and bounded event-waiter lifecycle
+PASS nested transaction rollback and idempotent shutdown without task resurrection
+PASS cancellation, shutdown and normal-return cleanup errors are observable and all defers run
+PASS a failing race-loser cleanup stops execution and still cleans other arms
+PASS spawn effect boundaries, valid synchronous launch, and transactional task cancellation
+PASS indirect suspension cannot hold a transaction open or commit speculative game actions
+PASS named spawn arguments preserve the caller suspension restrictions
+PASS a helper cannot spawn detached work inside a failure context
+PASS collection expressions, helpers, typing, immutability, failure, deterministic shuffle and allocation limits
+PASS empty/descending ranges, indentation, Find, all index failure boundaries
+PASS shuffle preserves input and oversized joined output is rejected
+PASS vector construction, arithmetic, spatial helpers, failure, typing, value semantics and rollback
+PASS rotations, transforms, inverse/singular handling, type checks and vector compound assignment
+PASS 3D height, reflected scale, twenty arbitrary quaternion transform round trips and overflow rejection
+PASS noncommuting rotation composition order
+PASS typed higher-order functions, aliases, closures, failure/suspension and signature/effect rejection
+PASS bound methods, function fields, returned callbacks, callback arrays and incompatible callback rejection
+PASS escaping independent closures, callback transaction rollback and explicit built-in wrapper requirement
+PASS typed callback and field spawn, contravariant parameters and covariant results
+PASS scoped modules, nested namespaces, imports, qualified values/callbacks, private state, lexical shadowing and import errors
+PASS module state isolation/rollback, ambiguous imports, nested privacy, duplicate declarations and object/parameter shadowing
+PASS module suspension/purity enforcement, interpolation and idempotent imports
+PASS root/module overloads, exact numeric preference, nested calls, collection types and invalid/ambiguous/unknown call rejection
+PASS selected-overload failure/suspension effects, initializer safety, lexical shadowing and class specificity
+PASS recursive/arity overloads, typed empty arrays, duplicate-effect/unsupported-signature rejection and module visibility consistency
+PASS overload binding and suspension rejection in named-argument defaults
+PASS constructor shorthand, typed factories, named defaults, independent objects, module exports, overloads, structs and invalid construction rejection
+PASS explicit conditional returns, inherited results, transactional usage and runtime guard against dynamically mistyped results
+PASS fixed-table trig, 10001-angle accuracy sweep, atan quadrants, pole/zero-axis failure, typing and axis-angle rotation {"maxSin":2.940921927097051e-7,"maxCos":2.9412044000309834e-7}
+PASS 4097 inverse-angle and tangent sweep, near-pole failure and no native trig calls {"maxAtan":5.834377425628645e-11,"maxTanRelative":3.3696681209057656e-9,"tangentSamples":1988}
+PASS message declarations, named interpolation, translation maps, fallback, module keys and type/template/effect rejection
+PASS reordered placeholders, captured values, single-pass substitution, brace escapes, method keys, malformed/oversized messages and duplicate-key rejection
+PASS Creator project/schema limits, editable settings, diagnostics, control-flow checks, 21 repeated real-WASM scenarios and gameplay overrides
+PASS a failed condition rolls back its set; bindings in conditions: X 1,Y 3
+PASS race: the first arm wins at its tick and the other is cancelled: race 2 at 15
+PASS sync waits for every arm and returns all results: array{0.5, 0.25} at 30
+PASS a live value updates the HUD whenever its var is set: hud n=0,hud n=4,hud n=5
+PASS for with a filter; branch carries on at once and is cancelled when OnBegin returns: act heal 1 10,carried on
+PASS indexing outside a failure context is rejected before running
+PASS Sleep in a non-suspends function is rejected (effect check)
+PASS set on a constant is rejected
+PASS a loop that never waits is stopped with a clear message
+PASS Gun Rush: everyone carries the same gun (L-40)
+PASS a scripted match is deterministic (4155153078 twice) and differs from an unscripted one (1568460156)
+PASS Vampire heals on kills (31 heals)
+PASS AddScore reaches the limit and ends the match (score 105-5)
+ALL PASS
+PASS backend boundary: no editor, interpreter, worker or modifier source in client; metadata-only catalog; legacy script-only replays refused; captured outputs supported

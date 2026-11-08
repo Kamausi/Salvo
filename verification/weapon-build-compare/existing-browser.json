@@ -1,0 +1,7 @@
+{
+  "passed": [
+    "test_weapon_compare_browser.py",
+    "test_controller_settings_browser.py",
+    "test_front_end_browser.py"
+  ]
+}

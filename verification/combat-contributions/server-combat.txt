@@ -1,0 +1,2 @@
+{"ticks":777,"checkpoints":12,"ops":310,"downs":3,"revives":1,"audited":50,"lateJoin":true,"resume":true,"legacy":true,"noChangeBytes":26,"firstStats":[0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,2,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0]}
+PASS authoritative changed-row contributions, late join/resume, exact native/WASM timeline, legacy negotiation, active-reload gating, ranked isolation and captured-script replay schema

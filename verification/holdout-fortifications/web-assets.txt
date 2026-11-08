@@ -1,0 +1,9 @@
+Web build: 500969 byte HTML, 34 content-hashed assets, replay ID 4zbx4w
+Web build: 500969 byte HTML, 34 content-hashed assets, replay ID 4zbx4w
+PASS web assets: 6 models and 8 textures byte-identical, deterministic hashes, references, embedded standalone and replay compatibility
+Web build: 500969 byte HTML, 34 content-hashed assets, replay ID 4zbx4w
+PASS cache independence: app-only changes preserve all binary and vendor URLs
+Web build: 500969 byte HTML, 34 content-hashed assets, replay ID 4zbx4w
+PASS character-only changes preserve application, weapons, sky and other binary URLs
+Web build: 500969 byte HTML, 34 content-hashed assets, replay ID 4zbx4w
+PASS hand-only changes preserve application and all other assets

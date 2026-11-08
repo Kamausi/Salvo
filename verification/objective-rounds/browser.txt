@@ -1,0 +1,2 @@
+salvo.html objective modes browser PASS
+web/index.html objective modes browser PASS

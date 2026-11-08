@@ -1,0 +1,20 @@
+{
+  "passed": [
+    "test_controller_remap.cjs",
+    "test_controller_response.cjs",
+    "test_weekly_challenges.cjs",
+    "test_weapon_compare_build.cjs",
+    "test_controller_settings.cjs",
+    "tests_syntax.mjs",
+    "test_weapon_compare.cjs",
+    "test_hud_layouts.cjs",
+    "test_daily_challenges.cjs",
+    "test_client_reliability.cjs",
+    "test_match_ui.cjs",
+    "test_theater_cadence.cjs",
+    "test_sound_captions.cjs",
+    "test_visual_audio.cjs",
+    "test_loading.cjs",
+    "test_asset_pack.cjs"
+  ]
+}

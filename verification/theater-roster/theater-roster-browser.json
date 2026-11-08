@@ -1,0 +1,142 @@
+[
+  {
+    "target": "salvo.html",
+    "localInputReplayTicks": 180,
+    "nativeReplayTicks": 3608,
+    "nativeCanonicalView": 3,
+    "captureFrames": 115,
+    "historicalNamesAndSafeText": true,
+    "filteringAndKeyboardIsolation": true,
+    "cameraAndPauseRestoration": true,
+    "rosterActionsPreserveTimelineAndChecksum": true,
+    "touchLastRowSelection": true,
+    "desktopAndMobileFirstTouch": true,
+    "lifecycle": true,
+    "ffa": {
+      "mode": 2,
+      "disabled": true,
+      "rows": 4
+    },
+    "screenshots": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "touch": false,
+        "bounds": {
+          "x": 670,
+          "y": 224.609375,
+          "width": 580,
+          "height": 630.78125
+        }
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "touch": true,
+        "bounds": {
+          "x": 19,
+          "y": 90.90625,
+          "width": 352,
+          "height": 662.171875
+        }
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "touch": true,
+        "bounds": {
+          "x": 132,
+          "y": 12,
+          "width": 580,
+          "height": 366
+        }
+      },
+      {
+        "width": 568,
+        "height": 320,
+        "touch": true,
+        "bounds": {
+          "x": 19,
+          "y": 12,
+          "width": 530,
+          "height": 296
+        }
+      }
+    ],
+    "fixtures": {
+      "/workspace/salvo-verse-lore/salvo/verification/bot-corners/bot-server-replay.json": "f5e3393abe09549b2c9d5ced4fd7ff3520545301ebe3a235bf73ae3e37d2cff6",
+      "/workspace/salvo-verse-lore/salvo/verification/holdout-fortifications/fort-capture-replay.json": "a7e138a664bb85cc82f417d9f486050098fd1572ab4fc433517212ce93c26a15"
+    },
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "localInputReplayTicks": 180,
+    "nativeReplayTicks": 3608,
+    "nativeCanonicalView": 3,
+    "captureFrames": 115,
+    "historicalNamesAndSafeText": true,
+    "filteringAndKeyboardIsolation": true,
+    "cameraAndPauseRestoration": true,
+    "rosterActionsPreserveTimelineAndChecksum": true,
+    "touchLastRowSelection": true,
+    "desktopAndMobileFirstTouch": true,
+    "lifecycle": true,
+    "ffa": {
+      "mode": 2,
+      "disabled": true,
+      "rows": 4
+    },
+    "screenshots": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "touch": false,
+        "bounds": {
+          "x": 670,
+          "y": 224.609375,
+          "width": 580,
+          "height": 630.78125
+        }
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "touch": true,
+        "bounds": {
+          "x": 19,
+          "y": 90.90625,
+          "width": 352,
+          "height": 662.171875
+        }
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "touch": true,
+        "bounds": {
+          "x": 132,
+          "y": 12,
+          "width": 580,
+          "height": 366
+        }
+      },
+      {
+        "width": 568,
+        "height": 320,
+        "touch": true,
+        "bounds": {
+          "x": 19,
+          "y": 12,
+          "width": 530,
+          "height": 296
+        }
+      }
+    ],
+    "fixtures": {
+      "/workspace/salvo-verse-lore/salvo/verification/bot-corners/bot-server-replay.json": "f5e3393abe09549b2c9d5ced4fd7ff3520545301ebe3a235bf73ae3e37d2cff6",
+      "/workspace/salvo-verse-lore/salvo/verification/holdout-fortifications/fort-capture-replay.json": "a7e138a664bb85cc82f417d9f486050098fd1572ab4fc433517212ce93c26a15"
+    },
+    "consoleErrors": []
+  }
+]

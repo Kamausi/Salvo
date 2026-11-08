@@ -1,0 +1,19 @@
+{
+  "authentication": true,
+  "acceptedFriendsOnly": true,
+  "noStore": true,
+  "serverOwnedSender": true,
+  "thirdPartyIsolation": true,
+  "literalMarkup": true,
+  "retryDeduplication": true,
+  "nonceBoundToConversation": true,
+  "preferencesBothDirections": true,
+  "historyAndReadRestartPersistence": true,
+  "unicodeAndCursorValidation": true,
+  "paginatedHistory": 200,
+  "pageSize": 30,
+  "retentionOnSend": true,
+  "privateMonotonicReads": true,
+  "removeClearsBothSides": true,
+  "sendRateLimit": 20
+}

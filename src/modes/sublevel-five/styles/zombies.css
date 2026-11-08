@@ -160,6 +160,7 @@ body:not([data-hud="classic"]) #roundc{display:none}body[data-hud="classic"] #zS
 #reloadMeter{width:170px;margin-bottom:10px;text-align:left}#reloadText{font:9px var(--f-mono);color:var(--dim);display:block;margin-bottom:5px}
 .reload-track{position:relative;height:6px;background:#080c0de8;border:1px solid var(--line)}.reload-window{position:absolute;left:55%;width:13%;height:100%;background:var(--amber)}#reloadCursor{position:absolute;top:-3px;width:2px;height:10px;background:#fff}#reloadMeter[data-result="jam"] .reload-window{background:#d4543f}
 .reduce-motion *, .reduce-motion *::before,.reduce-motion *::after{animation:none!important;transition:none!important}
+body[data-session="paused"] *,body[data-session="paused"] *::before,body[data-session="paused"] *::after{animation-play-state:paused!important}
 body.touch .hud-bl{bottom:auto;left:18px;transform-origin:top left}body.touch .hud-br{bottom:auto;right:18px;transform-origin:top right}body.touch #points{font-size:21px}body.touch #ammo{font-size:22px}body.touch #equip{font-size:9px}
 body.touch #zSummary>strong{font-size:30px}body.touch #zSummary span{font-size:8px}body.touch #minimap{top:120px;left:18px;right:auto;width:100px;height:78px}
 body.touch #prompt{bottom:46%;font-size:10px}body.touch #roundmsg{top:19%}body.touch #timers{top:auto;bottom:34%}
@@ -168,3 +169,14 @@ body.touch #prompt{bottom:46%;font-size:10px}body.touch #roundmsg{top:19%}body.t
 @media(max-height:480px){body.touch #hpbar{width:100px}body.touch #roundmsg{top:28%}body.touch #equip{display:none}body.touch #timers{bottom:35%;left:35%}body.touch #prompt{bottom:37%;max-width:42vw}body.touch #zSummary{margin:0}body.touch #perks{min-height:0}#pointerHint{bottom:5%}}
 @media(min-width:600px) and (max-height:480px){body.touch #minimap{top:14px;left:170px;width:110px;height:84px}}
 @media(max-height:480px){.dossier{padding:18px;gap:10px}.dossier h2{font-size:34px}.row{gap:6px}button.big{padding:8px 12px;font-size:11px}}
+#zSoundSubtitles{position:fixed;z-index:3;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(440px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink);font:14px/22px var(--f-body);text-align:center;pointer-events:none}
+#zSoundSubtitles>span{max-width:100%;padding:2px 8px;background:#0e110ee0;border-radius:2px;text-shadow:0 1px 2px #000}
+#zSoundCues{position:fixed;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(190px,42vmin,330px);aspect-ratio:1;pointer-events:none}
+#zSoundCues svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 2px #000)}
+body.touch #zSoundSubtitles{left:46%;width:min(210px,32vw);bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:12px;line-height:19px}
+#zCaptionToggle[aria-pressed="true"],#zCueToggle[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+#zDamageScreenToggle[data-value="reduced"],#zDamageScreenToggle[data-value="off"]{border-color:var(--amber);color:var(--amber)}
+body:not(.touch)[data-sound-subtitles="true"] #timers{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+body[data-sound-subtitles="true"] #zinfo{bottom:calc(114px + env(safe-area-inset-bottom,0px))}
+body:not(.touch)[data-sound-subtitles="true"] #pointerHint{bottom:calc(148px + env(safe-area-inset-bottom,0px))}
+@media(max-width:600px){body.touch #zSoundSubtitles{left:44%;font-size:11px;line-height:18px}}

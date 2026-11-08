@@ -1,0 +1,14 @@
+{
+  "rotation": true,
+  "passwordConfirmation": true,
+  "oneUse": true,
+  "concurrentConsumption": true,
+  "genericFailure": true,
+  "serviceSessionRevocation": true,
+  "matchKickAndRejoinRejection": true,
+  "freshTokenReconnect": true,
+  "rateLimit": true,
+  "restartPersistence": true,
+  "noPlaintextKeys": true,
+  "noStoreHeaders": true
+}

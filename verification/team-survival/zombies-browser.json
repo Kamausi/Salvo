@@ -1,0 +1,162 @@
+[
+  {
+    "target": "salvo.html",
+    "soloRuntime": true,
+    "contagionInStandard": true,
+    "weaponAndHandReuse": true,
+    "realHeadshot": true,
+    "doorProximityAndRebinding": true,
+    "economyPowerUpgrade": true,
+    "barricadeCap": true,
+    "mysteryCrate": true,
+    "soloRevive": true,
+    "thiefWave": true,
+    "roundTargetAndRecords": true,
+    "activeReload": {
+      "fast": true,
+      "jam": 0.75,
+      "repeat": true,
+      "normal": true
+    },
+    "keyRepeatIgnored": true,
+    "gameplayDelaysPause": true,
+    "gamepadPauseResume": true,
+    "isolatedProgression": true,
+    "noCompanionRequests": true,
+    "cadence": [
+      {
+        "hz": 30,
+        "tick": 120,
+        "time": 2,
+        "points": 900,
+        "between": 98.00000000000011,
+        "cooldown": 2.1024848528838902e-15,
+        "pending": 0
+      },
+      {
+        "hz": 60,
+        "tick": 120,
+        "time": 2,
+        "points": 900,
+        "between": 98.00000000000011,
+        "cooldown": 2.1024848528838902e-15,
+        "pending": 0
+      },
+      {
+        "hz": 120,
+        "tick": 120,
+        "time": 2,
+        "points": 900,
+        "between": 98.00000000000011,
+        "cooldown": 2.1024848528838902e-15,
+        "pending": 0
+      },
+      {
+        "hz": 144,
+        "tick": 120,
+        "time": 2,
+        "points": 900,
+        "between": 98.00000000000011,
+        "cooldown": 2.1024848528838902e-15,
+        "pending": 0
+      }
+    ],
+    "pauseEffects": {
+      "tick": 10,
+      "points": 500,
+      "flash": "0.761458",
+      "effects": 2,
+      "pending": 1
+    },
+    "retryCancellation": true,
+    "tickInput": true,
+    "disposal": {
+      "pending": 0,
+      "tick": 0,
+      "disposed": true,
+      "effects": 0,
+      "audio": "closed"
+    },
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "soloRuntime": true,
+    "contagionInStandard": true,
+    "weaponAndHandReuse": true,
+    "realHeadshot": true,
+    "doorProximityAndRebinding": true,
+    "economyPowerUpgrade": true,
+    "barricadeCap": true,
+    "mysteryCrate": true,
+    "soloRevive": true,
+    "thiefWave": true,
+    "roundTargetAndRecords": true,
+    "activeReload": {
+      "fast": true,
+      "jam": 0.75,
+      "repeat": true,
+      "normal": true
+    },
+    "keyRepeatIgnored": true,
+    "gameplayDelaysPause": true,
+    "gamepadPauseResume": true,
+    "isolatedProgression": true,
+    "noCompanionRequests": true,
+    "cadence": [
+      {
+        "hz": 30,
+        "tick": 120,
+        "time": 2,
+        "points": 900,
+        "between": 98.00000000000011,
+        "cooldown": 2.1024848528838902e-15,
+        "pending": 0
+      },
+      {
+        "hz": 60,
+        "tick": 120,
+        "time": 2,
+        "points": 900,
+        "between": 98.00000000000011,
+        "cooldown": 2.1024848528838902e-15,
+        "pending": 0
+      },
+      {
+        "hz": 120,
+        "tick": 120,
+        "time": 2,
+        "points": 900,
+        "between": 98.00000000000011,
+        "cooldown": 2.1024848528838902e-15,
+        "pending": 0
+      },
+      {
+        "hz": 144,
+        "tick": 120,
+        "time": 2,
+        "points": 900,
+        "between": 98.00000000000011,
+        "cooldown": 2.1024848528838902e-15,
+        "pending": 0
+      }
+    ],
+    "pauseEffects": {
+      "tick": 10,
+      "points": 500,
+      "flash": "0.761458",
+      "effects": 2,
+      "pending": 1
+    },
+    "retryCancellation": true,
+    "tickInput": true,
+    "disposal": {
+      "pending": 0,
+      "tick": 0,
+      "disposed": true,
+      "effects": 0,
+      "audio": "closed"
+    },
+    "errors": []
+  }
+]
