@@ -1,0 +1,14 @@
+{
+  "passed": [
+    "tests_syntax.mjs",
+    "test_daily_challenges.cjs",
+    "test_career_records.cjs",
+    "test_client_reliability.cjs",
+    "test_match_ui.cjs",
+    "test_prediction_history.cjs",
+    "test_theater_director.cjs",
+    "test_theater_cadence.cjs",
+    "test_loading.cjs",
+    "test_asset_pack.cjs"
+  ]
+}

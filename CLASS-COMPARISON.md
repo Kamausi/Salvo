@@ -1,0 +1,13 @@
+# Saved-class comparison
+
+Open **Loadout → Compare classes** from the class overview. Choose a saved class to compare against the currently selected one. Both sides show primary and secondary weapons, their attachments, lethal and tactical equipment slots, the field upgrade, three perk tiers, wildcards, streak package and Pick 10 totals. Use **Differences only** to focus on changed equipment.
+
+The comparison is read-only. Changing the candidate, filtering differences or cancelling never selects a class, changes either build, spends currency or advances simulation/progression. The operator kit and weapon cosmetics are shared settings rather than class-specific equipment; they are not counted as loadout differences. List order does not create a false difference between identical attachment, perk or wildcard sets. Unused lethal/tactical slots show None even if the save retains an inactive equipment type.
+
+**Use class** changes the selected saved slot through the existing class-selection path. It does not copy, merge or overwrite another class. Before switching, SALVO checks that the current/candidate saves and menu context still match, and revalidates item ownership, slot eligibility, weapon levels, attachment and perk limits, wildcards and Pick 10. Builds requiring silent repairs are refused; the normal Loadout editor remains available for corrections. Selecting the already-active slot is a no-op.
+
+Pick 10 counts both weapon slots, attachments, purchased lethal/tactical slots, an equipped field upgrade, perks and wildcards. Streak package selection costs no point. Danger Close's extra issued frag is a wildcard benefit, not an additional purchased lethal slot. The comparison does not invent a combined class damage, mobility or time-to-kill rating. Individual weapon ratings and analytical damage-at-range comparison remain available in the weapon picker; see WEAPON-COMPARISON.md.
+
+Keyboard, touch and the existing physical menu-controller controls work in the dialog: move focus with the d-pad/stick, adjust the candidate with left/right, activate with A, and cancel with B/Start. Gameplay button remapping does not change these menu controls. Leaving the overview, changing classes, deploying, entering Theater or changing session invalidates the comparison. Saved names are displayed as text.
+
+Verification is recorded in `verification/class-compare/` and FRONT-END-VERIFICATION.json. Focused tests are `test_class_compare.cjs` and `test_class_compare_browser.py`. Native simulation, networking, server services, Zombies and weapon-damage formulas remain unchanged. This extends the previously documented loadout-comparison pattern; no new retail GUI captures or complete competitor-parity claim is made.

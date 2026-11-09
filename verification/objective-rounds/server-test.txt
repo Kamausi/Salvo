@@ -1,0 +1,75 @@
+[
+  {
+    "mode": 24,
+    "map": 0,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 141,
+    "checkpoints": 2,
+    "ops": 219,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 24,
+    "map": 4,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 129,
+    "checkpoints": 2,
+    "ops": 218,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 25,
+    "map": 1,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 727,
+    "checkpoints": 12,
+    "ops": 1409,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 25,
+    "map": 5,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 129,
+    "checkpoints": 2,
+    "ops": 218,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 24,
+    "map": 3,
+    "ranked": false,
+    "capacity": 12,
+    "reconnect": true,
+    "ticks": 132,
+    "checkpoints": 2,
+    "ops": 218,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 4,
+    "map": 0,
+    "ranked": true,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 132,
+    "checkpoints": 2,
+    "ops": 218,
+    "downs": 0,
+    "revives": 0
+  }
+]
+PASS objective server headers, relative objectives, reconnect, exact WASM replay and ranked isolation

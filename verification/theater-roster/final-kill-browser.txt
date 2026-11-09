@@ -1,0 +1,28 @@
+[
+  {
+    "build": "salvo.html",
+    "serverCaptures": 2,
+    "attackerView": true,
+    "automaticPause": true,
+    "seekCancelsClip": true,
+    "truncatedDisabled": true,
+    "localSimulationRecordedKill": true,
+    "fileRoundTrip": true,
+    "resultsShortcut": true,
+    "mobileFits": true,
+    "errors": []
+  },
+  {
+    "build": "web/index.html",
+    "serverCaptures": 2,
+    "attackerView": true,
+    "automaticPause": true,
+    "seekCancelsClip": true,
+    "truncatedDisabled": true,
+    "localSimulationRecordedKill": true,
+    "fileRoundTrip": true,
+    "resultsShortcut": true,
+    "mobileFits": true,
+    "errors": []
+  }
+]

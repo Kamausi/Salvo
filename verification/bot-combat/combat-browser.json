@@ -1,0 +1,42 @@
+[
+  {
+    "target": "salvo.html",
+    "defaultOff": true,
+    "lobbyIsolation": true,
+    "perfect": true,
+    "jam": true,
+    "keyRepeatIgnored": true,
+    "pausedClock": true,
+    "switchCancellation": true,
+    "realDelivery": true,
+    "captureSeekAndFollow": true,
+    "legacyCaptureUnknowns": true,
+    "touchBounds": {
+      "x": 24.880001068115234,
+      "y": 300.5,
+      "width": 130.20000076293945,
+      "height": 22.94000244140625
+    },
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "defaultOff": true,
+    "lobbyIsolation": true,
+    "perfect": true,
+    "jam": true,
+    "keyRepeatIgnored": true,
+    "pausedClock": true,
+    "switchCancellation": true,
+    "realDelivery": true,
+    "captureSeekAndFollow": true,
+    "legacyCaptureUnknowns": true,
+    "touchBounds": {
+      "x": 24.880001068115234,
+      "y": 300.5,
+      "width": 130.20000076293945,
+      "height": 22.94000244140625
+    },
+    "consoleErrors": []
+  }
+]

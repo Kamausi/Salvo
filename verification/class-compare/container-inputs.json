@@ -1,0 +1,13 @@
+{
+  "files": {
+    "class-compare.js": true,
+    "class-compare-ui.js": true,
+    "class-compare.html": true,
+    "class-compare.css": true
+  },
+  "dockerfile": {
+    "bytes": 4449,
+    "sha256": "703e0fb116722b85a91a9facb4ca8568c879fcc8151e395764ef1d7dbdf19097"
+  },
+  "containerBuildExecuted": false
+}

@@ -1,0 +1,99 @@
+[
+  {
+    "mode": 21,
+    "map": 0,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 144,
+    "checkpoints": 2,
+    "ops": 218,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 21,
+    "map": 4,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 123,
+    "checkpoints": 2,
+    "ops": 219,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 22,
+    "map": 1,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 153,
+    "checkpoints": 2,
+    "ops": 261,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 22,
+    "map": 5,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 144,
+    "checkpoints": 2,
+    "ops": 254,
+    "downs": 1,
+    "revives": 0
+  },
+  {
+    "mode": 23,
+    "map": 2,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 726,
+    "checkpoints": 12,
+    "ops": 1413,
+    "downs": 5,
+    "revives": 2
+  },
+  {
+    "mode": 23,
+    "map": 6,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 138,
+    "checkpoints": 2,
+    "ops": 242,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 21,
+    "map": 3,
+    "ranked": false,
+    "capacity": 12,
+    "reconnect": true,
+    "ticks": 135,
+    "checkpoints": 2,
+    "ops": 224,
+    "downs": 2,
+    "revives": 0
+  },
+  {
+    "mode": 4,
+    "map": 0,
+    "ranked": true,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 132,
+    "checkpoints": 2,
+    "ops": 218,
+    "downs": 0,
+    "revives": 0
+  }
+]
+PASS versus server headers, relative objectives, reconnect, exact WASM replay and ranked isolation

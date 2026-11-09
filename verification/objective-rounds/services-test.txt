@@ -1,0 +1,43 @@
+[
+  {
+    "mode": 21,
+    "public": true,
+    "private": true,
+    "replaySharing": true,
+    "results": true,
+    "rankedRejected": true
+  },
+  {
+    "mode": 22,
+    "public": true,
+    "private": true,
+    "replaySharing": true,
+    "results": true,
+    "rankedRejected": true
+  },
+  {
+    "mode": 23,
+    "public": true,
+    "private": true,
+    "replaySharing": true,
+    "results": true,
+    "rankedRejected": true
+  },
+  {
+    "mode": 24,
+    "public": true,
+    "private": true,
+    "replaySharing": true,
+    "results": true,
+    "rankedRejected": true
+  },
+  {
+    "mode": 25,
+    "public": true,
+    "private": true,
+    "replaySharing": true,
+    "results": true,
+    "rankedRejected": true
+  }
+]
+PASS versus services: 4v4 allocation, private codes, party launch, directory, replay sharing, signed results and ranked isolation

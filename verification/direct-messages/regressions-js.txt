@@ -1,0 +1,21 @@
+$ node tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+$ node test_direct_messages.cjs
+PASS direct messages: Unicode limits, hostile response rejection, literal markup, ordering, pagination, deduplication, retention and refresh
+$ node test_friend_presence.cjs
+PASS friend presence client: anonymous silence, cadence, transitions, backoff, legacy endpoint, ordered leave, account/service isolation, stale response, pagehide/pageshow and activity labels
+$ node test_client_reliability.cjs
+PASS: 3 script syntax checks; Unicode and legacy codes; streak reset; per-canvas out-of-order draws; clipboard rejection/success; stale showcase error and pagination; hostile ranked values.
+$ node test_leaderboard.cjs
+PASS leaderboard contract: full-ladder pages, global filtered ranks, bounded metadata, malformed/duplicate rows, legacy responses, hostile values and encoded filters.
+$ node test_loading.cjs
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+$ node test_asset_pack.cjs
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads
+$ node test_network_codec.cjs
+PASS codec: valid delta, every truncation, invalid masks/counts/floats/schema, immutable source
+PASS negotiated weapon extension: bounded state/receipts, ordering, acknowledgements, malformed fields and every truncation
+PASS combat extension: reload timings, changed-row stats, no-change mask, negotiation, truncation and hostile fields
+PASS cover extension: negotiation, seven bounded fields, legacy omission and every truncation
+$ node test_prediction_history.cjs
+PASS: 18,000 replayed inputs, 100 full ring wraps, exact quantized fields, fixed 180 buffers, FIFO acknowledgements, overflow/reconnect and input isolation.

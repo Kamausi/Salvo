@@ -1,0 +1,456 @@
+[
+  {
+    "target": "salvo.html",
+    "defaultOffAndLegacyIgnored": true,
+    "authenticatedPreferenceRoundTrip": true,
+    "redeployPreferences": true,
+    "hooks": {
+      "categories": [
+        "step",
+        "groan",
+        "board",
+        "shriek",
+        "fire",
+        "blast",
+        "monkey",
+        "bounce"
+      ],
+      "mutedAndNoContext": true,
+      "actualMovementAndBoardTear": true,
+      "actualExplosiveAndMonkey": true,
+      "ownQuietAndInvalidOmitted": true,
+      "rotation": true
+    },
+    "offlineAudioSignals": [
+      {
+        "kind": "step",
+        "rms": 0.00032956172924809444,
+        "peak": 0.004407660569995642
+      },
+      {
+        "kind": "groan",
+        "rms": 0.001773721221651366,
+        "peak": 0.02382466197013855
+      },
+      {
+        "kind": "board",
+        "rms": 0.003345384494462953,
+        "peak": 0.0562061071395874
+      },
+      {
+        "kind": "shriek",
+        "rms": 0.004155378370087083,
+        "peak": 0.03262443095445633
+      },
+      {
+        "kind": "fire",
+        "rms": 0.0037094714964219155,
+        "peak": 0.02193528786301613
+      },
+      {
+        "kind": "blast",
+        "rms": 0.008899900446913137,
+        "peak": 0.09313788264989853
+      },
+      {
+        "kind": "monkey",
+        "rms": 0.0014144951789270613,
+        "peak": 0.024657001718878746
+      },
+      {
+        "kind": "bounce",
+        "rms": 0.001294897664340395,
+        "peak": 0.03202223777770996
+      }
+    ],
+    "optionGameplayParity": true,
+    "lifecycle": true,
+    "bounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "hud": "classic",
+        "box": {
+          "x": 740,
+          "y": 1003,
+          "w": 440,
+          "h": 55
+        }
+      },
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "hud": "compact",
+        "box": {
+          "x": 740,
+          "y": 1003,
+          "w": 440,
+          "h": 55
+        }
+      },
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "hud": "minimal",
+        "box": {
+          "x": 740,
+          "y": 1003,
+          "w": 440,
+          "h": 55
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "hud": "classic",
+        "box": {
+          "x": 283.234375,
+          "y": 323,
+          "w": 210,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "hud": "compact",
+        "box": {
+          "x": 283.234375,
+          "y": 323,
+          "w": 210,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "hud": "minimal",
+        "box": {
+          "x": 283.234375,
+          "y": 323,
+          "w": 210,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          640,
+          360
+        ],
+        "hud": "classic",
+        "box": {
+          "x": 191.9921875,
+          "y": 293,
+          "w": 204.796875,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          640,
+          360
+        ],
+        "hud": "compact",
+        "box": {
+          "x": 191.9921875,
+          "y": 293,
+          "w": 204.796875,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          640,
+          360
+        ],
+        "hud": "minimal",
+        "box": {
+          "x": 191.9921875,
+          "y": 293,
+          "w": 204.796875,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "hud": "classic",
+        "box": {
+          "x": 159.03125,
+          "y": 255,
+          "w": 181.75,
+          "h": 47
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "hud": "compact",
+        "box": {
+          "x": 159.03125,
+          "y": 255,
+          "w": 181.75,
+          "h": 47
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "hud": "minimal",
+        "box": {
+          "x": 159.03125,
+          "y": 255,
+          "w": 181.75,
+          "h": 47
+        }
+      }
+    ],
+    "nativeUnchanged": true,
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "defaultOffAndLegacyIgnored": true,
+    "authenticatedPreferenceRoundTrip": true,
+    "redeployPreferences": true,
+    "hooks": {
+      "categories": [
+        "step",
+        "groan",
+        "board",
+        "shriek",
+        "fire",
+        "blast",
+        "monkey",
+        "bounce"
+      ],
+      "mutedAndNoContext": true,
+      "actualMovementAndBoardTear": true,
+      "actualExplosiveAndMonkey": true,
+      "ownQuietAndInvalidOmitted": true,
+      "rotation": true
+    },
+    "offlineAudioSignals": [
+      {
+        "kind": "step",
+        "rms": 0.0004930140763151934,
+        "peak": 0.008015574887394905
+      },
+      {
+        "kind": "groan",
+        "rms": 0.0018967557213228142,
+        "peak": 0.023517487570643425
+      },
+      {
+        "kind": "board",
+        "rms": 0.0033680890432749512,
+        "peak": 0.08026167005300522
+      },
+      {
+        "kind": "shriek",
+        "rms": 0.0041852946572384095,
+        "peak": 0.03493389114737511
+      },
+      {
+        "kind": "fire",
+        "rms": 0.0035623877904971107,
+        "peak": 0.02368428371846676
+      },
+      {
+        "kind": "blast",
+        "rms": 0.008677037027218943,
+        "peak": 0.09512215852737427
+      },
+      {
+        "kind": "monkey",
+        "rms": 0.0014609099186880764,
+        "peak": 0.025902515277266502
+      },
+      {
+        "kind": "bounce",
+        "rms": 0.0013700175151292581,
+        "peak": 0.039037760347127914
+      }
+    ],
+    "optionGameplayParity": true,
+    "lifecycle": true,
+    "bounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "hud": "classic",
+        "box": {
+          "x": 740,
+          "y": 1003,
+          "w": 440,
+          "h": 55
+        }
+      },
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "hud": "compact",
+        "box": {
+          "x": 740,
+          "y": 1003,
+          "w": 440,
+          "h": 55
+        }
+      },
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "hud": "minimal",
+        "box": {
+          "x": 740,
+          "y": 1003,
+          "w": 440,
+          "h": 55
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "hud": "classic",
+        "box": {
+          "x": 283.234375,
+          "y": 323,
+          "w": 210,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "hud": "compact",
+        "box": {
+          "x": 283.234375,
+          "y": 323,
+          "w": 210,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "hud": "minimal",
+        "box": {
+          "x": 283.234375,
+          "y": 323,
+          "w": 210,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          640,
+          360
+        ],
+        "hud": "classic",
+        "box": {
+          "x": 191.9921875,
+          "y": 293,
+          "w": 204.796875,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          640,
+          360
+        ],
+        "hud": "compact",
+        "box": {
+          "x": 191.9921875,
+          "y": 293,
+          "w": 204.796875,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          640,
+          360
+        ],
+        "hud": "minimal",
+        "box": {
+          "x": 191.9921875,
+          "y": 293,
+          "w": 204.796875,
+          "h": 49
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "hud": "classic",
+        "box": {
+          "x": 159.03125,
+          "y": 255,
+          "w": 181.75,
+          "h": 47
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "hud": "compact",
+        "box": {
+          "x": 159.03125,
+          "y": 255,
+          "w": 181.75,
+          "h": 47
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "hud": "minimal",
+        "box": {
+          "x": 159.03125,
+          "y": 255,
+          "w": 181.75,
+          "h": 47
+        }
+      }
+    ],
+    "nativeUnchanged": true,
+    "consoleErrors": []
+  }
+]

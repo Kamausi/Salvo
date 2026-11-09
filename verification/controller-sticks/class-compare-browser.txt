@@ -1,0 +1,672 @@
+salvo.html class rows, set differences and read-only preview
+salvo.html invalid and revoked classes refuse without sanitizing
+salvo.html physical generic-dialog controller, keyboard and responsive rows
+salvo.html tab, hub, deploy, Theater and accepted-network lifecycle
+salvo.html whole-class comparison PASS
+web/index.html class rows, set differences and read-only preview
+web/index.html invalid and revoked classes refuse without sanitizing
+web/index.html physical generic-dialog controller, keyboard and responsive rows
+web/index.html tab, hub, deploy, Theater and accepted-network lifecycle
+web/index.html whole-class comparison PASS
+[
+  {
+    "target": "salvo.html",
+    "allRows": [
+      {
+        "key": "points",
+        "changed": "true",
+        "text": "Pick 10\t8/10 \u00b7 2 remaining\t9/10 \u00b7 1 remaining",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "primary",
+        "changed": "true",
+        "text": "Primary\tK-7 Carbine\tV-9 Compact",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "pAtt",
+        "changed": "true",
+        "text": "Primary attachments\tReflex sight \u00b7 Fast mag\tSuppressor \u00b7 Long barrel",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "secondary",
+        "changed": "true",
+        "text": "Secondary\tP-2 Pistol\tR-4 Revolver",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "sAtt",
+        "changed": "true",
+        "text": "Secondary attachments\tNone\tExtended mag",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "lethal",
+        "changed": "true",
+        "text": "Lethal\tFrag \u00d71\tNone",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "tactical",
+        "changed": "true",
+        "text": "Tactical\tNone\tFlashbang \u00d71",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "field",
+        "changed": "true",
+        "text": "Field upgrade\tNone\tTrophy system",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "perk1",
+        "changed": "true",
+        "text": "Perk tier 1\tLightweight\tFlak Jacket",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "perk2",
+        "changed": "true",
+        "text": "Perk tier 2\tFast Hands\tNone",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "perk3",
+        "changed": "true",
+        "text": "Perk tier 3\tScavenger\tNone",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "wild",
+        "changed": "true",
+        "text": "Wildcards\tNone\tPerk 1 Greed",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "package",
+        "changed": "true",
+        "text": "Streak package\tAssault\tSpecialist",
+        "visible": true,
+        "getHidden": false
+      }
+    ],
+    "readonlyPreview": true,
+    "setEquivalentClasses": true,
+    "differencesFilter": true,
+    "escapedNames": true,
+    "explicitSelectionOneSavePreservesClasses": true,
+    "sameClassDisabled": true,
+    "invalidClasses": [
+      {
+        "case": "sidearm primary",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "duplicate weapon",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "overkill missing",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "primary attachment cap",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "secondary attachment cap",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "perk tier cap",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "lethal quantity",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "tactical quantity",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "unknown wildcard",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "malformed attachments",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "pick10 exceeded",
+        "disabled": true,
+        "unchanged": true
+      }
+    ],
+    "revokedRequirements": [
+      {
+        "case": "weapon ownership",
+        "refused": true
+      },
+      {
+        "case": "attachment level",
+        "refused": true
+      },
+      {
+        "case": "perk ownership",
+        "refused": true
+      },
+      {
+        "case": "wildcard ownership",
+        "refused": true
+      },
+      {
+        "case": "field ownership",
+        "refused": true
+      },
+      {
+        "case": "tactical ownership",
+        "refused": true
+      },
+      {
+        "case": "unused lethal type ownership",
+        "refused": true
+      }
+    ],
+    "staleContexts": [
+      {
+        "change": "PROG.cls=2",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "PROG.cls=-1",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "curClass().name='Externally changed'",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "PROG.classes[1].name='Changed candidate'",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "document.querySelector('#slots10 [data-s=tactical]').click()",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "LOADOUT_PICKING=true",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "STATE='play'",
+        "closedWithoutMutation": true
+      }
+    ],
+    "controller": {
+      "opened": true,
+      "candidate": true,
+      "filter": true,
+      "down": true,
+      "noEarlyRepeat": true,
+      "repeated": true,
+      "noAccidentalUse": true,
+      "mappedCrouchNoBack": true,
+      "back": true,
+      "entered": true,
+      "heldBlocked": true,
+      "startCloses": true
+    },
+    "keyboard": true,
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "panel": {
+          "x": 600,
+          "y": 116.0625,
+          "width": 720,
+          "height": 847.875
+        },
+        "all13RowsAndControlsReachable": true,
+        "pointerFilter": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "panel": {
+          "x": 19,
+          "y": 14,
+          "width": 352,
+          "height": 816
+        },
+        "all13RowsAndControlsReachable": true,
+        "pointerFilter": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "panel": {
+          "x": 62,
+          "y": 8,
+          "width": 720,
+          "height": 374
+        },
+        "all13RowsAndControlsReachable": true,
+        "pointerFilter": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "panel": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "all13RowsAndControlsReachable": true,
+        "pointerFilter": true,
+        "noHorizontalOverflow": true
+      }
+    ],
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "lifecycle": {
+      "settings": true,
+      "hub": true,
+      "deploy": true,
+      "theater": true,
+      "validatedWelcomeFixture": true
+    },
+    "screenshots": [
+      "class-compare-standalone-1920x1080.png",
+      "class-compare-standalone-390x844.png",
+      "class-compare-standalone-844x390.png",
+      "class-compare-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "allRows": [
+      {
+        "key": "points",
+        "changed": "true",
+        "text": "Pick 10\t8/10 \u00b7 2 remaining\t9/10 \u00b7 1 remaining",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "primary",
+        "changed": "true",
+        "text": "Primary\tK-7 Carbine\tV-9 Compact",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "pAtt",
+        "changed": "true",
+        "text": "Primary attachments\tReflex sight \u00b7 Fast mag\tSuppressor \u00b7 Long barrel",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "secondary",
+        "changed": "true",
+        "text": "Secondary\tP-2 Pistol\tR-4 Revolver",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "sAtt",
+        "changed": "true",
+        "text": "Secondary attachments\tNone\tExtended mag",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "lethal",
+        "changed": "true",
+        "text": "Lethal\tFrag \u00d71\tNone",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "tactical",
+        "changed": "true",
+        "text": "Tactical\tNone\tFlashbang \u00d71",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "field",
+        "changed": "true",
+        "text": "Field upgrade\tNone\tTrophy system",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "perk1",
+        "changed": "true",
+        "text": "Perk tier 1\tLightweight\tFlak Jacket",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "perk2",
+        "changed": "true",
+        "text": "Perk tier 2\tFast Hands\tNone",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "perk3",
+        "changed": "true",
+        "text": "Perk tier 3\tScavenger\tNone",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "wild",
+        "changed": "true",
+        "text": "Wildcards\tNone\tPerk 1 Greed",
+        "visible": true,
+        "getHidden": false
+      },
+      {
+        "key": "package",
+        "changed": "true",
+        "text": "Streak package\tAssault\tSpecialist",
+        "visible": true,
+        "getHidden": false
+      }
+    ],
+    "readonlyPreview": true,
+    "setEquivalentClasses": true,
+    "differencesFilter": true,
+    "escapedNames": true,
+    "explicitSelectionOneSavePreservesClasses": true,
+    "sameClassDisabled": true,
+    "invalidClasses": [
+      {
+        "case": "sidearm primary",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "duplicate weapon",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "overkill missing",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "primary attachment cap",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "secondary attachment cap",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "perk tier cap",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "lethal quantity",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "tactical quantity",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "unknown wildcard",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "malformed attachments",
+        "disabled": true,
+        "unchanged": true
+      },
+      {
+        "case": "pick10 exceeded",
+        "disabled": true,
+        "unchanged": true
+      }
+    ],
+    "revokedRequirements": [
+      {
+        "case": "weapon ownership",
+        "refused": true
+      },
+      {
+        "case": "attachment level",
+        "refused": true
+      },
+      {
+        "case": "perk ownership",
+        "refused": true
+      },
+      {
+        "case": "wildcard ownership",
+        "refused": true
+      },
+      {
+        "case": "field ownership",
+        "refused": true
+      },
+      {
+        "case": "tactical ownership",
+        "refused": true
+      },
+      {
+        "case": "unused lethal type ownership",
+        "refused": true
+      }
+    ],
+    "staleContexts": [
+      {
+        "change": "PROG.cls=2",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "PROG.cls=-1",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "curClass().name='Externally changed'",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "PROG.classes[1].name='Changed candidate'",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "document.querySelector('#slots10 [data-s=tactical]').click()",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "LOADOUT_PICKING=true",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "STATE='play'",
+        "closedWithoutMutation": true
+      }
+    ],
+    "controller": {
+      "opened": true,
+      "candidate": true,
+      "filter": true,
+      "down": true,
+      "noEarlyRepeat": true,
+      "repeated": true,
+      "noAccidentalUse": true,
+      "mappedCrouchNoBack": true,
+      "back": true,
+      "entered": true,
+      "heldBlocked": true,
+      "startCloses": true
+    },
+    "keyboard": true,
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "panel": {
+          "x": 600,
+          "y": 116.0625,
+          "width": 720,
+          "height": 847.875
+        },
+        "all13RowsAndControlsReachable": true,
+        "pointerFilter": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "panel": {
+          "x": 19,
+          "y": 14,
+          "width": 352,
+          "height": 816
+        },
+        "all13RowsAndControlsReachable": true,
+        "pointerFilter": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "panel": {
+          "x": 62,
+          "y": 8,
+          "width": 720,
+          "height": 374
+        },
+        "all13RowsAndControlsReachable": true,
+        "pointerFilter": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "panel": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "all13RowsAndControlsReachable": true,
+        "pointerFilter": true,
+        "noHorizontalOverflow": true
+      }
+    ],
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "lifecycle": {
+      "settings": true,
+      "hub": true,
+      "deploy": true,
+      "theater": true,
+      "validatedWelcomeFixture": true
+    },
+    "screenshots": [
+      "class-compare-web-1920x1080.png",
+      "class-compare-web-390x844.png",
+      "class-compare-web-844x390.png",
+      "class-compare-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

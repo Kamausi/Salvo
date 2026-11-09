@@ -1,0 +1,512 @@
+salvo.html migration, period isolation and persistent single pin
+salvo.html actual native kill, provisional HUD and independent rewards
+salvo.html Monday rollover and real paused reconnect
+salvo.html weekly menu across desktop and mobile
+salvo.html weekly challenges PASS
+web/index.html migration, period isolation and persistent single pin
+web/index.html actual native kill, provisional HUD and independent rewards
+web/index.html Monday rollover and real paused reconnect
+web/index.html weekly menu across desktop and mobile
+web/index.html weekly challenges PASS
+[
+  {
+    "target": "salvo.html",
+    "legacyDailyPinMigration": true,
+    "independentPeriodRows": true,
+    "singlePinPersistence": true,
+    "actualNativeKill": {
+      "events": 1,
+      "ticks": 1,
+      "lane": {
+        "x": -14,
+        "z": -24
+      },
+      "kills": 1,
+      "weaponKills": 1
+    },
+    "provisionalProjection": {
+      "unchanged": true,
+      "saved": 74,
+      "live": 1
+    },
+    "bank": {
+      "base": 200,
+      "delta": 6700,
+      "credits": 670,
+      "awards": [
+        {
+          "id": "kills",
+          "period": "daily",
+          "xp": 1500
+        },
+        {
+          "id": "kills",
+          "period": "weekly",
+          "xp": 5000
+        }
+      ],
+      "daily": [
+        15,
+        0,
+        0
+      ],
+      "weekly": [
+        75,
+        0,
+        9
+      ],
+      "repeated": true
+    },
+    "nativeDrawWithDoubleXP": {
+      "outcome": "Draw",
+      "delta": 6500,
+      "dxp": 250,
+      "awards": [
+        {
+          "id": "matches",
+          "period": "daily",
+          "xp": 1000
+        },
+        {
+          "id": "matches",
+          "period": "weekly",
+          "xp": 5000
+        }
+      ],
+      "weekly": [
+        10,
+        4,
+        0
+      ]
+    },
+    "resultOnlyWinFixture": {
+      "pending": 4,
+      "saved": 5,
+      "delta": 6500
+    },
+    "practiceExcluded": {
+      "hidden": true,
+      "pinned": true,
+      "unchanged": true
+    },
+    "realPausedMondayReconnect": {
+      "same": true,
+      "bundle": true,
+      "week": 20261102,
+      "current": 20261109,
+      "state": "paused",
+      "kills": 1,
+      "pin": 20261102,
+      "generation": true,
+      "pauseVisible": true,
+      "reset": "Match-start challenges \u00b7 refresh after this match"
+    },
+    "changedServerBoundaryFixture": {
+      "newSession": true,
+      "oldBanked": true,
+      "oldProgress": 75,
+      "delta": 6500,
+      "repeatedNoReward": true,
+      "freshWeek": 20261109,
+      "freshZero": true,
+      "pinExpired": true
+    },
+    "dailyRolloverPreservesWeekly": {
+      "same": true,
+      "pin": true,
+      "week": 20261109
+    },
+    "currentWeekPersistence": true,
+    "replayExcluded": {
+      "hidden": true,
+      "unchanged": true
+    },
+    "zombiesExcluded": true,
+    "controller": {
+      "opened": true,
+      "selected": true,
+      "sorted": true,
+      "replaced": true,
+      "untracked": true,
+      "r3NoBack": true,
+      "closed": true,
+      "startCloses": true
+    },
+    "keyboardAndTouch": true,
+    "hudBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 992.40625,
+          "width": 238,
+          "height": 73.59375
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 202,
+          "width": 160,
+          "height": 59.1875
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 183,
+          "width": 160,
+          "height": 36
+        },
+        "noOverlap": true
+      }
+    ],
+    "pickerBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 650,
+          "y": 233.5,
+          "width": 620,
+          "height": 613
+        },
+        "touchAndControlsReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 112.5,
+          "width": 352,
+          "height": 619
+        },
+        "touchAndControlsReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 112,
+          "y": 8,
+          "width": 620,
+          "height": 374
+        },
+        "touchAndControlsReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "touchAndControlsReachable": true
+      }
+    ],
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "screenshots": [
+      "weekly-hud-standalone-1920x1080.png",
+      "weekly-hud-standalone-844x390.png",
+      "weekly-hud-standalone-568x320.png",
+      "weekly-picker-standalone-1920x1080.png",
+      "weekly-picker-standalone-390x844.png",
+      "weekly-picker-standalone-844x390.png",
+      "weekly-picker-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "legacyDailyPinMigration": true,
+    "independentPeriodRows": true,
+    "singlePinPersistence": true,
+    "actualNativeKill": {
+      "events": 1,
+      "ticks": 1,
+      "lane": {
+        "x": -14,
+        "z": -24
+      },
+      "kills": 1,
+      "weaponKills": 1
+    },
+    "provisionalProjection": {
+      "unchanged": true,
+      "saved": 74,
+      "live": 1
+    },
+    "bank": {
+      "base": 200,
+      "delta": 6700,
+      "credits": 670,
+      "awards": [
+        {
+          "id": "kills",
+          "period": "daily",
+          "xp": 1500
+        },
+        {
+          "id": "kills",
+          "period": "weekly",
+          "xp": 5000
+        }
+      ],
+      "daily": [
+        15,
+        0,
+        0
+      ],
+      "weekly": [
+        75,
+        0,
+        9
+      ],
+      "repeated": true
+    },
+    "nativeDrawWithDoubleXP": {
+      "outcome": "Draw",
+      "delta": 6500,
+      "dxp": 250,
+      "awards": [
+        {
+          "id": "matches",
+          "period": "daily",
+          "xp": 1000
+        },
+        {
+          "id": "matches",
+          "period": "weekly",
+          "xp": 5000
+        }
+      ],
+      "weekly": [
+        10,
+        4,
+        0
+      ]
+    },
+    "resultOnlyWinFixture": {
+      "pending": 4,
+      "saved": 5,
+      "delta": 6500
+    },
+    "practiceExcluded": {
+      "hidden": true,
+      "pinned": true,
+      "unchanged": true
+    },
+    "realPausedMondayReconnect": {
+      "same": true,
+      "bundle": true,
+      "week": 20261102,
+      "current": 20261109,
+      "state": "paused",
+      "kills": 1,
+      "pin": 20261102,
+      "generation": true,
+      "pauseVisible": true,
+      "reset": "Match-start challenges \u00b7 refresh after this match"
+    },
+    "changedServerBoundaryFixture": {
+      "newSession": true,
+      "oldBanked": true,
+      "oldProgress": 75,
+      "delta": 6500,
+      "repeatedNoReward": true,
+      "freshWeek": 20261109,
+      "freshZero": true,
+      "pinExpired": true
+    },
+    "dailyRolloverPreservesWeekly": {
+      "same": true,
+      "pin": true,
+      "week": 20261109
+    },
+    "currentWeekPersistence": true,
+    "replayExcluded": {
+      "hidden": true,
+      "unchanged": true
+    },
+    "zombiesExcluded": true,
+    "controller": {
+      "opened": true,
+      "selected": true,
+      "sorted": true,
+      "replaced": true,
+      "untracked": true,
+      "r3NoBack": true,
+      "closed": true,
+      "startCloses": true
+    },
+    "keyboardAndTouch": true,
+    "hudBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 992.40625,
+          "width": 238,
+          "height": 73.59375
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 202,
+          "width": 160,
+          "height": 59.1875
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 183,
+          "width": 160,
+          "height": 36
+        },
+        "noOverlap": true
+      }
+    ],
+    "pickerBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 650,
+          "y": 233.5,
+          "width": 620,
+          "height": 613
+        },
+        "touchAndControlsReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 112.5,
+          "width": 352,
+          "height": 619
+        },
+        "touchAndControlsReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 112,
+          "y": 8,
+          "width": 620,
+          "height": 374
+        },
+        "touchAndControlsReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "touchAndControlsReachable": true
+      }
+    ],
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "screenshots": [
+      "weekly-hud-web-1920x1080.png",
+      "weekly-hud-web-844x390.png",
+      "weekly-hud-web-568x320.png",
+      "weekly-picker-web-1920x1080.png",
+      "weekly-picker-web-390x844.png",
+      "weekly-picker-web-844x390.png",
+      "weekly-picker-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

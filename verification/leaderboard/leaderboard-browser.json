@@ -1,0 +1,106 @@
+[
+  {
+    "build": "salvo.html",
+    "realService": true,
+    "realSignIn": true,
+    "placedPlayers": 137,
+    "ownRank": 127,
+    "myRankClearsFilters": true,
+    "pagesPast50AndLastPage": true,
+    "globalFilteredRanks": true,
+    "legacyTop50Fallback": true,
+    "textSafe": true,
+    "viewportBounds": [
+      {
+        "width": 320,
+        "height": 740,
+        "dialog": {
+          "x": 6.40625,
+          "y": 22.203125,
+          "width": 307.1875,
+          "height": 695.59375
+        }
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "dialog": {
+          "x": 7.796875,
+          "y": 25.3125,
+          "width": 374.390625,
+          "height": 793.359375
+        }
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "dialog": {
+          "x": 16.875,
+          "y": 15.59375,
+          "width": 810.234375,
+          "height": 358.796875
+        }
+      }
+    ],
+    "largeRankFits": true,
+    "focusRestored": true,
+    "emptyAndFailureStates": true,
+    "partialPrivateFailure": true,
+    "malformedPrivateRecordPreservesPublicRows": true,
+    "staleFilterAccountAndCloseResultsIgnored": true,
+    "timeout": true,
+    "consoleErrors": []
+  },
+  {
+    "build": "web/index.html",
+    "realService": true,
+    "realSignIn": true,
+    "placedPlayers": 137,
+    "ownRank": 127,
+    "myRankClearsFilters": true,
+    "pagesPast50AndLastPage": true,
+    "globalFilteredRanks": true,
+    "legacyTop50Fallback": true,
+    "textSafe": true,
+    "viewportBounds": [
+      {
+        "width": 320,
+        "height": 740,
+        "dialog": {
+          "x": 6.40625,
+          "y": 22.203125,
+          "width": 307.1875,
+          "height": 695.59375
+        }
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "dialog": {
+          "x": 7.796875,
+          "y": 25.3125,
+          "width": 374.390625,
+          "height": 793.359375
+        }
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "dialog": {
+          "x": 16.875,
+          "y": 15.59375,
+          "width": 810.234375,
+          "height": 358.796875
+        }
+      }
+    ],
+    "largeRankFits": true,
+    "focusRestored": true,
+    "emptyAndFailureStates": true,
+    "partialPrivateFailure": true,
+    "malformedPrivateRecordPreservesPublicRows": true,
+    "staleFilterAccountAndCloseResultsIgnored": true,
+    "timeout": true,
+    "consoleErrors": []
+  }
+]

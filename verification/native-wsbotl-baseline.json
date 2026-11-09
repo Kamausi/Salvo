@@ -1,0 +1,533 @@
+{
+  "date": "2026-11-05T04:27:51.965867+00:00",
+  "build": "wsbotl",
+  "scope": "Operations front end, separate lobbies, competitor audit, expeditions and optional cover movement",
+  "compiler": "Clang 18, -ffp-contract=off; PlayFab GSDK enabled; Rust 1.88 locked offline rebuild",
+  "files": {
+    "sim.cpp": {
+      "bytes": 267673,
+      "sha256": "77198f53bdad7e45dbaecf612cec2ee39decd9141c4099c3d10f4626de66baaf"
+    },
+    "deployment-modes.inc": {
+      "bytes": 8130,
+      "sha256": "d853991df5540fe9bb3f9af0a5ab0c7e60b9e7ade7cce184dd3b564a5e719adb"
+    },
+    "sim.wasm": {
+      "bytes": 328867,
+      "sha256": "fa370086a6bdf45f5657a936285f7e2c8c92bd04f202c0cb1d35ffeec222e895"
+    },
+    "server/match_server": {
+      "bytes": 2252968,
+      "sha256": "0994a71caeacb066af5f27873b61d23414020be579e4889087fa8ce070902d07"
+    },
+    "services/target/release/salvo-services": {
+      "bytes": 11368464,
+      "sha256": "3093e296cdb528a1e6c3efcecb80ceb766b2eaee747c394c04c62fe1a3daf7c2"
+    },
+    "salvo.html": {
+      "bytes": 16451958,
+      "sha256": "0ff6fa40f81c93669b15393f88e4abc2c944348da1d1c27ceb62f56811a57760"
+    },
+    "web/index.html": {
+      "bytes": 172345,
+      "sha256": "a3358462a88c16c7a984108b4deedfb2b4a098d7e38b8eee92381ce8408fec84"
+    },
+    "game.template.html": {
+      "bytes": 977805,
+      "sha256": "f07d33f9f1e1da0664fe137cf7997b0bf08d999c9362b8c0a34feb9628c5baef"
+    },
+    "front-end.css": {
+      "bytes": 14116,
+      "sha256": "5e81a4156f762bfb158d67f67414e669753b3aefc8d5049242ab03bacd252e48"
+    },
+    "front-end.html": {
+      "bytes": 1116,
+      "sha256": "397c4a9b007f404d2c584d26da78e186ff31b385b786ba86540f596b16eb13c7"
+    },
+    "front-end.js": {
+      "bytes": 23403,
+      "sha256": "3499e5e4e7d35ae1e8c7c2898c49e6e10776245c83cefa83122d74c5d38ba827"
+    },
+    "expedition-ui.js": {
+      "bytes": 2735,
+      "sha256": "b28302866f9b81cda9de026f9a653b3e9f96229a530bfe280a318b1f8a793ea7"
+    },
+    "network-codec.js": {
+      "bytes": 3331,
+      "sha256": "e8dccf7c14dd92ebc9d823bcc99ffa5c46974e029073bad13a664d989cd746e2"
+    },
+    "replay-capture.js": {
+      "bytes": 3251,
+      "sha256": "379741d574e71e84252d13d8e16e73ff1c65a5822d055e2bc10875a92cca6942"
+    },
+    "COMPETITOR-UI-RESEARCH.md": {
+      "bytes": 20801,
+      "sha256": "377951190616353cbc092c53c284c525987425c34a497fb91a7cf854d556117d"
+    },
+    "FRONT-END.md": {
+      "bytes": 3429,
+      "sha256": "b3dcbedc490dd17fba3689ebbcb74717f042b0d960d3dd2e21c7aafb0c755d30"
+    },
+    "EXPEDITIONS.md": {
+      "bytes": 4232,
+      "sha256": "bf8c3073eb9e47c0666b45c8bb987ad578cc56442abdccf9d04e492c711db8fd"
+    },
+    "test_front_end_browser.py": {
+      "bytes": 8132,
+      "sha256": "0087f4b1d3f2a84687f515c892fc35bb3cd9b573cf6594fd1ec0d178875f02b5"
+    },
+    "tests/test_expedition.cpp": {
+      "bytes": 3440,
+      "sha256": "559f8def59a65dc7469ffbeda0c4592ec5ad0c741361942abd61f42ad5690b21"
+    },
+    "tests/test_cover.cpp": {
+      "bytes": 1847,
+      "sha256": "d43ad64e96db398b72d78a98da5b54d4cda8bccbee02b4be953b5b6fcecde049"
+    },
+    "server/test_expedition.mjs": {
+      "bytes": 2903,
+      "sha256": "947f477b79e27ce99a89991d81f01f086e4f580ab2197e7ca1a8baee7acd72df"
+    }
+  },
+  "checks": {
+    "browser": [
+      {
+        "target": "salvo.html",
+        "rootChoices": 4,
+        "separateLobbies": 6,
+        "independentLobbyPresets": true,
+        "rankedRequiresServices": true,
+        "referenceLoadoutGeometry": true,
+        "searchableSettings": true,
+        "seasonViews": true,
+        "armoryIdempotent": true,
+        "extractionDeployment": true,
+        "royaleDeployment": true,
+        "responsive": true,
+        "touchNavigation": true,
+        "gamepadButtonHarness": true,
+        "errors": []
+      },
+      {
+        "target": "web/index.html",
+        "rootChoices": 4,
+        "separateLobbies": 6,
+        "independentLobbyPresets": true,
+        "rankedRequiresServices": true,
+        "referenceLoadoutGeometry": true,
+        "searchableSettings": true,
+        "seasonViews": true,
+        "armoryIdempotent": true,
+        "extractionDeployment": true,
+        "royaleDeployment": true,
+        "responsive": true,
+        "touchNavigation": true,
+        "gamepadButtonHarness": true,
+        "errors": []
+      }
+    ],
+    "viewports": [
+      [
+        1920,
+        1080
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        844,
+        390
+      ]
+    ],
+    "visuallyReviewed": [
+      "start",
+      "home",
+      "multiplayer",
+      "contagion",
+      "holdout",
+      "competitive",
+      "royale",
+      "extraction",
+      "loadout",
+      "settings",
+      "season",
+      "armory",
+      "expedition HUDs",
+      "mobile home/settings/Holdout"
+    ],
+    "native": [
+      "navigation",
+      "perch access",
+      "bot orders",
+      "Holdout",
+      "Payload",
+      "cover",
+      "expeditions"
+    ],
+    "nativeWasmParity": {
+      "ticks": 93600,
+      "checkpoints": 780,
+      "maps": [
+        4,
+        5,
+        6
+      ]
+    },
+    "regressionScripts": 43,
+    "servicesUnitTests": 18,
+    "servicesReleaseRebuilt": true,
+    "server": [
+      {
+        "mode": 19,
+        "map": 4,
+        "rules": 0,
+        "ranked": false,
+        "capacity": 8,
+        "reconnect": true,
+        "ticks": 81,
+        "checkpoints": 1,
+        "ops": 54
+      },
+      {
+        "mode": 19,
+        "map": 6,
+        "rules": 0,
+        "ranked": false,
+        "capacity": 12,
+        "reconnect": true,
+        "ticks": 72,
+        "checkpoints": 1,
+        "ops": 53
+      },
+      {
+        "mode": 20,
+        "map": 5,
+        "rules": 0,
+        "ranked": false,
+        "capacity": 2,
+        "reconnect": true,
+        "ticks": 79,
+        "checkpoints": 1,
+        "ops": 76
+      },
+      {
+        "mode": 20,
+        "map": 6,
+        "rules": 0,
+        "ranked": false,
+        "capacity": 1,
+        "reconnect": true,
+        "ticks": 76,
+        "checkpoints": 1,
+        "ops": 55
+      },
+      {
+        "mode": 0,
+        "map": 0,
+        "rules": 16,
+        "ranked": false,
+        "capacity": 4,
+        "reconnect": true,
+        "ticks": 72,
+        "checkpoints": 1,
+        "ops": 52
+      },
+      {
+        "mode": 4,
+        "map": 0,
+        "rules": 0,
+        "ranked": true,
+        "capacity": 8,
+        "reconnect": true,
+        "ticks": 75,
+        "checkpoints": 1,
+        "ops": 54
+      }
+    ],
+    "coverPrediction": {
+      "latencyMs": 80,
+      "jitterMs": 20,
+      "stallMs": 80,
+      "samples": 272,
+      "p50Metres": 0,
+      "p95Metres": 0.05499669990676955,
+      "maxMetres": 1.4476566129739565,
+      "over2Metres": 0,
+      "pending": 0
+    },
+    "naturalBotMatches": [
+      {
+        "mode": 19,
+        "map": 4,
+        "seed": 1,
+        "ticks": 2257,
+        "cacheMask": 251,
+        "intel": 0,
+        "status": 1,
+        "alive": 1
+      },
+      {
+        "mode": 19,
+        "map": 4,
+        "seed": 2,
+        "ticks": 2776,
+        "cacheMask": 251,
+        "intel": 0,
+        "status": 1,
+        "alive": 1
+      },
+      {
+        "mode": 19,
+        "map": 5,
+        "seed": 1,
+        "ticks": 2017,
+        "cacheMask": 255,
+        "intel": 0,
+        "status": 1,
+        "alive": 1
+      },
+      {
+        "mode": 19,
+        "map": 5,
+        "seed": 2,
+        "ticks": 1582,
+        "cacheMask": 219,
+        "intel": 0,
+        "status": 1,
+        "alive": 1
+      },
+      {
+        "mode": 19,
+        "map": 6,
+        "seed": 1,
+        "ticks": 4498,
+        "cacheMask": 255,
+        "intel": 0,
+        "status": 1,
+        "alive": 1
+      },
+      {
+        "mode": 19,
+        "map": 6,
+        "seed": 2,
+        "ticks": 2102,
+        "cacheMask": 251,
+        "intel": 0,
+        "status": 1,
+        "alive": 1
+      },
+      {
+        "mode": 20,
+        "map": 4,
+        "seed": 1,
+        "ticks": 2491,
+        "cacheMask": 1,
+        "intel": 1,
+        "status": 2,
+        "alive": 0
+      },
+      {
+        "mode": 20,
+        "map": 4,
+        "seed": 2,
+        "ticks": 2588,
+        "cacheMask": 1,
+        "intel": 1,
+        "status": 2,
+        "alive": 0
+      },
+      {
+        "mode": 20,
+        "map": 5,
+        "seed": 1,
+        "ticks": 2866,
+        "cacheMask": 33,
+        "intel": 1,
+        "status": 2,
+        "alive": 0
+      },
+      {
+        "mode": 20,
+        "map": 5,
+        "seed": 2,
+        "ticks": 4566,
+        "cacheMask": 49,
+        "intel": 1,
+        "status": 1,
+        "alive": 3
+      },
+      {
+        "mode": 20,
+        "map": 6,
+        "seed": 1,
+        "ticks": 2722,
+        "cacheMask": 33,
+        "intel": 1,
+        "status": 2,
+        "alive": 0
+      },
+      {
+        "mode": 20,
+        "map": 6,
+        "seed": 2,
+        "ticks": 2618,
+        "cacheMask": 33,
+        "intel": 1,
+        "status": 2,
+        "alive": 0
+      }
+    ],
+    "captureValidationRerun": true,
+    "backendOnlyBoundaryRerun": true
+  },
+  "limitations": [
+    "No hosted production service provisioned; deployment container images were not rebuilt in this pass.",
+    "Bots-only extraction sample: 1 of 6 squads extracted; 5 wiped. This does not establish human balance.",
+    "Browser checks use software WebGL, touch emulation and a gamepad-input harness, not physical-device performance tests.",
+    "Extraction is a PvE intel raid without a persistent stash; cover movement has no sticky cover, authored wall bounce or active reload.",
+    "Research covers dated documented revisions with explicit coverage gaps, not every competitor release or live store rotation."
+  ],
+  "evidence": {
+    "armory-desktop.png": {
+      "bytes": 647230,
+      "sha256": "523a9fa06e6f85d333c07c419f6635a4b719b5f35c1df09e7c61018995fc778e"
+    },
+    "bots-balanced.log": {
+      "bytes": 844,
+      "sha256": "bbbf813f664a2f2ccd47182be4cbc8694579894149deef0b9fdd9fda8b1e2f0e"
+    },
+    "bots-spread.log": {
+      "bytes": 839,
+      "sha256": "3e3064b3f4cf181b02e45f679ae2b1fd2ede394dc3115b433f924c585702d4e0"
+    },
+    "browser.json": {
+      "bytes": 909,
+      "sha256": "27b956f3a7ec8a2da784be7a7f50e6d3c8c2243782ef897475e9685dede32413"
+    },
+    "browser.log": {
+      "bytes": 934,
+      "sha256": "c3ef740b44b860ad70e9d8c8c91190e7405f523121f3326df2e3dec953781733"
+    },
+    "build-final.log": {
+      "bytes": 5352,
+      "sha256": "a10ecf6a8db910568d7fef3db00a9a0939ca5f92eea024f08b12a82d155ec20c"
+    },
+    "build.log": {
+      "bytes": 1971,
+      "sha256": "164c2b86998f79e70bb215c632613b3e6fb6050804a6a486f9efe0b09aa54baf"
+    },
+    "competitive-desktop.png": {
+      "bytes": 1257483,
+      "sha256": "42d6cb26fda6d12e191cf7c54d2ba6b407c831ec4eace472a9d6a3819ea8f619"
+    },
+    "contagion-desktop.png": {
+      "bytes": 1115492,
+      "sha256": "794f210bbaf4a13c6dfb30ffd27bb0238ed94cf07711e7ea41942097d47c0287"
+    },
+    "expeditions-final.log": {
+      "bytes": 2987,
+      "sha256": "f26bf0a097d19ea61d7f028c9b06d0f94a0d5a77c90d4bdfa3fc2402ec99b2de"
+    },
+    "extraction-desktop.png": {
+      "bytes": 1117710,
+      "sha256": "4bf854fe2934e0bb6dc6453a8d0ec179655ad551f5a4d43fad85167295bc9cb1"
+    },
+    "extraction-hud-desktop.png": {
+      "bytes": 728552,
+      "sha256": "75bdad3a6eedadea48c119ea110bb46fe8eda2af6455a1a0dde52c62ae5c211c"
+    },
+    "holdout-desktop.png": {
+      "bytes": 1297251,
+      "sha256": "a9b431d5146ebfdedd5987f3bb97c71979aee5d2bdc5497449e6678ada7aff8a"
+    },
+    "holdout-landscape.png": {
+      "bytes": 246341,
+      "sha256": "a2c9ebaed7cc14c99b1190b0fe110ba577e602fc2d4d69d5174da5e7d7c728b0"
+    },
+    "holdout-mobile.png": {
+      "bytes": 258730,
+      "sha256": "30b270700e2ec914deb8ff44997165b6a2e9e28eae4ed242a518545c77a48216"
+    },
+    "home-desktop.png": {
+      "bytes": 1361873,
+      "sha256": "ca19456ff915fea222b93f81a4a3dec5195321c36992add9eb7e69188914ffd0"
+    },
+    "home-landscape.png": {
+      "bytes": 250904,
+      "sha256": "6f178849ae9581a9429212b10eaf0a3d1f3dd4f7b55ea34624ecf8c8a5a1f72c"
+    },
+    "home-mobile.png": {
+      "bytes": 308679,
+      "sha256": "09071b20b4d93ffee2f5b91d12a9dd280cba29f5dc1c01e9b0fd32084f2ea181"
+    },
+    "loadout-desktop.png": {
+      "bytes": 772653,
+      "sha256": "b75c59523f306a5d7806235b4467d141c0c03bc8716c87fd323c94dbd27f5f4d"
+    },
+    "multiplayer-desktop.png": {
+      "bytes": 1255864,
+      "sha256": "a7e0db3e9d1fdaf2c3686f382a525793e4318230d5a928460b59287ca6b08da0"
+    },
+    "native.log": {
+      "bytes": 562,
+      "sha256": "08c9e4a1132ea676c70e69aaaeefa90a6432e342200db7a685b365f850305f9f"
+    },
+    "prediction.log": {
+      "bytes": 451,
+      "sha256": "8bae14b5fb99cab2beab67378616b7d57f48d5fe7249a300e2d676113e275f7a"
+    },
+    "regressions-final.log": {
+      "bytes": 23511,
+      "sha256": "d857dbcddfad6994c20e5caf87c30aa69500ded51787bab9506a8943e5c71c86"
+    },
+    "regressions.log": {
+      "bytes": 23511,
+      "sha256": "d857dbcddfad6994c20e5caf87c30aa69500ded51787bab9506a8943e5c71c86"
+    },
+    "royale-desktop.png": {
+      "bytes": 1241788,
+      "sha256": "d9467093c3ca5685317cf4f7a9a352683407198474548b6b85d5b0ba69d15751"
+    },
+    "royale-hud-desktop.png": {
+      "bytes": 1160876,
+      "sha256": "66a0f1ed475f21f81ad34331c39bab7556ce2746434cf0a6e8c48d47a90683c9"
+    },
+    "season-desktop.png": {
+      "bytes": 797813,
+      "sha256": "e33e7280195cbd7e337f17af5aa735d010dd850090611e004f743afeeeded129"
+    },
+    "server-build.log": {
+      "bytes": 1583,
+      "sha256": "92dfecb1bfc95ddc227927baa6be6530373d3ef4a5cabe00a05a4fef590d55e7"
+    },
+    "server-expedition.log": {
+      "bytes": 1123,
+      "sha256": "2dd65e798428001c7d532b3f302b6093f0e7e706ebc59b54ea150db26f82401e"
+    },
+    "server.log": {
+      "bytes": 1025,
+      "sha256": "611731d6ff9d3f2d43946b23822c78e2b328134843731d39ad14e17947577157"
+    },
+    "services.log": {
+      "bytes": 11247,
+      "sha256": "f05fc86231a1b9274538adfeb973acd98e740267ff323ba4ec36488b1d3d1cdd"
+    },
+    "settings-desktop.png": {
+      "bytes": 552377,
+      "sha256": "d276de8dc35aba997b9f6b23c71b2e2dc3562000436f11767b54333c17e07963"
+    },
+    "settings-landscape.png": {
+      "bytes": 211008,
+      "sha256": "aa78f40a83aabe380ac559cc9d39ae0416661dfa1624217b16a758031c3562f7"
+    },
+    "settings-mobile.png": {
+      "bytes": 202707,
+      "sha256": "fae0625c2ec793dc253fc592c1b8572588e155c4096d300e485444fa5826fd01"
+    },
+    "start-desktop.png": {
+      "bytes": 1764558,
+      "sha256": "a9c2e92a89f4733056c50696364830bcddbb55398ad2bc8afbbdf93a889fdd62"
+    }
+  }
+}

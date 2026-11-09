@@ -1,0 +1,2 @@
+{"pass":true,"ticks":365,"checkpoints":12,"ops":687,"downs":0,"revives":0,"audited":111,"attached":92,"turns":8,"peeks":15,"roundTripMs":160,"omittedInputMessages":2,"predictedErrorCorrected":true,"reconnectAuthoritativeState":true,"extensionBytes":30}
+PASS native server cover: actual input, delayed reconciliation, missing inputs, correction, authoritative reconnect, exact native/WASM replay and captured-script corners

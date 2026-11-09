@@ -1,0 +1,82 @@
+[
+  {
+    "map": 0,
+    "waveTarget": 10,
+    "slots": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "capacity": 4,
+    "credits": 250,
+    "armor": 75,
+    "reconnect": true,
+    "ticks": 123,
+    "checkpoints": 2,
+    "ops": 376
+  },
+  {
+    "map": 4,
+    "waveTarget": 20,
+    "slots": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "capacity": 4,
+    "credits": 250,
+    "armor": 75,
+    "reconnect": true,
+    "ticks": 159,
+    "checkpoints": 2,
+    "ops": 555
+  },
+  {
+    "map": 0,
+    "waveTarget": 0,
+    "slots": [
+      0
+    ],
+    "capacity": 1,
+    "credits": 250,
+    "armor": 75,
+    "reconnect": true,
+    "ticks": 150,
+    "checkpoints": 2,
+    "ops": 123
+  },
+  {
+    "map": 4,
+    "waveTarget": 10,
+    "slots": [
+      0,
+      1
+    ],
+    "capacity": 2,
+    "credits": 250,
+    "armor": 75,
+    "reconnect": true,
+    "ticks": 153,
+    "checkpoints": 2,
+    "ops": 260
+  },
+  {
+    "map": 1,
+    "waveTarget": 20,
+    "slots": [
+      0,
+      1,
+      2
+    ],
+    "capacity": 3,
+    "credits": 250,
+    "armor": 75,
+    "reconnect": true,
+    "ticks": 161,
+    "checkpoints": 2,
+    "ops": 418
+  }
+]
+PASS native Holdout co-op seats/capacity, server purchases, separate wallets, receipts, reconnect and exact WASM replays

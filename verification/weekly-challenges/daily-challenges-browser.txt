@@ -1,0 +1,1412 @@
+salvo.html native progress and reward accounting
+salvo.html reconnect and lifecycle boundaries
+salvo.html Holdout and responsive layout
+salvo.html daily challenges PASS
+web/index.html native progress and reward accounting
+web/index.html reconnect and lifecycle boundaries
+web/index.html Holdout and responsive layout
+web/index.html daily challenges PASS
+[
+  {
+    "target": "salvo.html",
+    "defaultOff": true,
+    "singlePinReplaceUntrackPersisted": true,
+    "sortChoices": true,
+    "actualNativeKill": {
+      "events": 1,
+      "ticks": 1,
+      "lane": {
+        "x": -14,
+        "z": -24
+      },
+      "kills": 1,
+      "weaponKills": 1
+    },
+    "projection": {
+      "unchanged": true,
+      "checksum": true,
+      "saved": [
+        2,
+        14,
+        5
+      ],
+      "xp": 0,
+      "cr": 3000
+    },
+    "bank": {
+      "base": 200,
+      "delta": 1700,
+      "credits": 170,
+      "ids": [
+        "kills"
+      ],
+      "saved": [
+        2,
+        15,
+        5
+      ],
+      "repeated": true
+    },
+    "nativeDraw": {
+      "outcome": "Draw",
+      "ids": [
+        "matches"
+      ],
+      "p": [
+        3,
+        1,
+        0
+      ],
+      "delta": 1250,
+      "hidesAtEnd": true,
+      "career": {
+        "id": 3,
+        "at": 1794087596,
+        "mode": 0,
+        "map": 0,
+        "duration": 2,
+        "ranked": false,
+        "rules": 0,
+        "modified": false,
+        "contextKnown": true,
+        "outcome": "draw",
+        "kills": 0,
+        "deaths": 0,
+        "score": 0,
+        "xp": 1250,
+        "seconds": 2,
+        "heads": 0,
+        "stats": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "practiceExcluded": {
+      "hidden": true,
+      "pinned": true,
+      "unchanged": true
+    },
+    "midnight": {
+      "held": true,
+      "credited": true,
+      "rolled": true
+    },
+    "deviceAccountBoundary": true,
+    "realPausedReconnect": {
+      "same": true,
+      "bundle": true,
+      "kills": 2,
+      "state": "paused",
+      "generation": true,
+      "pauseVisible": true
+    },
+    "welcomeIdentityFixtures": {
+      "newMatch": true,
+      "oldBank": true,
+      "newServer": true,
+      "completedStartsFresh": true,
+      "explicitJoinFresh": true,
+      "expiredSeatFresh": true,
+      "newResumeKeyFresh": true,
+      "careerExcluded": true
+    },
+    "replayExcluded": {
+      "hidden": true,
+      "unchanged": true
+    },
+    "zombiesExcluded": true,
+    "keyboardCloseFocus": true,
+    "controller": {
+      "opened": true,
+      "sorted": true,
+      "tracked": true,
+      "untracked": true,
+      "replaced": true,
+      "closed": true
+    },
+    "hudBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 992.40625,
+          "width": 238,
+          "height": 73.59375
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 202,
+          "width": 160,
+          "height": 59.1875
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 183,
+          "width": 160,
+          "height": 36
+        }
+      }
+    ],
+    "holdoutBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "scale": 1,
+        "tracker": {
+          "x": 14,
+          "y": 233,
+          "width": 160,
+          "height": 59.1875
+        },
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 171.375,
+          "height": 150.1875
+        },
+        "neighbors": {
+          "#hp": {
+            "x": 14,
+            "y": 193,
+            "width": 160,
+            "height": 36
+          },
+          "#ammo": {
+            "x": 89.36000061035156,
+            "y": 317.6177978515625,
+            "width": 71.18374633789062,
+            "height": 23.18218994140625
+          },
+          "#holdWallet": {
+            "x": 14,
+            "y": 162,
+            "width": 160,
+            "height": 27
+          },
+          "#minimap": {
+            "x": 12,
+            "y": 12,
+            "width": 100,
+            "height": 100
+          },
+          "#tUse": {
+            "x": 390,
+            "y": 214,
+            "width": 66,
+            "height": 66
+          },
+          "#tFire": {
+            "x": 732,
+            "y": 208,
+            "width": 86,
+            "height": 86
+          },
+          "#tJump": {
+            "x": 656,
+            "y": 254,
+            "width": 58,
+            "height": 58
+          },
+          "#tPause": {
+            "x": 402,
+            "y": 82,
+            "width": 42,
+            "height": 42
+          },
+          "#tKnife": {
+            "x": 596,
+            "y": 192,
+            "width": 48,
+            "height": 48
+          },
+          "#tAds": {
+            "x": 662,
+            "y": 182,
+            "width": 58,
+            "height": 58
+          },
+          "#tReload": {
+            "x": 758,
+            "y": 142,
+            "width": 50,
+            "height": 50
+          },
+          "#tSwap": {
+            "x": 702,
+            "y": 118,
+            "width": 50,
+            "height": 50
+          },
+          "#tNade": {
+            "x": 758,
+            "y": 84,
+            "width": 50,
+            "height": 50
+          },
+          "#tCrouch": {
+            "x": 584,
+            "y": 306,
+            "width": 54,
+            "height": 54
+          },
+          "#tStim": {
+            "x": 654,
+            "y": 126,
+            "width": 42,
+            "height": 42
+          },
+          "#tField": {
+            "x": 596,
+            "y": 126,
+            "width": 42,
+            "height": 42
+          }
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "scale": 1.3,
+        "tracker": {
+          "x": 14,
+          "y": 233,
+          "width": 160,
+          "height": 59.1875
+        },
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 171.375,
+          "height": 150.1875
+        },
+        "neighbors": {
+          "#hp": {
+            "x": 14,
+            "y": 193,
+            "width": 160,
+            "height": 36
+          },
+          "#ammo": {
+            "x": 116.16218566894531,
+            "y": 295.9375,
+            "width": 92.515625,
+            "height": 30.1378173828125
+          },
+          "#holdWallet": {
+            "x": 14,
+            "y": 162,
+            "width": 160,
+            "height": 27
+          },
+          "#minimap": {
+            "x": 12,
+            "y": 12,
+            "width": 100,
+            "height": 100
+          },
+          "#tUse": {
+            "x": 390,
+            "y": 214,
+            "width": 66,
+            "height": 66
+          },
+          "#tFire": {
+            "x": 732,
+            "y": 208,
+            "width": 86,
+            "height": 86
+          },
+          "#tJump": {
+            "x": 656,
+            "y": 254,
+            "width": 58,
+            "height": 58
+          },
+          "#tPause": {
+            "x": 402,
+            "y": 82,
+            "width": 42,
+            "height": 42
+          },
+          "#tKnife": {
+            "x": 596,
+            "y": 192,
+            "width": 48,
+            "height": 48
+          },
+          "#tAds": {
+            "x": 662,
+            "y": 182,
+            "width": 58,
+            "height": 58
+          },
+          "#tReload": {
+            "x": 758,
+            "y": 142,
+            "width": 50,
+            "height": 50
+          },
+          "#tSwap": {
+            "x": 702,
+            "y": 118,
+            "width": 50,
+            "height": 50
+          },
+          "#tNade": {
+            "x": 758,
+            "y": 84,
+            "width": 50,
+            "height": 50
+          },
+          "#tCrouch": {
+            "x": 584,
+            "y": 306,
+            "width": 54,
+            "height": 54
+          },
+          "#tStim": {
+            "x": 654,
+            "y": 126,
+            "width": 42,
+            "height": 42
+          },
+          "#tField": {
+            "x": 596,
+            "y": 126,
+            "width": 42,
+            "height": 42
+          }
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "scale": 1,
+        "tracker": {
+          "x": 14,
+          "y": 195,
+          "width": 160,
+          "height": 48
+        },
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 101
+        },
+        "neighbors": {
+          "#hp": {
+            "x": 14,
+            "y": 168,
+            "width": 160,
+            "height": 25
+          },
+          "#ammo": {
+            "x": 75.72000122070312,
+            "y": 263.7959289550781,
+            "width": 79.36000061035156,
+            "height": 20.024078369140625
+          },
+          "#holdWallet": {
+            "x": 14,
+            "y": 156,
+            "width": 160,
+            "height": 10
+          },
+          "#minimap": {
+            "x": 12,
+            "y": 12,
+            "width": 100,
+            "height": 100
+          },
+          "#tUse": {
+            "x": 252,
+            "y": 144,
+            "width": 66,
+            "height": 66
+          },
+          "#tFire": {
+            "x": 456,
+            "y": 138,
+            "width": 86,
+            "height": 86
+          },
+          "#tJump": {
+            "x": 380,
+            "y": 184,
+            "width": 58,
+            "height": 58
+          },
+          "#tPause": {
+            "x": 264,
+            "y": 82,
+            "width": 42,
+            "height": 42
+          },
+          "#tKnife": {
+            "x": 320,
+            "y": 122,
+            "width": 48,
+            "height": 48
+          },
+          "#tAds": {
+            "x": 386,
+            "y": 112,
+            "width": 58,
+            "height": 58
+          },
+          "#tReload": {
+            "x": 482,
+            "y": 72,
+            "width": 50,
+            "height": 50
+          },
+          "#tSwap": {
+            "x": 426,
+            "y": 48,
+            "width": 50,
+            "height": 50
+          },
+          "#tNade": {
+            "x": 482,
+            "y": 14,
+            "width": 50,
+            "height": 50
+          },
+          "#tCrouch": {
+            "x": 308,
+            "y": 236,
+            "width": 54,
+            "height": 54
+          },
+          "#tStim": {
+            "x": 378,
+            "y": 56,
+            "width": 42,
+            "height": 42
+          },
+          "#tField": {
+            "x": 320,
+            "y": 56,
+            "width": 42,
+            "height": 42
+          }
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "scale": 1.3,
+        "tracker": {
+          "x": 14,
+          "y": 195,
+          "width": 160,
+          "height": 48
+        },
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 101
+        },
+        "neighbors": {
+          "#hp": {
+            "x": 14,
+            "y": 168,
+            "width": 160,
+            "height": 25
+          },
+          "#ammo": {
+            "x": 98.43406677246094,
+            "y": 246.94969177246094,
+            "width": 103.16218566894531,
+            "height": 26.030319213867188
+          },
+          "#holdWallet": {
+            "x": 14,
+            "y": 156,
+            "width": 160,
+            "height": 10
+          },
+          "#minimap": {
+            "x": 12,
+            "y": 12,
+            "width": 100,
+            "height": 100
+          },
+          "#tUse": {
+            "x": 252,
+            "y": 144,
+            "width": 66,
+            "height": 66
+          },
+          "#tFire": {
+            "x": 456,
+            "y": 138,
+            "width": 86,
+            "height": 86
+          },
+          "#tJump": {
+            "x": 380,
+            "y": 184,
+            "width": 58,
+            "height": 58
+          },
+          "#tPause": {
+            "x": 264,
+            "y": 82,
+            "width": 42,
+            "height": 42
+          },
+          "#tKnife": {
+            "x": 320,
+            "y": 122,
+            "width": 48,
+            "height": 48
+          },
+          "#tAds": {
+            "x": 386,
+            "y": 112,
+            "width": 58,
+            "height": 58
+          },
+          "#tReload": {
+            "x": 482,
+            "y": 72,
+            "width": 50,
+            "height": 50
+          },
+          "#tSwap": {
+            "x": 426,
+            "y": 48,
+            "width": 50,
+            "height": 50
+          },
+          "#tNade": {
+            "x": 482,
+            "y": 14,
+            "width": 50,
+            "height": 50
+          },
+          "#tCrouch": {
+            "x": 308,
+            "y": 236,
+            "width": 54,
+            "height": 54
+          },
+          "#tStim": {
+            "x": 378,
+            "y": 56,
+            "width": 42,
+            "height": 42
+          },
+          "#tField": {
+            "x": 320,
+            "y": 56,
+            "width": 42,
+            "height": 42
+          }
+        },
+        "noOverlap": true
+      }
+    ],
+    "pickerBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 650,
+          "y": 233.5,
+          "width": 620,
+          "height": 613
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 112.5,
+          "width": 352,
+          "height": 619
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 112,
+          "y": 8,
+          "width": 620,
+          "height": 374
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        }
+      }
+    ],
+    "screenshots": [
+      "daily-hud-standalone-1920x1080.png",
+      "daily-hud-standalone-844x390.png",
+      "daily-hud-standalone-568x320.png",
+      "daily-holdout-standalone-844x390-scale1.png",
+      "daily-holdout-standalone-844x390-scale1.3.png",
+      "daily-holdout-standalone-568x320-scale1.png",
+      "daily-holdout-standalone-568x320-scale1.3.png",
+      "daily-picker-standalone-1920x1080.png",
+      "daily-picker-standalone-390x844.png",
+      "daily-picker-standalone-844x390.png",
+      "daily-picker-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "defaultOff": true,
+    "singlePinReplaceUntrackPersisted": true,
+    "sortChoices": true,
+    "actualNativeKill": {
+      "events": 1,
+      "ticks": 1,
+      "lane": {
+        "x": -14,
+        "z": -24
+      },
+      "kills": 1,
+      "weaponKills": 1
+    },
+    "projection": {
+      "unchanged": true,
+      "checksum": true,
+      "saved": [
+        2,
+        14,
+        5
+      ],
+      "xp": 0,
+      "cr": 3000
+    },
+    "bank": {
+      "base": 200,
+      "delta": 1700,
+      "credits": 170,
+      "ids": [
+        "kills"
+      ],
+      "saved": [
+        2,
+        15,
+        5
+      ],
+      "repeated": true
+    },
+    "nativeDraw": {
+      "outcome": "Draw",
+      "ids": [
+        "matches"
+      ],
+      "p": [
+        3,
+        1,
+        0
+      ],
+      "delta": 1250,
+      "hidesAtEnd": true,
+      "career": {
+        "id": 3,
+        "at": 1794087617,
+        "mode": 0,
+        "map": 0,
+        "duration": 2,
+        "ranked": false,
+        "rules": 0,
+        "modified": false,
+        "contextKnown": true,
+        "outcome": "draw",
+        "kills": 0,
+        "deaths": 0,
+        "score": 0,
+        "xp": 1250,
+        "seconds": 2,
+        "heads": 0,
+        "stats": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "practiceExcluded": {
+      "hidden": true,
+      "pinned": true,
+      "unchanged": true
+    },
+    "midnight": {
+      "held": true,
+      "credited": true,
+      "rolled": true
+    },
+    "deviceAccountBoundary": true,
+    "realPausedReconnect": {
+      "same": true,
+      "bundle": true,
+      "kills": 2,
+      "state": "paused",
+      "generation": true,
+      "pauseVisible": true
+    },
+    "welcomeIdentityFixtures": {
+      "newMatch": true,
+      "oldBank": true,
+      "newServer": true,
+      "completedStartsFresh": true,
+      "explicitJoinFresh": true,
+      "expiredSeatFresh": true,
+      "newResumeKeyFresh": true,
+      "careerExcluded": true
+    },
+    "replayExcluded": {
+      "hidden": true,
+      "unchanged": true
+    },
+    "zombiesExcluded": true,
+    "keyboardCloseFocus": true,
+    "controller": {
+      "opened": true,
+      "sorted": true,
+      "tracked": true,
+      "untracked": true,
+      "replaced": true,
+      "closed": true
+    },
+    "hudBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 992.40625,
+          "width": 238,
+          "height": 73.59375
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 202,
+          "width": 160,
+          "height": 59.1875
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "tracker": {
+          "x": 14,
+          "y": 183,
+          "width": 160,
+          "height": 36
+        }
+      }
+    ],
+    "holdoutBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "scale": 1,
+        "tracker": {
+          "x": 14,
+          "y": 233,
+          "width": 160,
+          "height": 59.1875
+        },
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 171.375,
+          "height": 150.1875
+        },
+        "neighbors": {
+          "#hp": {
+            "x": 14,
+            "y": 193,
+            "width": 160,
+            "height": 36
+          },
+          "#ammo": {
+            "x": 89.36000061035156,
+            "y": 317.6177978515625,
+            "width": 71.18374633789062,
+            "height": 23.18218994140625
+          },
+          "#holdWallet": {
+            "x": 14,
+            "y": 162,
+            "width": 160,
+            "height": 27
+          },
+          "#minimap": {
+            "x": 12,
+            "y": 12,
+            "width": 100,
+            "height": 100
+          },
+          "#tUse": {
+            "x": 390,
+            "y": 214,
+            "width": 66,
+            "height": 66
+          },
+          "#tFire": {
+            "x": 732,
+            "y": 208,
+            "width": 86,
+            "height": 86
+          },
+          "#tJump": {
+            "x": 656,
+            "y": 254,
+            "width": 58,
+            "height": 58
+          },
+          "#tPause": {
+            "x": 402,
+            "y": 82,
+            "width": 42,
+            "height": 42
+          },
+          "#tKnife": {
+            "x": 596,
+            "y": 192,
+            "width": 48,
+            "height": 48
+          },
+          "#tAds": {
+            "x": 662,
+            "y": 182,
+            "width": 58,
+            "height": 58
+          },
+          "#tReload": {
+            "x": 758,
+            "y": 142,
+            "width": 50,
+            "height": 50
+          },
+          "#tSwap": {
+            "x": 702,
+            "y": 118,
+            "width": 50,
+            "height": 50
+          },
+          "#tNade": {
+            "x": 758,
+            "y": 84,
+            "width": 50,
+            "height": 50
+          },
+          "#tCrouch": {
+            "x": 584,
+            "y": 306,
+            "width": 54,
+            "height": 54
+          },
+          "#tStim": {
+            "x": 654,
+            "y": 126,
+            "width": 42,
+            "height": 42
+          },
+          "#tField": {
+            "x": 596,
+            "y": 126,
+            "width": 42,
+            "height": 42
+          }
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "scale": 1.3,
+        "tracker": {
+          "x": 14,
+          "y": 233,
+          "width": 160,
+          "height": 59.1875
+        },
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 171.375,
+          "height": 150.1875
+        },
+        "neighbors": {
+          "#hp": {
+            "x": 14,
+            "y": 193,
+            "width": 160,
+            "height": 36
+          },
+          "#ammo": {
+            "x": 116.16218566894531,
+            "y": 295.9375,
+            "width": 92.515625,
+            "height": 30.1378173828125
+          },
+          "#holdWallet": {
+            "x": 14,
+            "y": 162,
+            "width": 160,
+            "height": 27
+          },
+          "#minimap": {
+            "x": 12,
+            "y": 12,
+            "width": 100,
+            "height": 100
+          },
+          "#tUse": {
+            "x": 390,
+            "y": 214,
+            "width": 66,
+            "height": 66
+          },
+          "#tFire": {
+            "x": 732,
+            "y": 208,
+            "width": 86,
+            "height": 86
+          },
+          "#tJump": {
+            "x": 656,
+            "y": 254,
+            "width": 58,
+            "height": 58
+          },
+          "#tPause": {
+            "x": 402,
+            "y": 82,
+            "width": 42,
+            "height": 42
+          },
+          "#tKnife": {
+            "x": 596,
+            "y": 192,
+            "width": 48,
+            "height": 48
+          },
+          "#tAds": {
+            "x": 662,
+            "y": 182,
+            "width": 58,
+            "height": 58
+          },
+          "#tReload": {
+            "x": 758,
+            "y": 142,
+            "width": 50,
+            "height": 50
+          },
+          "#tSwap": {
+            "x": 702,
+            "y": 118,
+            "width": 50,
+            "height": 50
+          },
+          "#tNade": {
+            "x": 758,
+            "y": 84,
+            "width": 50,
+            "height": 50
+          },
+          "#tCrouch": {
+            "x": 584,
+            "y": 306,
+            "width": 54,
+            "height": 54
+          },
+          "#tStim": {
+            "x": 654,
+            "y": 126,
+            "width": 42,
+            "height": 42
+          },
+          "#tField": {
+            "x": 596,
+            "y": 126,
+            "width": 42,
+            "height": 42
+          }
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "scale": 1,
+        "tracker": {
+          "x": 14,
+          "y": 195,
+          "width": 160,
+          "height": 48
+        },
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 101
+        },
+        "neighbors": {
+          "#hp": {
+            "x": 14,
+            "y": 168,
+            "width": 160,
+            "height": 25
+          },
+          "#ammo": {
+            "x": 75.72000122070312,
+            "y": 263.7959289550781,
+            "width": 79.36000061035156,
+            "height": 20.024078369140625
+          },
+          "#holdWallet": {
+            "x": 14,
+            "y": 156,
+            "width": 160,
+            "height": 10
+          },
+          "#minimap": {
+            "x": 12,
+            "y": 12,
+            "width": 100,
+            "height": 100
+          },
+          "#tUse": {
+            "x": 252,
+            "y": 144,
+            "width": 66,
+            "height": 66
+          },
+          "#tFire": {
+            "x": 456,
+            "y": 138,
+            "width": 86,
+            "height": 86
+          },
+          "#tJump": {
+            "x": 380,
+            "y": 184,
+            "width": 58,
+            "height": 58
+          },
+          "#tPause": {
+            "x": 264,
+            "y": 82,
+            "width": 42,
+            "height": 42
+          },
+          "#tKnife": {
+            "x": 320,
+            "y": 122,
+            "width": 48,
+            "height": 48
+          },
+          "#tAds": {
+            "x": 386,
+            "y": 112,
+            "width": 58,
+            "height": 58
+          },
+          "#tReload": {
+            "x": 482,
+            "y": 72,
+            "width": 50,
+            "height": 50
+          },
+          "#tSwap": {
+            "x": 426,
+            "y": 48,
+            "width": 50,
+            "height": 50
+          },
+          "#tNade": {
+            "x": 482,
+            "y": 14,
+            "width": 50,
+            "height": 50
+          },
+          "#tCrouch": {
+            "x": 308,
+            "y": 236,
+            "width": 54,
+            "height": 54
+          },
+          "#tStim": {
+            "x": 378,
+            "y": 56,
+            "width": 42,
+            "height": 42
+          },
+          "#tField": {
+            "x": 320,
+            "y": 56,
+            "width": 42,
+            "height": 42
+          }
+        },
+        "noOverlap": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "scale": 1.3,
+        "tracker": {
+          "x": 14,
+          "y": 195,
+          "width": 160,
+          "height": 48
+        },
+        "group": {
+          "x": 14,
+          "y": 142,
+          "width": 160,
+          "height": 101
+        },
+        "neighbors": {
+          "#hp": {
+            "x": 14,
+            "y": 168,
+            "width": 160,
+            "height": 25
+          },
+          "#ammo": {
+            "x": 98.43406677246094,
+            "y": 246.94969177246094,
+            "width": 103.16218566894531,
+            "height": 26.030319213867188
+          },
+          "#holdWallet": {
+            "x": 14,
+            "y": 156,
+            "width": 160,
+            "height": 10
+          },
+          "#minimap": {
+            "x": 12,
+            "y": 12,
+            "width": 100,
+            "height": 100
+          },
+          "#tUse": {
+            "x": 252,
+            "y": 144,
+            "width": 66,
+            "height": 66
+          },
+          "#tFire": {
+            "x": 456,
+            "y": 138,
+            "width": 86,
+            "height": 86
+          },
+          "#tJump": {
+            "x": 380,
+            "y": 184,
+            "width": 58,
+            "height": 58
+          },
+          "#tPause": {
+            "x": 264,
+            "y": 82,
+            "width": 42,
+            "height": 42
+          },
+          "#tKnife": {
+            "x": 320,
+            "y": 122,
+            "width": 48,
+            "height": 48
+          },
+          "#tAds": {
+            "x": 386,
+            "y": 112,
+            "width": 58,
+            "height": 58
+          },
+          "#tReload": {
+            "x": 482,
+            "y": 72,
+            "width": 50,
+            "height": 50
+          },
+          "#tSwap": {
+            "x": 426,
+            "y": 48,
+            "width": 50,
+            "height": 50
+          },
+          "#tNade": {
+            "x": 482,
+            "y": 14,
+            "width": 50,
+            "height": 50
+          },
+          "#tCrouch": {
+            "x": 308,
+            "y": 236,
+            "width": 54,
+            "height": 54
+          },
+          "#tStim": {
+            "x": 378,
+            "y": 56,
+            "width": 42,
+            "height": 42
+          },
+          "#tField": {
+            "x": 320,
+            "y": 56,
+            "width": 42,
+            "height": 42
+          }
+        },
+        "noOverlap": true
+      }
+    ],
+    "pickerBounds": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "dialog": {
+          "x": 650,
+          "y": 233.5,
+          "width": 620,
+          "height": 613
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 112.5,
+          "width": 352,
+          "height": 619
+        }
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 112,
+          "y": 8,
+          "width": 620,
+          "height": 374
+        }
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "dialog": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        }
+      }
+    ],
+    "screenshots": [
+      "daily-hud-web-1920x1080.png",
+      "daily-hud-web-844x390.png",
+      "daily-hud-web-568x320.png",
+      "daily-holdout-web-844x390-scale1.png",
+      "daily-holdout-web-844x390-scale1.3.png",
+      "daily-holdout-web-568x320-scale1.png",
+      "daily-holdout-web-568x320-scale1.3.png",
+      "daily-picker-web-1920x1080.png",
+      "daily-picker-web-390x844.png",
+      "daily-picker-web-844x390.png",
+      "daily-picker-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

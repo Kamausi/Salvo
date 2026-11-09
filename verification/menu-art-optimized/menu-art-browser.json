@@ -1,0 +1,274 @@
+[
+  {
+    "target": "salvo.html",
+    "images": {
+      "zombies": [
+        1448,
+        1086
+      ],
+      "holdout": [
+        1448,
+        1086
+      ],
+      "main": [
+        1672,
+        941
+      ],
+      "extraction": [
+        1024,
+        1536
+      ],
+      "standard": [
+        1448,
+        1086
+      ],
+      "survival": [
+        1024,
+        1536
+      ],
+      "multiplayer": [
+        1024,
+        1536
+      ],
+      "competitive": [
+        1448,
+        1086
+      ],
+      "royale": [
+        1024,
+        1536
+      ]
+    },
+    "runtimeArt": {
+      "main": {
+        "mime": "image/webp",
+        "bytes": 154024,
+        "webp": true,
+        "sha256": "f4058dab115537a503a72dfeb84dfd7021d309f82099582196b3028ea8c6bfa3"
+      },
+      "multiplayer": {
+        "mime": "image/webp",
+        "bytes": 242980,
+        "webp": true,
+        "sha256": "6c7fff809a4a54bd8f71b6a414ab21386c937fe1539ec8d4086fee4b48258d69"
+      },
+      "survival": {
+        "mime": "image/webp",
+        "bytes": 180410,
+        "webp": true,
+        "sha256": "ce5f473524661469a4cb6878c1ef196767b813176d5b595f7d470e4d866d0e41"
+      },
+      "royale": {
+        "mime": "image/webp",
+        "bytes": 166614,
+        "webp": true,
+        "sha256": "6258173542d4f507143fae7ae7d8bd6dd0e279b1273c403432718058b0db3cf3"
+      },
+      "extraction": {
+        "mime": "image/webp",
+        "bytes": 161834,
+        "webp": true,
+        "sha256": "9df82963e2022abbbcabc9a0b5d7085f02ef5f756993c199fdb4246f023c5211"
+      },
+      "standard": {
+        "mime": "image/webp",
+        "bytes": 329772,
+        "webp": true,
+        "sha256": "e626abc05f6c2cb0746e87730bd55400a7211ed14416762e20264ca7206b82c8"
+      },
+      "competitive": {
+        "mime": "image/webp",
+        "bytes": 243124,
+        "webp": true,
+        "sha256": "ea1cc2112dad6a8ae2804c399e739598ee620181b41a26ec2ca4082c83d8770e"
+      },
+      "zombies": {
+        "mime": "image/webp",
+        "bytes": 154634,
+        "webp": true,
+        "sha256": "0369ff6326b1d502ef0d173b74139232972aabb2efb4b3ccd3ebee91cd82f482"
+      },
+      "holdout": {
+        "mime": "image/webp",
+        "bytes": 252328,
+        "webp": true,
+        "sha256": "645e14c3c88c5a59a5aef6b697c8482c474f410841bf8b8720c2344503bbc2ef"
+      }
+    },
+    "sourceArtBytes": 21931197,
+    "runtimeArtBytes": 1885720,
+    "nineDistinctImages": true,
+    "viewports": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "startAccessible": true,
+        "allCardsAccessible": true,
+        "survivalVerticalOrder": true,
+        "correctRoleArt": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "startAccessible": true,
+        "allCardsAccessible": true,
+        "survivalVerticalOrder": true,
+        "correctRoleArt": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "startAccessible": true,
+        "allCardsAccessible": true,
+        "survivalVerticalOrder": true,
+        "correctRoleArt": true
+      }
+    ],
+    "offlineImages": true,
+    "offlineReload": false,
+    "standaloneExternalImages": [],
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "images": {
+      "zombies": [
+        1448,
+        1086
+      ],
+      "holdout": [
+        1448,
+        1086
+      ],
+      "main": [
+        1672,
+        941
+      ],
+      "extraction": [
+        1024,
+        1536
+      ],
+      "standard": [
+        1448,
+        1086
+      ],
+      "survival": [
+        1024,
+        1536
+      ],
+      "multiplayer": [
+        1024,
+        1536
+      ],
+      "competitive": [
+        1448,
+        1086
+      ],
+      "royale": [
+        1024,
+        1536
+      ]
+    },
+    "runtimeArt": {
+      "main": {
+        "mime": "image/webp",
+        "bytes": 154024,
+        "webp": true,
+        "sha256": "f4058dab115537a503a72dfeb84dfd7021d309f82099582196b3028ea8c6bfa3"
+      },
+      "multiplayer": {
+        "mime": "image/webp",
+        "bytes": 242980,
+        "webp": true,
+        "sha256": "6c7fff809a4a54bd8f71b6a414ab21386c937fe1539ec8d4086fee4b48258d69"
+      },
+      "survival": {
+        "mime": "image/webp",
+        "bytes": 180410,
+        "webp": true,
+        "sha256": "ce5f473524661469a4cb6878c1ef196767b813176d5b595f7d470e4d866d0e41"
+      },
+      "royale": {
+        "mime": "image/webp",
+        "bytes": 166614,
+        "webp": true,
+        "sha256": "6258173542d4f507143fae7ae7d8bd6dd0e279b1273c403432718058b0db3cf3"
+      },
+      "extraction": {
+        "mime": "image/webp",
+        "bytes": 161834,
+        "webp": true,
+        "sha256": "9df82963e2022abbbcabc9a0b5d7085f02ef5f756993c199fdb4246f023c5211"
+      },
+      "standard": {
+        "mime": "image/webp",
+        "bytes": 329772,
+        "webp": true,
+        "sha256": "e626abc05f6c2cb0746e87730bd55400a7211ed14416762e20264ca7206b82c8"
+      },
+      "competitive": {
+        "mime": "image/webp",
+        "bytes": 243124,
+        "webp": true,
+        "sha256": "ea1cc2112dad6a8ae2804c399e739598ee620181b41a26ec2ca4082c83d8770e"
+      },
+      "zombies": {
+        "mime": "image/webp",
+        "bytes": 154634,
+        "webp": true,
+        "sha256": "0369ff6326b1d502ef0d173b74139232972aabb2efb4b3ccd3ebee91cd82f482"
+      },
+      "holdout": {
+        "mime": "image/webp",
+        "bytes": 252328,
+        "webp": true,
+        "sha256": "645e14c3c88c5a59a5aef6b697c8482c474f410841bf8b8720c2344503bbc2ef"
+      }
+    },
+    "sourceArtBytes": 21931197,
+    "runtimeArtBytes": 1885720,
+    "nineDistinctImages": true,
+    "viewports": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "startAccessible": true,
+        "allCardsAccessible": true,
+        "survivalVerticalOrder": true,
+        "correctRoleArt": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "startAccessible": true,
+        "allCardsAccessible": true,
+        "survivalVerticalOrder": true,
+        "correctRoleArt": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "startAccessible": true,
+        "allCardsAccessible": true,
+        "survivalVerticalOrder": true,
+        "correctRoleArt": true
+      }
+    ],
+    "offlineImages": true,
+    "offlineReload": true,
+    "standaloneExternalImages": null,
+    "errors": []
+  }
+]

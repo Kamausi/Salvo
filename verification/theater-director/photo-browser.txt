@@ -1,0 +1,26 @@
+[
+  {
+    "target": "salvo.html",
+    "pngDimensions": [
+      640,
+      360
+    ],
+    "replayUnchanged": true,
+    "cameraControls": true,
+    "restoration": true,
+    "mobileFits": true,
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "pngDimensions": [
+      640,
+      360
+    ],
+    "replayUnchanged": true,
+    "cameraControls": true,
+    "restoration": true,
+    "mobileFits": true,
+    "errors": []
+  }
+]

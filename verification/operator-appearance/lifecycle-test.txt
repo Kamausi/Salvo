@@ -1,0 +1,2 @@
+[{"kind":"expiry","elapsedMs":60009,"preservedWhileAway":true,"resetAtExpiry":true},{"kind":"rotation","mode":15,"seats":[0,1],"unchangedProfiles":true,"newRosterSize":18}]
+PASS 60-second reservation expiry and mixed-mode reseating retain correct appearance ownership

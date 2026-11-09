@@ -1,0 +1,9 @@
+# Salvo.html is built from src/ by tools/bundle.py.
+Salvo.html linguist-generated=true -diff
+*.wasm binary
+*.glb binary
+*.bin binary
+*.woff binary
+*.webp binary
+*.jpg binary
+*.png binary

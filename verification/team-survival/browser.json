@@ -1,0 +1,312 @@
+[
+  {
+    "target": "salvo.html",
+    "mode": 21,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 332,
+      "y": 241.796875,
+      "width": 180,
+      "height": 24
+    }
+  },
+  {
+    "target": "salvo.html",
+    "mode": 22,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 332,
+      "y": 241.796875,
+      "width": 180,
+      "height": 24
+    }
+  },
+  {
+    "target": "salvo.html",
+    "mode": 23,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 332,
+      "y": 241.796875,
+      "width": 180,
+      "height": 24
+    }
+  },
+  {
+    "target": "salvo.html",
+    "mode": 15,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 14,
+      "y": 244,
+      "width": 300,
+      "height": 38
+    }
+  },
+  {
+    "target": "salvo.html",
+    "mode": 20,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 332,
+      "y": 241.796875,
+      "width": 180,
+      "height": 24
+    }
+  },
+  {
+    "target": "salvo.html",
+    "localDownAndIncomingRevive": true,
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "mode": 21,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 332,
+      "y": 241.796875,
+      "width": 180,
+      "height": 24
+    }
+  },
+  {
+    "target": "web/index.html",
+    "mode": 22,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 332,
+      "y": 241.796875,
+      "width": 180,
+      "height": 24
+    }
+  },
+  {
+    "target": "web/index.html",
+    "mode": 23,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 332,
+      "y": 241.796875,
+      "width": 180,
+      "height": 24
+    }
+  },
+  {
+    "target": "web/index.html",
+    "mode": 15,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 14,
+      "y": 244,
+      "width": 300,
+      "height": 38
+    }
+  },
+  {
+    "target": "web/index.html",
+    "mode": 20,
+    "victim": 1,
+    "helper": 0,
+    "downEvents": 1,
+    "health": 35,
+    "dead": 0,
+    "midpoint": {
+      "progress": 0.49999964237213135,
+      "helperFlags": 262192,
+      "weaponVisible": false,
+      "cross": "0",
+      "markerPixels": 24.000000000000007
+    },
+    "completion": {
+      "interrupted": true,
+      "down": false,
+      "deaths": 0,
+      "score": 75,
+      "health": 40,
+      "weapon": true
+    },
+    "mobileHudBounds": {
+      "x": 332,
+      "y": 241.796875,
+      "width": 180,
+      "height": 24
+    }
+  },
+  {
+    "target": "web/index.html",
+    "localDownAndIncomingRevive": true,
+    "consoleErrors": []
+  }
+]

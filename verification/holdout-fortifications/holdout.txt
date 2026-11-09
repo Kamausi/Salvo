@@ -1,0 +1,12 @@
+PASS Holdout depot placement: seven maps, sixteen seeds, open separated reachable ground
+PASS authoritative proximity, eligibility, prices, hold cancellation, release latch, cooldown and no wasted restocks
+PASS shared armory race, weapon cache, three upgrade tiers, quote changes, reconnect/death persistence
+PASS damage reward bounds, weapon-only upgrades, armor depletion/headshot bypass, credit cap and view isolation
+map 0 prep purchases 4
+map 1 prep purchases 4
+map 2 prep purchases 4
+map 3 prep purchases 4
+map 4 prep purchases 4
+map 5 prep purchases 4
+map 6 prep purchases 4
+PASS squad bots purchase armor during preparation on all seven maps

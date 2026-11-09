@@ -1,0 +1,75 @@
+[
+  {
+    "target": "salvo.html",
+    "keyboardBuildCancelRepair": true,
+    "touchBuild": true,
+    "sentrySnapshotRendering": true,
+    "capture": {
+      "built": true,
+      "empty": true,
+      "seek": true
+    },
+    "legacyCaptureHidden": true,
+    "mobileBounds": [
+      {
+        "id": "holdWallet",
+        "x": 14,
+        "y": 164,
+        "w": 160,
+        "h": 27
+      },
+      {
+        "id": "capBar",
+        "x": 14,
+        "y": 244,
+        "w": 300,
+        "h": 38
+      },
+      {
+        "id": "tUse",
+        "x": 390,
+        "y": 214,
+        "w": 66,
+        "h": 66
+      }
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "keyboardBuildCancelRepair": true,
+    "touchBuild": true,
+    "sentrySnapshotRendering": true,
+    "capture": {
+      "built": true,
+      "empty": true,
+      "seek": true
+    },
+    "legacyCaptureHidden": true,
+    "mobileBounds": [
+      {
+        "id": "holdWallet",
+        "x": 14,
+        "y": 164,
+        "w": 160,
+        "h": 27
+      },
+      {
+        "id": "capBar",
+        "x": 14,
+        "y": 244,
+        "w": 300,
+        "h": 38
+      },
+      {
+        "id": "tUse",
+        "x": 390,
+        "y": 214,
+        "w": 66,
+        "h": 66
+      }
+    ],
+    "consoleErrors": []
+  }
+]
+PASS production fortification browser: purchases, repairs, keyboard/touch, sentry rendering, capture seeking, legacy omission, clean console

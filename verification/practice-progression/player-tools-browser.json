@@ -1,0 +1,28 @@
+[
+  {
+    "target": "salvo.html",
+    "tutorial": {
+      "completed": true
+    },
+    "settingsRestored": true,
+    "noXP": true,
+    "chatRoundTrip": true,
+    "textSafe": true,
+    "mute": true,
+    "inputSuppressed": true,
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "tutorial": {
+      "completed": true
+    },
+    "settingsRestored": true,
+    "noXP": true,
+    "chatRoundTrip": true,
+    "textSafe": true,
+    "mute": true,
+    "inputSuppressed": true,
+    "errors": []
+  }
+]

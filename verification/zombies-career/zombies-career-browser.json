@@ -1,0 +1,308 @@
+[
+  {
+    "target": "salvo.html",
+    "actualRuns": {
+      "v": 1,
+      "nextId": 5,
+      "totals": [
+        {
+          "difficulty": "standard",
+          "runs": 4,
+          "cleared": 1,
+          "overrun": 1,
+          "left": 1,
+          "restarted": 1,
+          "kills": 1,
+          "heads": 1,
+          "points": 2100,
+          "seconds": 8,
+          "bestCompleted": 10,
+          "bestRound": 10
+        },
+        {
+          "difficulty": "veteran",
+          "runs": 1,
+          "cleared": 0,
+          "overrun": 0,
+          "left": 1,
+          "restarted": 0,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 1,
+          "bestCompleted": 0,
+          "bestRound": 0
+        }
+      ],
+      "history": [
+        {
+          "id": 5,
+          "at": 1793969611,
+          "difficulty": "veteran",
+          "target": 0,
+          "activeReload": false,
+          "outcome": "quit",
+          "round": 0,
+          "completed": 0,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 1
+        },
+        {
+          "id": 4,
+          "at": 1793969610,
+          "difficulty": "standard",
+          "target": 10,
+          "activeReload": true,
+          "outcome": "quit",
+          "round": 0,
+          "completed": 0,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 2
+        },
+        {
+          "id": 3,
+          "at": 1793969610,
+          "difficulty": "standard",
+          "target": 10,
+          "activeReload": true,
+          "outcome": "restarted",
+          "round": 0,
+          "completed": 0,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 1
+        },
+        {
+          "id": 2,
+          "at": 1793969610,
+          "difficulty": "standard",
+          "target": 10,
+          "activeReload": true,
+          "outcome": "overrun",
+          "round": 3,
+          "completed": 2,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 3
+        },
+        {
+          "id": 1,
+          "at": 1793969609,
+          "difficulty": "standard",
+          "target": 10,
+          "activeReload": true,
+          "outcome": "completed",
+          "round": 10,
+          "completed": 10,
+          "kills": 1,
+          "heads": 1,
+          "points": 600,
+          "seconds": 2
+        }
+      ]
+    },
+    "pauseExcluded": true,
+    "realHeadshot": true,
+    "completedAndOverrun": true,
+    "retryAndParentExit": true,
+    "duplicateOldFutureForeignRejected": true,
+    "deployedOptionsPreserved": true,
+    "profileUntouched": true,
+    "reloadPersisted": true,
+    "legacyBestWithoutFakeHistory": true,
+    "generatedPagination": [
+      20,
+      20,
+      10
+    ],
+    "accountUiFixtureGetOnly": true,
+    "keyboardFocus": true,
+    "compactLobbyEntry": true,
+    "mobileBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 16.875,
+          "y": 15.59375,
+          "width": 810.234375,
+          "height": 358.796875
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 7.796875,
+          "y": 21.09375,
+          "width": 374.390625,
+          "height": 801.796875
+        }
+      }
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "actualRuns": {
+      "v": 1,
+      "nextId": 5,
+      "totals": [
+        {
+          "difficulty": "standard",
+          "runs": 4,
+          "cleared": 1,
+          "overrun": 1,
+          "left": 1,
+          "restarted": 1,
+          "kills": 1,
+          "heads": 1,
+          "points": 2100,
+          "seconds": 8,
+          "bestCompleted": 10,
+          "bestRound": 10
+        },
+        {
+          "difficulty": "veteran",
+          "runs": 1,
+          "cleared": 0,
+          "overrun": 0,
+          "left": 1,
+          "restarted": 0,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 1,
+          "bestCompleted": 0,
+          "bestRound": 0
+        }
+      ],
+      "history": [
+        {
+          "id": 5,
+          "at": 1793969627,
+          "difficulty": "veteran",
+          "target": 0,
+          "activeReload": false,
+          "outcome": "quit",
+          "round": 0,
+          "completed": 0,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 1
+        },
+        {
+          "id": 4,
+          "at": 1793969626,
+          "difficulty": "standard",
+          "target": 10,
+          "activeReload": true,
+          "outcome": "quit",
+          "round": 0,
+          "completed": 0,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 2
+        },
+        {
+          "id": 3,
+          "at": 1793969626,
+          "difficulty": "standard",
+          "target": 10,
+          "activeReload": true,
+          "outcome": "restarted",
+          "round": 0,
+          "completed": 0,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 1
+        },
+        {
+          "id": 2,
+          "at": 1793969626,
+          "difficulty": "standard",
+          "target": 10,
+          "activeReload": true,
+          "outcome": "overrun",
+          "round": 3,
+          "completed": 2,
+          "kills": 0,
+          "heads": 0,
+          "points": 500,
+          "seconds": 3
+        },
+        {
+          "id": 1,
+          "at": 1793969626,
+          "difficulty": "standard",
+          "target": 10,
+          "activeReload": true,
+          "outcome": "completed",
+          "round": 10,
+          "completed": 10,
+          "kills": 1,
+          "heads": 1,
+          "points": 600,
+          "seconds": 2
+        }
+      ]
+    },
+    "pauseExcluded": true,
+    "realHeadshot": true,
+    "completedAndOverrun": true,
+    "retryAndParentExit": true,
+    "duplicateOldFutureForeignRejected": true,
+    "deployedOptionsPreserved": true,
+    "profileUntouched": true,
+    "reloadPersisted": true,
+    "legacyBestWithoutFakeHistory": true,
+    "generatedPagination": [
+      20,
+      20,
+      10
+    ],
+    "accountUiFixtureGetOnly": true,
+    "keyboardFocus": true,
+    "compactLobbyEntry": true,
+    "mobileBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 16.875,
+          "y": 15.59375,
+          "width": 810.234375,
+          "height": 358.796875
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 7.796875,
+          "y": 21.09375,
+          "width": 374.390625,
+          "height": 801.796875
+        }
+      }
+    ],
+    "consoleErrors": []
+  }
+]

@@ -1,0 +1,92 @@
+[
+  {
+    "target": "salvo.html",
+    "nativeDelivery": true,
+    "completedNativeResult": true,
+    "offlinePersisted": true,
+    "singleCommit": true,
+    "practiceOnlineExcluded": true,
+    "accountModeCount": 24,
+    "pagination": [
+      20,
+      12
+    ],
+    "modeFilter": true,
+    "legacyUnknown": true,
+    "staleAccountRejected": true,
+    "failureClearsData": true,
+    "keyboardCloseFocus": true,
+    "mobileBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 16.875,
+          "y": 15.59375,
+          "width": 810.234375,
+          "height": 358.796875
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 7.796875,
+          "y": 21.09375,
+          "width": 374.390625,
+          "height": 801.796875
+        }
+      }
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "nativeDelivery": true,
+    "completedNativeResult": true,
+    "offlinePersisted": true,
+    "singleCommit": true,
+    "practiceOnlineExcluded": true,
+    "accountModeCount": 24,
+    "pagination": [
+      20,
+      12
+    ],
+    "modeFilter": true,
+    "legacyUnknown": true,
+    "staleAccountRejected": true,
+    "failureClearsData": true,
+    "keyboardCloseFocus": true,
+    "mobileBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 16.875,
+          "y": 15.59375,
+          "width": 810.234375,
+          "height": 358.796875
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 7.796875,
+          "y": 21.09375,
+          "width": 374.390625,
+          "height": 801.796875
+        }
+      }
+    ],
+    "consoleErrors": []
+  }
+]

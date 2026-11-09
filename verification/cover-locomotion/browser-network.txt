@@ -1,0 +1,3 @@
+salvo.html {"online": true, "capability": 1, "predictedTurn": true, "renderedTurn": true, "cover": [9, 3, 0, 0, 0, 0, 0], "pending": 0, "badSnapshots": 0, "hint": "F \u00b7 Turn corner  /  C \u00b7 Exit"}
+web/index.html {"online": true, "capability": 1, "predictedTurn": true, "renderedTurn": true, "cover": [9, 3, 0, 0, 0, 0, 0], "pending": 0, "badSnapshots": 0, "hint": "F \u00b7 Turn corner  /  C \u00b7 Exit"}
+PASS real browser negotiation, prediction, turn flags, delayed reconciliation and cover HUD for both builds

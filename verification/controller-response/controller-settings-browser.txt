@@ -1,0 +1,440 @@
+salvo.html migration, settings, keyboard/touch and persistence
+salvo.html native mapping, look and device lifecycle
+salvo.html Zombies boundary and corrupt saved preferences
+salvo.html controller settings PASS
+web/index.html migration, settings, keyboard/touch and persistence
+web/index.html native mapping, look and device lifecycle
+web/index.html Zombies boundary and corrupt saved preferences
+web/index.html controller settings PASS
+[
+  {
+    "target": "salvo.html",
+    "legacySeededOnce": {
+      "version": 1,
+      "preset": "standard",
+      "look": 1.65,
+      "ads": 0.75,
+      "invertY": false,
+      "moveDeadzone": 0.14,
+      "lookDeadzone": 0.14,
+      "curve": "classic",
+      "curvePower": 2
+    },
+    "persistedIndependentProfile": {
+      "version": 1,
+      "preset": "tactical",
+      "look": 1.7,
+      "ads": 0.75,
+      "invertY": true,
+      "moveDeadzone": 0.14,
+      "lookDeadzone": 0.14,
+      "curve": "classic",
+      "curvePower": 2
+    },
+    "resetAndCorruptStorage": true,
+    "settingsReadOnlyForSimulation": true,
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "allControlsReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "allControlsReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "allControlsReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "allControlsReachable": true
+      }
+    ],
+    "navigation": {
+      "preset": true,
+      "slider": true,
+      "checkbox": true,
+      "physicalBack": true,
+      "reset": true
+    },
+    "nativeInputAndStances": {
+      "standard": {
+        "crouch": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 2
+        },
+        "prone": {
+          "bits": 64,
+          "request": 0,
+          "stance": 2,
+          "tick": 3
+        },
+        "released": 0,
+        "melee": 512,
+        "heldMelee": 0,
+        "label": "B"
+      },
+      "tactical": {
+        "crouch": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 10
+        },
+        "prone": {
+          "bits": 64,
+          "request": 0,
+          "stance": 2,
+          "tick": 11
+        },
+        "released": 0,
+        "melee": 512,
+        "heldMelee": 0,
+        "label": "R3"
+      },
+      "presetChange": {
+        "heldBits": 0,
+        "freshBits": 512
+      }
+    },
+    "look": {
+      "normal": {
+        "yaw": -0.02944835045970795,
+        "pitch": -0.02355868036776636,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "independent": {
+        "yaw": -0.02944835045970795,
+        "pitch": -0.02355868036776636,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "doubled": {
+        "yaw": -0.0588967009194159,
+        "pitch": -0.04711736073553272,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "aimed": {
+        "yaw": -0.010346717729086578,
+        "pitch": -0.008277374183269263,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "adsFactor": 0.35135135135135137,
+      "inverted": {
+        "yaw": -0.02944835045970795,
+        "pitch": 0.02355868036776636,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "moveQuiet": {
+        "yaw": -0.0024691358024691358,
+        "pitch": -0.0019753086419753087,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "lookQuiet": {
+        "yaw": 0,
+        "pitch": 0,
+        "mx": 0.2222222222222222,
+        "mz": 0.2222222222222222
+      }
+    },
+    "deviceCleanup": {
+      "active": true,
+      "unplug": true,
+      "heldReconnect": true,
+      "releasedRearm": true,
+      "replacement": true,
+      "stillHeld": true,
+      "replacementRearm": true,
+      "chat": true,
+      "mouseFire": true,
+      "mouseAds": true,
+      "nonPadRequest": true,
+      "nonPadRequestConsumed": true
+    },
+    "pauseDialogs": {
+      "hud": true,
+      "back": true,
+      "daily": true,
+      "startCloses": true,
+      "resume": true
+    },
+    "theater": {
+      "play": true,
+      "physicalBack": true
+    },
+    "trainingPrompts": {
+      "prompt": "Press R3 to crouch.",
+      "binds": "Controller: left stick move, right stick look, triggers aim and fire, A jump, R3 crouch (hold for prone), X reload (hold to use), Y swap, bumpers tactical and lethal, B knife, d-pad streaks and field upgrade.",
+      "noXP": true
+    },
+    "comparisonBack": true,
+    "zombiesBoundary": {
+      "sens": 2.5,
+      "ads": 0.3,
+      "padB": true,
+      "hasNativePreset": false
+    },
+    "screenshots": [
+      "controller-standalone-1920x1080.png",
+      "controller-standalone-390x844.png",
+      "controller-standalone-844x390.png",
+      "controller-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "legacySeededOnce": {
+      "version": 1,
+      "preset": "standard",
+      "look": 1.65,
+      "ads": 0.75,
+      "invertY": false,
+      "moveDeadzone": 0.14,
+      "lookDeadzone": 0.14,
+      "curve": "classic",
+      "curvePower": 2
+    },
+    "persistedIndependentProfile": {
+      "version": 1,
+      "preset": "tactical",
+      "look": 1.7,
+      "ads": 0.75,
+      "invertY": true,
+      "moveDeadzone": 0.14,
+      "lookDeadzone": 0.14,
+      "curve": "classic",
+      "curvePower": 2
+    },
+    "resetAndCorruptStorage": true,
+    "settingsReadOnlyForSimulation": true,
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "allControlsReachable": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "allControlsReachable": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "allControlsReachable": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "allControlsReachable": true
+      }
+    ],
+    "navigation": {
+      "preset": true,
+      "slider": true,
+      "checkbox": true,
+      "physicalBack": true,
+      "reset": true
+    },
+    "nativeInputAndStances": {
+      "standard": {
+        "crouch": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 2
+        },
+        "prone": {
+          "bits": 64,
+          "request": 0,
+          "stance": 2,
+          "tick": 3
+        },
+        "released": 0,
+        "melee": 512,
+        "heldMelee": 0,
+        "label": "B"
+      },
+      "tactical": {
+        "crouch": {
+          "bits": 32,
+          "request": 0,
+          "stance": 1,
+          "tick": 10
+        },
+        "prone": {
+          "bits": 64,
+          "request": 0,
+          "stance": 2,
+          "tick": 11
+        },
+        "released": 0,
+        "melee": 512,
+        "heldMelee": 0,
+        "label": "R3"
+      },
+      "presetChange": {
+        "heldBits": 0,
+        "freshBits": 512
+      }
+    },
+    "look": {
+      "normal": {
+        "yaw": -0.02944835045970795,
+        "pitch": -0.02355868036776636,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "independent": {
+        "yaw": -0.02944835045970795,
+        "pitch": -0.02355868036776636,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "doubled": {
+        "yaw": -0.0588967009194159,
+        "pitch": -0.04711736073553272,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "aimed": {
+        "yaw": -0.010346717729086578,
+        "pitch": -0.008277374183269263,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "adsFactor": 0.35135135135135137,
+      "inverted": {
+        "yaw": -0.02944835045970795,
+        "pitch": 0.02355868036776636,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "moveQuiet": {
+        "yaw": -0.0024691358024691358,
+        "pitch": -0.0019753086419753087,
+        "mx": 0,
+        "mz": -0.0
+      },
+      "lookQuiet": {
+        "yaw": 0,
+        "pitch": 0,
+        "mx": 0.2222222222222222,
+        "mz": 0.2222222222222222
+      }
+    },
+    "deviceCleanup": {
+      "active": true,
+      "unplug": true,
+      "heldReconnect": true,
+      "releasedRearm": true,
+      "replacement": true,
+      "stillHeld": true,
+      "replacementRearm": true,
+      "chat": true,
+      "mouseFire": true,
+      "mouseAds": true,
+      "nonPadRequest": true,
+      "nonPadRequestConsumed": true
+    },
+    "pauseDialogs": {
+      "hud": true,
+      "back": true,
+      "daily": true,
+      "startCloses": true,
+      "resume": true
+    },
+    "theater": {
+      "play": true,
+      "physicalBack": true
+    },
+    "trainingPrompts": {
+      "prompt": "Press R3 to crouch.",
+      "binds": "Controller: left stick move, right stick look, triggers aim and fire, A jump, R3 crouch (hold for prone), X reload (hold to use), Y swap, bumpers tactical and lethal, B knife, d-pad streaks and field upgrade.",
+      "noXP": true
+    },
+    "comparisonBack": true,
+    "zombiesBoundary": {
+      "sens": 2.5,
+      "ads": 0.3,
+      "padB": true,
+      "hasNativePreset": false
+    },
+    "screenshots": [
+      "controller-web-1920x1080.png",
+      "controller-web-390x844.png",
+      "controller-web-844x390.png",
+      "controller-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

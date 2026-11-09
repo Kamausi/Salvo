@@ -1,0 +1,16 @@
+[
+  {
+    "target": "salvo.html",
+    "wallAndDoor": true,
+    "offlineCategories": 8,
+    "gameplayAndRngParityTicks": 600,
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "wallAndDoor": true,
+    "offlineCategories": 8,
+    "gameplayAndRngParityTicks": 600,
+    "consoleErrors": []
+  }
+]

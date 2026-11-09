@@ -1,0 +1,32 @@
+$ node test_controller_remap.cjs
+PASS controller remapping: unchanged old profiles, complete own-key bijections, atomic fallback, reserved controls, isolated swaps and preserved tuning
+$ node test_controller_response.cjs
+PASS controller response: additive v1 migration, independent bounds, exact classic signed-zero parity, monotone odd bounded curves and unchanged axes
+$ node test_weekly_challenges.cjs
+PASS weekly challenges: local Monday/DST/year boundaries, three deterministic goal groups, bounded records/pins, immutable projection, independent exactly-once rewards and canonical XP
+$ node test_weapon_compare_build.cjs
+PASS candidate builds: isolated attachment drafts, same-weapon edits, primary/Gunfighter/secondary caps, collision cleanup and invalid draft rejection
+$ node test_controller_settings.cjs
+PASS controller settings: independent defaults/migration, strict saved-value sanitization, preset mapping and bounded deadzone response
+$ node tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+$ node test_weapon_compare.cjs
+PASS weapon comparison: eligible slots, Overkill exclusions, isolated replacements, same-weapon attachment preservation, duplicate-secondary reset and signed rating deltas
+$ node test_hud_layouts.cjs
+PASS HUD layouts: bounded profile validation, unknown-version fallback, stable families, immutable per-family updates, live/paused resolution and practice/replay/menu isolation
+$ node test_daily_challenges.cjs
+PASS daily challenges: deterministic legacy selection, bounded validation/pins, immutable provisional rows, stable fraction sorting, all gain categories, result-only goals, practice exclusion and exactly-once bank
+$ node test_client_reliability.cjs
+PASS: 3 script syntax checks; Unicode and legacy codes; streak reset; per-canvas out-of-order draws; clipboard rejection/success; stale showcase error and pagination; hostile ranked values.
+$ node test_match_ui.cjs
+PASS 24-mode scoreboard schemas, unavailable-data distinction, time formatting and active-reload presentation states
+$ node test_theater_cadence.cjs
+PASS Theater cadence: server60/custom75, correct checkpoint indices, final/short checksums, local600 and malformed metadata
+$ node test_sound_captions.cjs
+PASS sound captions: independent default-off preferences, bounded burst merging/priority, two lines, directions, audibility filters, live-source removal, lifecycle cancellation and no stale replay
+$ node test_visual_audio.cjs
+PASS visual audio: default-off migration, event filtering, camera-relative sectors, merge/priority/caps, expiry, pause/seek/background, no old caption UI
+$ node test_loading.cjs
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+$ node test_asset_pack.cjs
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads

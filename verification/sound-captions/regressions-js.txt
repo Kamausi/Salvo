@@ -1,0 +1,22 @@
+$ node tests_syntax.mjs
+SYNTAX OK 3 inline scripts
+$ node test_sound_captions.cjs
+PASS sound captions: independent default-off preferences, bounded burst merging/priority, two lines, directions, audibility filters, live-source removal, lifecycle cancellation and no stale replay
+$ node test_visual_audio.cjs
+PASS visual audio: default-off migration, event filtering, camera-relative sectors, merge/priority/caps, expiry, pause/seek/background, no old caption UI
+$ node test_combat_audio.cjs
+PASS combat audio: 7 maps, material/bridge mappings, 3D occlusion/corner cells/destroyed cover, real impact endpoints, 20–144 FPS cadence, airborne/silent/vehicle/stance/teleport/landing/reset, all Riposte recipes
+$ node test_world_audio.cjs
+PASS world audio: snapshot eligibility, opening/wreck/exit removal, range/occlusion, motion/teleport, own-seat priority, bounded reused voices, suspension/disconnection, seamless unclipped buffers; RMS {
+  loot: 0.048452956034813026,
+  tank: 0.27107425180274347,
+  jeep: 0.27107425185649947
+}
+$ node test_music.cjs
+PASS music: opt-in, separate arrangements, audio clock, no catch-up burst, voice cap, combat duck, pause/replay/hidden/mute/suspend cleanup
+$ node test_loading.cjs
+PASS loading: streaming, MIME/API fallback, HTTP/compile failure, single download, nested texture readiness and asset failure
+$ node test_asset_pack.cjs
+PASS packs: all source bytes/metadata, buffer reuse, truncated/malformed packs, ranges/depth/prototype safety, integrity options and failed downloads
+$ node test_rendering.cjs
+Rendering: exact triangle attributes, bounds, mixed geometry, uint32/fallback, and prop resource lifetimes passed

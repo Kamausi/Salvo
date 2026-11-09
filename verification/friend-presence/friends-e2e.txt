@@ -1,0 +1,1 @@
+PASS friends endpoints: {"authenticated":true,"noStore":true,"caseInsensitiveNames":true,"duplicateRequestSafe":true,"recipientConsent":true,"thirdPartyIsolation":true,"restartPersistence":true,"requestPreference":true,"removeDeclineCancel":true,"rateLimit":true}

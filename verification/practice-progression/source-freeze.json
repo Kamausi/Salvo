@@ -1,0 +1,50 @@
+{
+  "game.template.html": {
+    "bytes": 1014855,
+    "sha256": "230bb5470b94d5bc4fc685a3800167a560e6dfb53052bea009a79303471b7a30"
+  },
+  "player-tools.js": {
+    "bytes": 60525,
+    "sha256": "ec00afae8fda72a558a6906160e196c62e51455ca5585bf6a41dd89afd44cfb2"
+  },
+  "make.py": {
+    "bytes": 6930,
+    "sha256": "2134b7c02ba58d411a343eb7754734734d6d9e69c776c6f39ae0677d66652cad"
+  },
+  "tools/build_web.py": {
+    "bytes": 9634,
+    "sha256": "b6c3bdb3bf8169d4ea2b7a36e777c3a25ec788b7063c7fd202710f02f31ae6d5"
+  },
+  "tools/build_sublevel.py": {
+    "bytes": 1970,
+    "sha256": "336debcf7d3e07419c712c529eeec24b975a37263ed59154d40ab3dad1e16dc8"
+  },
+  "damage-feedback.js": {
+    "bytes": 643,
+    "sha256": "a9869466e088e7676a9a0eb4a3eb0e82831dae019979bb57b5a5cafe806ab553"
+  },
+  "zombies-shell.js": {
+    "bytes": 11485,
+    "sha256": "686c07c15ca1a6175af5435b3d8c44d196df61283cf3468c3b1649796032e6f1"
+  },
+  "career-ui.js": {
+    "bytes": 13961,
+    "sha256": "7efc02dc796ceacc577ff9a892116ab9cff6b24658cf2d6fb8755500cd67a1d2"
+  },
+  "daily-challenges-ui.js": {
+    "bytes": 9206,
+    "sha256": "356b1d0774d51b0e5cd56033df9278e12b3323de8fa6228db710b670f3a760b0"
+  },
+  "weekly-challenges.js": {
+    "bytes": 3836,
+    "sha256": "0b702209d9441602d1d7904c6c3f26b8ad81e68314d4989c1c22b7444e55be5c"
+  },
+  "controller-settings.js": {
+    "bytes": 4862,
+    "sha256": "71b23a79223d85135217dc8f0c4ed68736bcc32988b124dd7801036294509904"
+  },
+  "front-end.js": {
+    "bytes": 31304,
+    "sha256": "23189982449d39a91871886488a31d81d9a659f4db99e8325c1d766b003ec28e"
+  }
+}

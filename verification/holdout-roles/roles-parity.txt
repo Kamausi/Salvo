@@ -1,0 +1,2 @@
+PASS 13 Holdout role cases: selection, rally, triage, rescue, resupply, discounts, repairs, restrictions, reconnect/reset, isolation, export, bot ability decisions
+PASS Holdout roles native/WASM: 336 checkpoints, 10080 combat ticks, seven maps, two seeds; 13 rule cases in both targets; no fixture exports shipped

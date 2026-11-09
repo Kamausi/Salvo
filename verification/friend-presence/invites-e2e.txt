@@ -1,0 +1,1 @@
+PASS party invitations: {"friendshipRequired":true,"recipientOnly":true,"noPartyCodeDisclosure":true,"duplicateSafe":true,"declinePreservesParty":true,"explicitPartySwitch":true,"oneUse":true,"alreadyMemberBlocked":true,"unfriendRevokes":true,"rateLimit":true}

@@ -1,0 +1,110 @@
+[
+  {
+    "file": "assets/menu/zombies.png",
+    "role": "zombies",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000862481f597fbc72a1dd2214e.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1448,
+    "height": 1086,
+    "bytes": 2157214,
+    "sha256": "fe9cdee3df2043b2e58f898161baa3aef68a99f708eaae703e4e87ca799389be",
+    "unchangedOriginal": true
+  },
+  {
+    "file": "assets/menu/holdout.png",
+    "role": "holdout",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000e4e481f5b4231d62ee10e3c2.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1448,
+    "height": 1086,
+    "bytes": 2665613,
+    "sha256": "127b5449a4c9c73222b4111cb9e460fa1583305012354632abbb0407034057c1",
+    "unchangedOriginal": true
+  },
+  {
+    "file": "assets/menu/main.png",
+    "role": "main",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000c14081f5b7e34b5bab0c53ea.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1672,
+    "height": 941,
+    "bytes": 2212111,
+    "sha256": "c5491349ba73dcbd4567b668d78dc466cf040a79eb44ce6794ad244af87b01a1",
+    "unchangedOriginal": true
+  },
+  {
+    "file": "assets/menu/extraction.png",
+    "role": "extraction",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000114881f5b8dbbab3b9deeb98.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1024,
+    "height": 1536,
+    "bytes": 2244129,
+    "sha256": "d26d176ad4258ff4e4f263cacb98fcb17a4704c6df939e0c369e247a007b0e6a",
+    "unchangedOriginal": true
+  },
+  {
+    "file": "assets/menu/standard.png",
+    "role": "standard",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000f82081f5a468e284383948ae.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1448,
+    "height": 1086,
+    "bytes": 2955604,
+    "sha256": "e617e0c5448cc53c4d3c0c991df12b3fbedb33c7d7f53cedaee2807bef07c992",
+    "unchangedOriginal": true
+  },
+  {
+    "file": "assets/menu/survival.png",
+    "role": "survival",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000134481f5b7a705341b9d15bf.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1024,
+    "height": 1536,
+    "bytes": 2301187,
+    "sha256": "96422766a45ac8c6864d567b38af3c1303fe5b1f315f913b982fecb8a49ff8ca",
+    "unchangedOriginal": true
+  },
+  {
+    "file": "assets/menu/multiplayer.png",
+    "role": "multiplayer",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000ad3c81f586a3324778cc7fd5.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1024,
+    "height": 1536,
+    "bytes": 2538435,
+    "sha256": "ccfdee88e73362debba664d38efe6fc1bd938b90e6d3886dc71a4278ebcbeb20",
+    "unchangedOriginal": true
+  },
+  {
+    "file": "assets/menu/competitive.png",
+    "role": "competitive",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000989881f59ce617b9bb021927.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1448,
+    "height": 1086,
+    "bytes": 2650144,
+    "sha256": "275fc4cb91e65a5811573579b132c5336e2fb92c134490aab2e69ba1805dde54",
+    "unchangedOriginal": true
+  },
+  {
+    "file": "assets/menu/royale.png",
+    "role": "royale",
+    "source": "User-supplied Pictures.zip",
+    "sourceEntry": "file_00000000a27081f5b668c55d68e51261.png",
+    "sourceFileId": "file_00000000079081f5ae3cc006bccc255b",
+    "width": 1024,
+    "height": 1536,
+    "bytes": 2206760,
+    "sha256": "f52bc276a350b6b10dbc3cd037b311d92ca19a810d5893ca240c9d8a164f7280",
+    "unchangedOriginal": true
+  }
+]

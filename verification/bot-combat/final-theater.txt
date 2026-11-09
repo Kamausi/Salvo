@@ -1,0 +1,1 @@
+PASS Theater cadence: server60/custom75, correct checkpoint indices, final/short checksums, local600 and malformed metadata

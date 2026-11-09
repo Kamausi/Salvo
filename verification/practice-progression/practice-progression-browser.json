@@ -1,0 +1,480 @@
+[
+  {
+    "target": "salvo.html",
+    "nativeCombat": {
+      "first": {
+        "victim": 2,
+        "weapon": 0,
+        "head": true,
+        "shots": 3,
+        "hits": 3,
+        "damageEvents": 3,
+        "ticks": 11,
+        "ads": 1,
+        "stance": 1
+      },
+      "second": {
+        "victim": 3,
+        "weapon": 0,
+        "head": true,
+        "shots": 3,
+        "hits": 3,
+        "damageEvents": 3,
+        "ticks": 11,
+        "ads": 1,
+        "stance": 1
+      },
+      "attachmentKill": {
+        "victim": 2,
+        "weapon": 1,
+        "head": true,
+        "shots": 4,
+        "hits": 4,
+        "damageEvents": 4,
+        "ticks": 13,
+        "ads": 1,
+        "stance": 1
+      },
+      "died": {
+        "deaths": 1,
+        "spawns": 1
+      },
+      "feedback": {
+        "ttks": [
+          0.1666666666666606,
+          0.1666666666666606
+        ],
+        "text": "Practice \u00b7 last kill0.17 s3 hits \u00b7 3 head \u00b7 122 damage \u00b7 5 m \u00b7 K-7Average of last 2: 0.17 s",
+        "hit": 0.18,
+        "medals": {
+          "first": 1,
+          "head": 2,
+          "double": 1
+        }
+      },
+      "allPersistentFieldsUnchanged": true,
+      "timeAndDoubleXpUntouched": true,
+      "sessionEligibilityLatched": true
+    },
+    "practiceObjectives": {
+      "rows": [
+        {
+          "mode": 25,
+          "reason": 6,
+          "count": 1,
+          "points": 100,
+          "session": {
+            "plants": 1,
+            "flags": 0,
+            "xp": 0
+          },
+          "partial": 0
+        },
+        {
+          "mode": 6,
+          "reason": 8,
+          "count": 1,
+          "points": 300,
+          "session": {
+            "plants": 0,
+            "flags": 1,
+            "xp": 0
+          },
+          "partial": 0
+        },
+        {
+          "mode": 4,
+          "reason": 5,
+          "count": 4,
+          "points": 40,
+          "session": {
+            "plants": 0,
+            "flags": 0,
+            "xp": 0
+          },
+          "partial": 40
+        }
+      ],
+      "unchanged": true
+    },
+    "training": {
+      "actualNativeHit": {
+        "victim": 2,
+        "weapon": 0,
+        "head": true,
+        "shots": 3,
+        "hits": 3,
+        "damageEvents": 3,
+        "ticks": 11,
+        "ads": 1,
+        "stance": 1
+      },
+      "feedback": "Practice \u00b7 last kill0.17 s3 hits \u00b7 3 head \u00b7 122 damage \u00b7 5 m \u00b7 K-7Average of last 1: 0.17 s",
+      "allSixStepsCompleted": true,
+      "skipDoesNotComplete": true,
+      "earlyExitPreservesMarker": true,
+      "eightMatchAndPersonalSettingsRestored": true,
+      "tutorialMarkerSeparateFromProgression": true
+    },
+    "normalPositiveControls": {
+      "combat": {
+        "firstHold": {
+          "mode": 4,
+          "reason": 5,
+          "count": 1,
+          "points": 10,
+          "session": {
+            "plants": 0,
+            "flags": 0,
+            "xp": 0
+          },
+          "partial": 10
+        },
+        "kill": {
+          "victim": 2,
+          "weapon": 0,
+          "head": true,
+          "shots": 3,
+          "hits": 3,
+          "damageEvents": 3,
+          "ticks": 11,
+          "ads": 1,
+          "stance": 1
+        },
+        "died": {
+          "deaths": 1,
+          "spawns": 1
+        },
+        "normalEnd": {
+          "reward": "Kills+100Headshots+50Match bonus+500Double XP+750Total+1500 XP\n    Credits earned+150 CRSeason tokens+1\n    Level 8 \u00b7 Private1,595 / 2,750\n    \n    Unlocked: Nightfall \u00b7 K-7, Ember \u00b7 K-7, Viper \u00b7 K-7",
+          "done": true,
+          "xp": 1500,
+          "practice": 0
+        },
+        "practiceEnd": {
+          "reward": "",
+          "done": true,
+          "xp": 0,
+          "practice": 1
+        },
+        "normalTimeAndDxp": true,
+        "normalThresholdUnlocks": true,
+        "latchedNormalEligibility": true,
+        "noInheritedMasteryOrMedals": true
+      },
+      "objectives": {
+        "rows": [
+          {
+            "mode": 25,
+            "reason": 6,
+            "count": 1,
+            "points": 100,
+            "session": {
+              "plants": 1,
+              "flags": 0,
+              "xp": 100
+            },
+            "partial": 0
+          },
+          {
+            "mode": 6,
+            "reason": 8,
+            "count": 1,
+            "points": 300,
+            "session": {
+              "plants": 0,
+              "flags": 1,
+              "xp": 300
+            },
+            "partial": 0
+          }
+        ],
+        "actualAttachmentKill": {
+          "victim": 2,
+          "weapon": 1,
+          "head": true,
+          "shots": 4,
+          "hits": 4,
+          "damageEvents": 4,
+          "ticks": 13,
+          "ads": 1,
+          "stance": 1
+        },
+        "attachmentLevelUnlocked": true
+      }
+    },
+    "freshSessionCaches": {
+      "clean": true
+    },
+    "reconnectRetention": {
+      "same": true,
+      "daily": true,
+      "weekly": true,
+      "caches": true,
+      "state": "paused",
+      "generation": true,
+      "pauseVisible": true
+    },
+    "resultIsolation": {
+      "reward": "",
+      "done": true,
+      "xp": 0,
+      "practice": 1
+    },
+    "theaterIsolation": {
+      "unchanged": true,
+      "realReplay": true,
+      "replayView": 3,
+      "replayViewSelected": true,
+      "localViewAndAdsRestored": true
+    },
+    "savedProfile": {
+      "fullProfileAndStoragePreserved": true,
+      "explicitFlushAndReload": true
+    },
+    "screenshots": [
+      "practice-progression-result-standalone-1920x1080.png",
+      "practice-progression-result-standalone-844x390.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "nativeCombat": {
+      "first": {
+        "victim": 2,
+        "weapon": 0,
+        "head": true,
+        "shots": 3,
+        "hits": 3,
+        "damageEvents": 3,
+        "ticks": 11,
+        "ads": 1,
+        "stance": 1
+      },
+      "second": {
+        "victim": 3,
+        "weapon": 0,
+        "head": true,
+        "shots": 3,
+        "hits": 3,
+        "damageEvents": 3,
+        "ticks": 11,
+        "ads": 1,
+        "stance": 1
+      },
+      "attachmentKill": {
+        "victim": 2,
+        "weapon": 1,
+        "head": true,
+        "shots": 4,
+        "hits": 4,
+        "damageEvents": 4,
+        "ticks": 13,
+        "ads": 1,
+        "stance": 1
+      },
+      "died": {
+        "deaths": 1,
+        "spawns": 1
+      },
+      "feedback": {
+        "ttks": [
+          0.1666666666666606,
+          0.1666666666666606
+        ],
+        "text": "Practice \u00b7 last kill0.17 s3 hits \u00b7 3 head \u00b7 122 damage \u00b7 5 m \u00b7 K-7Average of last 2: 0.17 s",
+        "hit": 0.18,
+        "medals": {
+          "first": 1,
+          "head": 2,
+          "double": 1
+        }
+      },
+      "allPersistentFieldsUnchanged": true,
+      "timeAndDoubleXpUntouched": true,
+      "sessionEligibilityLatched": true
+    },
+    "practiceObjectives": {
+      "rows": [
+        {
+          "mode": 25,
+          "reason": 6,
+          "count": 1,
+          "points": 100,
+          "session": {
+            "plants": 1,
+            "flags": 0,
+            "xp": 0
+          },
+          "partial": 0
+        },
+        {
+          "mode": 6,
+          "reason": 8,
+          "count": 1,
+          "points": 300,
+          "session": {
+            "plants": 0,
+            "flags": 1,
+            "xp": 0
+          },
+          "partial": 0
+        },
+        {
+          "mode": 4,
+          "reason": 5,
+          "count": 4,
+          "points": 40,
+          "session": {
+            "plants": 0,
+            "flags": 0,
+            "xp": 0
+          },
+          "partial": 40
+        }
+      ],
+      "unchanged": true
+    },
+    "training": {
+      "actualNativeHit": {
+        "victim": 2,
+        "weapon": 0,
+        "head": true,
+        "shots": 3,
+        "hits": 3,
+        "damageEvents": 3,
+        "ticks": 11,
+        "ads": 1,
+        "stance": 1
+      },
+      "feedback": "Practice \u00b7 last kill0.17 s3 hits \u00b7 3 head \u00b7 122 damage \u00b7 5 m \u00b7 K-7Average of last 1: 0.17 s",
+      "allSixStepsCompleted": true,
+      "skipDoesNotComplete": true,
+      "earlyExitPreservesMarker": true,
+      "eightMatchAndPersonalSettingsRestored": true,
+      "tutorialMarkerSeparateFromProgression": true
+    },
+    "normalPositiveControls": {
+      "combat": {
+        "firstHold": {
+          "mode": 4,
+          "reason": 5,
+          "count": 1,
+          "points": 10,
+          "session": {
+            "plants": 0,
+            "flags": 0,
+            "xp": 0
+          },
+          "partial": 10
+        },
+        "kill": {
+          "victim": 2,
+          "weapon": 0,
+          "head": true,
+          "shots": 3,
+          "hits": 3,
+          "damageEvents": 3,
+          "ticks": 11,
+          "ads": 1,
+          "stance": 1
+        },
+        "died": {
+          "deaths": 1,
+          "spawns": 1
+        },
+        "normalEnd": {
+          "reward": "Kills+100Headshots+50Match bonus+500Double XP+750Total+1500 XP\n    Credits earned+150 CRSeason tokens+1\n    Level 8 \u00b7 Private1,595 / 2,750\n    \n    Unlocked: Nightfall \u00b7 K-7, Ember \u00b7 K-7, Viper \u00b7 K-7",
+          "done": true,
+          "xp": 1500,
+          "practice": 0
+        },
+        "practiceEnd": {
+          "reward": "",
+          "done": true,
+          "xp": 0,
+          "practice": 1
+        },
+        "normalTimeAndDxp": true,
+        "normalThresholdUnlocks": true,
+        "latchedNormalEligibility": true,
+        "noInheritedMasteryOrMedals": true
+      },
+      "objectives": {
+        "rows": [
+          {
+            "mode": 25,
+            "reason": 6,
+            "count": 1,
+            "points": 100,
+            "session": {
+              "plants": 1,
+              "flags": 0,
+              "xp": 100
+            },
+            "partial": 0
+          },
+          {
+            "mode": 6,
+            "reason": 8,
+            "count": 1,
+            "points": 300,
+            "session": {
+              "plants": 0,
+              "flags": 1,
+              "xp": 300
+            },
+            "partial": 0
+          }
+        ],
+        "actualAttachmentKill": {
+          "victim": 2,
+          "weapon": 1,
+          "head": true,
+          "shots": 4,
+          "hits": 4,
+          "damageEvents": 4,
+          "ticks": 13,
+          "ads": 1,
+          "stance": 1
+        },
+        "attachmentLevelUnlocked": true
+      }
+    },
+    "freshSessionCaches": {
+      "clean": true
+    },
+    "reconnectRetention": {
+      "same": true,
+      "daily": true,
+      "weekly": true,
+      "caches": true,
+      "state": "paused",
+      "generation": true,
+      "pauseVisible": true
+    },
+    "resultIsolation": {
+      "reward": "",
+      "done": true,
+      "xp": 0,
+      "practice": 1
+    },
+    "theaterIsolation": {
+      "unchanged": true,
+      "realReplay": true,
+      "replayView": 3,
+      "replayViewSelected": true,
+      "localViewAndAdsRestored": true
+    },
+    "savedProfile": {
+      "fullProfileAndStoragePreserved": true,
+      "explicitFlushAndReload": true
+    },
+    "screenshots": [
+      "practice-progression-result-web-1920x1080.png",
+      "practice-progression-result-web-844x390.png"
+    ],
+    "consoleErrors": []
+  }
+]

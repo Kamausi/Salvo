@@ -1,0 +1,3 @@
+PASS test_theater_roster_browser.py
+PASS test_photo_browser.py
+PASS test_final_kill_browser.py

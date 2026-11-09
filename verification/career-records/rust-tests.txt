@@ -1,0 +1,35 @@
+   Compiling salvo-services v0.1.0 (/workspace/salvo-verse-lore/salvo/services)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.03s
+     Running unittests src/main.rs (/tmp/salvo-services-target/debug/deps/salvo_services-e68a2e0c52bde559)
+
+running 27 tests
+test career::tests::malformed_reports_cannot_write_partial_history ... ok
+test career::tests::legacy_report_is_idempotent_and_missing_stats_are_unknown ... ok
+test career::tests::idempotent_rewards_conflicts_and_atomic_rollback ... ok
+test db::recovery_tests::atomic_one_use_and_rotation ... ok
+test career::tests::ranked_retry_does_not_repeat_sr_or_abandon ... ok
+test career::tests::existing_matches_survive_migration_without_invented_objectives ... ok
+test career::tests::pagination_privacy_totals_and_unknown_contributions ... ok
+test db::tests::ranked_season_carry_and_abandon ... ok
+test db::recovery_tests::existing_accounts_migrate ... ok
+test friends::tests::consent_and_isolation ... ok
+test friends::tests::preferences_and_validation ... ok
+test party::tests::chat_membership_bounds_and_lifecycle ... ok
+test party::tests::invitation_lifecycle ... ok
+test party::tests::invite_capacity_preserves_old_party ... ok
+test mode_tests::versus_directory_matchmaking_and_signed_results ... ok
+test party::tests::party_flow ... ok
+test replays::native_tests::native_operation_recordings_and_malformed_inputs ... ok
+test replays::tests::supported_shapes ... ok
+test util::recovery_key_tests::entropy_shape_and_domain ... ok
+test mode_tests::unknown_or_ranked_versus_sessions_are_rejected ... ok
+test util::recovery_key_tests::token_versions ... ok
+test util::tests::levels_match_client ... ok
+test util::tests::names ... ok
+test util::tests::token_roundtrip_and_tamper ... ok
+test friends::tests::limit_counts_pending ... ok
+test playfab::tests::allocation_tls_gateway_persistence_and_shutdown ... ok
+test util::tests::passwords ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+

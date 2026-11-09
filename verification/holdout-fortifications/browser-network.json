@@ -1,0 +1,26 @@
+[
+  {
+    "target": "salvo.html",
+    "capability": 1,
+    "hp": 750,
+    "credits": 150,
+    "pending": 0,
+    "badSnapshots": 0,
+    "colliderRestored": true,
+    "visualBuilt": true,
+    "delayMs": 80,
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "capability": 1,
+    "hp": 750,
+    "credits": 150,
+    "pending": 0,
+    "badSnapshots": 0,
+    "colliderRestored": true,
+    "visualBuilt": true,
+    "delayMs": 80,
+    "consoleErrors": []
+  }
+]

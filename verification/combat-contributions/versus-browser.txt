@@ -1,0 +1,2 @@
+salvo.html squad modes browser PASS
+web/index.html squad modes browser PASS

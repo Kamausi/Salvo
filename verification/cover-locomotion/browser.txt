@@ -1,0 +1,3 @@
+salvo.html {'state': 'play', 'text': 'F · Turn corner  /  C · Exit', 'flags': 524336, 'found': {'i': 4, 'b': [-24, 0, 20, -17, 6.199999809265137, 30, 2], 'x': -17.02, 'z': 19.62}, 'cover': [5, 2, 0, 0, 0, 0, 0], 'hint': 3, 'height': 1.2000000476837158}
+web/index.html {'state': 'play', 'text': 'F · Turn corner  /  C · Exit', 'flags': 524336, 'found': {'i': 4, 'b': [-24, 0, 20, -17, 6.199999809265137, 30, 2], 'x': -17.02, 'z': 19.62}, 'cover': [5, 2, 0, 0, 0, 0, 0], 'hint': 3, 'height': 1.2000000476837158}
+PASS standalone and cached web: real cover, turn, held-use protection, exit, low-cover aim/vault, desktop/mobile HUD and clean console

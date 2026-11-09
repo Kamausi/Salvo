@@ -1,0 +1,98 @@
+[
+  {
+    "target": "salvo.html",
+    "realSignIn": true,
+    "allFourStatuses": true,
+    "onlineFilterAndSearch": true,
+    "accountVisibilityPreference": true,
+    "reopenedPreference": true,
+    "deployAndReturn": true,
+    "backgroundAway": true,
+    "multiTabLeaveAndResume": true,
+    "legacyServerFallback": true,
+    "failedReadClearsRows": true,
+    "signOutClearsActivity": true,
+    "keyboardCloseFocus": true,
+    "disclosureEnterDoesNotDeployOrQueue": true,
+    "compactLobbyAccess": [
+      1100,
+      844,
+      390
+    ],
+    "mobileBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 72,
+          "y": 19.5,
+          "width": 700,
+          "height": 351
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 11.703125,
+          "y": 42.203125,
+          "width": 366.59375,
+          "height": 759.59375
+        }
+      }
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "realSignIn": true,
+    "allFourStatuses": true,
+    "onlineFilterAndSearch": true,
+    "accountVisibilityPreference": true,
+    "reopenedPreference": true,
+    "deployAndReturn": true,
+    "backgroundAway": true,
+    "multiTabLeaveAndResume": true,
+    "legacyServerFallback": true,
+    "failedReadClearsRows": true,
+    "signOutClearsActivity": true,
+    "keyboardCloseFocus": true,
+    "disclosureEnterDoesNotDeployOrQueue": true,
+    "compactLobbyAccess": [
+      1100,
+      844,
+      390
+    ],
+    "mobileBounds": [
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "dialog": {
+          "x": 72,
+          "y": 19.5,
+          "width": 700,
+          "height": 351
+        }
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "dialog": {
+          "x": 11.703125,
+          "y": 42.203125,
+          "width": 366.59375,
+          "height": 759.59375
+        }
+      }
+    ],
+    "consoleErrors": []
+  }
+]

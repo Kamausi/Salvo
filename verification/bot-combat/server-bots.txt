@@ -1,0 +1,2 @@
+{"pass":true,"ticks":3611,"checkpoints":120,"ops":0,"downs":0,"revives":0,"peeks":135,"reloadSuccess":7,"reloadMiss":11,"firstPeek":{"tick":409,"slot":4},"normalServer":true}
+PASS native server bot combat: tall-cover peeks and active-reload successes/misses reproduced by exact WASM replay

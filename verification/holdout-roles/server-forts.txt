@@ -1,0 +1,23 @@
+[
+  {
+    "scripted": false,
+    "ticks": 684,
+    "checkpoints": 22,
+    "ops": 700,
+    "downs": 0,
+    "revives": 0,
+    "audited": 221,
+    "legacyDenied": true,
+    "lateJoin": true,
+    "reconnect": true,
+    "collisionCorrection": true,
+    "price": 450,
+    "extensionBytes": 194
+  },
+  {
+    "scripted": true,
+    "captureFrames": 128,
+    "builtCapture": true
+  }
+]
+PASS real native fortifications: normal inputs, purchase, late join, reconnect, collision recovery, exact WASM replay and scripted presentation capture

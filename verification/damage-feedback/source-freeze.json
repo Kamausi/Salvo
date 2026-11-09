@@ -1,0 +1,50 @@
+{
+  "damage-feedback.js": {
+    "bytes": 643,
+    "sha256": "a9869466e088e7676a9a0eb4a3eb0e82831dae019979bb57b5a5cafe806ab553"
+  },
+  "game.template.html": {
+    "bytes": 1013969,
+    "sha256": "5480767694937f95380a0c607fcd10c5b675778a7b1d967946b56e85656377be"
+  },
+  "make.py": {
+    "bytes": 6930,
+    "sha256": "2134b7c02ba58d411a343eb7754734734d6d9e69c776c6f39ae0677d66652cad"
+  },
+  "zombies-shell.js": {
+    "bytes": 11485,
+    "sha256": "686c07c15ca1a6175af5435b3d8c44d196df61283cf3468c3b1649796032e6f1"
+  },
+  "modes/sublevel-five/game.js": {
+    "bytes": 201289,
+    "sha256": "5ba16bf58420284ac6c153a8484071839331a48d1cb91d3b856b42082fcb8871"
+  },
+  "modes/sublevel-five/bridge.js": {
+    "bytes": 11531,
+    "sha256": "3972a14aacfc193909af66b123557385b8dc22a40cf6ed1049353073cab195c3"
+  },
+  "modes/sublevel-five/layout.html": {
+    "bytes": 10041,
+    "sha256": "96ab716f95621c7769a2bea3174fbc6e5ecc8c5cd809c74faf9d83d6ef1552a8"
+  },
+  "modes/sublevel-five/salvo.css": {
+    "bytes": 7675,
+    "sha256": "3afd2088604b9b38ace5f3516973ed70b5850ead7a5fc162e7f3652a27a0d83c"
+  },
+  "tools/build_sublevel.py": {
+    "bytes": 1970,
+    "sha256": "336debcf7d3e07419c712c529eeec24b975a37263ed59154d40ab3dad1e16dc8"
+  },
+  "tools/build_web.py": {
+    "bytes": 9634,
+    "sha256": "b6c3bdb3bf8169d4ea2b7a36e777c3a25ec788b7063c7fd202710f02f31ae6d5"
+  },
+  "front-end.js": {
+    "bytes": 31304,
+    "sha256": "23189982449d39a91871886488a31d81d9a659f4db99e8325c1d766b003ec28e"
+  },
+  "deploy/Dockerfile": {
+    "bytes": 4477,
+    "sha256": "f1e166cab905edd1fdf04e33937e8b2430ba0e3ec299e4b8f9df5e0d3567c7e5"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "startupArchiveBeforeReset": true,
+  "inactivePlayersRetained": true,
+  "historicalPlayersTraversed": 137,
+  "filtersAndMyRank": true,
+  "softResetUnchanged": true,
+  "newResultsDoNotChangeArchive": true,
+  "partialLegacyHistoryLabeled": true,
+  "missingOwnRecordExplicit": true,
+  "restartIdempotent": true,
+  "rollbackRejected": true,
+  "currentModerationApplied": true,
+  "schemaMigration": 15,
+  "noStore": true,
+  "invalidSeasonsRejected": true,
+  "successiveSeasonsRetained": true
+}

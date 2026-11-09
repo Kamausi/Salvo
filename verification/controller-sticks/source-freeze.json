@@ -1,0 +1,30 @@
+{
+  "controller-settings.js": {
+    "bytes": 4862,
+    "sha256": "71b23a79223d85135217dc8f0c4ed68736bcc32988b124dd7801036294509904"
+  },
+  "controller-settings-ui.js": {
+    "bytes": 8668,
+    "sha256": "432d6f00f6179096571343957ce5b08509c118fcf5eac59250678098aa47a11a"
+  },
+  "game.template.html": {
+    "bytes": 1012907,
+    "sha256": "f13717b7f8c55f0126e84b9ecf04109aa844596bcee4329fe2ca3f1f46bc6efa"
+  },
+  "front-end.js": {
+    "bytes": 31304,
+    "sha256": "23189982449d39a91871886488a31d81d9a659f4db99e8325c1d766b003ec28e"
+  },
+  "make.py": {
+    "bytes": 6881,
+    "sha256": "a437ab432d234a0cf0073b90f10b518f5c0cb9f40cc12dfecc2c043c5ed308fa"
+  },
+  "tools/build_web.py": {
+    "bytes": 9634,
+    "sha256": "b6c3bdb3bf8169d4ea2b7a36e777c3a25ec788b7063c7fd202710f02f31ae6d5"
+  },
+  "deploy/Dockerfile": {
+    "bytes": 4449,
+    "sha256": "703e0fb116722b85a91a9facb4ca8568c879fcc8151e395764ef1d7dbdf19097"
+  }
+}

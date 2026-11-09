@@ -1,0 +1,24 @@
+[
+  {
+    "build": "salvo.html",
+    "createAndInvite": true,
+    "badge": true,
+    "explicitPartySwitch": true,
+    "noAutomaticMatchJoin": true,
+    "partyChatWorksAfterJoin": true,
+    "decline": true,
+    "mobileFits": true,
+    "errors": []
+  },
+  {
+    "build": "web/index.html",
+    "createAndInvite": true,
+    "badge": true,
+    "explicitPartySwitch": true,
+    "noAutomaticMatchJoin": true,
+    "partyChatWorksAfterJoin": true,
+    "decline": true,
+    "mobileFits": true,
+    "errors": []
+  }
+]

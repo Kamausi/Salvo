@@ -1,0 +1,412 @@
+[
+  {
+    "target": "salvo.html",
+    "grips": [
+      {
+        "wid": 0,
+        "palmError": 3.368045037175248e-16
+      },
+      {
+        "wid": 1,
+        "palmError": 2.391654643720554e-16
+      },
+      {
+        "wid": 2,
+        "palmError": 1.545754455680272e-16
+      },
+      {
+        "wid": 3,
+        "palmError": 2.547859418963344e-16
+      },
+      {
+        "wid": 4,
+        "palmError": 2.618455766672135e-16
+      },
+      {
+        "wid": 5,
+        "palmError": 5.458841549681719e-16
+      },
+      {
+        "wid": 6,
+        "palmError": 3.1419093989483253e-16
+      },
+      {
+        "wid": 7,
+        "palmError": 4.577566798522237e-16
+      },
+      {
+        "wid": 8,
+        "palmError": 3.571340232560386e-16
+      },
+      {
+        "wid": 9,
+        "palmError": 1.8875832159447664e-16
+      },
+      {
+        "wid": 10,
+        "palmError": 3.1409514705139295e-16
+      }
+    ],
+    "poses": [
+      {
+        "label": "standing",
+        "size": [
+          0.49145054128028676,
+          1.903325257291869,
+          0.8311858509626859
+        ],
+        "maxEdgeStretch": 2.7403188747171243
+      },
+      {
+        "label": "crouch",
+        "size": [
+          0.4911946329372545,
+          1.486179136989751,
+          1.0565139645144677
+        ],
+        "maxEdgeStretch": 6.970009066893038
+      },
+      {
+        "label": "prone",
+        "size": [
+          0.5526636051018818,
+          1.865871079423593,
+          0.8849812478586213
+        ],
+        "maxEdgeStretch": 2.8853109246886155
+      },
+      {
+        "label": "slide",
+        "size": [
+          0.48915049217229356,
+          1.460642066524712,
+          1.25087095208182
+        ],
+        "maxEdgeStretch": 4.219355265485776
+      },
+      {
+        "label": "dive",
+        "size": [
+          0.4922545468655989,
+          1.8258152732468622,
+          0.855597282710671
+        ],
+        "maxEdgeStretch": 2.8679856142867965
+      },
+      {
+        "label": "mantle",
+        "size": [
+          0.489150577742298,
+          1.8272069520425842,
+          0.843968633565805
+        ],
+        "maxEdgeStretch": 3.0081931355616933
+      },
+      {
+        "label": "reload",
+        "size": [
+          0.5111273414379456,
+          1.9026707364133897,
+          0.5796740834171141
+        ],
+        "maxEdgeStretch": 2.7240009345515643
+      }
+    ],
+    "maxIdleError": 2.4612407822442827e-09,
+    "maxCuffError": 0.003230644703079763,
+    "highTriangles": 43072,
+    "lowTriangles": 7752,
+    "texture": [
+      2048,
+      2048
+    ],
+    "match": [
+      {
+        "slot": 0,
+        "kit": 4,
+        "body": true
+      },
+      {
+        "slot": 1,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 2,
+        "kit": 1,
+        "body": false
+      },
+      {
+        "slot": 3,
+        "kit": 2,
+        "body": false
+      },
+      {
+        "slot": 4,
+        "kit": 3,
+        "body": false
+      },
+      {
+        "slot": 5,
+        "kit": 4,
+        "body": true
+      },
+      {
+        "slot": 6,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 7,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 8,
+        "kit": 1,
+        "body": false
+      },
+      {
+        "slot": 9,
+        "kit": 2,
+        "body": false
+      },
+      {
+        "slot": 10,
+        "kit": 2,
+        "body": false
+      },
+      {
+        "slot": 11,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 12,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 13,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 14,
+        "kit": 2,
+        "body": false
+      },
+      {
+        "slot": 15,
+        "kit": 2,
+        "body": false
+      }
+    ],
+    "errors": []
+  },
+  {
+    "target": "web/index.html",
+    "grips": [
+      {
+        "wid": 0,
+        "palmError": 3.1556713261518936e-16
+      },
+      {
+        "wid": 1,
+        "palmError": 9.71445146547012e-17
+      },
+      {
+        "wid": 2,
+        "palmError": 2.6703474716024767e-16
+      },
+      {
+        "wid": 3,
+        "palmError": 5.043124886600439e-16
+      },
+      {
+        "wid": 4,
+        "palmError": 2.5172027167143304e-16
+      },
+      {
+        "wid": 5,
+        "palmError": 4.443601777255714e-16
+      },
+      {
+        "wid": 6,
+        "palmError": 3.1470771739840384e-16
+      },
+      {
+        "wid": 7,
+        "palmError": 3.6188843062238402e-16
+      },
+      {
+        "wid": 8,
+        "palmError": 3.5551252101777283e-16
+      },
+      {
+        "wid": 9,
+        "palmError": 2.295347926592902e-16
+      },
+      {
+        "wid": 10,
+        "palmError": 1.1983411512519015e-16
+      }
+    ],
+    "poses": [
+      {
+        "label": "standing",
+        "size": [
+          0.49116270462971345,
+          1.904045954549513,
+          0.8326305060604624
+        ],
+        "maxEdgeStretch": 2.7407729868403217
+      },
+      {
+        "label": "crouch",
+        "size": [
+          0.49088790892227785,
+          1.4864247906660442,
+          1.0566080361083798
+        ],
+        "maxEdgeStretch": 6.966365003883693
+      },
+      {
+        "label": "prone",
+        "size": [
+          0.5552967567023221,
+          1.8667824697795414,
+          0.8857784722570081
+        ],
+        "maxEdgeStretch": 2.8858710342685505
+      },
+      {
+        "label": "slide",
+        "size": [
+          0.48867482664177986,
+          1.4612725266096729,
+          1.2507794155030236
+        ],
+        "maxEdgeStretch": 4.221520139702226
+      },
+      {
+        "label": "dive",
+        "size": [
+          0.49209757235035134,
+          1.8262986603799278,
+          0.8552159812359654
+        ],
+        "maxEdgeStretch": 2.868379115920007
+      },
+      {
+        "label": "mantle",
+        "size": [
+          0.4887637086837101,
+          1.827114481373374,
+          0.8439095569550314
+        ],
+        "maxEdgeStretch": 3.009439904615479
+      },
+      {
+        "label": "reload",
+        "size": [
+          0.5111132355946162,
+          1.903144459479612,
+          0.580483326233274
+        ],
+        "maxEdgeStretch": 2.7240009345514418
+      }
+    ],
+    "maxIdleError": 2.4612407822442827e-09,
+    "maxCuffError": 0.003230565546037764,
+    "highTriangles": 43072,
+    "lowTriangles": 7752,
+    "texture": [
+      2048,
+      2048
+    ],
+    "match": [
+      {
+        "slot": 0,
+        "kit": 4,
+        "body": true
+      },
+      {
+        "slot": 1,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 2,
+        "kit": 1,
+        "body": false
+      },
+      {
+        "slot": 3,
+        "kit": 2,
+        "body": false
+      },
+      {
+        "slot": 4,
+        "kit": 3,
+        "body": false
+      },
+      {
+        "slot": 5,
+        "kit": 4,
+        "body": true
+      },
+      {
+        "slot": 6,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 7,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 8,
+        "kit": 1,
+        "body": false
+      },
+      {
+        "slot": 9,
+        "kit": 2,
+        "body": false
+      },
+      {
+        "slot": 10,
+        "kit": 2,
+        "body": false
+      },
+      {
+        "slot": 11,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 12,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 13,
+        "kit": 0,
+        "body": false
+      },
+      {
+        "slot": 14,
+        "kit": 2,
+        "body": false
+      },
+      {
+        "slot": 15,
+        "kit": 2,
+        "body": false
+      }
+    ],
+    "errors": []
+  }
+]

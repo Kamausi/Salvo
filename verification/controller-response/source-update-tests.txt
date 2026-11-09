@@ -1,0 +1,18 @@
+test_base_member_hashes_are_checked_even_if_archive_identity_updated (__main__.SourceUpdateTests.test_base_member_hashes_are_checked_even_if_archive_identity_updated) ... ok
+test_changed_payload_tamper_fails_before_output (__main__.SourceUpdateTests.test_changed_payload_tamper_fails_before_output) ... ok
+test_existing_output_and_archive_are_never_overwritten (__main__.SourceUpdateTests.test_existing_output_and_archive_are_never_overwritten) ... ok
+test_extra_payload_and_duplicate_json_keys_refused (__main__.SourceUpdateTests.test_extra_payload_and_duplicate_json_keys_refused) ... ok
+test_helper_tamper_fails_before_output (__main__.SourceUpdateTests.test_helper_tamper_fails_before_output) ... ok
+test_manifest_lists_must_exactly_match_inventories (__main__.SourceUpdateTests.test_manifest_lists_must_exactly_match_inventories) ... ok
+test_packaging_failure_removes_only_owned_partial_archive (__main__.SourceUpdateTests.test_packaging_failure_removes_only_owned_partial_archive) ... ok
+test_payload_symlink_ancestor_and_leaf_refused (__main__.SourceUpdateTests.test_payload_symlink_ancestor_and_leaf_refused) ... ok
+test_portable_cli_changed_added_deleted_and_mode_only (__main__.SourceUpdateTests.test_portable_cli_changed_added_deleted_and_mode_only) ... ok
+test_traversal_and_noncanonical_paths_refused (__main__.SourceUpdateTests.test_traversal_and_noncanonical_paths_refused) ... ok
+test_unsafe_duplicate_and_nonregular_zip_entries_refused (__main__.SourceUpdateTests.test_unsafe_duplicate_and_nonregular_zip_entries_refused) ... ok
+test_wrong_base_fails_before_output (__main__.SourceUpdateTests.test_wrong_base_fails_before_output) ... ok
+test_zero_permissions_preserved_and_payload_output_refused (__main__.SourceUpdateTests.test_zero_permissions_preserved_and_payload_output_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.078s
+
+OK

@@ -1,0 +1,35 @@
+$ node test_friends_e2e.mjs
+PASS friends endpoints: {"authenticated":true,"noStore":true,"caseInsensitiveNames":true,"duplicateRequestSafe":true,"recipientConsent":true,"thirdPartyIsolation":true,"restartPersistence":true,"requestPreference":true,"removeDeclineCancel":true,"rateLimit":true}
+$ node test_friend_presence_e2e.mjs
+HTTP contract passed; checking the real 60-second expiry without a heartbeat.
+PASS presence endpoints: {"authenticated":true,"noStore":true,"acceptedFriendsOnly":true,"pendingAndUnrelatedHidden":true,"cannotReportForOtherAccount":true,"invalidReportsRejected":true,"lobbyPlayingAwayOffline":true,"multiTabAggregation":true,"orderedOffline":true,"immediateOptOut":true,"hiddenPulsesInvisible":true,"visibilityTogglePreservesOrdering":true,"preferenceAndFriendshipSurviveRestart":true,"presenceClearsOnRestart":true,"revokedTokenHidden":true,"bannedAccountHidden":true,"perAccountCapacity":8,"rateLimit":120,"realExpirySeconds":60,"friendRemovalStopsVisibility":true}
+$ node test_party_invites_e2e.mjs
+PASS party invitations: {"friendshipRequired":true,"recipientOnly":true,"noPartyCodeDisclosure":true,"duplicateSafe":true,"declinePreservesParty":true,"explicitPartySwitch":true,"oneUse":true,"alreadyMemberBlocked":true,"unfriendRevokes":true,"rateLimit":true}
+$ node test_party_chat_e2e.mjs
+PASS party chat real endpoints: {"authRequired":true,"membershipIsolation":true,"partyChangeGuard":true,"serverOwnedIdentity":true,"unicodeAndMarkupAsData":true,"messageValidation":true,"rateLimit":true,"noStore":true,"leaveRevokesAccess":true,"historyClearedWithParty":true}
+$ python3 test_leaderboard_e2e.py
+{
+  "realHttp": true,
+  "noStore": true,
+  "legacyDefaultRows": 50,
+  "placedPlayersTraversed": 137,
+  "noDuplicatesOrOmissions": true,
+  "filtersBeyond50": true,
+  "globalFilteredRanks": true,
+  "ownRankBeyond50": 127,
+  "authenticatedMyRank": true,
+  "invalidFiltersRejected": true,
+  "liveRankMoves": true,
+  "bannedOldSeasonUnplacedExcluded": true,
+  "seasonRollover": true,
+  "rateLimitPerMinute": 60,
+  "loadFixturePlayers": 10136,
+  "pageQueryMilliseconds": [
+    57.91,
+    73.74,
+    48.02
+  ],
+  "pageResponseUnderBytes": 5000
+}
+$ node test_recovery_e2e.mjs
+PASS recovery endpoints, one-use rotation, persisted revocation, live match kick/rejoin, rate limits and no-store responses

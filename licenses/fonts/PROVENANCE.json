@@ -1,0 +1,68 @@
+[
+  {
+    "family": "Big Shoulders Display",
+    "weight": 600,
+    "file": "big-shoulders-display-600.ttf",
+    "url": "https://fonts.gstatic.com/s/bigshouldersdisplay/v24/fC1MPZJEZG-e9gHhdI4-NBbfd2ys3SjJCx12wPgf9g-_3F0YdVE8JF4.ttf",
+    "sha256": "591df790acca1dd134badab4cecba599b44e00c848b8efbe6ce6f19d376f099b",
+    "bytes": 68572,
+    "packedFile": "big-shoulders-display-600.woff",
+    "packedBytes": 35092,
+    "packedSha256": "7d2b0fb6517137e593e12c64a34f4d2b4af280634fc7f6668691a62efbb48410"
+  },
+  {
+    "family": "Big Shoulders Display",
+    "weight": 800,
+    "file": "big-shoulders-display-800.ttf",
+    "url": "https://fonts.gstatic.com/s/bigshouldersdisplay/v24/fC1MPZJEZG-e9gHhdI4-NBbfd2ys3SjJCx12wPgf9g-_3F0YdQ88JF4.ttf",
+    "sha256": "bf0476be7f490f266ff6042401d7e28ade650bb9f48d5d42ca23a781930fed3e",
+    "bytes": 68628,
+    "packedFile": "big-shoulders-display-800.woff",
+    "packedBytes": 34932,
+    "packedSha256": "93986abeb03a0274353bbb7f539f4eb4872734a8ecb2a1b4ec4804485226572b"
+  },
+  {
+    "family": "Chivo",
+    "weight": 400,
+    "file": "chivo-400.ttf",
+    "url": "https://fonts.gstatic.com/s/chivo/v21/va9b4kzIxd1KFppkaRKvDRPJVDf_vB_ulw.ttf",
+    "sha256": "792a9376fb4dec24b88513a5849f8b66f1f222f12c982598be3551c4c027c2f0",
+    "bytes": 78900,
+    "packedFile": "chivo-400.woff",
+    "packedBytes": 39528,
+    "packedSha256": "c6bc7e2a81d2d7be8763305b8b841a463dd4bded3b52447344786df18f90c0f1"
+  },
+  {
+    "family": "Chivo",
+    "weight": 500,
+    "file": "chivo-500.ttf",
+    "url": "https://fonts.gstatic.com/s/chivo/v21/va9b4kzIxd1KFppkaRKvDRPJVDf_jh_ulw.ttf",
+    "sha256": "b696534a0344fb0054bcdec9c98454af296e36f9a819fde1dad85394d5fe6bdf",
+    "bytes": 78944,
+    "packedFile": "chivo-500.woff",
+    "packedBytes": 38928,
+    "packedSha256": "bcc427498950ae176c9cc1422fb766c3917dda9dba4ece5a8eaa3e001007dd3a"
+  },
+  {
+    "family": "Chivo",
+    "weight": 700,
+    "file": "chivo-700.ttf",
+    "url": "https://fonts.gstatic.com/s/chivo/v21/va9b4kzIxd1KFppkaRKvDRPJVDf_Wxjulw.ttf",
+    "sha256": "b4c4c0770a30f7a10a8e3158076b215ba73827b2491d85dbfb446e0d10b496a7",
+    "bytes": 78784,
+    "packedFile": "chivo-700.woff",
+    "packedBytes": 38876,
+    "packedSha256": "37a5ffa0a7a01afee56110c48bdf9bdbc06c920ee57ed0d684cadff9fce780a9"
+  },
+  {
+    "family": "JetBrains Mono",
+    "weight": 500,
+    "file": "jetbrains-mono-500.ttf",
+    "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbY2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8-qxjPQ.ttf",
+    "sha256": "3386a05f6ece969e4537de6be894170d20558e82f7d56c8c5d332972ef172160",
+    "bytes": 112204,
+    "packedFile": "jetbrains-mono-500.woff",
+    "packedBytes": 53688,
+    "packedSha256": "78fdf4c49bb4744dc37683d0932fa4da553d51b9ced797f917d0f4c8a3d08ab0"
+  }
+]

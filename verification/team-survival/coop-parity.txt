@@ -1,0 +1,2 @@
+PASS survival: 34,000 native/WASM ticks, 340 identical checkpoints, solo/trio, support purchase/use and airborne waves
+PASS expedition native/WASM: 93,600 ticks, 780 matching checkpoints, 3 maps, loot, reconnect and terminal outcomes

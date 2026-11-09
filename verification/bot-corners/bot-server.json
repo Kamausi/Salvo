@@ -1,0 +1,22 @@
+{
+  "pass": true,
+  "ticks": 3608,
+  "checkpoints": 120,
+  "ops": 0,
+  "downs": 0,
+  "revives": 0,
+  "peeks": 141,
+  "reloadSuccess": 6,
+  "reloadMiss": 3,
+  "outsideTurns": 1,
+  "insideTransfers": 0,
+  "firstPeek": {
+    "tick": 1281,
+    "slot": 6
+  },
+  "firstTurn": {
+    "tick": 2662,
+    "slot": 0
+  },
+  "normalServer": true
+}

@@ -1,0 +1,412 @@
+[
+  {
+    "target": "salvo.html",
+    "geometry": {
+      "closedDoor": {
+        "gain": 0.62,
+        "cutoff": 1700,
+        "blockers": 1,
+        "steps": 1,
+        "limited": false
+      },
+      "openedDoor": {
+        "gain": 1,
+        "cutoff": 0,
+        "blockers": 0,
+        "steps": 1,
+        "limited": false
+      },
+      "wall": {
+        "gain": 0.42,
+        "cutoff": 950,
+        "blockers": 1,
+        "steps": 1,
+        "limited": false
+      },
+      "window": {
+        "gain": 1,
+        "cutoff": 0,
+        "blockers": 0,
+        "steps": 1,
+        "limited": false
+      },
+      "maximumSteps": 39,
+      "queries": 1000,
+      "queryPure": true,
+      "defaultOff": true,
+      "mutedAndNoContextEligibility": true,
+      "retryReclosesDoor": true
+    },
+    "offlineSignals": {
+      "step": {
+        "normal": {
+          "rms": 0.00015948390207012203,
+          "peak": 0.0039686961099505424,
+          "differenceRms": 5.171744889098015e-06,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.00024644416889710123,
+          "peak": 0.006233155727386475,
+          "differenceRms": 7.889733341021768e-06,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.00015904884921175635,
+          "peak": 0.0039055694360285997,
+          "differenceRms": 5.107918753816003e-06,
+          "random": 1218640798
+        }
+      },
+      "groan": {
+        "normal": {
+          "rms": 0.0007615163409924313,
+          "peak": 0.010983695276081562,
+          "differenceRms": 8.706936202518104e-05,
+          "random": 166005888
+        },
+        "bypass": {
+          "rms": 0.001152204653224603,
+          "peak": 0.016604291275143623,
+          "differenceRms": 0.00013064644016691997,
+          "random": 166005888
+        },
+        "gainOnly": {
+          "rms": 0.0007364301667767539,
+          "peak": 0.010325365699827671,
+          "differenceRms": 8.350590479847584e-05,
+          "random": 166005888
+        }
+      },
+      "board": {
+        "normal": {
+          "rms": 0.001086379758123649,
+          "peak": 0.032608624547719955,
+          "differenceRms": 0.00024160259956593455,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.0016709371777609598,
+          "peak": 0.0508853979408741,
+          "differenceRms": 0.0005907150663055546,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.001073417922665704,
+          "peak": 0.031923409551382065,
+          "differenceRms": 0.0003805285740633438,
+          "random": 1218640798
+        }
+      },
+      "shriek": {
+        "normal": {
+          "rms": 0.0008184121241884359,
+          "peak": 0.009180440567433834,
+          "differenceRms": 0.0004583755253032881,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.002193696310695885,
+          "peak": 0.02409130521118641,
+          "differenceRms": 0.0019420664869196583,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.0014174010740478186,
+          "peak": 0.015126851387321949,
+          "differenceRms": 0.0012559537812452171,
+          "random": 1218640798
+        }
+      },
+      "fire": {
+        "normal": {
+          "rms": 0.0012010093061214692,
+          "peak": 0.010769980028271675,
+          "differenceRms": 0.0002111550766887322,
+          "random": 1868869221
+        },
+        "bypass": {
+          "rms": 0.0018938531429919922,
+          "peak": 0.0169056449085474,
+          "differenceRms": 0.0005702165364587741,
+          "random": 1868869221
+        },
+        "gainOnly": {
+          "rms": 0.001227669435715035,
+          "peak": 0.010851000435650349,
+          "differenceRms": 0.00037171486998685354,
+          "random": 1868869221
+        }
+      },
+      "blast": {
+        "normal": {
+          "rms": 0.0031717050819680174,
+          "peak": 0.03843950852751732,
+          "differenceRms": 0.00018735974792363923,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.004924206555208137,
+          "peak": 0.061453402042388916,
+          "differenceRms": 0.00028068333390157246,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.0031496549670492987,
+          "peak": 0.03830637410283089,
+          "differenceRms": 0.0001809931670948676,
+          "random": 1218640798
+        }
+      },
+      "monkey": {
+        "normal": {
+          "rms": 0.000377936382672668,
+          "peak": 0.008014890365302563,
+          "differenceRms": 0.00017136561635652502,
+          "random": 1868869221
+        },
+        "bypass": {
+          "rms": 0.0007823561772975616,
+          "peak": 0.019662797451019287,
+          "differenceRms": 0.0008526169388136266,
+          "random": 1868869221
+        },
+        "gainOnly": {
+          "rms": 0.0005069852849439261,
+          "peak": 0.012324663810431957,
+          "differenceRms": 0.0005559113966545369,
+          "random": 1868869221
+        }
+      },
+      "bounce": {
+        "normal": {
+          "rms": 0.00019752714264851534,
+          "peak": 0.007530407048761845,
+          "differenceRms": 0.00011055045675473949,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.0006110079725367795,
+          "peak": 0.024194469675421715,
+          "differenceRms": 0.0005389497253862036,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.0003960189039100624,
+          "peak": 0.015246570110321045,
+          "differenceRms": 0.0003488345669446157,
+          "random": 1218640798
+        }
+      }
+    },
+    "gameplayAndRngParityTicks": 600,
+    "lifecycle": true,
+    "nativeUnchanged": true,
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "geometry": {
+      "closedDoor": {
+        "gain": 0.62,
+        "cutoff": 1700,
+        "blockers": 1,
+        "steps": 1,
+        "limited": false
+      },
+      "openedDoor": {
+        "gain": 1,
+        "cutoff": 0,
+        "blockers": 0,
+        "steps": 1,
+        "limited": false
+      },
+      "wall": {
+        "gain": 0.42,
+        "cutoff": 950,
+        "blockers": 1,
+        "steps": 1,
+        "limited": false
+      },
+      "window": {
+        "gain": 1,
+        "cutoff": 0,
+        "blockers": 0,
+        "steps": 1,
+        "limited": false
+      },
+      "maximumSteps": 39,
+      "queries": 1000,
+      "queryPure": true,
+      "defaultOff": true,
+      "mutedAndNoContextEligibility": true,
+      "retryReclosesDoor": true
+    },
+    "offlineSignals": {
+      "step": {
+        "normal": {
+          "rms": 0.00015948390207012203,
+          "peak": 0.0039686961099505424,
+          "differenceRms": 5.171744889098015e-06,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.00024644416889710123,
+          "peak": 0.006233155727386475,
+          "differenceRms": 7.889733341021768e-06,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.00015904884921175635,
+          "peak": 0.0039055694360285997,
+          "differenceRms": 5.107918753816003e-06,
+          "random": 1218640798
+        }
+      },
+      "groan": {
+        "normal": {
+          "rms": 0.0007615163409924313,
+          "peak": 0.010983695276081562,
+          "differenceRms": 8.706936202518104e-05,
+          "random": 166005888
+        },
+        "bypass": {
+          "rms": 0.001152204653224603,
+          "peak": 0.016604291275143623,
+          "differenceRms": 0.00013064644016691997,
+          "random": 166005888
+        },
+        "gainOnly": {
+          "rms": 0.0007364301667767539,
+          "peak": 0.010325365699827671,
+          "differenceRms": 8.350590479847584e-05,
+          "random": 166005888
+        }
+      },
+      "board": {
+        "normal": {
+          "rms": 0.001086379758123649,
+          "peak": 0.032608624547719955,
+          "differenceRms": 0.00024160259956593455,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.0016709371777609598,
+          "peak": 0.0508853979408741,
+          "differenceRms": 0.0005907150663055546,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.001073417922665704,
+          "peak": 0.031923409551382065,
+          "differenceRms": 0.0003805285740633438,
+          "random": 1218640798
+        }
+      },
+      "shriek": {
+        "normal": {
+          "rms": 0.0008184121246162083,
+          "peak": 0.009180440567433834,
+          "differenceRms": 0.00045837552549414263,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.0021936963083184686,
+          "peak": 0.02409130521118641,
+          "differenceRms": 0.0019420664854630653,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.0014174010743608812,
+          "peak": 0.015126851387321949,
+          "differenceRms": 0.0012559537833756406,
+          "random": 1218640798
+        }
+      },
+      "fire": {
+        "normal": {
+          "rms": 0.0012010093060099588,
+          "peak": 0.010769980028271675,
+          "differenceRms": 0.00021115507659584935,
+          "random": 1868869221
+        },
+        "bypass": {
+          "rms": 0.0018938531441205473,
+          "peak": 0.01690564677119255,
+          "differenceRms": 0.0005702165374270998,
+          "random": 1868869221
+        },
+        "gainOnly": {
+          "rms": 0.001227669436407901,
+          "peak": 0.010850999504327774,
+          "differenceRms": 0.00037171487051677014,
+          "random": 1868869221
+        }
+      },
+      "blast": {
+        "normal": {
+          "rms": 0.0031717050819680174,
+          "peak": 0.03843950852751732,
+          "differenceRms": 0.00018735974792363923,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.004924206555208137,
+          "peak": 0.061453402042388916,
+          "differenceRms": 0.00028068333390157246,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.0031496549670492987,
+          "peak": 0.03830637410283089,
+          "differenceRms": 0.0001809931670948676,
+          "random": 1218640798
+        }
+      },
+      "monkey": {
+        "normal": {
+          "rms": 0.000377936382672668,
+          "peak": 0.008014890365302563,
+          "differenceRms": 0.00017136561635652502,
+          "random": 1868869221
+        },
+        "bypass": {
+          "rms": 0.0007823561772975616,
+          "peak": 0.019662797451019287,
+          "differenceRms": 0.0008526169388136266,
+          "random": 1868869221
+        },
+        "gainOnly": {
+          "rms": 0.0005069852849439261,
+          "peak": 0.012324663810431957,
+          "differenceRms": 0.0005559113966545369,
+          "random": 1868869221
+        }
+      },
+      "bounce": {
+        "normal": {
+          "rms": 0.00019752714264851534,
+          "peak": 0.007530407048761845,
+          "differenceRms": 0.00011055045675473949,
+          "random": 1218640798
+        },
+        "bypass": {
+          "rms": 0.0006110079725367795,
+          "peak": 0.024194469675421715,
+          "differenceRms": 0.0005389497253862036,
+          "random": 1218640798
+        },
+        "gainOnly": {
+          "rms": 0.0003960189039100624,
+          "peak": 0.015246570110321045,
+          "differenceRms": 0.0003488345669446157,
+          "random": 1218640798
+        }
+      }
+    },
+    "gameplayAndRngParityTicks": 600,
+    "lifecycle": true,
+    "nativeUnchanged": true,
+    "consoleErrors": []
+  }
+]

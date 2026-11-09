@@ -1,0 +1,18 @@
+script_bundle.h 206050 bytes, 11 weapons, 32 names
+In file included from vendor/gsdk/cppsdk/gsdk.cpp:4:
+In file included from vendor/gsdk/cppsdk/gsdkCommonPch.h:14:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/14/../../../../include/c++/14/future:41:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/14/../../../../include/c++/14/condition_variable:45:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/14/../../../../include/c++/14/bits/shared_ptr.h:53:
+In file included from /usr/lib/gcc/x86_64-linux-gnu/14/../../../../include/c++/14/bits/shared_ptr_base.h:59:
+/usr/lib/gcc/x86_64-linux-gnu/14/../../../../include/c++/14/bits/unique_ptr.h:93:2: warning: delete called on 'Microsoft::Azure::Gaming::Configuration' that is abstract but has non-virtual destructor [-Wdelete-abstract-non-virtual-dtor]
+   93 |         delete __ptr;
+      |         ^
+/usr/lib/gcc/x86_64-linux-gnu/14/../../../../include/c++/14/bits/unique_ptr.h:399:4: note: in instantiation of member function 'std::default_delete<Microsoft::Azure::Gaming::Configuration>::operator()' requested here
+  399 |           get_deleter()(std::move(__ptr));
+      |           ^
+vendor/gsdk/cppsdk/gsdk.cpp:28:78: note: in instantiation of member function 'std::unique_ptr<Microsoft::Azure::Gaming::Configuration>::~unique_ptr' requested here
+   28 |             std::unique_ptr<Configuration> GSDKInternal::testConfiguration = nullptr;
+      |                                                                              ^
+1 warning generated.
+built server/match_server

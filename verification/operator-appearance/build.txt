@@ -1,0 +1,4 @@
+salvo.html 19444883 bytes, wasm 384420
+Web build: 508525 byte HTML, 34 content-hashed assets, replay ID 1ar51mt
+SYNTAX OK 3 inline scripts
+Rendering: exact triangle attributes, bounds, mixed geometry, uint32/fallback, and prop resource lifetimes passed

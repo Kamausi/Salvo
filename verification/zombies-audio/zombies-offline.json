@@ -1,0 +1,14 @@
+[
+  {
+    "target": "standalone-after-load",
+    "offlineDeployment": true,
+    "pauseAndReturn": true,
+    "errors": []
+  },
+  {
+    "target": "cached-web",
+    "offlineDeployment": true,
+    "pauseAndReturn": true,
+    "errors": []
+  }
+]

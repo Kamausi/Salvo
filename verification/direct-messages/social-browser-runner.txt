@@ -1,0 +1,8 @@
+$ python3 test_friends_browser.py
+PASS test_friends_browser.py
+$ python3 test_friend_presence_browser.py
+PASS test_friend_presence_browser.py
+$ python3 test_party_invites_browser.py
+PASS test_party_invites_browser.py
+$ python3 test_party_chat_browser.py
+PASS test_party_chat_browser.py

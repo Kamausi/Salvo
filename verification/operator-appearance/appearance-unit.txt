@@ -1,0 +1,1 @@
+PASS appearance validation, immutable profiles, roster bounds, all viewer mappings, chronological replay/seek and legacy fallback

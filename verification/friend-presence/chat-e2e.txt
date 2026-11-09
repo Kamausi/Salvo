@@ -1,0 +1,1 @@
+PASS party chat real endpoints: {"authRequired":true,"membershipIsolation":true,"partyChangeGuard":true,"serverOwnedIdentity":true,"unicodeAndMarkupAsData":true,"messageValidation":true,"rateLimit":true,"noStore":true,"leaveRevokesAccess":true,"historyClearedWithParty":true}

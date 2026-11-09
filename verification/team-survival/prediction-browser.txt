@@ -1,0 +1,2 @@
+salvo.html {"predicted": 3, "confirmed": 3, "late": 0, "online": true, "build": "6sfw1q", "immediateReload": true, "immediateSwitchCancelsReload": true, "highLatencyPending": 37, "backlogReconnect": true}
+web/index.html {"predicted": 3, "confirmed": 3, "late": 0, "online": true, "build": "6sfw1q", "immediateReload": true, "immediateSwitchCancelsReload": true, "highLatencyPending": 38, "backlogReconnect": true}

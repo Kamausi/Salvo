@@ -1,0 +1,73 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.services
+#1 transferring dockerfile: 649B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/salvo-toolchain:latest
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 212B done
+#3 DONE 0.0s
+
+#4 [verified 1/2] FROM docker.io/library/salvo-toolchain:latest
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 57.56kB done
+#5 DONE 0.0s
+
+#6 [verified 2/2] RUN --mount=type=secret,id=build_ca --mount=type=bind,source=services,target=/context,ro --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/services/target mkdir -p /src/services /proof && cp -a /context/Cargo.toml /context/Cargo.lock /context/src /src/services/ && cd /src/services && export CARGO_HTTP_CAINFO=/run/secrets/build_ca && cargo test --release --locked && cargo build --release --locked && cp target/release/salvo-services /proof/ && rustc --version > /proof/compiler.txt
+#6 5.134    Compiling salvo-services v0.1.0 (/src/services)
+#6 15.42     Finished `release` profile [optimized] target(s) in 10.44s
+#6 15.43      Running unittests src/main.rs (target/release/deps/salvo_services-dcb8d5545ec639bc)
+#6 15.44 
+#6 15.44 running 34 tests
+#6 15.46 test career::tests::idempotent_rewards_conflicts_and_atomic_rollback ... ok
+#6 15.46 test career::tests::malformed_reports_cannot_write_partial_history ... ok
+#6 15.47 test career::tests::legacy_report_is_idempotent_and_missing_stats_are_unknown ... ok
+#6 15.47 test career::tests::pagination_privacy_totals_and_unknown_contributions ... ok
+#6 15.47 test career::tests::existing_matches_survive_migration_without_invented_objectives ... ok
+#6 15.47 test career::tests::ranked_retry_does_not_repeat_sr_or_abandon ... ok
+#6 15.48 test db::recovery_tests::atomic_one_use_and_rotation ... ok
+#6 15.48 test db::tests::ranked_season_carry_and_abandon ... ok
+#6 15.49 test friends::tests::consent_and_isolation ... ok
+#6 15.50 test friends::tests::preferences_and_validation ... ok
+#6 15.50 test friends::tests::limit_counts_pending ... ok
+#6 15.50 test party::tests::chat_membership_bounds_and_lifecycle ... ok
+#6 15.50 test party::tests::invitation_lifecycle ... ok
+#6 15.50 test party::tests::invite_capacity_preserves_old_party ... ok
+#6 15.50 test party::tests::party_flow ... ok
+#6 15.50 test mode_tests::unknown_or_ranked_versus_sessions_are_rejected ... ok
+#6 15.51 test mode_tests::versus_directory_matchmaking_and_signed_results ... ok
+#6 15.51 test presence::tests::expiry_ordering_and_tabs ... ok
+#6 15.51 test presence::tests::friends_only_preferences_revocation_and_bans ... ok
+#6 15.52 test presence::tests::hiding_preserves_sequence_tombstones ... ok
+#6 15.52 test presence::tests::repeated_sequence_cannot_extend_expiry ... ok
+#6 15.52 test presence::tests::token_expiry_and_account_isolation ... ok
+#6 15.52 test replays::native_tests::native_operation_recordings_and_malformed_inputs ... ok
+#6 15.52 test replays::tests::supported_shapes ... ok
+#6 15.52 test util::recovery_key_tests::entropy_shape_and_domain ... ok
+#6 15.52 test util::recovery_key_tests::token_versions ... ok
+#6 15.52 test util::tests::levels_match_client ... ok
+#6 15.52 test util::tests::names ... ok
+#6 15.52 test presence::tests::bounded_capacity_and_validation ... ok
+#6 15.52 test util::tests::token_roundtrip_and_tamper ... ok
+#6 15.54 test db::recovery_tests::existing_accounts_migrate ... ok
+#6 15.57 test db::recovery_tests::presence_migration_preserves_accounts ... ok
+#6 15.58 test util::tests::passwords ... ok
+#6 15.61 test playfab::tests::allocation_tls_gateway_persistence_and_shutdown ... ok
+#6 15.61 
+#6 15.61 test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+#6 15.61 
+#6 15.74    Compiling salvo-services v0.1.0 (/src/services)
+#6 29.21     Finished `release` profile [optimized] target(s) in 13.56s
+#6 DONE 29.3s
+
+#7 [stage-1 1/1] COPY --from=verified /proof/ /
+#7 DONE 0.1s
+
+#8 exporting to client directory
+#8 copying files 11.55MB 0.1s done
+#8 DONE 0.1s

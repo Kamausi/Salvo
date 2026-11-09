@@ -1,0 +1,108 @@
+[
+  {
+    "maps": [
+      {
+        "map": 0,
+        "boxes": 84
+      },
+      {
+        "map": 1,
+        "boxes": 74
+      },
+      {
+        "map": 2,
+        "boxes": 75
+      },
+      {
+        "map": 3,
+        "boxes": 83
+      },
+      {
+        "map": 4,
+        "boxes": 229
+      },
+      {
+        "map": 5,
+        "boxes": 195
+      },
+      {
+        "map": 6,
+        "boxes": 194
+      }
+    ],
+    "defaultOff": true,
+    "frameHook": true,
+    "soundCaptions": true,
+    "silentAirborneVehicleFlags": true,
+    "scriptGeometry": {
+      "blocked": 1,
+      "clear": 0.5074999895691871
+    },
+    "pauseSeek": true,
+    "midairMiss": true,
+    "realMovementSounds": 17,
+    "target": "salvo.html",
+    "audioStats": {
+      "played": 25,
+      "dropped": 86,
+      "buffers": 48,
+      "bytes": 835980,
+      "peakVoices": 24,
+      "failed": 0
+    },
+    "errors": []
+  },
+  {
+    "maps": [
+      {
+        "map": 0,
+        "boxes": 84
+      },
+      {
+        "map": 1,
+        "boxes": 74
+      },
+      {
+        "map": 2,
+        "boxes": 75
+      },
+      {
+        "map": 3,
+        "boxes": 83
+      },
+      {
+        "map": 4,
+        "boxes": 229
+      },
+      {
+        "map": 5,
+        "boxes": 195
+      },
+      {
+        "map": 6,
+        "boxes": 194
+      }
+    ],
+    "defaultOff": true,
+    "frameHook": true,
+    "soundCaptions": true,
+    "silentAirborneVehicleFlags": true,
+    "scriptGeometry": {
+      "blocked": 1,
+      "clear": 0.5074999895691871
+    },
+    "pauseSeek": true,
+    "midairMiss": true,
+    "realMovementSounds": 17,
+    "target": "web/index.html",
+    "audioStats": {
+      "played": 25,
+      "dropped": 86,
+      "buffers": 48,
+      "bytes": 835980,
+      "peakVoices": 24,
+      "failed": 0
+    },
+    "errors": []
+  }
+]

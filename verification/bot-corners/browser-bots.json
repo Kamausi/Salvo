@@ -1,0 +1,114 @@
+[
+  {
+    "target": "salvo.html",
+    "tick": 1297,
+    "slot": 6,
+    "cover": [
+      17,
+      3,
+      0,
+      0,
+      0,
+      0,
+      -1
+    ],
+    "position": [
+      -13.35335922241211,
+      0,
+      16.3799991607666
+    ],
+    "height": 1.2000000476837158,
+    "eye": 1.0200000476837159,
+    "bad": false,
+    "build": "2q5lz7",
+    "seek": {
+      "same": true,
+      "bad": false,
+      "end": 3608,
+      "checksum": 3211974586
+    },
+    "corner": {
+      "tick": 2672,
+      "slot": 0,
+      "cover": [
+        67,
+        2,
+        1,
+        0.43650805950164795,
+        0,
+        0,
+        0
+      ],
+      "position": [
+        -9.782711029052734,
+        0,
+        5.149590969085693
+      ],
+      "height": 1.2000000476837158,
+      "eye": 1.0200000476837159,
+      "bad": false
+    },
+    "cornerSeek": {
+      "same": true,
+      "finished": true,
+      "bad": false
+    },
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "tick": 1297,
+    "slot": 6,
+    "cover": [
+      17,
+      3,
+      0,
+      0,
+      0,
+      0,
+      -1
+    ],
+    "position": [
+      -13.35335922241211,
+      0,
+      16.3799991607666
+    ],
+    "height": 1.2000000476837158,
+    "eye": 1.0200000476837159,
+    "bad": false,
+    "build": "2q5lz7",
+    "seek": {
+      "same": true,
+      "bad": false,
+      "end": 3608,
+      "checksum": 3211974586
+    },
+    "corner": {
+      "tick": 2672,
+      "slot": 0,
+      "cover": [
+        67,
+        2,
+        1,
+        0.43650805950164795,
+        0,
+        0,
+        0
+      ],
+      "position": [
+        -9.782711029052734,
+        0,
+        5.149590969085693
+      ],
+      "height": 1.2000000476837158,
+      "eye": 1.0200000476837159,
+      "bad": false
+    },
+    "cornerSeek": {
+      "same": true,
+      "finished": true,
+      "bad": false
+    },
+    "consoleErrors": []
+  }
+]

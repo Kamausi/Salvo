@@ -1,0 +1,10 @@
+{
+  "passed": [
+    "test_damage_feedback_browser.py",
+    "test_player_tools_browser.py",
+    "test_daily_challenges_browser.py",
+    "test_weekly_challenges_browser.py",
+    "test_front_end_browser.py",
+    "test_theater_roster_browser.py"
+  ]
+}

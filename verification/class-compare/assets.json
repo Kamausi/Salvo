@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "cases": [],
+  "assets": {
+    "build": "2q5lz7",
+    "assetCount": 34,
+    "totals": {
+      "standaloneBytes": 19693742,
+      "webAssetsBytes": 15221175,
+      "menuBytes": 1885720,
+      "largestAssetBytes": 5158394
+    },
+    "budgets": {
+      "standaloneBytes": 20000000,
+      "webAssetsBytes": 16000000,
+      "menuBytes": 2000000,
+      "largestAssetBytes": 6000000
+    },
+    "hashes": {
+      "web/assets/menu-main.f4058dab115537a5.webp": "f4058dab115537a503a72dfeb84dfd7021d309f82099582196b3028ea8c6bfa3",
+      "web/assets/menu-multiplayer.6c7fff809a4a54bd.webp": "6c7fff809a4a54bd8f71b6a414ab21386c937fe1539ec8d4086fee4b48258d69",
+      "web/assets/menu-survival.ce5f473524661469.webp": "ce5f473524661469a4cb6878c1ef196767b813176d5b595f7d470e4d866d0e41",
+      "web/assets/menu-royale.6258173542d4f507.webp": "6258173542d4f507143fae7ae7d8bd6dd0e279b1273c403432718058b0db3cf3",
+      "web/assets/menu-extraction.9df82963e2022abb.webp": "9df82963e2022abbbcabc9a0b5d7085f02ef5f756993c199fdb4246f023c5211",
+      "web/assets/menu-standard.e626abc05f6c2cb0.webp": "e626abc05f6c2cb0746e87730bd55400a7211ed14416762e20264ca7206b82c8",
+      "web/assets/menu-competitive.ea1cc2112dad6a8a.webp": "ea1cc2112dad6a8ae2804c399e739598ee620181b41a26ec2ca4082c83d8770e",
+      "web/assets/menu-zombies.0369ff6326b1d502.webp": "0369ff6326b1d502ef0d173b74139232972aabb2efb4b3ccd3ebee91cd82f482",
+      "web/assets/menu-holdout.645e14c3c88c5a59.webp": "645e14c3c88c5a59a5aef6b697c8482c474f410841bf8b8720c2344503bbc2ef",
+      "web/assets/sim.d22fa4ee33a6aa36.wasm": "d22fa4ee33a6aa364e47e40f78521c71d0bf3d91a4146a370e11ce121643196c",
+      "web/assets/sublevel-five.9a85715964c848d9.html": "9a85715964c848d915d994ad0699ac29c4386a1f75f218f204c587cd16663407",
+      "web/assets/tank_hull.803c1733e6423609.glb": "803c1733e642360981e4905d64a01fea022fb3c3c877054bcda368decfef9de8",
+      "web/assets/tank_turret.993d24d90b697131.glb": "993d24d90b697131f8fb0d63068405a299cbc29f864478b5eb0deeb004e36052",
+      "web/assets/woodpack.4a8c394d95716771.glb": "4a8c394d957167713e6af0ed921fd08194393370639e122a17c2739a8cf6b1c3",
+      "web/assets/vehicle-msh.d7ce4afe6ec314ed.glb": "d7ce4afe6ec314edd209497a3f9bf7e79b5c0c77fe2ffeefd9b15692d22e0e31",
+      "web/assets/vehicle-fa.db42b377c663f938.glb": "db42b377c663f9387f199d42c850d6a50a8ee91ec1f7ab178b840236946560f3",
+      "web/assets/vehicle-atv.8e5c43bd4df663da.glb": "8e5c43bd4df663daabc083e78f89b5c4ba95e2a09edcdfad6630bd46ebfff2fb",
+      "web/assets/vehicle-msh_g.bdd68db3bc7f3af1.jpg": "bdd68db3bc7f3af1bff92548c68ab99a9897884a0afdda3b92b25c0e83027aa0",
+      "web/assets/vehicle-msh_t.867bc48a612b732e.jpg": "867bc48a612b732e1d47cf3d37eecdd053bc9110a1a09f015485c1f806269d53",
+      "web/assets/vehicle-hmg.62410bc5a648719a.jpg": "62410bc5a648719a79891679c984ca66a0225759fea4c575fc2cabc1dea4718b",
+      "web/assets/vehicle-fa.60556d75cadf2545.jpg": "60556d75cadf254568813bb7dc299dbad556c000dd0eaecaf6a139ab7bc035ff",
+      "web/assets/vehicle-atv_g.9df9af1eefa55467.jpg": "9df9af1eefa55467588ec729b897d380a9a1562d73a0b6175878a4288fa111b2",
+      "web/assets/vehicle-atv_t.28398962ba169cc6.jpg": "28398962ba169cc665da49b619d79a5de8cd9db755949a800ff709ffb2296997",
+      "web/assets/vehicle-ac1.d56d76b856aa3349.jpg": "d56d76b856aa33491061b0e5ea10ed162d6cc2b87058b7375c49bf69e3a85eaf",
+      "web/assets/vehicle-wheels.ff46b23dfc766993.jpg": "ff46b23dfc76699386200b55c1be51e8fa1d7713e3e92cb2b6b3c9626c3bccae",
+      "web/assets/char.1d9a00e6306e44cd.pack": "1d9a00e6306e44cda8f7f938000d8b6ed31e8643bbf949367c2a54c80d5323d8",
+      "web/assets/guns.3b4241daa0d2b0b2.pack": "3b4241daa0d2b0b2cdc44351bdee1d352baded75ad53727d7add5a239cb1605f",
+      "web/assets/sky.2afda957e0087da8.pack": "2afda957e0087da8b9d796024fb0a8aaa1ca6d5c97803ad39fb2ffe87b61c748",
+      "web/assets/hands.8fb78428f89397f2.pack": "8fb78428f89397f25af9c4ae2683b789436cdf61a210a25f26f19cdee1d8ef5f",
+      "web/assets/script-1.e89ac35ec8fc43d9.js": "e89ac35ec8fc43d9f61a5adb5ceeaacfa1f5f7c96ec978d8e48ccb852c837102",
+      "web/assets/script-2.fa4f67bf8d693a18.js": "fa4f67bf8d693a184088d24ff89b9561159d87fc0b591b853d80f9b2c79e9455",
+      "web/assets/script-3.6c82bdc7aa7c24e8.js": "6c82bdc7aa7c24e8fee90ea839cb908ae0fc2d98c020326b1fc5e510be2f501b",
+      "web/assets/bootstrap.b8795cedf43479ab.js": "b8795cedf43479ab2aaf8d50a828dde8d75ea9214ecd04c86287ad8817359691",
+      "web/assets/pwa-client.5a454b915b9da5a6.js": "5a454b915b9da5a65a6d74aade3655b73f318350e1c8d75c3a982495ebf3aaf0",
+      "salvo.html": "2e173c783be4a173737d03c8794467cc0932d13faddc1f9233638858e745e26c",
+      "sim.wasm": "d22fa4ee33a6aa364e47e40f78521c71d0bf3d91a4146a370e11ce121643196c",
+      "web/index.html": "b8720f193ce2111dea10605628e56fe2d84ef91ef5d42c8cba552c185ff41aa3",
+      "web/manifest.json": "ccc9e183a1d05752e3756c99970640f58ed5709582a0849b1f7f95f8a6f1210b"
+    },
+    "largest": [
+      {
+        "file": "assets/char.1d9a00e6306e44cd.pack",
+        "bytes": 5158394
+      },
+      {
+        "file": "assets/tank_hull.803c1733e6423609.glb",
+        "bytes": 1832684
+      },
+      {
+        "file": "assets/script-3.6c82bdc7aa7c24e8.js",
+        "bytes": 1337424
+      },
+      {
+        "file": "assets/sublevel-five.9a85715964c848d9.html",
+        "bytes": 1179918
+      },
+      {
+        "file": "assets/script-1.e89ac35ec8fc43d9.js",
+        "bytes": 603511
+      },
+      {
+        "file": "assets/guns.3b4241daa0d2b0b2.pack",
+        "bytes": 524191
+      },
+      {
+        "file": "assets/sim.d22fa4ee33a6aa36.wasm",
+        "bytes": 413506
+      },
+      {
+        "file": "assets/hands.8fb78428f89397f2.pack",
+        "bytes": 379141
+      }
+    ]
+  },
+  "scope": "local-browser-smoke; no claim of native parity, online coverage or hardware FPS"
+}

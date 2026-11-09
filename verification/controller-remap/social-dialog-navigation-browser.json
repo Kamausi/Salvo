@@ -1,0 +1,846 @@
+[
+  {
+    "target": "salvo.html",
+    "scope": "synthetic gamepad and local HTTP response fixtures; no authenticated delivery claim",
+    "friends": {
+      "dpadAndStick": true,
+      "selectFilter": true,
+      "explicitPreferenceOnly": true,
+      "textFocusNoRequest": true,
+      "disabledAndHiddenSkipped": true,
+      "asyncReplacementSafe": true
+    },
+    "messages": {
+      "nestedTopmostOnly": true,
+      "explicitSendOnce": true,
+      "disabledOlderSkipped": true,
+      "cancelAbortsAndClears": true,
+      "returnToRebuiltFriend": true,
+      "heldBackKeepsParent": true
+    },
+    "party": {
+      "explicitSendOnce": true,
+      "muteAndUnmute": true,
+      "disableCheckboxAndSkip": true,
+      "cancelAbortsAndClears": true,
+      "returnToOpener": true
+    },
+    "shares": {
+      "disabledCreateSkipped": true,
+      "textFocusNoImport": true,
+      "explicitGetLink": true,
+      "asyncReplacementSafe": true,
+      "cancelAbortsAndClears": true,
+      "returnToOpener": true,
+      "heldAcceptNoReopen": true
+    },
+    "unchangedProgressionAndSimulation": true,
+    "fixtureWrites": [
+      {
+        "method": "POST",
+        "path": "/v1/friends/preference",
+        "body": {
+          "v": 1,
+          "allow": false
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v1/friends/messages",
+        "body": {
+          "v": 1,
+          "target": "bravo",
+          "text": "Controller-confirmed fixture message",
+          "nonce": "db9abe01c594bad66b5ec2d2792af824"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v1/party/chat",
+        "body": {
+          "v": 1,
+          "code": "FIXTURE",
+          "text": "Party fixture message"
+        }
+      }
+    ],
+    "responsive": [
+      {
+        "dialog": "directMessagesPanel",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "bounds": {
+          "x": 650,
+          "y": 279.5,
+          "width": 620,
+          "height": 521
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#directMessageClose": {
+            "x": 1187.078125,
+            "y": 313.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#directMessageInput": {
+            "x": 671,
+            "y": 742.5,
+            "width": 512.671875,
+            "height": 37
+          },
+          "#directMessageSend": {
+            "x": 1193.671875,
+            "y": 745.5,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "directMessagesPanel",
+        "viewport": [
+          390,
+          844
+        ],
+        "bounds": {
+          "x": 11.703125,
+          "y": 182.5,
+          "width": 366.59375,
+          "height": 479
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#directMessageClose": {
+            "x": 301.375,
+            "y": 208.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#directMessageInput": {
+            "x": 26.703125,
+            "y": 609.5,
+            "width": 271.265625,
+            "height": 37
+          },
+          "#directMessageSend": {
+            "x": 307.96875,
+            "y": 612.5,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "directMessagesPanel",
+        "viewport": [
+          568,
+          320
+        ],
+        "bounds": {
+          "x": 17.046875,
+          "y": 16,
+          "width": 533.90625,
+          "height": 288
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#directMessageClose": {
+            "x": 474.03125,
+            "y": 42,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#directMessageInput": {
+            "x": 32.046875,
+            "y": 266,
+            "width": 438.578125,
+            "height": 37
+          },
+          "#directMessageSend": {
+            "x": 480.625,
+            "y": 269,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "partyChatPanel",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "bounds": {
+          "x": 650,
+          "y": 265,
+          "width": 620,
+          "height": 550
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#partyChatClose": {
+            "x": 1187.078125,
+            "y": 289.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#partyChatOff": {
+            "x": 675,
+            "y": 772,
+            "width": 13,
+            "height": 13
+          },
+          "#partyChatInput": {
+            "x": 671,
+            "y": 688,
+            "width": 512.671875,
+            "height": 37
+          },
+          "#partyChatSend": {
+            "x": 1193.671875,
+            "y": 691,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "partyChatPanel",
+        "viewport": [
+          390,
+          844
+        ],
+        "bounds": {
+          "x": 11.703125,
+          "y": 173,
+          "width": 366.59375,
+          "height": 498
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#partyChatClose": {
+            "x": 301.375,
+            "y": 191.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#partyChatOff": {
+            "x": 30.703125,
+            "y": 634,
+            "width": 13,
+            "height": 13
+          },
+          "#partyChatInput": {
+            "x": 26.703125,
+            "y": 550,
+            "width": 271.265625,
+            "height": 37
+          },
+          "#partyChatSend": {
+            "x": 307.96875,
+            "y": 553,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "partyChatPanel",
+        "viewport": [
+          568,
+          320
+        ],
+        "bounds": {
+          "x": 17.046875,
+          "y": 16,
+          "width": 533.90625,
+          "height": 288
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#partyChatClose": {
+            "x": 474.03125,
+            "y": 17.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#partyChatOff": {
+            "x": 36.046875,
+            "y": 290,
+            "width": 13,
+            "height": 13
+          },
+          "#partyChatInput": {
+            "x": 32.046875,
+            "y": 266,
+            "width": 438.578125,
+            "height": 37
+          },
+          "#partyChatSend": {
+            "x": 480.625,
+            "y": 269,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "replayShares",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "bounds": {
+          "x": 610,
+          "y": 295.5,
+          "width": 700,
+          "height": 489
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#shareClose": {
+            "x": 1227.078125,
+            "y": 320,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#shareRefresh": {
+            "x": 1210.703125,
+            "y": 560.5,
+            "width": 78.296875,
+            "height": 31
+          },
+          "#shareImport": {
+            "x": 631,
+            "y": 716.5,
+            "width": 542.375,
+            "height": 35
+          },
+          "#shareImportForm button": {
+            "x": 1183.375,
+            "y": 718.5,
+            "width": 105.625,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "replayShares",
+        "viewport": [
+          390,
+          844
+        ],
+        "bounds": {
+          "x": 11.703125,
+          "y": 150.5,
+          "width": 366.59375,
+          "height": 543
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#shareClose": {
+            "x": 301.375,
+            "y": 166.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#shareRefresh": {
+            "x": 285,
+            "y": 422.5,
+            "width": 78.296875,
+            "height": 31
+          },
+          "#shareImport": {
+            "x": 26.703125,
+            "y": 631.5,
+            "width": 220.96875,
+            "height": 35
+          },
+          "#shareImportForm button": {
+            "x": 257.671875,
+            "y": 633.5,
+            "width": 105.625,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "replayShares",
+        "viewport": [
+          568,
+          320
+        ],
+        "bounds": {
+          "x": 17.046875,
+          "y": 16,
+          "width": 533.90625,
+          "height": 288
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#shareClose": {
+            "x": 474.03125,
+            "y": 32,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#shareRefresh": {
+            "x": 457.65625,
+            "y": 270,
+            "width": 78.296875,
+            "height": 31
+          },
+          "#shareImport": {
+            "x": 32.046875,
+            "y": 268,
+            "width": 388.28125,
+            "height": 35
+          },
+          "#shareImportForm button": {
+            "x": 430.328125,
+            "y": 270,
+            "width": 105.625,
+            "height": 31
+          }
+        }
+      }
+    ],
+    "screenshots": [
+      "social-dialog-standalone-messages-1920x1080.png",
+      "social-dialog-standalone-messages-390x844.png",
+      "social-dialog-standalone-messages-568x320.png",
+      "social-dialog-standalone-party-1920x1080.png",
+      "social-dialog-standalone-party-390x844.png",
+      "social-dialog-standalone-party-568x320.png",
+      "social-dialog-standalone-replays-1920x1080.png",
+      "social-dialog-standalone-replays-390x844.png",
+      "social-dialog-standalone-replays-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "scope": "synthetic gamepad and local HTTP response fixtures; no authenticated delivery claim",
+    "friends": {
+      "dpadAndStick": true,
+      "selectFilter": true,
+      "explicitPreferenceOnly": true,
+      "textFocusNoRequest": true,
+      "disabledAndHiddenSkipped": true,
+      "asyncReplacementSafe": true
+    },
+    "messages": {
+      "nestedTopmostOnly": true,
+      "explicitSendOnce": true,
+      "disabledOlderSkipped": true,
+      "cancelAbortsAndClears": true,
+      "returnToRebuiltFriend": true,
+      "heldBackKeepsParent": true
+    },
+    "party": {
+      "explicitSendOnce": true,
+      "muteAndUnmute": true,
+      "disableCheckboxAndSkip": true,
+      "cancelAbortsAndClears": true,
+      "returnToOpener": true
+    },
+    "shares": {
+      "disabledCreateSkipped": true,
+      "textFocusNoImport": true,
+      "explicitGetLink": true,
+      "asyncReplacementSafe": true,
+      "cancelAbortsAndClears": true,
+      "returnToOpener": true,
+      "heldAcceptNoReopen": true
+    },
+    "unchangedProgressionAndSimulation": true,
+    "fixtureWrites": [
+      {
+        "method": "POST",
+        "path": "/v1/friends/preference",
+        "body": {
+          "v": 1,
+          "allow": false
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v1/friends/messages",
+        "body": {
+          "v": 1,
+          "target": "bravo",
+          "text": "Controller-confirmed fixture message",
+          "nonce": "10abc4d873d1c52f10a390c591647181"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v1/party/chat",
+        "body": {
+          "v": 1,
+          "code": "FIXTURE",
+          "text": "Party fixture message"
+        }
+      }
+    ],
+    "responsive": [
+      {
+        "dialog": "directMessagesPanel",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "bounds": {
+          "x": 650,
+          "y": 279.5,
+          "width": 620,
+          "height": 521
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#directMessageClose": {
+            "x": 1187.078125,
+            "y": 313.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#directMessageInput": {
+            "x": 671,
+            "y": 742.5,
+            "width": 512.671875,
+            "height": 37
+          },
+          "#directMessageSend": {
+            "x": 1193.671875,
+            "y": 745.5,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "directMessagesPanel",
+        "viewport": [
+          390,
+          844
+        ],
+        "bounds": {
+          "x": 11.703125,
+          "y": 182.5,
+          "width": 366.59375,
+          "height": 479
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#directMessageClose": {
+            "x": 301.375,
+            "y": 208.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#directMessageInput": {
+            "x": 26.703125,
+            "y": 609.5,
+            "width": 271.265625,
+            "height": 37
+          },
+          "#directMessageSend": {
+            "x": 307.96875,
+            "y": 612.5,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "directMessagesPanel",
+        "viewport": [
+          568,
+          320
+        ],
+        "bounds": {
+          "x": 17.046875,
+          "y": 16,
+          "width": 533.90625,
+          "height": 288
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#directMessageClose": {
+            "x": 474.03125,
+            "y": 42,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#directMessageInput": {
+            "x": 32.046875,
+            "y": 266,
+            "width": 438.578125,
+            "height": 37
+          },
+          "#directMessageSend": {
+            "x": 480.625,
+            "y": 269,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "partyChatPanel",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "bounds": {
+          "x": 650,
+          "y": 265,
+          "width": 620,
+          "height": 550
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#partyChatClose": {
+            "x": 1187.078125,
+            "y": 289.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#partyChatOff": {
+            "x": 675,
+            "y": 772,
+            "width": 13,
+            "height": 13
+          },
+          "#partyChatInput": {
+            "x": 671,
+            "y": 688,
+            "width": 512.671875,
+            "height": 37
+          },
+          "#partyChatSend": {
+            "x": 1193.671875,
+            "y": 691,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "partyChatPanel",
+        "viewport": [
+          390,
+          844
+        ],
+        "bounds": {
+          "x": 11.703125,
+          "y": 173,
+          "width": 366.59375,
+          "height": 498
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#partyChatClose": {
+            "x": 301.375,
+            "y": 191.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#partyChatOff": {
+            "x": 30.703125,
+            "y": 634,
+            "width": 13,
+            "height": 13
+          },
+          "#partyChatInput": {
+            "x": 26.703125,
+            "y": 550,
+            "width": 271.265625,
+            "height": 37
+          },
+          "#partyChatSend": {
+            "x": 307.96875,
+            "y": 553,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "partyChatPanel",
+        "viewport": [
+          568,
+          320
+        ],
+        "bounds": {
+          "x": 17.046875,
+          "y": 16,
+          "width": 533.90625,
+          "height": 288
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#partyChatClose": {
+            "x": 474.03125,
+            "y": 17.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#partyChatOff": {
+            "x": 36.046875,
+            "y": 290,
+            "width": 13,
+            "height": 13
+          },
+          "#partyChatInput": {
+            "x": 32.046875,
+            "y": 266,
+            "width": 438.578125,
+            "height": 37
+          },
+          "#partyChatSend": {
+            "x": 480.625,
+            "y": 269,
+            "width": 55.328125,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "replayShares",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "bounds": {
+          "x": 610,
+          "y": 295.5,
+          "width": 700,
+          "height": 489
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#shareClose": {
+            "x": 1227.078125,
+            "y": 320,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#shareRefresh": {
+            "x": 1210.703125,
+            "y": 560.5,
+            "width": 78.296875,
+            "height": 31
+          },
+          "#shareImport": {
+            "x": 631,
+            "y": 716.5,
+            "width": 542.375,
+            "height": 35
+          },
+          "#shareImportForm button": {
+            "x": 1183.375,
+            "y": 718.5,
+            "width": 105.625,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "replayShares",
+        "viewport": [
+          390,
+          844
+        ],
+        "bounds": {
+          "x": 11.703125,
+          "y": 150.5,
+          "width": 366.59375,
+          "height": 543
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#shareClose": {
+            "x": 301.375,
+            "y": 166.5,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#shareRefresh": {
+            "x": 285,
+            "y": 422.5,
+            "width": 78.296875,
+            "height": 31
+          },
+          "#shareImport": {
+            "x": 26.703125,
+            "y": 631.5,
+            "width": 220.96875,
+            "height": 35
+          },
+          "#shareImportForm button": {
+            "x": 257.671875,
+            "y": 633.5,
+            "width": 105.625,
+            "height": 31
+          }
+        }
+      },
+      {
+        "dialog": "replayShares",
+        "viewport": [
+          568,
+          320
+        ],
+        "bounds": {
+          "x": 17.046875,
+          "y": 16,
+          "width": 533.90625,
+          "height": 288
+        },
+        "allControlsReachable": true,
+        "controlBounds": {
+          "#shareClose": {
+            "x": 474.03125,
+            "y": 32,
+            "width": 61.921875,
+            "height": 31
+          },
+          "#shareRefresh": {
+            "x": 457.65625,
+            "y": 270,
+            "width": 78.296875,
+            "height": 31
+          },
+          "#shareImport": {
+            "x": 32.046875,
+            "y": 268,
+            "width": 388.28125,
+            "height": 35
+          },
+          "#shareImportForm button": {
+            "x": 430.328125,
+            "y": 270,
+            "width": 105.625,
+            "height": 31
+          }
+        }
+      }
+    ],
+    "screenshots": [
+      "social-dialog-web-messages-1920x1080.png",
+      "social-dialog-web-messages-390x844.png",
+      "social-dialog-web-messages-568x320.png",
+      "social-dialog-web-party-1920x1080.png",
+      "social-dialog-web-party-390x844.png",
+      "social-dialog-web-party-568x320.png",
+      "social-dialog-web-replays-1920x1080.png",
+      "social-dialog-web-replays-390x844.png",
+      "social-dialog-web-replays-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

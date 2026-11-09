@@ -1,0 +1,1186 @@
+[
+  {
+    "target": "salvo.html",
+    "readOnlyPreview": true,
+    "defaultCollapsedAndReset": true,
+    "stockRows": {
+      "damage": {
+        "current": 25,
+        "candidate": 14
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 8
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.4666666666666667
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 8
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 24
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 32
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 1.7999999523162842
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.20000000298023224
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.12999999523162842
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 900
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "headshotRows": {
+      "damage": {
+        "current": 33.26785659790039,
+        "candidate": 18.19999885559082
+      },
+      "shotsToKill": {
+        "current": 1,
+        "candidate": 2
+      },
+      "ttkSeconds": {
+        "current": 0,
+        "candidate": 0.06666666666666667
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 8
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 24
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 32
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 1.7999999523162842
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.20000000298023224
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.12999999523162842
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 900
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "attachmentRows": {
+      "damage": {
+        "current": 25,
+        "candidate": 14
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 8
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.4666666666666667
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 8
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 24
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 48
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 1.1699999570846558
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.20000000298023224
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.12999999523162842
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 900
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "sameWeaponRows": {
+      "damage": {
+        "current": 25,
+        "candidate": 25
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 4
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 14
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 42
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 30
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 2.0999999046325684
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.18000000715255737
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 720
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "rangeAttachmentRows": {
+      "damage": {
+        "current": 25,
+        "candidate": 25.950225830078125
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 4
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 15.470000267028809
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 46.40999984741211
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 30
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 2.0999999046325684
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.18000000715255737
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 720
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "unsupported": {
+      "pellet": {
+        "damage": {
+          "current": 25,
+          "candidate": 4
+        },
+        "shotsToKill": {
+          "current": 4,
+          "candidate": null
+        },
+        "ttkSeconds": {
+          "current": 0.25,
+          "candidate": null
+        },
+        "rangeNear": {
+          "current": 14,
+          "candidate": 5
+        },
+        "rangeFar": {
+          "current": 42,
+          "candidate": 16
+        },
+        "mag": {
+          "current": 30,
+          "candidate": 6
+        },
+        "reload": {
+          "current": 2.0999999046325684,
+          "candidate": 2.5999999046325684
+        },
+        "adsTime": {
+          "current": 0.25,
+          "candidate": 0.27000001072883606
+        },
+        "stf": {
+          "current": 0.18000000715255737,
+          "candidate": 0.2199999988079071
+        },
+        "rpm": {
+          "current": 720,
+          "candidate": 70
+        },
+        "pellets": {
+          "current": 1,
+          "candidate": 8
+        },
+        "burst": {
+          "current": 1,
+          "candidate": 1
+        }
+      },
+      "launcher": {
+        "damage": {
+          "current": 25,
+          "candidate": null
+        },
+        "shotsToKill": {
+          "current": 4,
+          "candidate": null
+        },
+        "ttkSeconds": {
+          "current": 0.25,
+          "candidate": null
+        },
+        "rangeNear": {
+          "current": 14,
+          "candidate": null
+        },
+        "rangeFar": {
+          "current": 42,
+          "candidate": null
+        },
+        "mag": {
+          "current": 30,
+          "candidate": 1
+        },
+        "reload": {
+          "current": 2.0999999046325684,
+          "candidate": 3.4000000953674316
+        },
+        "adsTime": {
+          "current": 0.25,
+          "candidate": 0.3799999952316284
+        },
+        "stf": {
+          "current": 0.18000000715255737,
+          "candidate": 0.3199999928474426
+        },
+        "rpm": {
+          "current": 720,
+          "candidate": 50
+        },
+        "pellets": {
+          "current": 1,
+          "candidate": 1
+        },
+        "burst": {
+          "current": 1,
+          "candidate": 1
+        }
+      }
+    },
+    "caveats": "damage at range\ndistance\n28 m\nhit location\nbody\nhead\ntarget health\nstandard \u00b7 100 hp\nhardcore \u00b7 30 hp\nbuild specifications\nstat\tequipped\tcandidate\ndamage / hit\t25.00\t\u2014\nshots to kill\t4\t\u2014\nnominal ttk\t250 ms\t\u2014\nfalloff starts\t14.0 m\t\u2014\nfalloff ends\t42.0 m\t\u2014\nmagazine\t30\t1\nreload\t2.10 s\t3.40 s\naim down sights\t250 ms\t380 ms\nsprint to fire\t180 ms\t320 ms\nrounds / minute\t720\t50\npellets / shot\t1\t\u2014\nfire mode\tautomatic\tsemi-auto\n\nttk is a nominal rpm estimate from first hit to last hit, assuming ideal repeated hits and trigger pulls within one magazine. spread, armour, perks, penetration, mode buffs, tick timing and reloads are excluded. shotguns show damage per pellet, without stk or ttk; launchers show handling only.",
+    "explicitApplyOneSave": true,
+    "lockedPreview": {
+      "damage": {
+        "current": 30.56043815612793,
+        "candidate": 18.19999885559082
+      },
+      "shotsToKill": {
+        "current": 1,
+        "candidate": 2
+      },
+      "ttkSeconds": {
+        "current": 0,
+        "candidate": 0.06666666666666667
+      },
+      "rangeNear": {
+        "current": 18.19999885559082,
+        "candidate": 10.399999618530273
+      },
+      "rangeFar": {
+        "current": 54.599998474121094,
+        "candidate": 31.19999885559082
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 32
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 1.7999999523162842
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.20000000298023224
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.12999999523162842
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 900
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "pick10Preview": {
+      "damage": {
+        "current": 25,
+        "candidate": 27.30769157409668
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 4
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 18.19999885559082
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 54.599998474121094
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 30
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 2.0999999046325684
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.18000000715255737
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 720
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "staleContexts": [
+      {
+        "change": "curClass().name='Externally changed'",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "PROG.cls=(PROG.cls+1)%PROG.classes.length",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "TAB='play'",
+        "closedWithoutMutation": true
+      }
+    ],
+    "controller": {
+      "opened": true,
+      "expanded": true,
+      "range": true,
+      "zone": true,
+      "health": true,
+      "hiddenFocusRecovered": true,
+      "hiddenFocusDiagnostic": {
+        "active": "weaponCompareClose",
+        "panel": true,
+        "details": false,
+        "rects": 1,
+        "rect": {
+          "x": 1201.703125,
+          "y": 53.71875,
+          "width": 77.296875,
+          "height": 35,
+          "top": 53.71875,
+          "right": 1279,
+          "bottom": 88.71875,
+          "left": 1201.703125
+        },
+        "insideClosed": false
+      },
+      "hiddenSkipped": true,
+      "mappedCrouchNoBack": true,
+      "back": true,
+      "startCloses": true
+    },
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "panel": {
+          "x": 620,
+          "y": 14,
+          "width": 680,
+          "height": 1052
+        },
+        "allControlsReachable": true,
+        "pointerDistanceInput": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "panel": {
+          "x": 19,
+          "y": 14,
+          "width": 352,
+          "height": 816
+        },
+        "allControlsReachable": true,
+        "pointerDistanceInput": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "panel": {
+          "x": 82,
+          "y": 8,
+          "width": 680,
+          "height": 374
+        },
+        "allControlsReachable": true,
+        "pointerDistanceInput": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "panel": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "allControlsReachable": true,
+        "pointerDistanceInput": true,
+        "noHorizontalOverflow": true
+      }
+    ],
+    "screenshots": [
+      "weapon-damage-standalone-collapsed-1920x1080.png",
+      "weapon-damage-standalone-1920x1080.png",
+      "weapon-damage-standalone-390x844.png",
+      "weapon-damage-standalone-844x390.png",
+      "weapon-damage-standalone-568x320.png"
+    ],
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "readOnlyPreview": true,
+    "defaultCollapsedAndReset": true,
+    "stockRows": {
+      "damage": {
+        "current": 25,
+        "candidate": 14
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 8
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.4666666666666667
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 8
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 24
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 32
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 1.7999999523162842
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.20000000298023224
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.12999999523162842
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 900
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "headshotRows": {
+      "damage": {
+        "current": 33.26785659790039,
+        "candidate": 18.19999885559082
+      },
+      "shotsToKill": {
+        "current": 1,
+        "candidate": 2
+      },
+      "ttkSeconds": {
+        "current": 0,
+        "candidate": 0.06666666666666667
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 8
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 24
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 32
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 1.7999999523162842
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.20000000298023224
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.12999999523162842
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 900
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "attachmentRows": {
+      "damage": {
+        "current": 25,
+        "candidate": 14
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 8
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.4666666666666667
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 8
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 24
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 48
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 1.1699999570846558
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.20000000298023224
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.12999999523162842
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 900
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "sameWeaponRows": {
+      "damage": {
+        "current": 25,
+        "candidate": 25
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 4
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 14
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 42
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 30
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 2.0999999046325684
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.18000000715255737
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 720
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "rangeAttachmentRows": {
+      "damage": {
+        "current": 25,
+        "candidate": 25.950225830078125
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 4
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 15.470000267028809
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 46.40999984741211
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 30
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 2.0999999046325684
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.18000000715255737
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 720
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "unsupported": {
+      "pellet": {
+        "damage": {
+          "current": 25,
+          "candidate": 4
+        },
+        "shotsToKill": {
+          "current": 4,
+          "candidate": null
+        },
+        "ttkSeconds": {
+          "current": 0.25,
+          "candidate": null
+        },
+        "rangeNear": {
+          "current": 14,
+          "candidate": 5
+        },
+        "rangeFar": {
+          "current": 42,
+          "candidate": 16
+        },
+        "mag": {
+          "current": 30,
+          "candidate": 6
+        },
+        "reload": {
+          "current": 2.0999999046325684,
+          "candidate": 2.5999999046325684
+        },
+        "adsTime": {
+          "current": 0.25,
+          "candidate": 0.27000001072883606
+        },
+        "stf": {
+          "current": 0.18000000715255737,
+          "candidate": 0.2199999988079071
+        },
+        "rpm": {
+          "current": 720,
+          "candidate": 70
+        },
+        "pellets": {
+          "current": 1,
+          "candidate": 8
+        },
+        "burst": {
+          "current": 1,
+          "candidate": 1
+        }
+      },
+      "launcher": {
+        "damage": {
+          "current": 25,
+          "candidate": null
+        },
+        "shotsToKill": {
+          "current": 4,
+          "candidate": null
+        },
+        "ttkSeconds": {
+          "current": 0.25,
+          "candidate": null
+        },
+        "rangeNear": {
+          "current": 14,
+          "candidate": null
+        },
+        "rangeFar": {
+          "current": 42,
+          "candidate": null
+        },
+        "mag": {
+          "current": 30,
+          "candidate": 1
+        },
+        "reload": {
+          "current": 2.0999999046325684,
+          "candidate": 3.4000000953674316
+        },
+        "adsTime": {
+          "current": 0.25,
+          "candidate": 0.3799999952316284
+        },
+        "stf": {
+          "current": 0.18000000715255737,
+          "candidate": 0.3199999928474426
+        },
+        "rpm": {
+          "current": 720,
+          "candidate": 50
+        },
+        "pellets": {
+          "current": 1,
+          "candidate": 1
+        },
+        "burst": {
+          "current": 1,
+          "candidate": 1
+        }
+      }
+    },
+    "caveats": "damage at range\ndistance\n28 m\nhit location\nbody\nhead\ntarget health\nstandard \u00b7 100 hp\nhardcore \u00b7 30 hp\nbuild specifications\nstat\tequipped\tcandidate\ndamage / hit\t25.00\t\u2014\nshots to kill\t4\t\u2014\nnominal ttk\t250 ms\t\u2014\nfalloff starts\t14.0 m\t\u2014\nfalloff ends\t42.0 m\t\u2014\nmagazine\t30\t1\nreload\t2.10 s\t3.40 s\naim down sights\t250 ms\t380 ms\nsprint to fire\t180 ms\t320 ms\nrounds / minute\t720\t50\npellets / shot\t1\t\u2014\nfire mode\tautomatic\tsemi-auto\n\nttk is a nominal rpm estimate from first hit to last hit, assuming ideal repeated hits and trigger pulls within one magazine. spread, armour, perks, penetration, mode buffs, tick timing and reloads are excluded. shotguns show damage per pellet, without stk or ttk; launchers show handling only.",
+    "explicitApplyOneSave": true,
+    "lockedPreview": {
+      "damage": {
+        "current": 30.56043815612793,
+        "candidate": 18.19999885559082
+      },
+      "shotsToKill": {
+        "current": 1,
+        "candidate": 2
+      },
+      "ttkSeconds": {
+        "current": 0,
+        "candidate": 0.06666666666666667
+      },
+      "rangeNear": {
+        "current": 18.19999885559082,
+        "candidate": 10.399999618530273
+      },
+      "rangeFar": {
+        "current": 54.599998474121094,
+        "candidate": 31.19999885559082
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 32
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 1.7999999523162842
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.20000000298023224
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.12999999523162842
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 900
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "pick10Preview": {
+      "damage": {
+        "current": 25,
+        "candidate": 27.30769157409668
+      },
+      "shotsToKill": {
+        "current": 4,
+        "candidate": 4
+      },
+      "ttkSeconds": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "rangeNear": {
+        "current": 14,
+        "candidate": 18.19999885559082
+      },
+      "rangeFar": {
+        "current": 42,
+        "candidate": 54.599998474121094
+      },
+      "mag": {
+        "current": 30,
+        "candidate": 30
+      },
+      "reload": {
+        "current": 2.0999999046325684,
+        "candidate": 2.0999999046325684
+      },
+      "adsTime": {
+        "current": 0.25,
+        "candidate": 0.25
+      },
+      "stf": {
+        "current": 0.18000000715255737,
+        "candidate": 0.18000000715255737
+      },
+      "rpm": {
+        "current": 720,
+        "candidate": 720
+      },
+      "pellets": {
+        "current": 1,
+        "candidate": 1
+      },
+      "burst": {
+        "current": 1,
+        "candidate": 1
+      }
+    },
+    "staleContexts": [
+      {
+        "change": "curClass().name='Externally changed'",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "PROG.cls=(PROG.cls+1)%PROG.classes.length",
+        "closedWithoutMutation": true
+      },
+      {
+        "change": "TAB='play'",
+        "closedWithoutMutation": true
+      }
+    ],
+    "controller": {
+      "opened": true,
+      "expanded": true,
+      "range": true,
+      "zone": true,
+      "health": true,
+      "hiddenFocusRecovered": true,
+      "hiddenFocusDiagnostic": {
+        "active": "weaponCompareClose",
+        "panel": true,
+        "details": false,
+        "rects": 1,
+        "rect": {
+          "x": 1201.703125,
+          "y": 53.71875,
+          "width": 77.296875,
+          "height": 35,
+          "top": 53.71875,
+          "right": 1279,
+          "bottom": 88.71875,
+          "left": 1201.703125
+        },
+        "insideClosed": false
+      },
+      "hiddenSkipped": true,
+      "mappedCrouchNoBack": true,
+      "back": true,
+      "startCloses": true
+    },
+    "referenceLoadoutGeometry": {
+      "#mtabs": {
+        "x": 0,
+        "y": 0,
+        "width": 84,
+        "height": 1080
+      },
+      "#ctabs": {
+        "x": 144,
+        "y": 132,
+        "width": 264,
+        "height": 282
+      },
+      ".loadout-work": {
+        "x": 425,
+        "y": 132,
+        "width": 420,
+        "height": 893
+      }
+    },
+    "responsive": [
+      {
+        "viewport": [
+          1920,
+          1080
+        ],
+        "panel": {
+          "x": 620,
+          "y": 14,
+          "width": 680,
+          "height": 1052
+        },
+        "allControlsReachable": true,
+        "pointerDistanceInput": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "panel": {
+          "x": 19,
+          "y": 14,
+          "width": 352,
+          "height": 816
+        },
+        "allControlsReachable": true,
+        "pointerDistanceInput": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          844,
+          390
+        ],
+        "panel": {
+          "x": 82,
+          "y": 8,
+          "width": 680,
+          "height": 374
+        },
+        "allControlsReachable": true,
+        "pointerDistanceInput": true,
+        "noHorizontalOverflow": true
+      },
+      {
+        "viewport": [
+          568,
+          320
+        ],
+        "panel": {
+          "x": 19,
+          "y": 8,
+          "width": 530,
+          "height": 304
+        },
+        "allControlsReachable": true,
+        "pointerDistanceInput": true,
+        "noHorizontalOverflow": true
+      }
+    ],
+    "screenshots": [
+      "weapon-damage-web-collapsed-1920x1080.png",
+      "weapon-damage-web-1920x1080.png",
+      "weapon-damage-web-390x844.png",
+      "weapon-damage-web-844x390.png",
+      "weapon-damage-web-568x320.png"
+    ],
+    "consoleErrors": []
+  }
+]

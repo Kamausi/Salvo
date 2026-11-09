@@ -1,0 +1,386 @@
+[
+  {
+    "target": "salvo.html",
+    "localInputReplayTicks": 1800,
+    "nativeReplayTicks": 3608,
+    "nativeCanonicalView": 3,
+    "captureFrames": 115,
+    "cadence": {
+      "local": {
+        "ticks": 1800,
+        "samples": 1800,
+        "cuts": [
+          [
+            330,
+            3
+          ],
+          [
+            570,
+            7
+          ],
+          [
+            571,
+            2
+          ],
+          [
+            1086,
+            4
+          ],
+          [
+            1326,
+            3
+          ]
+        ],
+        "initial": 0,
+        "checksum": 3749079255,
+        "simulationTick": 1800,
+        "equalAcrossCadenceAndSpeed": true,
+        "disabledBaselineEqual": true
+      },
+      "native": {
+        "ticks": 3608,
+        "samples": 3608,
+        "cuts": [
+          [
+            240,
+            7
+          ],
+          [
+            329,
+            2
+          ],
+          [
+            788,
+            5
+          ],
+          [
+            1358,
+            6
+          ],
+          [
+            1381,
+            5
+          ],
+          [
+            1722,
+            2
+          ],
+          [
+            2412,
+            7
+          ],
+          [
+            2501,
+            3
+          ],
+          [
+            2702,
+            6
+          ],
+          [
+            3032,
+            2
+          ],
+          [
+            3035,
+            6
+          ]
+        ],
+        "initial": 0,
+        "checksum": 3211974586,
+        "simulationTick": 3608,
+        "equalAcrossCadenceAndSpeed": true,
+        "disabledBaselineEqual": true
+      },
+      "capture": {
+        "ticks": 684,
+        "samples": 114,
+        "cuts": [],
+        "initial": 0,
+        "checksum": 3641519036,
+        "simulationTick": 0,
+        "equalAcrossCadenceAndSpeed": true,
+        "disabledBaselineEqual": true
+      }
+    },
+    "cameraCut": {
+      "tick": 240,
+      "follow": 7,
+      "firstDrawSnapped": true,
+      "checksumUnchanged": true
+    },
+    "photoCutRestored": true,
+    "replayChecksumsUnchanged": true,
+    "defaultOffAndManualOverrides": true,
+    "pauseAndRosterSuspension": true,
+    "seekReset": {
+      "native": {
+        "forward": 1800,
+        "backward": 120,
+        "enabled": true,
+        "selectionMatchesFreshModel": true,
+        "selected": 0,
+        "checksum": 25256644
+      },
+      "capture": {
+        "forward": 600,
+        "backward": 120,
+        "enabled": true,
+        "selectionMatchesFreshModel": true,
+        "selected": 0,
+        "checksum": -653448260
+      }
+    },
+    "lifecycle": true,
+    "controller": true,
+    "manualDrag": true,
+    "touchFirstTap": true,
+    "screenshots": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "touch": true,
+        "bounds": {
+          "x": 0,
+          "y": 933,
+          "width": 1920,
+          "height": 147
+        }
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "touch": true,
+        "bounds": {
+          "x": 0,
+          "y": 521,
+          "width": 390,
+          "height": 323
+        }
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "touch": true,
+        "bounds": {
+          "x": 0,
+          "y": 227,
+          "width": 844,
+          "height": 163
+        }
+      },
+      {
+        "width": 568,
+        "height": 320,
+        "touch": true,
+        "bounds": {
+          "x": 0,
+          "y": 119,
+          "width": 568,
+          "height": 201
+        }
+      }
+    ],
+    "fixtures": {
+      "/workspace/salvo-verse-lore/salvo/verification/bot-corners/bot-server-replay.json": "f5e3393abe09549b2c9d5ced4fd7ff3520545301ebe3a235bf73ae3e37d2cff6",
+      "/workspace/salvo-verse-lore/salvo/verification/holdout-fortifications/fort-capture-replay.json": "a7e138a664bb85cc82f417d9f486050098fd1572ab4fc433517212ce93c26a15"
+    },
+    "consoleErrors": []
+  },
+  {
+    "target": "web/index.html",
+    "localInputReplayTicks": 1800,
+    "nativeReplayTicks": 3608,
+    "nativeCanonicalView": 3,
+    "captureFrames": 115,
+    "cadence": {
+      "local": {
+        "ticks": 1800,
+        "samples": 1800,
+        "cuts": [
+          [
+            240,
+            3
+          ],
+          [
+            440,
+            6
+          ],
+          [
+            497,
+            2
+          ],
+          [
+            659,
+            7
+          ],
+          [
+            981,
+            3
+          ],
+          [
+            1301,
+            6
+          ],
+          [
+            1698,
+            1
+          ]
+        ],
+        "initial": 0,
+        "checksum": 4158255549,
+        "simulationTick": 1800,
+        "equalAcrossCadenceAndSpeed": true,
+        "disabledBaselineEqual": true
+      },
+      "native": {
+        "ticks": 3608,
+        "samples": 3608,
+        "cuts": [
+          [
+            240,
+            7
+          ],
+          [
+            329,
+            2
+          ],
+          [
+            788,
+            5
+          ],
+          [
+            1358,
+            6
+          ],
+          [
+            1381,
+            5
+          ],
+          [
+            1722,
+            2
+          ],
+          [
+            2412,
+            7
+          ],
+          [
+            2501,
+            3
+          ],
+          [
+            2702,
+            6
+          ],
+          [
+            3032,
+            2
+          ],
+          [
+            3035,
+            6
+          ]
+        ],
+        "initial": 0,
+        "checksum": 3211974586,
+        "simulationTick": 3608,
+        "equalAcrossCadenceAndSpeed": true,
+        "disabledBaselineEqual": true
+      },
+      "capture": {
+        "ticks": 684,
+        "samples": 114,
+        "cuts": [],
+        "initial": 0,
+        "checksum": 3641519036,
+        "simulationTick": 0,
+        "equalAcrossCadenceAndSpeed": true,
+        "disabledBaselineEqual": true
+      }
+    },
+    "cameraCut": {
+      "tick": 240,
+      "follow": 7,
+      "firstDrawSnapped": true,
+      "checksumUnchanged": true
+    },
+    "photoCutRestored": true,
+    "replayChecksumsUnchanged": true,
+    "defaultOffAndManualOverrides": true,
+    "pauseAndRosterSuspension": true,
+    "seekReset": {
+      "native": {
+        "forward": 1800,
+        "backward": 120,
+        "enabled": true,
+        "selectionMatchesFreshModel": true,
+        "selected": 0,
+        "checksum": 25256644
+      },
+      "capture": {
+        "forward": 600,
+        "backward": 120,
+        "enabled": true,
+        "selectionMatchesFreshModel": true,
+        "selected": 0,
+        "checksum": -653448260
+      }
+    },
+    "lifecycle": true,
+    "controller": true,
+    "manualDrag": true,
+    "touchFirstTap": true,
+    "screenshots": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "touch": true,
+        "bounds": {
+          "x": 0,
+          "y": 933,
+          "width": 1920,
+          "height": 147
+        }
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "touch": true,
+        "bounds": {
+          "x": 0,
+          "y": 521,
+          "width": 390,
+          "height": 323
+        }
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "touch": true,
+        "bounds": {
+          "x": 0,
+          "y": 227,
+          "width": 844,
+          "height": 163
+        }
+      },
+      {
+        "width": 568,
+        "height": 320,
+        "touch": true,
+        "bounds": {
+          "x": 0,
+          "y": 119,
+          "width": 568,
+          "height": 201
+        }
+      }
+    ],
+    "fixtures": {
+      "/workspace/salvo-verse-lore/salvo/verification/bot-corners/bot-server-replay.json": "f5e3393abe09549b2c9d5ced4fd7ff3520545301ebe3a235bf73ae3e37d2cff6",
+      "/workspace/salvo-verse-lore/salvo/verification/holdout-fortifications/fort-capture-replay.json": "a7e138a664bb85cc82f417d9f486050098fd1572ab4fc433517212ce93c26a15"
+    },
+    "consoleErrors": []
+  }
+]

@@ -1,0 +1,427 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.services
+#1 transferring dockerfile: 649B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/salvo-toolchain:latest
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 212B done
+#3 DONE 0.0s
+
+#4 [verified 1/2] FROM docker.io/library/salvo-toolchain:latest
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 803B done
+#5 DONE 0.0s
+
+#6 [verified 2/2] RUN --mount=type=secret,id=build_ca --mount=type=bind,source=services,target=/context,ro --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/services/target mkdir -p /src/services /proof && cp -a /context/Cargo.toml /context/Cargo.lock /context/src /src/services/ && cd /src/services && export CARGO_HTTP_CAINFO=/run/secrets/build_ca && cargo test --release --locked && cargo build --release --locked && cp target/release/salvo-services /proof/ && rustc --version > /proof/compiler.txt
+#6 4.107     Updating crates.io index
+#6 5.809  Downloading crates ...
+#6 5.924   Downloaded cfg-if v1.0.5
+#6 5.949   Downloaded cfg_aliases v0.2.2
+#6 5.951   Downloaded atomic-waker v1.1.2
+#6 5.953   Downloaded async-trait v0.1.92
+#6 5.955   Downloaded argon2 v0.5.3
+#6 5.957   Downloaded byteorder v1.5.0
+#6 5.960   Downloaded data-encoding v2.11.1
+#6 5.961   Downloaded base64 v0.23.1
+#6 5.964   Downloaded ahash v0.8.12
+#6 6.073   Downloaded cpufeatures v0.3.1
+#6 6.093   Downloaded cc v1.10.0
+#6 6.097   Downloaded fallible-iterator v0.3.0
+#6 6.098   Downloaded digest v0.10.7
+#6 6.100   Downloaded errno v0.3.14
+#6 6.102   Downloaded displaydoc v0.2.7
+#6 6.104   Downloaded find-msvc-tools v0.1.15
+#6 6.106   Downloaded fallible-streaming-iterator v0.1.9
+#6 6.107   Downloaded block-buffer v0.10.4
+#6 6.108   Downloaded deranged v0.5.9
+#6 6.111   Downloaded aho-corasick v1.1.5
+#6 6.150   Downloaded cpufeatures v0.2.17
+#6 6.153   Downloaded blake2 v0.10.6
+#6 6.156   Downloaded base64 v0.22.1
+#6 6.159   Downloaded crypto-common v0.1.7
+#6 6.160   Downloaded bitflags v2.13.2
+#6 6.164   Downloaded chacha20 v0.10.2
+#6 6.167   Downloaded axum v0.7.9
+#6 6.172   Downloaded bytes v1.12.1
+#6 6.176   Downloaded axum-core v0.4.5
+#6 6.197   Downloaded futures-channel v0.3.34
+#6 6.205   Downloaded form_urlencoded v1.2.2
+#6 6.206   Downloaded hashlink v0.9.1
+#6 6.211   Downloaded generic-array v0.14.7
+#6 6.215   Downloaded http-body v1.1.0
+#6 6.216   Downloaded getrandom v0.2.17
+#6 6.220   Downloaded hyper v1.12.0
+#6 6.228   Downloaded hashbrown v0.14.5
+#6 6.233   Downloaded base64ct v1.8.3
+#6 6.236   Downloaded hmac v0.12.1
+#6 6.254   Downloaded futures-sink v0.3.34
+#6 6.256   Downloaded httpdate v1.0.3
+#6 6.257   Downloaded getrandom v0.4.3
+#6 6.262   Downloaded futures-task v0.3.34
+#6 6.264   Downloaded icu_locale_core v2.4.0
+#6 6.271   Downloaded icu_normalizer_data v2.4.0
+#6 6.274   Downloaded icu_normalizer v2.4.0
+#6 6.287   Downloaded icu_properties v2.4.0
+#6 6.292   Downloaded idna_adapter v1.2.2
+#6 6.293   Downloaded hyper-rustls v0.27.10
+#6 6.295   Downloaded hyper-util v0.1.21
+#6 6.303   Downloaded matchers v0.2.0
+#6 6.305   Downloaded itoa v1.0.18
+#6 6.307   Downloaded futures-macro v0.3.34
+#6 6.308   Downloaded http v1.5.0
+#6 6.313   Downloaded ipnet v2.12.2
+#6 6.315   Downloaded httparse v1.10.1
+#6 6.318   Downloaded futures-core v0.3.34
+#6 6.319   Downloaded http-body-util v0.1.5
+#6 6.321   Downloaded hex v0.4.3
+#6 6.394   Downloaded icu_provider v2.4.0
+#6 6.398   Downloaded matchit v0.7.3
+#6 6.400   Downloaded icu_collections v2.4.0
+#6 6.418   Downloaded log v0.4.34
+#6 6.422   Downloaded nu-ansi-term v0.50.3
+#6 6.425   Downloaded idna v1.1.0
+#6 6.438   Downloaded icu_properties_data v2.4.0
+#6 6.462   Downloaded futures-util v0.3.34
+#6 6.474   Downloaded ppv-lite86 v0.2.21
+#6 6.476   Downloaded rand_pcg v0.10.2
+#6 6.481   Downloaded rand_core v0.10.1
+#6 6.481   Downloaded rand_core v0.6.4
+#6 6.481   Downloaded quote v1.0.47
+#6 6.483   Downloaded quinn-udp v0.5.16
+#6 6.485   Downloaded mio v1.2.4
+#6 6.489   Downloaded memchr v2.8.3
+#6 6.494   Downloaded quinn v0.11.12
+#6 6.498   Downloaded rand_chacha v0.3.1
+#6 6.499   Downloaded proc-macro2 v1.0.107
+#6 6.501   Downloaded powerfmt v0.2.1
+#6 6.504   Downloaded rand v0.10.3
+#6 6.505   Downloaded rand v0.8.8
+#6 6.508   Downloaded potential_utf v0.1.6
+#6 6.508   Downloaded pkg-config v0.3.34
+#6 6.510   Downloaded quinn-proto v0.11.19
+#6 6.515   Downloaded pin-project-lite v0.2.17
+#6 6.519   Downloaded percent-encoding v2.3.2
+#6 6.520   Downloaded regex-automata v0.4.18
+#6 6.529   Downloaded regex-syntax v0.8.11
+#6 6.534   Downloaded pem v3.0.6
+#6 6.535   Downloaded password-hash v0.5.0
+#6 6.536   Downloaded rcgen v0.13.2
+#6 6.538   Downloaded once_cell v1.21.4
+#6 6.540   Downloaded num-conv v0.2.2
+#6 6.541   Downloaded mime v0.3.17
+#6 6.542   Downloaded libc v0.2.191
+#6 6.569   Downloaded tokio-macros v2.7.2
+#6 6.570   Downloaded sync_wrapper v1.0.2
+#6 6.571   Downloaded smallvec v1.16.4
+#6 6.573   Downloaded serde_path_to_error v0.1.20
+#6 6.573   Downloaded rustls-pki-types v1.15.1
+#6 6.575   Downloaded slab v0.4.12
+#6 6.577   Downloaded serde_urlencoded v0.7.1
+#6 6.578   Downloaded litemap v0.8.3
+#6 6.586   Downloaded tokio-tungstenite v0.24.0
+#6 6.590   Downloaded rustls-webpki v0.103.16
+#6 6.593   Downloaded reqwest v0.12.28
+#6 6.599   Downloaded rusqlite v0.31.0
+#6 6.604   Downloaded tokio-rustls v0.26.6
+#6 6.606   Downloaded tower-layer v0.3.3
+#6 6.606   Downloaded thiserror-impl v1.0.69
+#6 6.607   Downloaded lru-slab v0.1.3
+#6 6.611   Downloaded tinyvec v1.13.3
+#6 6.617   Downloaded try-lock v0.2.5
+#6 6.618   Downloaded tower-service v0.3.3
+#6 6.620   Downloaded tracing-log v0.2.0
+#6 6.623   Downloaded tracing-attributes v0.1.31
+#6 6.626   Downloaded tower v0.5.3
+#6 6.632   Downloaded lazy_static v1.5.1
+#6 6.659   Downloaded tower-http v0.6.11
+#6 6.667   Downloaded utf-8 v0.7.6
+#6 6.669   Downloaded tower-http v0.5.2
+#6 6.679   Downloaded tracing-subscriber v0.3.23
+#6 6.695   Downloaded tracing v0.1.44
+#6 6.710   Downloaded url v2.5.8
+#6 6.714   Downloaded untrusted v0.9.0
+#6 6.715   Downloaded unicode-ident v1.0.27
+#6 6.730   Downloaded want v0.3.2
+#6 6.731   Downloaded zerofrom v0.1.8
+#6 6.732   Downloaded yoke-derive v0.8.4
+#6 6.733   Downloaded writeable v0.6.4
+#6 6.735   Downloaded webpki-roots v0.26.11
+#6 6.736   Downloaded version_check v0.9.5
+#6 6.737   Downloaded utf_types v1.0.0
+#6 6.738   Downloaded typenum v1.20.1
+#6 6.741   Downloaded tungstenite v0.24.0
+#6 6.743   Downloaded tracing-core v0.1.36
+#6 6.745   Downloaded utf8_iter v1.1.0
+#6 6.746   Downloaded tokio v1.54.1
+#6 6.777   Downloaded zerofrom-derive v0.1.8
+#6 6.778   Downloaded yoke v0.8.4
+#6 6.779   Downloaded yasna v0.5.2
+#6 6.781   Downloaded zerocopy v0.8.63
+#6 6.795   Downloaded sha1 v0.10.7
+#6 6.796   Downloaded ryu v1.0.23
+#6 6.798   Downloaded rustversion v1.0.23
+#6 6.800   Downloaded zmij v1.0.23
+#6 6.801   Downloaded zerovec-derive v0.11.7
+#6 6.802   Downloaded zerovec v0.11.9
+#6 6.806   Downloaded zerotrie v0.2.5
+#6 6.808   Downloaded serde_core v1.0.229
+#6 6.810   Downloaded rustc-hash v2.1.3
+#6 6.811   Downloaded zeroize v1.9.1
+#6 6.812   Downloaded webpki-roots v1.0.11
+#6 6.815   Downloaded vcpkg v0.2.15
+#6 6.842   Downloaded sharded-slab v0.1.7
+#6 6.844   Downloaded thiserror v1.0.69
+#6 6.847   Downloaded thread_local v1.1.10
+#6 6.848   Downloaded stable_deref_trait v1.2.1
+#6 6.849   Downloaded thiserror v2.0.21
+#6 6.852   Downloaded subtle v2.6.1
+#6 6.853   Downloaded syn v2.0.119
+#6 6.860   Downloaded socket2 v0.6.5
+#6 6.862   Downloaded synstructure v0.14.0
+#6 6.863   Downloaded tinystr v0.8.5
+#6 6.865   Downloaded time-core v0.1.9
+#6 6.866   Downloaded thiserror-impl v2.0.21
+#6 6.867   Downloaded syn v3.0.9
+#6 6.875   Downloaded signal-hook-registry v1.4.8
+#6 6.876   Downloaded shlex v2.0.1
+#6 6.877   Downloaded serde_json v1.0.154
+#6 6.881   Downloaded rustls-pemfile v2.2.0
+#6 6.883   Downloaded sha2 v0.10.9
+#6 6.885   Downloaded serde_derive v1.0.229
+#6 6.886   Downloaded serde v1.0.229
+#6 6.888   Downloaded libsqlite3-sys v0.28.0
+#6 6.933   Downloaded rustls v0.23.46
+#6 6.940   Downloaded ring v0.17.14
+#6 6.966   Downloaded time v0.3.55
+#6 7.015    Compiling proc-macro2 v1.0.107
+#6 7.015    Compiling unicode-ident v1.0.27
+#6 7.015    Compiling quote v1.0.47
+#6 7.015    Compiling libc v0.2.191
+#6 7.015    Compiling cfg-if v1.0.5
+#6 7.058    Compiling version_check v0.9.5
+#6 7.066    Compiling once_cell v1.21.4
+#6 7.166    Compiling find-msvc-tools v0.1.15
+#6 7.229    Compiling shlex v2.0.1
+#6 7.262    Compiling itoa v1.0.18
+#6 7.305    Compiling pin-project-lite v0.2.17
+#6 7.338    Compiling cc v1.10.0
+#6 7.346    Compiling bytes v1.12.1
+#6 7.436    Compiling stable_deref_trait v1.2.1
+#6 7.483    Compiling futures-core v0.3.34
+#6 7.576    Compiling subtle v2.6.1
+#6 7.761    Compiling generic-array v0.14.7
+#6 7.837    Compiling syn v3.0.9
+#6 7.870    Compiling syn v2.0.119
+#6 8.378    Compiling zeroize v1.9.1
+#6 8.496    Compiling getrandom v0.2.17
+#6 8.521    Compiling rustls-pki-types v1.15.1
+#6 8.667    Compiling http v1.5.0
+#6 8.803    Compiling ring v0.17.14
+#6 9.277    Compiling log v0.4.34
+#6 9.417    Compiling smallvec v1.16.4
+#6 9.443    Compiling zerocopy v0.8.63
+#6 9.579    Compiling typenum v1.20.1
+#6 10.36    Compiling errno v0.3.14
+#6 10.43    Compiling signal-hook-registry v1.4.8
+#6 10.86    Compiling socket2 v0.6.5
+#6 11.67    Compiling synstructure v0.14.0
+#6 11.88    Compiling mio v1.2.4
+#6 12.13    Compiling tracing-core v0.1.36
+#6 12.26    Compiling zerofrom-derive v0.1.8
+#6 12.46    Compiling yoke-derive v0.8.4
+#6 13.11    Compiling zerovec-derive v0.11.7
+#6 13.31    Compiling zerofrom v0.1.8
+#6 13.39    Compiling displaydoc v0.2.7
+#6 13.43    Compiling yoke v0.8.4
+#6 13.58    Compiling tokio-macros v2.7.2
+#6 14.03    Compiling untrusted v0.9.0
+#6 14.12    Compiling futures-macro v0.3.34
+#6 14.13    Compiling zerovec v0.11.9
+#6 14.19    Compiling tracing-attributes v0.1.31
+#6 14.23    Compiling tokio v1.54.1
+#6 14.80    Compiling tinystr v0.8.5
+#6 14.97    Compiling crypto-common v0.1.7
+#6 14.98    Compiling block-buffer v0.10.4
+#6 15.06    Compiling http-body v1.1.0
+#6 15.06    Compiling httparse v1.10.1
+#6 15.12    Compiling futures-sink v0.3.34
+#6 15.18    Compiling slab v0.4.12
+#6 15.24    Compiling utf_types v1.0.0
+#6 15.26    Compiling futures-task v0.3.34
+#6 15.32    Compiling litemap v0.8.3
+#6 15.36    Compiling writeable v0.6.4
+#6 15.42    Compiling utf8_iter v1.1.0
+#6 15.47    Compiling futures-util v0.3.34
+#6 15.52    Compiling icu_locale_core v2.4.0
+#6 15.60    Compiling tracing v0.1.44
+#6 16.00    Compiling digest v0.10.7
+#6 16.23    Compiling potential_utf v0.1.6
+#6 16.36    Compiling zerotrie v0.2.5
+#6 16.69    Compiling serde_core v1.0.229
+#6 16.89    Compiling tower-service v0.3.3
+#6 16.93    Compiling rustls v0.23.46
+#6 17.02    Compiling percent-encoding v2.3.2
+#6 17.21    Compiling icu_properties_data v2.4.0
+#6 17.36    Compiling icu_normalizer_data v2.4.0
+#6 17.46    Compiling rustls-webpki v0.103.16
+#6 17.71    Compiling icu_provider v2.4.0
+#6 18.21    Compiling icu_collections v2.4.0
+#6 18.87    Compiling rand_core v0.6.4
+#6 20.11    Compiling try-lock v0.2.5
+#6 20.16    Compiling tower-layer v0.3.3
+#6 20.29    Compiling cpufeatures v0.2.17
+#6 20.30    Compiling want v0.3.2
+#6 20.32    Compiling icu_normalizer v2.4.0
+#6 20.40    Compiling icu_properties v2.4.0
+#6 21.12    Compiling form_urlencoded v1.2.2
+#6 21.36    Compiling ppv-lite86 v0.2.21
+#6 21.48    Compiling webpki-roots v1.0.11
+#6 21.54    Compiling sync_wrapper v1.0.2
+#6 21.59    Compiling ahash v0.8.12
+#6 21.66    Compiling thiserror v1.0.69
+#6 21.69    Compiling serde v1.0.229
+#6 21.83    Compiling httpdate v1.0.3
+#6 21.84    Compiling zmij v1.0.23
+#6 21.98    Compiling atomic-waker v1.1.2
+#6 22.02    Compiling hyper v1.12.0
+#6 22.12    Compiling rand_chacha v0.3.1
+#6 22.16    Compiling idna_adapter v1.2.2
+#6 22.20    Compiling http-body-util v0.1.5
+#6 22.40    Compiling serde_derive v1.0.229
+#6 22.81    Compiling tokio-rustls v0.26.6
+#6 23.00    Compiling thiserror-impl v1.0.69
+#6 24.06    Compiling futures-channel v0.3.34
+#6 24.26    Compiling pkg-config v0.3.34
+#6 24.69    Compiling ipnet v2.12.2
+#6 25.11    Compiling rustversion v1.0.23
+#6 25.30    Compiling base64 v0.23.1
+#6 25.33    Compiling bitflags v2.13.2
+#6 25.59    Compiling serde_json v1.0.154
+#6 25.69    Compiling vcpkg v0.2.15
+#6 25.88    Compiling base64 v0.22.1
+#6 25.90    Compiling hyper-util v0.1.21
+#6 26.16    Compiling libsqlite3-sys v0.28.0
+#6 26.32    Compiling rand v0.8.8
+#6 26.40    Compiling idna v1.1.0
+#6 27.17    Compiling tower v0.5.3
+#6 27.22    Compiling sha1 v0.10.7
+#6 27.60    Compiling num-conv v0.2.2
+#6 27.69    Compiling regex-syntax v0.8.11
+#6 27.71    Compiling data-encoding v2.11.1
+#6 28.81    Compiling time-core v0.1.9
+#6 28.92    Compiling ryu v1.0.23
+#6 28.99    Compiling byteorder v1.5.0
+#6 29.12    Compiling deranged v0.5.9
+#6 29.19    Compiling memchr v2.8.3
+#6 30.17    Compiling utf-8 v0.7.6
+#6 30.19    Compiling powerfmt v0.2.1
+#6 30.27    Compiling tungstenite v0.24.0
+#6 30.30    Compiling time v0.3.55
+#6 30.97    Compiling serde_urlencoded v0.7.1
+#6 31.19    Compiling regex-automata v0.4.18
+#6 33.22    Compiling url v2.5.8
+#6 33.84    Compiling hashbrown v0.14.5
+#6 35.36    Compiling webpki-roots v0.26.11
+#6 35.38    Compiling async-trait v0.1.92
+#6 35.83    Compiling lazy_static v1.5.1
+#6 35.89    Compiling base64ct v1.8.3
+#6 36.14    Compiling mime v0.3.17
+#6 36.21    Compiling password-hash v0.5.0
+#6 36.53    Compiling axum-core v0.4.5
+#6 37.07    Compiling sharded-slab v0.1.7
+#6 37.71    Compiling tokio-tungstenite v0.24.0
+#6 37.92    Compiling hashlink v0.9.1
+#6 37.93    Compiling tower-http v0.6.11
+#6 38.17    Compiling matchers v0.2.0
+#6 38.24    Compiling yasna v0.5.2
+#6 38.50    Compiling hyper-rustls v0.27.10
+#6 39.01    Compiling pem v3.0.6
+#6 39.10    Compiling serde_path_to_error v0.1.20
+#6 39.44    Compiling blake2 v0.10.6
+#6 39.61    Compiling tracing-log v0.2.0
+#6 39.66    Compiling thread_local v1.1.10
+#6 39.84    Compiling nu-ansi-term v0.50.3
+#6 39.90    Compiling fallible-streaming-iterator v0.1.9
+#6 39.93    Compiling fallible-iterator v0.3.0
+#6 39.97    Compiling matchit v0.7.3
+#6 40.22    Compiling axum v0.7.9
+#6 40.29    Compiling tracing-subscriber v0.3.23
+#6 40.33    Compiling argon2 v0.5.3
+#6 40.41    Compiling rcgen v0.13.2
+#6 41.31    Compiling reqwest v0.12.28
+#6 46.17    Compiling tower-http v0.5.2
+#6 46.29    Compiling sha2 v0.10.9
+#6 47.39    Compiling hmac v0.12.1
+#6 47.48    Compiling rustls-pemfile v2.2.0
+#6 47.59    Compiling hex v0.4.3
+#6 75.98    Compiling rusqlite v0.31.0
+#6 76.79    Compiling salvo-services v0.1.0 (/src/services)
+#6 86.59     Finished `release` profile [optimized] target(s) in 1m 22s
+#6 86.65      Running unittests src/main.rs (target/release/deps/salvo_services-dcb8d5545ec639bc)
+#6 86.65 
+#6 86.65 running 46 tests
+#6 86.68 test career::tests::idempotent_rewards_conflicts_and_atomic_rollback ... ok
+#6 86.68 test career::tests::legacy_report_is_idempotent_and_missing_stats_are_unknown ... ok
+#6 86.69 test career::tests::malformed_reports_cannot_write_partial_history ... ok
+#6 86.70 test career::tests::ranked_retry_does_not_repeat_sr_or_abandon ... ok
+#6 86.70 test career::tests::existing_matches_survive_migration_without_invented_objectives ... ok
+#6 86.70 test db::recovery_tests::atomic_one_use_and_rotation ... ok
+#6 86.71 test career::tests::pagination_privacy_totals_and_unknown_contributions ... ok
+#6 86.72 test direct_messages::tests::consent_preferences_and_private_reads ... ok
+#6 86.72 test db::tests::ranked_season_carry_and_abandon ... ok
+#6 86.74 test direct_messages::tests::validation_bans_and_cross_conversation_cursors ... ok
+#6 86.76 test friends::tests::consent_and_isolation ... ok
+#6 86.76 test direct_messages::tests::pagination_retention_idempotency_and_monotonic_reads ... ok
+#6 86.77 test friends::tests::preferences_and_validation ... ok
+#6 86.77 test db::recovery_tests::existing_accounts_migrate ... ok
+#6 86.79 test friends::tests::limit_counts_pending ... ok
+#6 86.79 test leaderboard::tests::exact_rating_order_ties_divisions_and_literal_search ... ok
+#6 86.80 test leaderboard::tests::full_ladder_pages_search_and_own_rank ... ok
+#6 86.81 test mode_tests::unknown_or_ranked_versus_sessions_are_rejected ... ok
+#6 86.81 test leaderboard::tests::query_validation_and_empty_season ... ok
+#6 86.81 test party::tests::chat_membership_bounds_and_lifecycle ... ok
+#6 86.81 test party::tests::invitation_lifecycle ... ok
+#6 86.81 test party::tests::invite_capacity_preserves_old_party ... ok
+#6 86.81 test party::tests::party_flow ... ok
+#6 86.82 test mode_tests::versus_directory_matchmaking_and_signed_results ... ok
+#6 86.82 test db::recovery_tests::presence_migration_preserves_accounts ... ok
+#6 86.82 test presence::tests::expiry_ordering_and_tabs ... ok
+#6 86.82 test presence::tests::bounded_capacity_and_validation ... ok
+#6 86.82 test presence::tests::hiding_preserves_sequence_tombstones ... ok
+#6 86.82 test presence::tests::repeated_sequence_cannot_extend_expiry ... ok
+#6 86.82 test presence::tests::token_expiry_and_account_isolation ... ok
+#6 86.83 test direct_messages::tests::migration_and_restart_preserve_accounts_friendships_and_history ... ok
+#6 86.84 test ranked_history::tests::catalog_is_bounded_and_can_reach_every_recorded_season ... ok
+#6 86.84 test presence::tests::friends_only_preferences_revocation_and_bans ... ok
+#6 86.85 test ranked_history::tests::failed_archive_rolls_back_everything ... ok
+#6 86.85 test replays::native_tests::native_operation_recordings_and_malformed_inputs ... ok
+#6 86.85 test replays::tests::supported_shapes ... ok
+#6 86.85 test util::recovery_key_tests::entropy_shape_and_domain ... ok
+#6 86.85 test util::recovery_key_tests::token_versions ... ok
+#6 86.85 test util::tests::levels_match_client ... ok
+#6 86.85 test util::tests::names ... ok
+#6 86.85 test ranked_history::tests::rollover_preserves_inactive_and_unplaced_records_once ... ok
+#6 86.85 test util::tests::token_roundtrip_and_tamper ... ok
+#6 86.90 test leaderboard::tests::migration_preserves_ratings_and_visibility ... ok
+#6 86.91 test playfab::tests::allocation_tls_gateway_persistence_and_shutdown ... ok
+#6 86.91 test util::tests::passwords ... ok
+#6 86.94 test ranked_history::tests::upgrade_preserves_current_data_and_labels_older_remnants ... ok
+#6 86.94 
+#6 86.94 test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+#6 86.94 
+#6 87.08    Compiling salvo-services v0.1.0 (/src/services)
+#6 98.75     Finished `release` profile [optimized] target(s) in 11.76s
+#6 DONE 98.8s
+
+#7 [stage-1 1/1] COPY --from=verified /proof/ /
+#7 DONE 0.0s
+
+#8 exporting to client directory
+#8 copying files 11.63MB 0.0s done
+#8 DONE 0.0s

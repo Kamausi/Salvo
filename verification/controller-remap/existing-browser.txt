@@ -1,0 +1,5 @@
+PASS test_controller_settings_browser.py
+PASS test_controller_response_browser.py
+PASS test_dialog_navigation_browser.py
+PASS test_social_dialog_navigation_browser.py
+PASS test_front_end_browser.py

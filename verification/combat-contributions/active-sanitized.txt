@@ -1,0 +1,2 @@
+PASS active reload: held input, one miss penalty, inclusive window, restoration, round freeze, swap/down/death/respawn, empty magazine, OITC and default-off behavior
+PASS 19800 active-reload predicted/authoritative ticks, all 11 weapons and two loadouts, with no RNG/world/event side effects

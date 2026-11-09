@@ -1,0 +1,130 @@
+[
+  {
+    "target": "salvo.html",
+    "mode": 21,
+    "name": "Guardian",
+    "nativeDeployment": true,
+    "roundHud": true,
+    "mobileBounds": true,
+    "results": {
+      "finished": true,
+      "round": 3,
+      "score": [
+        3,
+        0
+      ]
+    },
+    "returnToStandard": true
+  },
+  {
+    "target": "salvo.html",
+    "mode": 22,
+    "name": "Dodgeball",
+    "nativeDeployment": true,
+    "roundHud": true,
+    "mobileBounds": true,
+    "results": {
+      "finished": true,
+      "round": 3,
+      "score": [
+        3,
+        0
+      ]
+    },
+    "returnToStandard": true
+  },
+  {
+    "target": "salvo.html",
+    "mode": 23,
+    "name": "Gridiron",
+    "nativeDeployment": true,
+    "roundHud": true,
+    "mobileBounds": true,
+    "results": {
+      "finished": true,
+      "round": 3,
+      "score": [
+        6,
+        0
+      ]
+    },
+    "returnToStandard": true
+  },
+  {
+    "target": "salvo.html",
+    "nativeTheater": {
+      "tick": 660,
+      "bad": false,
+      "checksum": 4245446657,
+      "cadence": 60,
+      "seekBad": false,
+      "seekChecksum": 4245446657,
+      "mode": 23
+    },
+    "corruptCheckpointDetected": true
+  },
+  {
+    "target": "web/index.html",
+    "mode": 21,
+    "name": "Guardian",
+    "nativeDeployment": true,
+    "roundHud": true,
+    "mobileBounds": true,
+    "results": {
+      "finished": true,
+      "round": 3,
+      "score": [
+        3,
+        0
+      ]
+    },
+    "returnToStandard": true
+  },
+  {
+    "target": "web/index.html",
+    "mode": 22,
+    "name": "Dodgeball",
+    "nativeDeployment": true,
+    "roundHud": true,
+    "mobileBounds": true,
+    "results": {
+      "finished": true,
+      "round": 3,
+      "score": [
+        3,
+        0
+      ]
+    },
+    "returnToStandard": true
+  },
+  {
+    "target": "web/index.html",
+    "mode": 23,
+    "name": "Gridiron",
+    "nativeDeployment": true,
+    "roundHud": true,
+    "mobileBounds": true,
+    "results": {
+      "finished": true,
+      "round": 3,
+      "score": [
+        6,
+        0
+      ]
+    },
+    "returnToStandard": true
+  },
+  {
+    "target": "web/index.html",
+    "nativeTheater": {
+      "tick": 660,
+      "bad": false,
+      "checksum": 4245446657,
+      "cadence": 60,
+      "seekBad": false,
+      "seekChecksum": 4245446657,
+      "mode": 23
+    },
+    "corruptCheckpointDetected": true
+  }
+]

@@ -1,0 +1,5 @@
+PASS inline JavaScript syntax (3 scripts)
+PASS loader streaming/fallback/readiness/failure cases
+PASS backend scripting boundary
+PASS 2 MB menu-art budget and corrupt-derivative hash rejection
+PASS desktop and portrait screenshots visually reviewed

@@ -1,0 +1,81 @@
+[
+  {
+    "mode": 19,
+    "map": 4,
+    "rules": 0,
+    "ranked": false,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 85,
+    "checkpoints": 1,
+    "ops": 56,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 19,
+    "map": 6,
+    "rules": 0,
+    "ranked": false,
+    "capacity": 12,
+    "reconnect": true,
+    "ticks": 72,
+    "checkpoints": 1,
+    "ops": 52,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 20,
+    "map": 5,
+    "rules": 0,
+    "ranked": false,
+    "capacity": 2,
+    "reconnect": true,
+    "ticks": 76,
+    "checkpoints": 1,
+    "ops": 75,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 20,
+    "map": 6,
+    "rules": 0,
+    "ranked": false,
+    "capacity": 1,
+    "reconnect": true,
+    "ticks": 73,
+    "checkpoints": 1,
+    "ops": 53,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 0,
+    "map": 0,
+    "rules": 16,
+    "ranked": false,
+    "capacity": 4,
+    "reconnect": true,
+    "ticks": 75,
+    "checkpoints": 1,
+    "ops": 54,
+    "downs": 0,
+    "revives": 0
+  },
+  {
+    "mode": 4,
+    "map": 0,
+    "rules": 0,
+    "ranked": true,
+    "capacity": 8,
+    "reconnect": true,
+    "ticks": 75,
+    "checkpoints": 1,
+    "ops": 53,
+    "downs": 0,
+    "revives": 0
+  }
+]
+PASS expedition/cover native server headers, seats, snapshots, reconnect and exact WASM replay
