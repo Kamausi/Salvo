@@ -292,7 +292,7 @@
 
 <dialog id="dailyPanel" aria-labelledby="dailyTitle">
   <header class="daily-head"><div><span class="tag">On this device</span><h2 id="dailyTitle">Challenges</h2></div><button class="btn2" id="dailyClose">Back</button></header>
-  <div class="daily-body"><div class="daily-controls"><label>Period <select id="dailyPeriod"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label><label>Sort <select id="dailySort"><option value="near">Near complete</option><option value="original">Original order</option></select></label><span id="dailyReset"></span></div><div id="dailyList"></div><p id="dailyStatus"></p></div>
+  <div class="daily-body"><div class="daily-controls"><label>Period <select id="dailyPeriod"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label><label id="dailySortRow">Sort <select id="dailySort"><option value="near">Near complete</option><option value="original">Original order</option></select></label><label>View <select id="dailyView"><option value="current">Current</option><option value="history">History</option></select></label><label id="dailyHistoryDateRow" hidden>Saved set <select id="dailyHistoryDate" disabled></select></label><span id="dailyReset"></span></div><div id="dailyList"></div><p id="dailyStatus"></p></div>
 </dialog>
 
 <dialog id="hudLayoutPanel" aria-labelledby="hudLayoutTitle" aria-describedby="hudLayoutNote">
@@ -432,10 +432,12 @@
 <div class="overlay" id="endO" hidden>
   <div class="panel endp">
     <div class="endhd"><div><span class="tag">Match over</span><div class="big" id="endTitle">Victory</div><div class="sub" id="endSub"></div></div><div class="endmeta" id="endMeta"></div></div>
-    <div class="endbody"><div class="endl"><div id="endCard"></div><div class="xp" id="endXp"></div></div><div class="board" id="endBoard"></div></div>
-    <div class="votebox" id="voteBox" hidden></div>
+    <div id="endContent" tabindex="0" role="region" aria-label="Match rewards, standings and map vote">
+      <div class="endbody"><div class="endl"><div id="endCard"></div><div class="xp" id="endXp"></div></div><div class="board" id="endBoard"></div></div>
+      <div class="votebox" id="voteBox" hidden></div>
+    </div>
     <div class="endft"><div class="btns"><button class="btn2 primary" id="again">Play again</button><button class="btn2" id="watchFinal">Final kill</button><button class="btn2" id="watchRep">Watch replay</button><button class="btn2" id="toMenu">Menu</button></div>
-      <span class="keys2"><kbd>Space</kbd> again · <kbd>R</kbd> replay · <kbd>M</kbd> menu</span><span class="nextc" id="nextC"></span></div>
+      <span class="keys2"><kbd>Space</kbd> again · <kbd>R</kbd> replay · <kbd>M</kbd> menu</span><span class="keys2" id="endPadHelp">A select · B menu · RS scroll / table</span><button type="button" class="nextc" id="nextC" hidden></button></div>
   </div>
 </div>
 

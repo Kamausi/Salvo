@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Build the standalone Salvo.html from src/.
+"""Build the playable game from src/.
 
-    python3 tools/bundle.py [src] [Salvo.html]
-    python3 tools/bundle.py --check     # exit 1 if Salvo.html is out of date
+    python3 tools/bundle.py [src] [outdir]    # writes the files below into outdir (default: repo root)
+    python3 tools/bundle.py --check           # exit 1 if any of them is out of date
+
+Outputs, matching the layout of the shipped package:
+  index.html                       the whole game in one file (opens offline)
+  modes/sublevel-five/index.html   the Zombies document on its own; the same
+                                   document is also embedded in index.html
 
 src/index.html is the page shell. Tokens (see salvo_bundle_format.py) pull in
 styles and scripts, base64-encode binary assets, and embed the Zombies
-document as JSON. Prints the output size and SHA-256.
+document as JSON. Prints each output's size and SHA-256.
 """
 import base64
 import hashlib
@@ -17,8 +22,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from salvo_bundle_format import TOKEN, json_html  # noqa: E402
 
+ZOMBIES = "modes/sublevel-five/index.html"
+OUTPUTS = ["index.html", ZOMBIES]
 
-def build(src: str) -> bytes:
+
+def build(src: str, entry: str = "index.html") -> bytes:
+    """Expand src/<entry> into a self-contained document."""
     def read(rel):
         path = os.path.normpath(os.path.join(src, rel))
         if not path.startswith(os.path.normpath(src) + os.sep):
@@ -41,23 +50,36 @@ def build(src: str) -> bytes:
 
         return TOKEN.sub(sub, text)
 
-    return expand(read("index.html").decode("utf-8")).encode("utf-8")
+    return expand(read(entry).decode("utf-8")).encode("utf-8")
 
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     args = [a for a in sys.argv[1:] if a != "--check"]
     src = args[0] if args else os.path.join(root, "src")
-    out = args[1] if len(args) > 1 else os.path.join(root, "Salvo.html")
-    data = build(src)
-    if "--check" in sys.argv:
-        with open(out, "rb") as f:
-            same = f.read() == data
-        print(f"{out} is {'up to date' if same else 'OUT OF DATE: run tools/bundle.py'}")
-        sys.exit(0 if same else 1)
-    with open(out, "wb") as f:
-        f.write(data)
-    print(f"{out}: {len(data):,} bytes, sha256 {hashlib.sha256(data).hexdigest()}")
+    outdir = args[1] if len(args) > 1 else root
+    stale = []
+    for rel in OUTPUTS:
+        if not os.path.exists(os.path.join(src, rel)):
+            continue
+        data = build(src, rel)
+        out = os.path.join(outdir, rel)
+        if "--check" in sys.argv:
+            try:
+                with open(out, "rb") as f:
+                    same = f.read() == data
+            except FileNotFoundError:
+                same = False
+            print(f"{rel}: {'up to date' if same else 'OUT OF DATE'}")
+            if not same:
+                stale.append(rel)
+            continue
+        os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(data)
+        print(f"{rel}: {len(data):,} bytes, sha256 {hashlib.sha256(data).hexdigest()}")
+    if stale:
+        sys.exit("run python3 tools/bundle.py to rebuild: " + ", ".join(stale))
 
 
 if __name__ == "__main__":

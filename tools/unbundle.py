@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Split the standalone Salvo.html into an editable source tree under src/.
+"""Split the standalone game (index.html) into an editable source tree under src/.
 
-    python3 tools/unbundle.py [Salvo.html] [src]
+    python3 tools/unbundle.py [index.html] [src]
 
 Run once to create src/ from a shipped build. After that, src/ is the source
-of truth and tools/bundle.py rebuilds Salvo.html from it. This script refuses
+of truth and tools/bundle.py rebuilds index.html from it. This script refuses
 to overwrite an existing src/ unless --force is given.
 
 What it extracts:
@@ -236,7 +236,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     force = "--force" in sys.argv
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    src_html = args[0] if args else os.path.join(root, "Salvo.html")
+    src_html = args[0] if args else os.path.join(root, "index.html")
     out = args[1] if len(args) > 1 else os.path.join(root, "src")
     if os.path.exists(out) and not force:
         sys.exit(f"{out} exists; pass --force to replace it")

@@ -1,10 +1,10 @@
 # SALVO
 
-SALVO is a browser first-person shooter. It runs as a single offline HTML file built on three.js r128, with a WebAssembly match simulation running at a fixed 60 Hz. Current build: **v52 + "Practice progression isolation"** (2026-11-08). `release-manifest.json` lists the build's hashes and feature versions.
+SALVO is a browser first-person shooter. It runs as a single offline HTML file built on three.js r128, with a C++/WebAssembly match simulation running at a fixed 60 Hz. Current build: **revision 111, "Relay Assault"** (2026-11-15, replay build `m43ghh`). `manifest.json` fingerprints every file in the shipped package.
 
 ## Play
 
-Open **`Salvo.html`** in a current Chrome, Edge or Firefox. Use landscape on phones. No network connection is needed.
+Open **`index.html`** in a current Chrome, Edge or Firefox. Use landscape on phones. No network connection is needed. If your browser blocks local files, run `python3 -m http.server 8080` in the repository folder and open `http://localhost:8080`.
 
 Press any button to start, then choose a mode:
 
@@ -13,7 +13,7 @@ Press any button to start, then choose a mode:
 | **Multiplayer** | **Standard** (core, tactical, party and large-map playlists, Contagion, Squad elimination: Guardian / Dodgeball, Gridiron, Control, Demolition) and **Competitive** (ranked; needs the online services) |
 | **Survival** | **Zombies** (Sublevel Five, solo) and **Holdout** (1–4 defenders, 10 / 20 / endless waves, squad roles, fortifications) |
 | **Battle Royale** | One life, solo, 8 / 16 / 32 participants, closing perimeter |
-| **Extraction** | 1–4 player PvE intel raid with an extraction hold, no persistent stash |
+| **Extraction** | **Intel Raid** (1–4 player PvE raid with an extraction hold, no persistent stash) and **Relay Assault** (hold three uplinks against escalating responses, then extract the whole squad; online play is private squads of up to four) |
 
 Holdout controls: near a supply station, hold **F** (controller **X**, touch **Use**) to buy. The **S** station buys support for the streak slots, which keys **4 / 5 / 6** activate.
 
@@ -23,6 +23,8 @@ Also in this build:
 - **Settings and accessibility:** per-mode HUD layouts, full controller settings (presets, response curves, button and stick layouts), dialog navigation by controller, a damage screen effect setting, and sound captions.
 - **Loadouts:** class and weapon comparison.
 - **Social and Theater:** friend presence and messages, season leaderboard and ranked history, and a Theater observer roster and auto camera.
+- **Controller extras:** per-controller profiles (up to eight), optional vibration, and challenge history.
+- **Presentation (revision 111):** generated environmental acoustics, coordinated enemy attacks in Holdout and Extraction, budgeted tracers and impact puffs, and SSAO with soft particles at High quality.
 
 The docs below describe each feature.
 
@@ -31,11 +33,13 @@ Online play needs a separately hosted SALVO match server and services, which thi
 ## Repository layout
 
 ```
-Salvo.html            the playable build: generated from src/, committed so it can be downloaded and played
+index.html            the playable game: generated from src/, committed so it can be downloaded and played
+modes/sublevel-five/index.html  the Zombies document on its own (also embedded in index.html); generated
+manifest.json         the shipped package's file list and hashes
 src/                  editable source; edit here, then rebuild
   index.html          page shell: HUD and menu markup, with include tokens for styles and scripts
   game.js             the game: renderer, maps, soldiers, weapons, audio, input, modes, front end,
-                      online client, theater, post-processing (~11k lines; sections marked "// ----------")
+                      online client, theater, post-processing (~15k lines; sections marked "// ----------")
   styles/             base.css (fonts, HUD, menus), front-reference.css (loadout geometry), front-end.css (gate, hubs, lobbies)
   vendor/             three.js r128 and its GLTFLoader (MIT)
   modes/sublevel-five/ the Zombies mode: its own document, game.js, zombies.css and three.js build,
@@ -44,13 +48,14 @@ src/                  editable source; edit here, then rebuild
     sim.wasm          the compiled match simulation
     char/ guns/ vehicles/ sky/  soldier, weapon, vehicle and sky mesh/texture buffers
     models/           tank hull/turret and the wood pack (glTF binary)
+    salvo-content/    the two cached gun surface recipes (128×128 PNG maps)
     fonts/ front-art/ the WOFF fonts and the nine menu artworks (WebP)
 tools/
-  bundle.py           src/ -> Salvo.html  (python3 tools/bundle.py, or --check)
-  unbundle.py         Salvo.html -> src/  (one-off import of a shipped build)
+  bundle.py           src/ -> index.html and the Zombies page  (python3 tools/bundle.py, or --check)
+  unbundle.py         index.html -> src/  (import of a shipped build)
   salvo_bundle_format.py  the token format the two share
 licenses/             third-party licences and provenance
-verification/         recorded verification results from the v52 build
+verification/         recorded verification results from earlier builds (v52 to 2026-11-08)
 *.md                  design and mode documentation (see below)
 ```
 
@@ -58,8 +63,8 @@ verification/         recorded verification results from the v52 build
 
 ```sh
 # edit files under src/, then:
-python3 tools/bundle.py          # writes Salvo.html and prints its size and SHA-256
-python3 tools/bundle.py --check  # fails if Salvo.html no longer matches src/
+python3 tools/bundle.py          # writes index.html and modes/sublevel-five/index.html, printing sizes and SHA-256
+python3 tools/bundle.py --check  # fails if either no longer matches src/
 ```
 
 Only Python 3 is needed. The build replaces three kinds of token in `src/`:
@@ -68,19 +73,19 @@ Only Python 3 is needed. The build replaces three kinds of token in `src/`:
 - `@@SALVO_ASSET:path@@` becomes the file's bytes, base64-encoded.
 - `@@SALVO_JSON_HTML:path@@` becomes the Zombies document, embedded as JSON.
 
-Commit `src/` changes together with the rebuilt `Salvo.html`.
+Commit `src/` changes together with the rebuilt outputs. The current standalone is 19,943,759 bytes; the project keeps it under a 20,000,000-byte cap, so large additions need room made elsewhere.
 
-`src/` is produced by running `tools/unbundle.py` on a shipped `Salvo.html`. Bundling the unmodified `src/` reproduces that file exactly. For the current build that is SHA-256 `2c98a455…6033`, matching `release-manifest.json`.
+`src/` is produced by running `tools/unbundle.py` on a shipped `index.html`. Bundling the unmodified `src/` reproduces both shipped pages exactly. For the current build, `index.html` is SHA-256 `98eee269…60d0`, matching `manifest.json`.
 
-To import a newer player package, copy its files over the repository, keeping this README. Then run `python3 tools/unbundle.py --force` and commit. The git diff of `src/` then shows exactly what the new build changed.
+To import a newer player package, copy its files over the repository, keeping this README. Then run `python3 tools/unbundle.py --force` and `python3 tools/bundle.py --check`, and commit. The git diff of `src/` then shows exactly what the new build changed. Builds up to 2026-11-08 shipped the game as `Salvo.html`; later packages use `index.html`.
 
 ### What this repository does not contain
 
-Each release is built from a larger source archive, which `release-manifest.json` lists. These parts of it were not supplied, so they exist here only in compiled or embedded form, or not at all:
+Each release is built from a larger source archive. `FRONT-END-VERIFICATION.json` inventories it (368 sources in revision 111). These parts of it were not supplied, so they exist here only in compiled or embedded form, or not at all:
 
 - **Simulation source.** The native code (built with clang) behind `sim.wasm`. The game logic that runs inside the simulation (movement, hit detection, mode rules) can only change by replacing `src/assets/sim.wasm`.
-- **Server and services.** `server/match_server` and the Rust `salvo-services` (accounts, matchmaking, ranked, telemetry).
-- **The original build pipeline.** `build.sh`, `make.py`, `tools/build_web.py`, the art and font tools, and the modular web/PWA target (`web/index.html`).
+- **Server and services.** `server/match_server`, the Rust `salvo-services` (accounts, matchmaking, ranked, telemetry) and the PlayFab deployment package that [PLAYFAB.md](PLAYFAB.md) describes.
+- **The original build pipeline.** `build.sh`, `make.py`, `tools/build_web.py`, the content compiler, the art and font tools, the Docker build recipe and the hosted web/PWA target.
 - **The browser and Python test suites.** These are `test_*.py`.
 - **Source art.** The original menu PNGs, the `.blend` files and the source glTF/texture files for operators, hands and weapons.
 
@@ -96,13 +101,16 @@ If the full source archive turns up, it should replace this layout as the source
 | Multiplayer modes | [VERSUS-MODES](VERSUS-MODES.md) (Guardian, Dodgeball, Gridiron), [OBJECTIVE-ROUNDS](OBJECTIVE-ROUNDS.md) (Control, Demolition), [COMBAT-CONTRIBUTIONS](COMBAT-CONTRIBUTIONS.md) (active reload, contributions), [COVER-LOCOMOTION](COVER-LOCOMOTION.md), [TEAM-SURVIVAL](TEAM-SURVIVAL.md) (downs and revives) |
 | Holdout | [HOLDOUT](HOLDOUT.md), [HOLDOUT-ROLES](HOLDOUT-ROLES.md), [HOLDOUT-FORTIFICATIONS](HOLDOUT-FORTIFICATIONS.md) |
 | Zombies | [SUBLEVEL-FIVE](SUBLEVEL-FIVE.md), [ZOMBIES-RECORDS](ZOMBIES-RECORDS.md), [ZOMBIES-AUDIO](ZOMBIES-AUDIO.md), [ZOMBIES-OCCLUSION](ZOMBIES-OCCLUSION.md) |
-| Battle Royale and Extraction | [EXPEDITIONS](EXPEDITIONS.md) |
+| Battle Royale and Extraction | [EXPEDITIONS](EXPEDITIONS.md), [SALTLINE-INTEGRATION](SALTLINE-INTEGRATION.md) (Relay Assault, attack coordination, debrief; coverage map in `SALTLINE-COVERAGE.json`) |
 | Social | [FRIEND-PRESENCE](FRIEND-PRESENCE.md), [DIRECT-MESSAGES](DIRECT-MESSAGES.md) |
 | Theater | [THEATER-OBSERVER](THEATER-OBSERVER.md), [THEATER-DIRECTOR](THEATER-DIRECTOR.md) |
-| Rendering, audio and runtime | [SURVIVAL-RENDERING](SURVIVAL-RENDERING.md), [WORLD-AUDIO](WORLD-AUDIO.md), [RUNTIME-BOUNDARIES](RUNTIME-BOUNDARIES.md) (timing, prediction, Unreal migration notes) |
+| Rendering, audio and runtime | [RENDER-EFFECTS](RENDER-EFFECTS.md), [ACOUSTIC-SCENE](ACOUSTIC-SCENE.md), [SURVIVAL-RENDERING](SURVIVAL-RENDERING.md), [WORLD-AUDIO](WORLD-AUDIO.md), [RUNTIME-BOUNDARIES](RUNTIME-BOUNDARIES.md) (timing, prediction, Unreal migration notes) |
+| Planning and hosting | [CURRENT-BACKLOG](CURRENT-BACKLOG.md), [AAA-QUALITY](AAA-QUALITY.md) (quality programme), [PLAYFAB](PLAYFAB.md) (online deployment) |
 | Research | [COMPETITOR-UI-RESEARCH](COMPETITOR-UI-RESEARCH.md), [COMPETITOR-COVERAGE-EXPANSION](COMPETITOR-COVERAGE-EXPANSION.md) |
 
-`FRONT-END-VERIFICATION.json` and `verification/` hold the recorded automated test results for each feature.
+`FRONT-END-VERIFICATION.json` holds the automated results for the current build; `verification/` keeps those of earlier builds.
+
+The revision 111 package ships a smaller doc set than earlier packages. Docs it did not include are kept here from the 2026-11-08 package. Four docs that `FRONT-END.md` and `CURRENT-BACKLOG.md` now reference were not supplied in any package: CONTROLLER-PROFILES, CONTROLLER-HAPTICS, CHALLENGE-HISTORY and RESULTS-LAYOUT.
 
 ## Open work
 
@@ -110,7 +118,8 @@ The docs list these as unfinished:
 
 - **Zombies:** network co-op, Theater recording, and the missing Sublevel Five companion art.
 - **Human testing:** balance playtests for every new mode, plus physical-device performance checks. Bot balance in Gridiron is also unsettled: bots rarely score touchdowns.
-- **Controller:** arbitrary axis remapping, per-device profiles and vibration.
+- **Controller:** arbitrary axis remapping, and physical-device checks of profiles and vibration.
+- **Saltline audit:** the integration is partial; `SALTLINE-COVERAGE.json` lists the remaining sections.
 - **Cover movement:** authored wall-bounce animations, cinematic executions and longer bot cover routes.
 
 ## Licences
@@ -123,4 +132,4 @@ SALVO uses third-party code and assets:
 - Big Shoulders Display, Chivo and JetBrains Mono (SIL OFL)
 - "Stylized Wood Pack" by Pasindu.Anjana (CC BY 4.0, credited in `src/game.js`)
 
-Licence texts and provenance records are in `licenses/` and `assets/menu/PROVENANCE.json`.
+Licence texts and provenance records are in `licenses/` (menu art: `licenses/Menu-Art-PROVENANCE.json`, also kept at `assets/menu/PROVENANCE.json`, where older docs point).

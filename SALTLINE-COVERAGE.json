@@ -1,0 +1,779 @@
+{
+  "schema": "salvo.saltline.coverage.v1",
+  "revision": 111,
+  "overall_status": "partial_full_audit_coverage",
+  "purpose": "Truthful implemented/remaining matrix for the supplied Saltline forensic audit. This is an implementation inventory, not a final execution receipt.",
+  "reference": {
+    "file": "Saltline _Copy_.html",
+    "bytes": 1423420,
+    "sha256": "1bd0a5edc4a9fb212aab7cdc8fa6fc31bcb4f8aa43a8f29da93a226d69e9edcb",
+    "renderer": "Three.js r180",
+    "source_verification": "Targeted direct inspection confirmed relay/wave/token/debrief/rifle constants, material memory/time reporting, generated convolution nodes, event bus/RNG and external Google Fonts requests.",
+    "limits": [
+      "Every listed post effect and UI control",
+      "All absence claims in minified bundle",
+      "Every bodypart/weakpoint/damage constant",
+      "Per-frame performance or gameplay preference"
+    ]
+  },
+  "project_boundary": {
+    "target": "SALVO C++/WASM + Three.js r128",
+    "not_transplanted": [
+      "Saltline bundled source and renderer",
+      "Saltline map/robot models/weapon geometry",
+      "Underflow/67.js engine or product-specific content"
+    ],
+    "gameplay_authority": "Native simulation owns mission, damage, rewards, state and replay; isolated Zombies retains its existing local clock. New JS contracts are presentation-only."
+  },
+  "sections": [
+    {
+      "section": 1,
+      "title": "What the game actually is",
+      "status": "covered context",
+      "current_implementation": "SALVO retains its native multiplayer/co-op game and isolated Zombies runtime. Relay Assault adds a compact authored response mission on existing maps. No Saltline map or engine was transplanted.",
+      "remaining_or_out_of_scope": [
+        "AAA preference and target-device performance remain external evidence gates."
+      ],
+      "baseline_sources": [
+        "sim.cpp:687",
+        "front-end.js",
+        "zombies-shell.js",
+        "AAA-QUALITY.md"
+      ]
+    },
+    {
+      "section": 2,
+      "title": "Mission loop and encounter pacing",
+      "status": "implemented adaptation",
+      "current_implementation": "Relay Assault (native mode26) implements three independent objective nodes, escalating responses, bounded hostile spawning, five pursuit reinforcements and whole-squad extraction.",
+      "remaining_or_out_of_scope": [
+        "This is a three-node dependency mask and bounded FIFO tick queue, not a general campaign/route graph or procedural mission generator."
+      ],
+      "baseline_sources": [
+        "sim.cpp:2644",
+        "sim.cpp:2766",
+        "sim.cpp:2782",
+        "sim.cpp:2810",
+        "deployment-modes.inc:1",
+        "deployment-modes.inc:77",
+        "modes/sublevel-five/game.js"
+      ]
+    },
+    {
+      "section": 3,
+      "title": "Scoring and debrief",
+      "status": "implemented adaptation",
+      "current_implementation": "mission-report.js renders a cosmetic Relay debrief with native time, hitscan accuracy, kills and scoped local retry count; success ratings use the supplied time/accuracy thresholds.",
+      "remaining_or_out_of_scope": [
+        "Online retry history is unknown and receives no retry bonus. Ratings grant no progression/economy. Underflow combo/route economy is separate."
+      ],
+      "baseline_sources": [
+        "sim.cpp:2652",
+        "deployment-modes.inc:26",
+        "deployment-modes.inc:101",
+        "game.template.html:5745",
+        "career-records.js",
+        "zombies-records.js",
+        "daily-challenges.js",
+        "weekly-challenges.js"
+      ]
+    },
+    {
+      "section": 4,
+      "title": "Weapon implementation",
+      "status": "partial",
+      "current_implementation": "Existing additive weapon motion, native combat/reload, authored grips/idle and pass110 action handling now consume validated compiled presentation metadata.",
+      "remaining_or_out_of_scope": [
+        "No new trigger-finger articulation, full authored clip library, heat-smoke system or Saltline-equivalent weapon geometry/detail. Native combat values remain authoritative."
+      ],
+      "baseline_sources": [
+        "presentation-motion.js:1",
+        "reload-presentation.js",
+        "weapon-surface.js",
+        "game.template.html:5127",
+        "game.template.html:5876",
+        "game.template.html:6809",
+        "game.template.html:7032",
+        "sim.cpp:1099",
+        "sim.cpp:4134"
+      ]
+    },
+    {
+      "section": 5,
+      "title": "Enemy AI",
+      "status": "implemented adaptation with limits",
+      "current_implementation": "Fixed native attack leases coordinate hostile soldier firearm/melee/throw/streak activation in Holdout15, Intel Raid20 and Relay26. Existing bots provide LOS/noise/last-known state/navigation/cover.",
+      "remaining_or_out_of_scope": [
+        "Existing active gunship attacks and mounted vehicle guns retain their separate cooldowns; this is not an all-threat global budget. No Gull/Hound robots or Underflow horror categories."
+      ],
+      "baseline_sources": [
+        "sim.cpp:100",
+        "sim.cpp:1738",
+        "sim.cpp:3392",
+        "sim.cpp:3426",
+        "sim.cpp:3467",
+        "sim.cpp:3488",
+        "bot-cover.inc",
+        "deployment-modes.inc:64"
+      ]
+    },
+    {
+      "section": 6,
+      "title": "Procedural visual generation",
+      "status": "partial",
+      "current_implementation": "An original offline compiler caches two seeded gun material recipes as albedo/normal/roughness PNGs and validates content links; existing dynamic wetness remains.",
+      "remaining_or_out_of_scope": [
+        "World textures still generate using existing code. No full concrete/asphalt/fabric/rubber/rust library, packed ORM compiler, triplanar material generator, Poolrooms/tile/chlorine/biofilm/caustics/condensation kernels."
+      ],
+      "baseline_sources": [
+        "game.template.html:1720",
+        "game.template.html:1873",
+        "game.template.html:5127",
+        "weapon-surface.js",
+        "tools/build_web.py",
+        "tools/gen_guns.py",
+        "tools/optimize_hand_assets.py"
+      ]
+    },
+    {
+      "section": 7,
+      "title": "Sky weather water and post",
+      "status": "partial",
+      "current_implementation": "Existing sky/weather/water and bloom/ACES/grade/grain/vignette/CA remain. Explicitly selected High quality (not Auto) adds half-resolution packed world depth with an 80 m capture far plane, SSAO, bilateral filtering and soft puffs. Farther particles retain ordinary alpha. Post allocations follow declared quality/resource plans.",
+      "remaining_or_out_of_scope": [
+        "No volumetric lighting, planar reflections, motion blur, auto exposure, lens dirt/flare, anamorphic streaks, FXAA, sharpening or dedicated dithering pass. Wetness remains global, without local rain-occlusion/droplet simulation."
+      ],
+      "baseline_sources": [
+        "game.template.html:4000",
+        "game.template.html:4098",
+        "game.template.html:4141",
+        "game.template.html:9660",
+        "game.template.html:11695",
+        "render-budget.js",
+        "gpu-profiler.js"
+      ]
+    },
+    {
+      "section": 8,
+      "title": "Procedural audio",
+      "status": "implemented adaptation with limits",
+      "current_implementation": "Seeded generated IR, two ambience loops, five-probe enclosure blend and encounter intensity consume actual committed/replayed scene observations. Existing sound buses, music ducking and capped voice subsystems remain.",
+      "remaining_or_out_of_scope": [
+        "Acoustics are an inexpensive enclosure approximation, not measured or source-specific room acoustics. No unified global voice priority broker or Underflow hallucination/Poolrooms ambience catalog."
+      ],
+      "baseline_sources": [
+        "combat-audio.js:129",
+        "world-audio.js:1",
+        "player-tools.js:195",
+        "game.template.html:6539",
+        "game.template.html:6517",
+        "modes/sublevel-five/game.js:735"
+      ]
+    },
+    {
+      "section": 9,
+      "title": "Input HUD accessibility",
+      "status": "covered existing systems",
+      "current_implementation": "Current keyboard/mouse/touch/controller controls, HUD layouts, objective markers and accessibility remain. Relay uses existing Use action/UI, down/revive HUD, rescue map markers and objective/supply announcements. Native melee is implemented.",
+      "remaining_or_out_of_scope": [
+        "New screenshot/input acceptance belongs to final browser verification; exact Saltline UI/control-copy parity is not intended."
+      ],
+      "baseline_sources": [
+        "controller-profiles.js",
+        "controller-settings.js",
+        "hud-layouts.js",
+        "damage-feedback.js",
+        "sound-captions.js",
+        "game.template.html:597",
+        "game.template.html:10661",
+        "sim.cpp:4134"
+      ]
+    },
+    {
+      "section": 10,
+      "title": "Internal architecture",
+      "status": "partial",
+      "current_implementation": "Renderer-independent JS EventBus/SeededRandom have real acoustic consumers. Native integer-tick queue, dependency mask, RNG and leases drive gameplay. Existing native/Zombies clocks and prediction remain owners.",
+      "remaining_or_out_of_scope": [
+        "No all-eight-interface facade named GameClock/QualityProfile/AudioBus/EffectsBus/ObjectiveSystem/EncounterDirector; adapters remain concrete and purpose-limited. Large template further modularization remains."
+      ],
+      "baseline_sources": [
+        "modes/sublevel-five/local-clock.js",
+        "prediction-history.js",
+        "asset-pack.js",
+        "game.template.html:9701",
+        "make.py",
+        "RUNTIME-BOUNDARIES.md"
+      ]
+    },
+    {
+      "section": 11,
+      "title": "What is missing in Saltline",
+      "status": "covered as comparison",
+      "current_implementation": "SALVO already supplies profile/loadouts/economy/progression/co-op/networking and multiple modes/maps that Saltline lacks.",
+      "remaining_or_out_of_scope": [
+        "No new campaign, level generator or save-anywhere system is implied. Map building remains deferred until assets are ready."
+      ],
+      "baseline_sources": [
+        "front-end.js",
+        "career-records.js",
+        "game.template.html:7779",
+        "game.template.html:10949",
+        "modes/sublevel-five/game.js",
+        "server/"
+      ]
+    },
+    {
+      "section": 12,
+      "title": "Nothing is downloaded claim",
+      "status": "verified reference caveat",
+      "current_implementation": "Attached Saltline HTML requests Google Fonts. SALVO build and hosted packs retain real caching/loading budgets.",
+      "remaining_or_out_of_scope": [
+        "No literal no-download claim is made."
+      ],
+      "baseline_sources": [
+        "SALTLINE-INTEGRATION.md:1",
+        "asset-pack.js",
+        "tools/build_web.py"
+      ]
+    },
+    {
+      "section": 13,
+      "title": "Code reuse boundary and portability",
+      "status": "implemented boundary",
+      "current_implementation": "New logic and material/audio/render algorithms are original SALVO code using existing Three.js r128; attachment is retained only as a reference.",
+      "remaining_or_out_of_scope": [
+        "No project-level reuse license identified for Saltline artifact. Bundledr180, fonts, map coordinates, proprietary assets and source-level project transplant are not included."
+      ],
+      "baseline_sources": [
+        "SALTLINE-INTEGRATION.md:10",
+        "weapon-surface.js",
+        "vendor/three.r128.min.js"
+      ]
+    },
+    {
+      "section": 14,
+      "title": "Eight Underflow integration steps",
+      "status": "transferable systems only",
+      "current_implementation": "Shared engineering ideas are integrated into SALVO where actual gameplay consumes them.",
+      "remaining_or_out_of_scope": [
+        "Underflow/67.js, raft/water/panic viewmodel movement, Poolrooms acoustic/material zones, hallucinations/jump scares, route multipliers/collectibles and arcade campaign progression are outside this repository."
+      ],
+      "baseline_sources": [
+        "AGENTS.md",
+        "sim.cpp",
+        "modes/sublevel-five/",
+        "presentation-motion.js",
+        "combat-audio.js"
+      ]
+    },
+    {
+      "section": 15,
+      "title": "SALVO build-time content compiler",
+      "status": "partial",
+      "current_implementation": "Compiler validates11 weapons against native ballistics, packed geometry, material bindings, hands, attachment sockets, action/reload phases, shot audio and UI metadata; generated surfaces load through the existing boot gate.",
+      "remaining_or_out_of_scope": [
+        "Collision output is a visual AABB only; native combat collision is not compiled from it. Gun LOD remains original-only; existing hand high/low LOD is linked. No new full animation/audio/weapon geometry library or navigation compiler."
+      ],
+      "baseline_sources": [
+        "tools/gen_guns.py:1",
+        "tools/weapon_data.py",
+        "tools/optimize_hand_assets.py",
+        "make.py:7",
+        "asset-pack.js",
+        "tools/build_web.py"
+      ]
+    },
+    {
+      "section": 16,
+      "title": "Final assessment and recommended scope",
+      "status": "partial overall coverage",
+      "current_implementation": "The recommended contracts/director foundation and several reusable presentation/content systems now have real consumers.",
+      "remaining_or_out_of_scope": [
+        "Full requested effect/content parity is not complete. Automated tests do not establish physical performance or competitor preference."
+      ],
+      "baseline_sources": [
+        "AAA-QUALITY.md",
+        "tests/playtest/aaa-scorecard.json",
+        "SALTLINE-INTEGRATION.md"
+      ]
+    }
+  ],
+  "systems": [
+    {
+      "system": "Mission-state and wave director",
+      "status": "implemented adaptation",
+      "files": [
+        "encounter-director.inc",
+        "deployment-modes.inc",
+        "sim.cpp",
+        "expedition-ui.js",
+        "front-end.js",
+        "mission-report.js"
+      ],
+      "runtime_consumer": "Native Relay Assault26, surfaced in Extraction lobby and existing HUD/debrief.",
+      "bounds": {
+        "objective_nodes": 3,
+        "dependency_mask": 7,
+        "queue_slots": 32,
+        "spawn_candidates": 32,
+        "maximum_alive_hostiles": 9,
+        "authored_total_hostiles": 24
+      },
+      "limitations": [
+        "This is a three-node dependency mask and bounded FIFO tick queue, not a general campaign/route graph or procedural mission generator."
+      ]
+    },
+    {
+      "system": "Attack-token coordination",
+      "status": "implemented adaptation with scope limits",
+      "files": [
+        "encounter-director.inc",
+        "sim.cpp"
+      ],
+      "runtime_consumer": "Hostile soldier firearm/melee/throw/streak activation in modes15/20/26.",
+      "bounds": {
+        "actors": 32,
+        "normal_budget": 2,
+        "crowd_budget": 3,
+        "crowd_threshold": 6,
+        "grant_gap_ticks": 75,
+        "lease_ticks": 180,
+        "cooldown_ticks": 45
+      },
+      "limitations": [
+        "Existing active gunship attacks and mounted vehicle guns retain their separate cooldowns; this is not an all-threat global budget. No Gull/Hound robots or Underflow horror categories."
+      ]
+    },
+    {
+      "system": "Procedural material and content compiler",
+      "status": "partial",
+      "files": [
+        "content/weapon-presentation.json",
+        "tools/compile_content.py",
+        "tools/material_bake.py",
+        "content-compiled.json",
+        "content-assets.js",
+        "make.py",
+        "game.template.html"
+      ],
+      "runtime_consumer": "11 weapon metadata/shot recipes/viewmodels/hands/attachment sockets plus6 cached gun textures.",
+      "bounds": {
+        "recipes": 2,
+        "maps": 6,
+        "map_width": 128,
+        "map_height": 128,
+        "png_bytes": 52102,
+        "base_rgba_bytes": 393216,
+        "estimated_mipped_bytes": 524288,
+        "compiler_max_texture_dimension": 512
+      },
+      "limitations": [
+        "World textures still generate using existing code. No full concrete/asphalt/fabric/rubber/rust library, packed ORM compiler, triplanar material generator, Poolrooms/tile/chlorine/biofilm/caustics/condensation kernels.",
+        "Collision output is a visual AABB only; native combat collision is not compiled from it. Gun LOD remains original-only; existing hand high/low LOD is linked. No new full animation/audio/weapon geometry library or navigation compiler."
+      ],
+      "resolution_tradeoff": {
+        "previous_width": 256,
+        "previous_height": 256,
+        "current_width": 128,
+        "current_height": 128,
+        "png_bytes_reduced": 147021,
+        "base64_bytes_reduced": 196028,
+        "reason": "One-quarter decoded texture memory and lower transfer cost while retaining reviewable repository size targets; useful visual detail is judged by controlled rendering comparison.",
+        "verification": "Final128surface132-case sweep passed both builds with zero reported errors. Matched256/128whole-weapon/receiver comparison found subtle stochastic grain differences and no useful authored detail loss in the fixed fixture. This supports fourfold decoded-memory reduction independently of the soft byte target; no all-view equivalence claim."
+      }
+    },
+    {
+      "system": "Procedural Web Audio graph",
+      "status": "implemented adaptation with scope limits",
+      "files": [
+        "runtime-contracts.js",
+        "acoustic-scene.js",
+        "player-tools.js",
+        "game.template.html"
+      ],
+      "runtime_consumer": "Actual scene/enclosure and mode state; music and rain share smoothed envelope.",
+      "bounds": {
+        "new_loop_voices": 2,
+        "impulse_channels": 2,
+        "enclosure_probes": 5,
+        "host_sample_interval_seconds": 0.15,
+        "impulse_seconds_max": 0.95,
+        "impulse_sample_rate": "AudioContext.sampleRate",
+        "loop_sample_rate": 24000,
+        "impulse_frame_cap": 91200,
+        "all_cached_buffer_bytes_at_44100": 623160,
+        "all_cached_buffer_bytes_at_48000": 652800,
+        "all_cached_buffer_bytes_max": 1017600,
+        "impulse_bytes_max": 729600,
+        "loop_buffer_bytes": 288000,
+        "cached_buffer_count": 3,
+        "allowed_context_sample_rate_min": 8000,
+        "allowed_context_sample_rate_max": 192000
+      },
+      "limitations": [
+        "Acoustics are an inexpensive enclosure approximation, not measured or source-specific room acoustics. No unified global voice priority broker or Underflow hallucination/Poolrooms ambience catalog."
+      ]
+    },
+    {
+      "system": "Parametric weapon animation",
+      "status": "existing implementation plus compiled data integration",
+      "files": [
+        "presentation-motion.js",
+        "reload-presentation.js",
+        "content/weapon-presentation.json",
+        "game.template.html"
+      ],
+      "runtime_consumer": "Existing ADS/recoil/sway/sprint/landing/reload/weapon action composition uses validated presentation metadata.",
+      "limitations": [
+        "No new trigger-finger articulation, full authored clip library, heat-smoke system or Saltline-equivalent weapon geometry/detail. Native combat values remain authoritative."
+      ]
+    },
+    {
+      "system": "Pooled effects architecture",
+      "status": "implemented adaptation with limits",
+      "files": [
+        "fx-budget.js",
+        "post-depth.js",
+        "game.template.html",
+        "vendor/claude-of-duty/light-pool.js"
+      ],
+      "runtime_consumer": "Fixed tracer/puff pools use bounded priority admission and elapsed presentation lifetimes; explicit High uses captured world depth for nearby puffs, with ordinary alpha at/beyond the 80 m capture horizon or when depth is disabled/unavailable.",
+      "bounds": {
+        "tracers": 64,
+        "puffs": 150,
+        "depth_object_capacity": 4096,
+        "depth_material_variant_capacity": 512,
+        "depth_capture_far_metres": 80,
+        "soft_horizon_transition_metres": 2
+      },
+      "limitations": [
+        "Existing shells, debris, explosions and light pools remain separate owners. No new instanced-debris engine or general all-effect dispatcher."
+      ]
+    },
+    {
+      "system": "Adaptive quality system",
+      "status": "implemented extension",
+      "files": [
+        "render-budget.js",
+        "post-profile.js",
+        "post-depth.js",
+        "game.template.html"
+      ],
+      "runtime_consumer": "Existing resolution controller plus actual low/medium/high post/rain allocations. World depth/SSAO is enabled only by explicitly selected High with post-processing; Auto does not enable it.",
+      "bounds": {
+        "medium_bloom_levels": 3,
+        "high_bloom_levels": 5,
+        "depth_resolution_scale": 0.5,
+        "depth_targets": 3,
+        "ao_samples": 8,
+        "bilateral_passes": 2,
+        "bilateral_taps": 5,
+        "depth_estimate_bytes_per_half_resolution_pixel": 16,
+        "extra_fullscreen_draws": 4,
+        "depth_explicit_high_only": true,
+        "depth_enabled_in_auto": false,
+        "depth_capture_far_metres": 80,
+        "soft_horizon_transition_metres": 2
+      },
+      "limitations": [
+        "No volumetric lighting, planar reflections, motion blur, auto exposure, lens dirt/flare, anamorphic streaks, FXAA, sharpening or dedicated dithering pass. Wetness remains global, without local rain-occlusion/droplet simulation.",
+        "Depth capture adds world draw calls; allocation figures are estimates, not measured GPU memory or target-device performance.",
+        "The 80 m depth far plane reduces extra draw coverage but does not guarantee a fixed draw count or hardware frame budget; distant world/puffs remain visible normally."
+      ]
+    },
+    {
+      "system": "Diagnostics and benchmark hooks",
+      "status": "implemented extension; external evidence pending",
+      "files": [
+        "game.template.html",
+        "gpu-profiler.js",
+        "AAA-QUALITY.md",
+        "tests/playtest/aaa-scorecard.json"
+      ],
+      "runtime_consumer": "Existing capture/report includes FX admission/lifetime counts, post/depth allocations, rain density and acoustic state.",
+      "limitations": [
+        "Physical-device frame pacing, audio listening and masked human competitor preference tests remain pending."
+      ]
+    }
+  ],
+  "relay_contract": {
+    "mode": 26,
+    "nodes": 3,
+    "interact_range_metres": 2.2,
+    "facing_dot_minimum": 0.65,
+    "hold_ticks": 144,
+    "release_drain_ticks_per_tick": 2,
+    "invalid_actions": "Damage, conflicting combat action or leaving clears progress; release/look-away in range drains it.",
+    "supply_hold_ticks": 60,
+    "wave_composition": [
+      [
+        3,
+        1
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        3
+      ]
+    ],
+    "baseline_composition": [
+      2,
+      1
+    ],
+    "archetypes": "Existing 45 HP SMG and 140 HP LMG soldiers; not Saltline robots.",
+    "response_spacing_ticks": 51,
+    "pursuit_count": 5,
+    "pursuit_spacing_ticks": 420,
+    "safe_spawn_min_distance_metres": 18,
+    "extraction_seconds": 8,
+    "timeout_seconds": 480,
+    "score_per_relay": 250,
+    "score_per_supply": 50,
+    "successful_survivor_score": 1250,
+    "online_policy": "Private online squads only, maximum four operators. Find match is hidden/guarded; party launch enforces private mode. Other mode preferences are preserved."
+  },
+  "debrief_contract": {
+    "source": "Native elapsed time, hitscan discharge accuracy and kills.",
+    "accuracy": "One confirmed hit per hitscan discharge, including shotgun volleys; launchers, grenades and mounted weapons excluded. No shots => unknown.",
+    "rating_points": "Under270s:+2, otherwise under400s:+1; accuracy>=50%:+2, otherwise>=30%:+1; no local retries:+1.",
+    "ratings": [
+      "Messy",
+      "Loud",
+      "Steady",
+      "Clean",
+      "Sharp",
+      "Surgical"
+    ],
+    "failure_rating": "Incomplete",
+    "retry_scope": "Consecutive failed local Relay attempts on the same map via Play again/auto-retry; reset on lobby or a different deploy. Online retries unknown/null, no retry bonus.",
+    "authority": "Cosmetic assessment only; awards/currency/progression unchanged."
+  },
+  "verification": {
+    "source_review_complete": true,
+    "final_build_browser_status": "See FRONT-END-VERIFICATION.json and pass111 evidence; this matrix does not assert those runs passed.",
+    "test_plan": {
+      "runtime_audio": [
+        {
+          "path": "test_runtime_contracts.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_acoustic_scene.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_acoustic_scene_browser.py",
+          "exists": true
+        },
+        {
+          "path": "test_music.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_music_browser.py",
+          "exists": true
+        },
+        {
+          "path": "test_combat_audio_browser.py",
+          "exists": true
+        }
+      ],
+      "director": [
+        {
+          "path": "tests/test_encounter_director.cpp",
+          "exists": true
+        },
+        {
+          "path": "tests/test_encounter_director_parity.cpp",
+          "exists": true
+        },
+        {
+          "path": "test_encounter_director_parity.mjs",
+          "exists": true
+        },
+        {
+          "path": "test_all_modes_director_parity.mjs",
+          "exists": true
+        },
+        {
+          "path": "server/test_relay_contract.mjs",
+          "exists": true
+        },
+        {
+          "path": "test_team_survival_ui.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_relay_event_ui.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_relay_online_ui.cjs",
+          "exists": true
+        }
+      ],
+      "debrief": [
+        {
+          "path": "test_mission_report.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_relay_browser.py",
+          "exists": true
+        }
+      ],
+      "content": [
+        {
+          "path": "tests/test_content_compiler.py",
+          "exists": true
+        },
+        {
+          "path": "test_content_assets.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_content_consumers.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_weapon_action_browser.py",
+          "exists": true
+        },
+        {
+          "path": "test_weapon_grips_browser.py",
+          "exists": true
+        },
+        {
+          "path": "test_asset_pack_browser.py",
+          "exists": true
+        }
+      ],
+      "render": [
+        {
+          "path": "test_fx_budget.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_post_profile.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_post_depth.cjs",
+          "exists": true
+        },
+        {
+          "path": "test_post_depth_browser.py",
+          "exists": true
+        },
+        {
+          "path": "test_quality_browser.py",
+          "exists": true
+        }
+      ]
+    },
+    "external_gates_pending": [
+      "Physical GPU/mobile thermal frame pacing",
+      "Headphone/speaker audio readability",
+      "Human encounter balance",
+      "Controlled masked/blind competitor preference"
+    ],
+    "source_review_notes": [
+      "Explicit High-only depth gate confirmed at CFG.gfx===3 && qLevel===3 && usePost; Auto retains its existing profile without depth pass.",
+      "Separate depth camera preserves source XY projection and world transform while clipping capture to min(sourceFar,80m). Soft puffs fade to ordinary alpha over final2m and beyond/background.",
+      "Native-rate convolution and cached buffer bounds match ACOUSTIC-SCENE.md; ordinary loops remain24kHz.",
+      "Compiler consumer test executes actual compiled UI/audio/viewmodel/mount/action/reload reads; metadata presence alone is not counted as integration.",
+      "No new blocking correctness issue found in this read-only final source review. Full packaged execution remains owned by the final verification receipt.",
+      "Late Relay public-queue mismatch was corrected: private-only online controls and party request bounds are covered by test_relay_online_ui.cjs. Final browser evidence is separately scoped."
+    ],
+    "render_evidence_scope": {
+      "initial_sweep": {
+        "maps": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "builds": [
+          "standalone",
+          "modular"
+        ],
+        "horizon_change_applied": false
+      },
+      "post_horizon_sweep": {
+        "maps": [
+          4,
+          6
+        ],
+        "builds": [
+          "standalone",
+          "modular"
+        ],
+        "active_puff": true,
+        "page_shader_gl_errors": 0,
+        "native_tick_and_checksum_unchanged": true,
+        "world_depth_draws": {
+          "4": 111,
+          "6": 144
+        },
+        "matched_pre_horizon_world_depth_draws": {
+          "4": 427,
+          "6": 416
+        },
+        "additional_fullscreen_passes": 4,
+        "material_variants": {
+          "4": 232,
+          "6": 234
+        },
+        "material_capacity": 512
+      },
+      "limits": "Fixed-frame software WebGL only. No hardware FPS or human preference result. Served fingerprints are retained in execution evidence; final release receipt owns exact sealed-artifact applicability."
+    },
+    "packaging_snapshot": {
+      "wasm_build_id": "m43ghh",
+      "standalone_bytes": 19943759,
+      "standalone_delta_from_revision110": 159133,
+      "standalone_budget_bytes": 20000000,
+      "standalone_headroom_bytes": 56241,
+      "web_asset_bytes": 15443915,
+      "web_asset_budget_bytes": 16000000,
+      "asset_gate_status": "Passed root asset audit against all unchanged size caps.",
+      "final_surface_status": "Passed all132final128cases across both builds, eight dry/wet shader comparisons, zero page/shader errors and unchanged simulation. Matched256/128whole-weapon and receiver stills showed subtle stochastic grain differences; reviewers found no useful authored detail loss in that fixed fixture. Not pixel identity or universal visual equivalence.",
+      "docker_recipe_status": "Passed final five-stage isolated copied-input recipe:368source files,zero drift; compiled content,WASM,standalone,hosted index/manifest exactly match canonical m43ghh. PlayFab native matches GSDK-emulator-tested binary. Docker image itself was not built; no cloud deployment claim.",
+      "menu_asset_bytes": 1885720,
+      "menu_asset_budget_bytes": 2000000,
+      "largest_asset_bytes": 5158394,
+      "largest_asset_budget_bytes": 6000000,
+      "asset_gate_evidence": "/tmp/salvo-pass111/assets-final/report.json",
+      "budget_policy": "Reviewable repository engineering targets, not user-specified maxima or browser/platform limits. Useful visual detail is evaluated separately.",
+      "docker_recipe_evidence": "/tmp/salvo-pass111/deploy-input-final/report.json",
+      "deployment_packaging_evidence": "/tmp/salvo-pass111/deployment-packaging.json"
+    },
+    "smoke_evidence_scope": "Three ordinary smoke cases passed before the final Relay private-UI guard. Final guard component tests and current Relay browser checks are distinct evidence; no full smoke rerun is claimed.",
+    "surface_evidence": {
+      "path": "/tmp/salvo-pass111/content-browser/verification.json",
+      "cases": 132,
+      "builds": [
+        "standalone",
+        "modular"
+      ],
+      "reported_errors": 0,
+      "comparison_scope": "Fixed-studio whole-weapon and receiver stills; same weapon, camera and light, fine procedural shader enabled. Does not prove every gameplay view equivalent.",
+      "dry_wet_shader_comparisons": 8,
+      "simulation_unchanged": true,
+      "final_pose_review": [
+        "L40 bolt",
+        "B12 pump",
+        "K7 visible magazine"
+      ],
+      "earlier_grip_reload_scope": "Earlier checks apply through exact equality of nonmaterial weapon/action/reload/handLOD/animation contracts and native-source hash. End-of-verification artifact hashes do not imply every earlier capture reran against the final shell."
+    },
+    "relay_final_browser_scope": "Both builds passed final private-mode controls, Defenders/Hostiles debrief labels, objective hold/drain and all three relay completion, FX pause/reset."
+  }
+}
