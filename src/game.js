@@ -14924,7 +14924,7 @@ const SalvoFront=window.SalvoFront=(()=>{
   }
   // Category filter keeps original controls and event handlers intact.
   const setPane=$('pane-settings'),setCol=setPane.querySelector('.mcol'),setNav=document.createElement('nav');setNav.id='settingsNav';setNav.setAttribute('role','tablist');setNav.setAttribute('aria-label','Settings categories');
-  const groups=[['display','Display'],['controls','Controls'],['audio','Audio & HUD'],['access','Accessibility'],['reticle','Reticle'],['performance','Performance'],['all','All settings'],['about','About & credits']];
+  const groups=[['display','Display'],['controls','Controls'],['audio','Audio & HUD'],['access','Accessibility'],['reticle','Reticle'],['performance','Performance'],['cloud','Cloud save'],['all','All settings'],['about','About & credits']];
   setNav.innerHTML=groups.map(([k,n])=>`<button role="tab" data-settings-group="${k}" aria-selected="${k===setting}">${n}</button>`).join('');setPane.prepend(setNav);
   const search=document.createElement('input');search.id='settingsSearch';search.type='search';search.placeholder='Search settings';search.setAttribute('aria-label','Search settings');setCol.querySelector('.mh').after(search);
   const base=setCol.querySelector('.card.opts');base.id='baseSettings';base.dataset.settings='display controls';

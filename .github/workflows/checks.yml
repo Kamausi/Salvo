@@ -1,0 +1,51 @@
+# Checks for this repository: the committed game build matches src/, the
+# standalone scripts parse, and the Supabase migrations apply and enforce
+# their security rules.
+name: Checks
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Game build is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # index.html and modes/sublevel-five/index.html must match src/.
+      - run: python3 tools/bundle.py --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check standalone scripts
+        run: |
+          for f in src/cloud-save.js src/supabase-config.js tools/test_cloud_save.mjs; do
+            node --check "$f"
+          done
+
+  supabase:
+    name: Supabase migrations and security rules
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: [ "5432:5432" ]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/test_supabase.sh
+        env:
+          PGURL: postgresql://postgres:postgres@localhost:5432/postgres

@@ -24,6 +24,7 @@ Also in this build:
 - **Loadouts:** class and weapon comparison.
 - **Social and Theater:** friend presence and messages, season leaderboard and ranked history, and a Theater observer roster and auto camera.
 - **Controller extras:** per-controller profiles (up to eight), optional vibration, and challenge history.
+- **Cloud save (optional):** sign in under **Settings → Cloud save** to keep progress, loadouts and settings in your own Supabase project and move them between devices. See [SUPABASE.md](SUPABASE.md) to set it up.
 - **Presentation (revision 111):** generated environmental acoustics, coordinated enemy attacks in Holdout and Extraction, budgeted tracers and impact puffs, and SSAO with soft particles at High quality.
 
 The docs below describe each feature.
@@ -41,6 +42,8 @@ src/                  editable source; edit here, then rebuild
   game.js             the game: renderer, maps, soldiers, weapons, audio, input, modes, front end,
                       online client, theater, post-processing (~15k lines; sections marked "// ----------")
   styles/             base.css (fonts, HUD, menus), front-reference.css (loadout geometry), front-end.css (gate, hubs, lobbies)
+  cloud-save.js       Settings → Cloud save: Supabase sign-in and save upload/download (added in this repo)
+  supabase-config.js  built-in Supabase project URL and publishable key (empty by default)
   vendor/             three.js r128 and its GLTFLoader (MIT)
   modes/sublevel-five/ the Zombies mode: its own document, game.js, zombies.css and three.js build,
                       embedded into game.js as ZOMBIES_CONTENT at build time
@@ -50,10 +53,14 @@ src/                  editable source; edit here, then rebuild
     models/           tank hull/turret and the wood pack (glTF binary)
     salvo-content/    the two cached gun surface recipes (128×128 PNG maps)
     fonts/ front-art/ the WOFF fonts and the nine menu artworks (WebP)
+supabase/             Supabase project: config.toml, migrations (the player_saves table), database tests
 tools/
   bundle.py           src/ -> index.html and the Zombies page  (python3 tools/bundle.py, or --check)
   unbundle.py         index.html -> src/  (import of a shipped build)
   salvo_bundle_format.py  the token format the two share
+  test_supabase.sh    applies the migrations to PostgreSQL and checks the security rules
+  test_cloud_save.mjs browser test of Settings → Cloud save against a stand-in Supabase
+.github/workflows/checks.yml  CI: build is up to date, scripts parse, Supabase migration tests
 licenses/             third-party licences and provenance
 verification/         recorded verification results from earlier builds (v52 to 2026-11-08)
 *.md                  design and mode documentation (see below)
@@ -73,11 +80,21 @@ Only Python 3 is needed. The build replaces three kinds of token in `src/`:
 - `@@SALVO_ASSET:path@@` becomes the file's bytes, base64-encoded.
 - `@@SALVO_JSON_HTML:path@@` becomes the Zombies document, embedded as JSON.
 
-Commit `src/` changes together with the rebuilt outputs. The current standalone is 19,943,759 bytes; the project keeps it under a 20,000,000-byte cap, so large additions need room made elsewhere.
+Commit `src/` changes together with the rebuilt outputs. The project keeps the standalone under a 20,000,000-byte cap. With cloud save it is 19,960,903 bytes, so large additions need room made elsewhere.
 
-`src/` is produced by running `tools/unbundle.py` on a shipped `index.html`. Bundling the unmodified `src/` reproduces both shipped pages exactly. For the current build, `index.html` is SHA-256 `98eee269…60d0`, matching `manifest.json`.
+`src/` is produced by running `tools/unbundle.py` on a shipped `index.html`, and the split is exact: bundling `src/` straight after an import reproduces both shipped pages. For revision 111 as shipped, `index.html` is SHA-256 `98eee269…60d0`, matching `manifest.json`. The committed `index.html` differs from that only by this repository's cloud save additions. Builds up to 2026-11-08 shipped the game as `Salvo.html`; later packages use `index.html`.
 
-To import a newer player package, copy its files over the repository, keeping this README. Then run `python3 tools/unbundle.py --force` and `python3 tools/bundle.py --check`, and commit. The git diff of `src/` then shows exactly what the new build changed. Builds up to 2026-11-08 shipped the game as `Salvo.html`; later packages use `index.html`.
+To import a newer player package:
+
+1. Copy its files over the repository, keeping this README.
+2. Run `python3 tools/unbundle.py --force`. This replaces `src/` with the new build, so `git diff src/` shows exactly what the build changed.
+3. Restore this repository's own additions, which packages don't contain:
+   - `git checkout HEAD -- src/cloud-save.js src/supabase-config.js`
+   - in `src/index.html`, the `supabase-config.js` and `cloud-save.js` script tags after `game.js`
+   - in `src/game.js`, the `['cloud','Cloud save']` settings group
+
+   `git diff src/index.html src/game.js` shows the removed lines.
+4. Run `python3 tools/bundle.py`, check the game, and commit.
 
 ### What this repository does not contain
 
@@ -105,7 +122,7 @@ If the full source archive turns up, it should replace this layout as the source
 | Social | [FRIEND-PRESENCE](FRIEND-PRESENCE.md), [DIRECT-MESSAGES](DIRECT-MESSAGES.md) |
 | Theater | [THEATER-OBSERVER](THEATER-OBSERVER.md), [THEATER-DIRECTOR](THEATER-DIRECTOR.md) |
 | Rendering, audio and runtime | [RENDER-EFFECTS](RENDER-EFFECTS.md), [ACOUSTIC-SCENE](ACOUSTIC-SCENE.md), [SURVIVAL-RENDERING](SURVIVAL-RENDERING.md), [WORLD-AUDIO](WORLD-AUDIO.md), [RUNTIME-BOUNDARIES](RUNTIME-BOUNDARIES.md) (timing, prediction, Unreal migration notes) |
-| Planning and hosting | [CURRENT-BACKLOG](CURRENT-BACKLOG.md), [AAA-QUALITY](AAA-QUALITY.md) (quality programme), [PLAYFAB](PLAYFAB.md) (online deployment) |
+| Planning and hosting | [CURRENT-BACKLOG](CURRENT-BACKLOG.md), [AAA-QUALITY](AAA-QUALITY.md) (quality programme), [PLAYFAB](PLAYFAB.md) (online deployment), [SUPABASE](SUPABASE.md) (cloud saves) |
 | Research | [COMPETITOR-UI-RESEARCH](COMPETITOR-UI-RESEARCH.md), [COMPETITOR-COVERAGE-EXPANSION](COMPETITOR-COVERAGE-EXPANSION.md) |
 
 `FRONT-END-VERIFICATION.json` holds the automated results for the current build; `verification/` keeps those of earlier builds.
