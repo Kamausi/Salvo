@@ -1,6 +1,6 @@
 """Shared token format for tools/unbundle.py and tools/bundle.py.
 
-The standalone Salvo.html is a single file. Its editable form under src/ uses
+The standalone game (index.html) is a single file. Its editable form under src/ uses
 three kinds of tokens, each replaced by tools/bundle.py:
 
   @@SALVO_INCLUDE:<path>@@    the whole text of src/<path> (scripts, styles)

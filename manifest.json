@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "kind": "salvo-playable",
+  "replayBuildId": "m43ghh",
+  "created": "2026-11-15T14:12:26.627350+00:00",
+  "entry": "index.html",
+  "sublevelFive": {
+    "path": "modes/sublevel-five/index.html",
+    "matchesEmbeddedRuntime": true
+  },
+  "proof": {
+    "path": "FRONT-END-VERIFICATION.json",
+    "bytes": 816503,
+    "sha256": "2a14bdc8d7c792a650630e9e602d0b8fd389758a674e548e2a615652b3280a2d"
+  },
+  "members": {
+    "AAA-QUALITY.md": {
+      "bytes": 13035,
+      "sha256": "7042a2f706ec1b93c064f6d1bf40a0543147a056443e60bf0e60affc608ea0e8",
+      "source": "AAA-QUALITY.md"
+    },
+    "ACOUSTIC-SCENE.md": {
+      "bytes": 4917,
+      "sha256": "80123b52b56eeb7101f207648a89c608cccc8660a5b3ce60a9c2048d834cc85c",
+      "source": "ACOUSTIC-SCENE.md"
+    },
+    "CURRENT-BACKLOG.md": {
+      "bytes": 55533,
+      "sha256": "e2f2416df59340e6074d559704f3390ac4d6a6c2730f53bbadbaab13bc7ffc3f",
+      "source": "CURRENT-BACKLOG.md"
+    },
+    "EXPEDITIONS.md": {
+      "bytes": 4945,
+      "sha256": "43db0492b58c1a730a5b7d72e987a72909327698be3432d0c82fab0292b38b15",
+      "source": "EXPEDITIONS.md"
+    },
+    "FRONT-END-VERIFICATION.json": {
+      "bytes": 816503,
+      "sha256": "2a14bdc8d7c792a650630e9e602d0b8fd389758a674e548e2a615652b3280a2d",
+      "source": "FRONT-END-VERIFICATION.json"
+    },
+    "FRONT-END.md": {
+      "bytes": 12453,
+      "sha256": "eb23e678f3c5b4450f91cc0fccf990c4feaa4a190c7e583fa27ff2fbd4abbc17",
+      "source": "FRONT-END.md"
+    },
+    "HOLDOUT.md": {
+      "bytes": 9697,
+      "sha256": "7d57bf8860656327d421fa83e42555885605ad7942a579ce9539b2ab483c1b7f",
+      "source": "HOLDOUT.md"
+    },
+    "PLAYFAB.md": {
+      "bytes": 13269,
+      "sha256": "ce077d0ec2224a534e3350e23777bb1be386aec3fe17570c2e8dcf2a570d5d05",
+      "source": "PLAYFAB.md"
+    },
+    "README.md": {
+      "bytes": 1131,
+      "sha256": "a3c98658fc4b1326ee64c7a86c89a901c7e02bdda03078214107d26320ffbcea",
+      "generated": true
+    },
+    "RENDER-EFFECTS.md": {
+      "bytes": 8676,
+      "sha256": "8dc4edce835d8355cf79f805023f52008187babc86e35301a24d0e7294c8160d",
+      "source": "RENDER-EFFECTS.md"
+    },
+    "SALTLINE-COVERAGE.json": {
+      "bytes": 32484,
+      "sha256": "2cefe472001ab8ccce0d0ccb05f3b27dfac6a39f99e17a11edf98378a642ca10",
+      "source": "SALTLINE-COVERAGE.json"
+    },
+    "SALTLINE-INTEGRATION.md": {
+      "bytes": 24816,
+      "sha256": "86f7b1c2614b97ef70e3c591ee3657148fbfac48e7245b95291f6cba6c3119b1",
+      "source": "SALTLINE-INTEGRATION.md"
+    },
+    "SUBLEVEL-FIVE.md": {
+      "bytes": 7626,
+      "sha256": "389a909a1737a8e9dd6faf90b4dfffbd72bfb37b6addbc5b7776fb56ce75ba9c",
+      "source": "SUBLEVEL-FIVE.md"
+    },
+    "index.html": {
+      "bytes": 19943759,
+      "sha256": "98eee2695d47bc76b4e10d9c8e360f07394b018106be73c354e0ac22194360d0",
+      "source": "salvo.html"
+    },
+    "licenses/Claude-of-Duty-LICENSE": {
+      "bytes": 1065,
+      "sha256": "6ce06c372d1c7851c8375c9134b0df7824f92dfe2f0f264e75fc88da68b3d927",
+      "source": "vendor/claude-of-duty/LICENSE"
+    },
+    "licenses/Claude-of-Duty-PROVENANCE.json": {
+      "bytes": 411,
+      "sha256": "0499d68cf6dca6433847241977c360cc8d7e767ac7d5131ca40326337c44ab99",
+      "source": "vendor/claude-of-duty/PROVENANCE.json"
+    },
+    "licenses/Menu-Art-PROVENANCE.json": {
+      "bytes": 3737,
+      "sha256": "7ec343267e136f3e7adbb623c49d28eb0df9029f4c422426f5eaf98add14475b",
+      "source": "assets/menu/PROVENANCE.json"
+    },
+    "licenses/Riposte-LICENSE": {
+      "bytes": 1641,
+      "sha256": "31116c5cebfdadacd80f9c236c72b623b5d9cdc696786814717f2221a8081a5a",
+      "source": "vendor/riposte/LICENSE"
+    },
+    "licenses/Riposte-UPSTREAM-NOTICE.md": {
+      "bytes": 3978,
+      "sha256": "620679a042ed3df2acd4cc5e42cf678c70d5bb1cc2513e0ad4876414f9381891",
+      "source": "vendor/riposte/UPSTREAM-NOTICE.md"
+    },
+    "licenses/Sublevel-Five-PROVENANCE.json": {
+      "bytes": 746,
+      "sha256": "f404bae326448375e3b82d9debae4c50f12b03c3ddb5b53f2717dd58ee899ada",
+      "source": "vendor/sublevel-five/PROVENANCE.json"
+    },
+    "licenses/THREE_LICENSE.txt": {
+      "bytes": 1134,
+      "sha256": "d740b0c6431ff270fa5d2719a67a3158abbc2a8441f2b230d1a8f0a08cc42c63",
+      "source": "vendor/THREE_LICENSE.txt"
+    },
+    "licenses/fonts/PROVENANCE.json": {
+      "bytes": 2749,
+      "sha256": "223282bf1a3bfa4810c5fd06d8d2ddf3a06e282cbbe963223323b119b20d8838",
+      "source": "assets/fonts/PROVENANCE.json"
+    },
+    "licenses/fonts/big-shoulders-display-OFL.txt": {
+      "bytes": 4396,
+      "sha256": "338f9c050f19daeda1d597243faf79f3a3d437c338af58cb7047617d0ce08771",
+      "source": "assets/fonts/big-shoulders-display-OFL.txt"
+    },
+    "licenses/fonts/chivo-OFL.txt": {
+      "bytes": 4385,
+      "sha256": "c9b69fa18c372df2b187b49efc57b1ea643b86a938e5af32f6b5a7af1017c891",
+      "source": "assets/fonts/chivo-OFL.txt"
+    },
+    "licenses/fonts/jetbrains-mono-OFL.txt": {
+      "bytes": 4399,
+      "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
+      "source": "assets/fonts/jetbrains-mono-OFL.txt"
+    },
+    "licenses/meshoptimizer-LICENSE.md": {
+      "bytes": 1079,
+      "sha256": "e4a26033e3551fb2722888949fbb41e77aee628e8e8f04dcffeee301aa7e5634",
+      "source": "vendor/meshoptimizer/LICENSE.md"
+    },
+    "modes/sublevel-five/index.html": {
+      "bytes": 1182225,
+      "sha256": "a1ffd859694895e29b69faf6d489a904bcddb31f2b6cf77f3a3cf9d0902d3836",
+      "source": "web/assets/sublevel-five.a1ffd859694895e2.html"
+    }
+  }
+}
