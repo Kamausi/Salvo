@@ -1,0 +1,49 @@
+# Career: kills, matches and best streak are saved per player and carried from match to match
+career := struct<persistable>:
+    Kills : int = 0
+    Matches : int = 0
+    BestStreak : int = 0
+
+var Careers : weak_map(agent, career) = map{}
+var Streaks : [agent]int = map{}
+var Greeted : [agent]string = map{}
+var FirstSeen : [string]float = map{}
+
+OnBegin()<suspends> : void =
+    OnKill.Subscribe(Counted)
+    Announce("Career mode: your record carries over")
+    loop:
+        Sleep(1.0)
+        for (P : Players(), not P.IsBot?):
+            Arrived(P)
+
+# a player counts as arrived after three seconds in their seat, once their saved record has had time to load
+Arrived(P : agent) : void =
+    Seen := if (G := Greeted[P]) then G else ""
+    if (Seen <> P.Name):
+        if (T := FirstSeen[P.Name], MatchTime() - T >= 3.0):
+            set Greeted[P] = P.Name
+            C := Record(P)
+            set Careers[P] = career{Kills := C.Kills, Matches := C.Matches + 1, BestStreak := C.BestStreak}
+            if (C.Matches > 0):
+                Announce("{P}: match {C.Matches + 1}, {C.Kills} career kills")
+        else if (not FirstSeen[P.Name]):
+            set FirstSeen[P.Name] = MatchTime()
+
+Counted(K : kill_event) : void =
+    set Streaks[K.Victim] = 0
+    P := K.Killer
+    if (P.IsBot? or P = K.Victim):
+        return
+    S := (if (N := Streaks[P]) then N else 0) + 1
+    set Streaks[P] = S
+    C := Record(P)
+    Best := Max(C.BestStreak, S)
+    set Careers[P] = career{Kills := C.Kills + 1, Matches := C.Matches, BestStreak := Best}
+    if (S > C.BestStreak, S >= 3):
+        Announce("{P} set a new best streak: {S}")
+    if (Mod[C.Kills + 1, 25] = 0):
+        Announce("{P} reached {C.Kills + 1} career kills")
+
+Record(P : agent) : career =
+    if (C := Careers[P]) then C else career{}

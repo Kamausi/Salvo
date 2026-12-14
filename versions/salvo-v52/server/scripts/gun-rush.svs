@@ -1,0 +1,16 @@
+# Gun Rush: every 30 seconds everyone swaps to the same random weapon
+Guns := array{"K-7", "V-9", "B-12", "L-40", "H-50", "R-7", "K-9"}
+var Current : string = "K-7"
+
+OnBegin()<suspends> : void :=
+    OnSpawn.Subscribe(Equip)
+    loop:
+        if (Gun := Guns[GetRandomInt(0, Length(Guns) - 1)]):
+            set Current = Gun
+            for (P : Players()):
+                P.GiveWeapon(Gun)
+            Announce("Gun Rush: {Gun} for everyone")
+        Sleep(30.0)
+
+Equip(E : spawn_event) : void :=
+    E.Soldier.GiveWeapon(Current)

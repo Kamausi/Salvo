@@ -1,0 +1,43 @@
+# Juggernaut: the top killer becomes the Juggernaut, regenerating fast; whoever takes them down scores 5
+juggernaut_status := class(component):
+    Regen : int = 4
+    OnBeginSimulation<override>() : void =
+        Announce("{Entity} is the Juggernaut")
+    OnSimulate<override>()<suspends> : void =
+        loop:
+            Sleep(0.5)
+            Entity.Heal(Regen)
+
+juggernaut_game := class(creative_device):
+    @editable
+    CheckEvery : float = 10.0
+    @editable
+    MinKills : int = 3
+    var Current : string = "nobody"
+
+    OnBegin<override>()<suspends> : void =
+        OnKill.Subscribe(OnKilled)
+        loop:
+            Sleep(CheckEvery)
+            Crown()
+
+    Crown() : void =
+        var Best : int = MinKills - 1
+        var Pick : string = ""
+        for (P : Players(), P.Alive?, P.Kills > Best):
+            set Best = P.Kills
+            set Pick = P.Name
+        if (Pick <> "", Pick <> Current):
+            for (P : Players()):
+                P.RemoveComponent(juggernaut_status)
+                if (P.Name = Pick):
+                    P.AddComponent(juggernaut_status{})
+            set Current = Pick
+
+    OnKilled(K : kill_event) : void =
+        if (K.Victim.GetComponent[juggernaut_status]):
+            K.Victim.RemoveComponent(juggernaut_status)
+            set Current = "nobody"
+            if (K.Killer.Team <> K.Victim.Team):
+                AddScore(K.Killer.Team, 5)
+                Announce("{K.Killer} took down the Juggernaut")

@@ -1,0 +1,41 @@
+# Supply Drops: health and heavy weapons wait at the objective sites, marked by beacons, and return after a while
+supply_drops := class(creative_device):
+    @editable
+    HealthBack : float = 15.0
+    @editable
+    WeaponBack : float = 30.0
+    @editable
+    BotShare : float = 0.25
+    Heavy : []string = array{"H-50", "L-40", "T-3", "R-7"}
+    var Guns : []item_pickup = array{}
+
+    OnBegin<override>()<suspends> : void =
+        Sleep(3.0)
+        var K : int = 0
+        for (Spot : Points()):
+            if (K = 1):
+                Gun := item_pickup{Kind := "weapon", Weapon := PickHeavy(), X := Spot.X, Z := Spot.Z, RespawnTime := WeaponBack}
+                Gun.PickedUpEvent.Subscribe(Armed)
+                Gun.Spawn()
+                set Guns += array{Gun}
+                Mark := beacon{X := Spot.X, Z := Spot.Z + 2.5}
+                Mark.Spawn()
+            else:
+                Med := item_pickup{Kind := "health", Amount := 60.0, X := Spot.X, Z := Spot.Z, RespawnTime := HealthBack}
+                Med.Spawn()
+            set K += 1
+        Announce("Supply drops are down")
+        # bots go for the heavy weapon while it is there, and stop when someone has taken it
+        loop:
+            for (G : Guns, Team := 0..1):
+                if (G.Ready?):
+                    BotGoal(Team, 2, G.X, G.Z, 1.0, BotShare)
+                else:
+                    ClearBotGoal(Team, 2)
+            Sleep(1.0)
+
+    PickHeavy() : string =
+        if (G := Heavy[GetRandomInt(0, Length(Heavy) - 1)]) then G else "H-50"
+
+    Armed(P : agent) : void =
+        Announce("{P} grabbed the heavy weapon")

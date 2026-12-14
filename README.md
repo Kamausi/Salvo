@@ -8,6 +8,8 @@ SALVO is a first-person shooter you can play offline in a browser.
 2. Choose **Multiplayer → Standard**, select **Vellara Old Town** and start a new local match.
 3. For the waterfront, run `python3 -m http.server 8931 --bind 127.0.0.1` from the extracted directory and select **Vellara / Pier 07** in [the local hub](http://127.0.0.1:8931/). For both games without a server, [build the linked offline package](#vellara-waterfront--pier-07).
 
+**Looking for native source?** The [complete v52 project](versions/salvo-v52/) includes the [C++ simulation](versions/salvo-v52/sim.cpp), [match server](versions/salvo-v52/server/), [Rust services](versions/salvo-v52/services/) and [Salvo Script](versions/salvo-v52/salvoscript.js). See [how to run v52 separately](#salvo-v52-source).
+
 ### Old Town through the shop window
 
 | From Little Square | Inside the West Market shop |
@@ -211,9 +213,26 @@ tools/
   test_cloud_save.mjs browser test of Settings → Cloud save against a stand-in Supabase
 .github/workflows/checks.yml  CI: build is up to date, scripts parse, Supabase migration tests
 licenses/             third-party licences and provenance
+versions/salvo-v52/   original, independently buildable v52 project
 verification/         recorded verification results from earlier builds (v52 to 2026-11-08)
 *.md                  design and mode documentation (see below)
 ```
+
+## Salvo v52 source
+
+[The original v52 branch](https://github.com/Kamausi/Salvo/commit/96bd85c6e04b6261e2fe658028df63c0cb28b349) has its own build layout and simulation. All 126 files live together in [`versions/salvo-v52/`](versions/salvo-v52/), including its [README](versions/salvo-v52/README.md), [online guide](versions/salvo-v52/ONLINE.md), scripts, tests, source assets and notices. Keep the two builds separate. The v52 compiler produces a different simulation from the one in Classic’s [current package](src/assets/sim.wasm).
+
+To run the earlier browser game using its bundled WebAssembly, start in the repository root and run these commands in a separate terminal.
+
+```sh
+cd versions/salvo-v52
+python3 make.py
+python3 -m http.server 8952 --bind 127.0.0.1
+```
+
+Open [v52 on port 8952](http://127.0.0.1:8952/salvo.html). Keep the current build on a different port, such as 8931. The two games use the same local storage keys for saves and replays. A separate port gives each game its own browser storage.
+
+For a portable test from the v52 directory, run `node test_script.mjs` and `node test_verse.mjs` with Node 22 or later. The original `tests_syntax.mjs` embeds its author's absolute build path. After running `make.py`, check the generated page without changing the archived test by running `sed 's|/home/claude/salvo/salvo.html|salvo.html|' tests_syntax.mjs | node --input-type=module`.
 
 ## Editing and building
 
@@ -233,9 +252,9 @@ Commit source changes together with the rebuilt outputs. The bundler reports the
 
 The original `src/` was recovered from the shipped page with `tools/unbundle.py`. Import any newer release in a separate checkout and compare the sources before bringing it into this branch. Running a forced import over this tree would overwrite local environment modules and integration changes.
 
-### What this repository does not contain
+### Remaining gaps in the revision 111 source
 
-Each release is built from a larger source archive. `FRONT-END-VERIFICATION.json` inventories it (368 sources in revision 111). These parts of it were not supplied, so they exist here only in compiled or embedded form, or not at all:
+[FRONT-END-VERIFICATION.json](FRONT-END-VERIFICATION.json) inventories 368 sources in the original revision 111 archive. The following gaps refer specifically to that release. The older v52 tree above supplies earlier versions of several components.
 
 - **Simulation source.** The native code (built with clang) behind `sim.wasm`. The game logic that runs inside the simulation (movement, hit detection, mode rules) can only change by replacing `src/assets/sim.wasm`.
 - **Server and services.** `server/match_server`, the Rust `salvo-services` (accounts, matchmaking, ranked, telemetry) and the PlayFab deployment package that [PLAYFAB.md](PLAYFAB.md) describes.
@@ -243,7 +262,7 @@ Each release is built from a larger source archive. `FRONT-END-VERIFICATION.json
 - **The browser and Python test suites.** These are `test_*.py`.
 - **Source art.** The original menu PNGs, the `.blend` files and the source glTF/texture files for operators, hands and weapons.
 
-If the full source archive turns up, it should replace this layout as the source of truth.
+Compare any recovered revision 111 source with the shipped package and preserve both build paths when importing it.
 
 ## Documentation
 

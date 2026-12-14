@@ -1,0 +1,124 @@
+<div class="screen" id="menu">
+  <header class="mtop">
+    <div class="mlogo">Sal<span>vo</span></div>
+    <nav class="mtabs" role="tablist" aria-label="Menu" id="mtabs">
+      <kbd>Q</kbd>
+      <button role="tab" data-tab="play" aria-selected="true">Play</button>
+      <button role="tab" data-tab="loadout" aria-selected="false">Loadout</button>
+      <button role="tab" data-tab="career" aria-selected="false">Career</button>
+      <button role="tab" data-tab="settings" aria-selected="false">Settings</button>
+      <kbd>E</kbd>
+    </nav>
+    <div class="mrank" id="rankCard"></div>
+  </header>
+
+  <div class="mpane" id="pane-play" role="tabpanel">
+    <div class="mcol">
+      <div class="mh"><span class="tag">Multiplayer · versus bots</span><h2>Quick play</h2></div>
+      <div class="modes" role="group" aria-label="Mode" id="optMode">
+        <button class="mode" data-v="0"><b>Team deathmatch</b><span>Most kills when the limit is reached wins</span><em>TDM</em></button>
+        <button class="mode" data-v="1"><b>Domination</b><span>Hold flags A, B and C to score</span><em>DOM</em></button>
+      </div>
+      <div class="lbl">Map</div>
+      <div class="maps" role="group" aria-label="Map" id="optMap">
+        <button class="map m0" data-v="0"><b>Vellara</b><span>Noon · old town</span></button>
+        <button class="map m1" data-v="1"><b>Ferro Yard</b><span>Dusk · rail yard</span></button>
+        <button class="map m2" data-v="2"><b>Kessa Ridge</b><span>Snow · mountain post</span></button>
+      </div>
+      <div class="card opts">
+        <div class="opt"><span class="lbl" id="lTeam">Team size</span>
+          <div class="seg" role="group" aria-labelledby="lTeam" id="optTeam">
+            <button data-v="2">2v2</button><button data-v="4">4v4</button><button data-v="8">8v8</button><button data-v="16">16v16</button>
+          </div></div>
+        <div class="opt"><span class="lbl" id="lDiff">Bots</span>
+          <div class="seg" role="group" aria-labelledby="lDiff" id="optDiff">
+            <button data-v="0">Recruit</button><button data-v="1">Regular</button><button data-v="2">Veteran</button>
+          </div></div>
+        <div class="opt" style="grid-template-columns:1fr 1fr;column-gap:8px">
+          <span class="lbl" id="lLim">Score limit</span><span class="lbl" id="lTime">Time limit</span>
+          <div class="seg" role="group" aria-labelledby="lLim" id="optLim">
+            <button data-v="20">20</button><button data-v="30">30</button><button data-v="50">50</button>
+          </div>
+          <div class="seg" role="group" aria-labelledby="lTime" id="optTime">
+            <button data-v="5">5m</button><button data-v="10">10m</button><button data-v="15">15m</button>
+          </div></div>
+      </div>
+      <div class="deployw">
+        <button class="deploy" id="deploy" disabled>Loading</button>
+        <div class="dsum" id="dsum"></div>
+        <div class="err" id="err" hidden></div>
+      </div>
+    </div>
+    <div class="mstage" id="stagePlay"><div class="cap"><b id="opName">Warden</b><span id="opSub"></span></div></div>
+    <div class="mcol r">
+      <div class="card chal"><div class="chh"><b>Daily challenges</b><span id="chReset"></span></div><div id="chList" style="display:grid;gap:12px"></div></div>
+      <div class="card motd" id="motd"></div>
+    </div>
+  </div>
+
+  <div class="mpane" id="pane-loadout" role="tabpanel" hidden>
+    <div class="mcol">
+      <div class="mh"><span class="tag">Your kit</span><h2>Loadout</h2></div>
+      <div class="lbl">Primary</div>
+      <div class="wgrid" role="group" aria-label="Primary weapon" id="optWpn">
+        <button class="wt" data-v="0"><span>Assault rifle</span><img alt="" data-sil="0"><b>K-7</b></button>
+        <button class="wt" data-v="1"><span>Submachine gun</span><img alt="" data-sil="1"><b>V-9</b></button>
+        <button class="wt" data-v="2"><span>Shotgun</span><img alt="" data-sil="2"><b>B-12</b></button>
+        <button class="wt" data-v="3"><span>Sniper rifle</span><img alt="" data-sil="3"><b>L-40</b></button>
+      </div>
+      <div class="slotrow">
+        <div class="card slot"><span class="lbl">Secondary</span><b>P-2 Pistol</b><img alt="" data-sil="4"></div>
+        <div class="card slot"><span class="lbl">Lethal</span><b>Frag ×2</b><svg class="nd" viewBox="0 0 16 20" aria-hidden="true"><rect x="5.5" y="0.5" width="5" height="3.5" rx="1"/><path d="M10.5 2.5h1.6l2.4 7-1.4.5z"/><ellipse cx="8" cy="12.5" rx="6.2" ry="7"/></svg></div>
+      </div>
+      <div class="card slot"><span class="lbl">Killstreaks</span>
+        <div class="ks">
+          <i><svg viewBox="0 0 24 24"><path d="M2 12h20M12 7v10M7 12l-2-3M17 12l2-3"/><circle cx="12" cy="12" r="2"/></svg>UAV · 3</i>
+          <i><svg viewBox="0 0 24 24"><path d="M12 2l2 7 8 3-8 2-2 8-2-8-8-2 8-3z"/></svg>Strike · 5</i>
+          <i><svg viewBox="0 0 24 24"><path d="M3 6h18M12 6v3M6 11h10l3 3h2M6 11l-2 4h12M8 18h8"/></svg>Gunship · 7</i>
+        </div></div>
+    </div>
+    <div class="mstage" id="stageLoad"><div class="cap"><b id="wpName">K-7 Carbine</b><span>Drag to turn</span></div></div>
+    <div class="mcol r">
+      <div class="card stats">
+        <span class="tag" id="wClass">Assault rifle</span>
+        <h3 id="wTitle">K-7 Carbine</h3>
+        <div class="wdesc" id="wdesc"></div>
+        <div id="wStats" style="display:grid;gap:8px"></div>
+        <div class="spec" id="wSpec"></div>
+      </div>
+      <div class="card stats"><span class="lbl">Finish</span><div class="fins" id="fins"></div></div>
+    </div>
+  </div>
+
+  <div class="mpane" id="pane-career" role="tabpanel" hidden>
+    <div class="mcol" id="career"></div>
+    <div class="mstage" id="stageCareer"></div>
+    <div class="mcol r" id="careerR"></div>
+  </div>
+
+  <div class="mpane" id="pane-settings" role="tabpanel" hidden>
+    <div class="mcol">
+      <div class="mh"><span class="tag">Options</span><h2>Settings</h2></div>
+      <div class="card opts">
+        <div class="opt"><span class="lbl" id="lGfx">Graphics</span>
+          <div class="seg" role="group" aria-labelledby="lGfx" id="optGfx">
+            <button data-v="0">Auto</button><button data-v="1">Low</button><button data-v="2">Medium</button><button data-v="3">High</button>
+          </div></div>
+        <div class="opt"><label for="sens">Look sensitivity</label><input type="range" id="sens" min="0.3" max="2.5" step="0.05" value="1"></div>
+      </div>
+      <div class="card opts"><span class="lbl">Controls</span>
+        <div class="keys" id="keysDesk">
+          <kbd>W A S D</kbd> move · <kbd>Mouse</kbd> aim · <kbd>Click</kbd> fire<br><kbd>Right click</kbd> aim down sights · <kbd>Shift</kbd> sprint<br>
+          <kbd>Space</kbd> jump · <kbd>R</kbd> reload · <kbd>G</kbd> grenade<br><kbd>1</kbd> <kbd>2</kbd> <kbd>Q</kbd> switch weapon<br><kbd>4</kbd> <kbd>5</kbd> <kbd>6</kbd> killstreaks · <kbd>Esc</kbd> pause
+        </div>
+        <div class="keys" id="keysTouch" hidden>Left side moves, right side looks. Hold Fire and drag to aim while shooting. The grenade button throws where you look. Plays best in landscape.</div>
+      </div>
+    </div>
+    <div class="mstage" id="stageSet"></div>
+    <div class="mcol r">
+      <div class="card motd"><div class="bd"><span class="tag">How it runs</span><h3>C++ → WebAssembly</h3><p>Movement, collision, pathfinding, bot tactics and every bullet are simulated in C++ compiled to WebAssembly. three.js only draws the frame. Progress and challenges are saved in this browser.</p></div></div>
+    </div>
+  </div>
+
+  <footer class="mfoot"><span id="footL">Vellara · Team deathmatch</span><span><kbd>Q</kbd> <kbd>E</kbd> switch tabs · <kbd>Enter</kbd> deploy</span></footer>
+</div>

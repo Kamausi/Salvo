@@ -1,0 +1,126 @@
+# Fortress: each side defends a core behind breakable sandbag walls; enemies shoot it, blow it up or stand at it to wreck it
+fortress_core := class(entity):
+    Health : float = 1500.0
+    Team : int = 0
+
+    OnBeginSimulation<override>() : void =
+        AddComponent(mesh_component{Mesh := "crate", Scale := 1.5})
+        AddComponent(collision_component{HalfX := 0.75, HalfZ := 0.75, Height := 1.35, Health := Health, Team := Team})
+
+fortress_game := class(creative_device):
+    @editable
+    CoreHealth : float = 1200.0
+    @editable
+    WallHealth : float = 450.0
+    @editable
+    CoreValue : int = 10
+    @editable
+    RebuildTime : float = 25.0
+    @editable
+    SabotagePerSecond : float = 60.0
+    # how far each core sits back from its objective point toward its team's start (0 = on the point, 1 = at the start);
+    # below 0 means use the value picked for the map (Layouts)
+    @editable
+    PullBack : float = -1.0
+    @editable
+    AttackShare : float = 0.65
+    @editable
+    GuardShare : float = 0.15
+    # picked per map from bots-only test matches: the big valleys (4-6) keep the cores on the points or nobody reaches them
+    Layouts : []float = array{0.35, 0.35, 0.0, 0.2, 0.0, 0.0, 0.0}
+    var Spots : [int]vector3 = map{}
+    var Cores : [int]fortress_core = map{}
+    var Walls : [int][]barrier = map{}
+    var Marks : [int]beacon = map{}
+
+    OnBegin<override>()<suspends> : void =
+        Sleep(0.2)
+        Ps := Points()
+        if (A := Ps[0], B := Ps[Length(Ps) - 1]):
+            # the west core sits between the west point and where that team starts; the maps are point-symmetric,
+            # so the east core mirrors it through the middle and both sides get the same ground
+            set Spots[0] = Home(0, A, Back())
+            if (W := Spots[0]):
+                set Spots[1] = NearestOpen(A.X + B.X - W.X, A.Z + B.Z - W.Z)
+            Build(0)
+            Build(1)
+            Announce("Fortress: wreck the enemy core, guard your own")
+            loop:
+                Sleep(0.5)
+                Sabotage()
+                Report()
+
+    Back() : float =
+        if (PullBack >= 0.0):
+            PullBack
+        else if (V := Layouts[MapIndex()]):
+            V
+        else:
+            0.35
+
+    Home(Team : int, Point : vector3, Pull : float) : vector3 =
+        var SX : float = 0.0
+        var SZ : float = 0.0
+        var N : int = 0
+        for (P : Players(), P.Team = Team):
+            set SX += P.Position.X
+            set SZ += P.Position.Z
+            set N += 1
+        if (N > 0):
+            NearestOpen(Point.X + (SX / N - Point.X) * Pull, Point.Z + (SZ / N - Point.Z) * Pull)
+        else:
+            Point
+
+    Side(Team : int) : string =
+        if (Team = 0) then "West" else "East"
+
+    # the core, a beacon over it, and four short walls round it with gaps at the corners
+    Build(Team : int) : void =
+        if (S := Spots[Team]):
+            if (Old := Walls[Team]):
+                for (W : Old):
+                    W.Remove()
+            C := fortress_core{X := S.X, Z := S.Z, Health := CoreHealth, Team := Team}
+            C.Spawn()
+            if (K := C.GetComponent[collision_component]):
+                K.BrokenEvent.Subscribe(Wrecked)
+            set Cores[Team] = C
+            if (not Marks[Team]):
+                M := beacon{X := S.X, Z := S.Z}
+                M.Spawn()
+                set Marks[Team] = M
+            var Ws : []barrier = array{}
+            for (K := 0..3):
+                DX := if (K = 0) then 3.2 else if (K = 1) then -3.2 else 0.0
+                DZ := if (K = 2) then 3.2 else if (K = 3) then -3.2 else 0.0
+                W := barrier{X := S.X + DX, Z := S.Z + DZ, Yaw := if (K < 2) then 90.0 else 0.0, Length := 3.0, Health := WallHealth, Team := Team}
+                W.Spawn()
+                set Ws += array{W}
+            set Walls[Team] = Ws
+            # bots join in: the other side's go for this core and shoot it on sight, a few of its own stay near it
+            BotTarget(1 - Team, 0, C, AttackShare)
+            BotGoal(Team, 1, S.X, S.Z, 5.0, GuardShare)
+
+    Wrecked(E : entity) : void =
+        for (T -> C : Cores, fortress_core[E] = C):
+            AddScore(1 - T, CoreValue)
+            ClearBotGoal(1 - T, 0)
+            Announce("The {Side(T)} core is down: +{CoreValue} to {Side(1 - T)}")
+            spawn{Rebuild(T)}
+
+    Rebuild(Team : int)<suspends> : void =
+        Sleep(RebuildTime)
+        Build(Team)
+        Announce("The {Side(Team)} core is rebuilt")
+
+    # enemies standing right at a core wear it down; so do bullets and explosions, through the sim
+    Sabotage() : void =
+        for (T -> C : Cores, C.Spawned?):
+            for (P : Players(), P.Alive?, P.Team <> T, C.DistanceTo(P) <= 2.4):
+                DamageProp(C, SabotagePerSecond * 0.5)
+
+    Report() : void =
+        ShowHud(0, "{Side(0)} core {Shown(0)}   ·   {Side(1)} core {Shown(1)}")
+
+    Shown(Team : int) : string =
+        if (C := Cores[Team], C.Spawned?) then "{Round(PropHealth(C))}" else "down"

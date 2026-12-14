@@ -1,0 +1,51 @@
+# King of the Hill: one hill at a time on the map's objective points, with sandbag cover; the holders score every few seconds
+hill_game := class(creative_device):
+    @editable
+    MoveEvery : float = 60.0
+    @editable
+    ScoreEvery : float = 3.0
+    @editable
+    Cover : logic = true
+    @editable
+    BotShare : float = 0.5
+    var Hill : capture_zone = capture_zone{}
+    var Walls : []barrier = array{}
+    var Next : int = 0
+
+    OnBegin<override>()<suspends> : void =
+        Spots := Points()
+        loop:
+            if (Spot := Spots[Next]):
+                Hill.Disable()
+                set Hill = capture_zone{X := Spot.X, Z := Spot.Z, Radius := 5.0, CaptureTime := 2.0, Label := "Hill"}
+                Hill.CapturedEvent.Subscribe(Taken)
+                Hill.Enable()
+                Fortify(Spot)
+                for (Team := 0..1):
+                    BotGoal(Team, 0, Spot.X, Spot.Z, 4.0, BotShare)
+                Announce("The hill is up")
+            race:
+                Sleep(MoveEvery)
+                Hold()
+            set Next = (Next + 1) % Max(1, Length(Spots))
+            Announce("The hill moves")
+
+    # two short sandbag walls either side of the hill, rebuilt wherever it moves
+    Fortify(Spot : vector3) : void =
+        for (W : Walls):
+            W.Remove()
+        set Walls = array{}
+        if (Cover?):
+            for (Side := 0..1):
+                W := barrier{X := Spot.X + (Side * 2 - 1) * 3.5, Z := Spot.Z, Yaw := 90.0, Length := 2.25}
+                W.Spawn()
+                set Walls += array{W}
+
+    Hold()<suspends> : void =
+        loop:
+            Sleep(ScoreEvery)
+            if (Hill.Owner >= 0):
+                AddScore(Hill.Owner, 1)
+
+    Taken(Team : int) : void =
+        Announce(if (Team = 0) then "Team 1 holds the hill" else "Team 2 holds the hill")
