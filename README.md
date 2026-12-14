@@ -220,6 +220,8 @@ verification/         recorded verification results from earlier builds (v52 to 
 
 ## Salvo v52 source
 
+[Read the v52 compatibility review](docs/v52-compatibility.md) before sharing saves, moving replays or connecting to an older server. Use the matching build for playback.
+
 [The original v52 branch](https://github.com/Kamausi/Salvo/commit/96bd85c6e04b6261e2fe658028df63c0cb28b349) has its own build layout and simulation. All 126 files live together in [`versions/salvo-v52/`](versions/salvo-v52/), including its [README](versions/salvo-v52/README.md), [online guide](versions/salvo-v52/ONLINE.md), scripts, tests, source assets and notices. Keep the two builds separate. The v52 compiler produces a different simulation from the one in Classic’s [current package](src/assets/sim.wasm).
 
 To run the earlier browser game using its bundled WebAssembly, start in the repository root and run these commands in a separate terminal.
