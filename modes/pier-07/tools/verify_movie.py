@@ -61,6 +61,8 @@ def compare(directory, movie, session):
     frames=sorted(directory.glob('[0-9][0-9][0-9][0-9].jpg'))
     require([path.name for path in frames]==[f'{i:04d}.jpg' for i in range(n)],
             'Missing or additional source images')
+    digests=[sha256(path.read_bytes()).digest() for path in frames]
+    require(len(set(digests))==n,'Repeated canvas frame in the input sequence')
     result=subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-filter_complex_threads','2',
         '-threads','2','-framerate',str(session['fps']),'-i',directory/'%04d.jpg',
         '-threads','2','-i',movie,'-filter_complex',
@@ -71,7 +73,9 @@ def compare(directory, movie, session):
     require(len(scores)==n,'Frame verification count mismatch')
     mean=sum(scores)/n
     require(min(scores)>.83 and mean>.91,'Inspect compression and synchronization')
-    return {'comparedFrames':len(scores),'meanSSIM':mean,'minimumSSIM':min(scores),
+    return {'comparedFrames':len(scores),'uniqueCanvasFrames':len(set(digests)),
+            'frameSequenceSHA256':sha256(b''.join(digests)).hexdigest(),
+            'meanSSIM':mean,'minimumSSIM':min(scores),
             'lowestFrame':scores.index(min(scores))}
 
 

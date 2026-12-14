@@ -20,6 +20,12 @@ LIBGL_ALWAYS_SOFTWARE=1 python3 tools/capture.py --mesa capture/2160 --width 384
 
 For frame pacing on a physical GPU, use the built-in 20-second test in a focused tab and save its JSON. The live test uses browser animation callback intervals with no per-frame readback.
 
+### Waterfront recording
+
+The [recording session](waterfront-session.json) uses the same waterfront renderer as the table above, before the follow-up lighting pass. The fixed-clock route finished at 19.492 s with 1,285 points. The capture exported 480 UHD frames in 1,483.81 s before encoding. The [83 recorded events](waterfront-events.json) also drive the offline sound mix. Both tracks run 20.000 seconds.
+
+The [verification report](waterfront-film.json) checks all 480 source JPEGs for duplicates, hashes their ordered binary digests and compares each decoded frame against its source. Mean SSIM was 0.9776, with the lowest value of 0.9709 on frame 353. This measures the fidelity of the encode. The delivery MP4 has SHA-256 `02138f6c6167c73d3d2fbfb6281c66fb31883f278c743287ae9be387612f0351`. GPU, browser and encoder differences can change a re-rendered file's checksum.
+
 ## First infantry build
 
 These records describe commit d929244 on the codex/pier-07 branch. They apply to this early checkpoint only.

@@ -1,0 +1,22 @@
+{
+  "video": "H.264 BT.709",
+  "audio": "AAC stereo 48 kHz",
+  "sha256": "02138f6c6167c73d3d2fbfb6281c66fb31883f278c743287ae9be387612f0351",
+  "events": {
+    "step": 20,
+    "enemy": 18,
+    "shot": 18,
+    "hit": 12,
+    "kill": 6,
+    "damage": 6,
+    "reload": 1,
+    "ready": 1,
+    "win": 1
+  },
+  "comparedFrames": 480,
+  "uniqueCanvasFrames": 480,
+  "frameSequenceSHA256": "fd92809edbb21cba66e8e114233a8a5cb62b871ec0d5548637d83722f04f776e",
+  "meanSSIM": 0.9775926416666666,
+  "minimumSSIM": 0.970872,
+  "lowestFrame": 353
+}
