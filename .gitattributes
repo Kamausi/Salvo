@@ -1,5 +1,5 @@
 # index.html and modes/sublevel-five/index.html are built from src/ by tools/bundle.py.
-index.html linguist-generated=true -diff
+/index.html linguist-generated=true -diff
 modes/sublevel-five/index.html linguist-generated=true -diff
 *.wasm binary
 *.glb binary

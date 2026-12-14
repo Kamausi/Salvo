@@ -46,7 +46,8 @@ async function boot(){
   function begin(fresh){
     if(mode==='play'||mode==='benchmark')return;
     benchmark.hidden=true;
-    if(fresh){game.start();post.reset()}else game.resume();
+    if(fresh)game.start();else game.resume();
+    post.reset();
     mode='play';menu.hidden=true;last=performance.now();scheduled=requestAnimationFrame(tick);
   }
   function pause(){

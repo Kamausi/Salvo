@@ -7,5 +7,6 @@ python3 tests/assets.py
 python3 tests/bake.py
 node tools/import-operator.mjs --check
 node tests/world.mjs
+node tests/movement.mjs
 node tests/take.mjs
 node tests/audio.mjs

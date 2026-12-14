@@ -1,6 +1,7 @@
 import * as T from '../vendor/three.module.min.js';
+import {makeMovement} from './movement.mjs';
 
-const {sin, cos, PI, atan2, hypot, sqrt} = Math;
+const {sin, cos, PI, atan2, hypot} = Math;
 const clip = (v, lo, hi) => Math.min(hi,Math.max(lo,v));
 const ease = (x,target,rate,dt) => x+(target-x)*(1-Math.exp(-rate*dt));
 import {infantry} from './infantry.mjs';
@@ -65,8 +66,8 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
   const initialFov=camera.fov, win=globalThis.window, doc=globalThis.document;
   const calm=win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;
   const player=new T.Vector3(),velocity=new T.Vector3(),direction=new T.Vector3();
-  const radius=.29,height=1.78;
   const solids=colliders.map(({min,max})=>new T.Box3(new T.Vector3(...min),new T.Vector3(...max)));
+  const motion=makeMovement(player,velocity,solids);
   const ray=new T.Ray(),end=new T.Vector3(),entry=new T.Vector3(),startPoint=new T.Vector3();
   const sphere=new T.Sphere(),fx=effects(scene), {root:device,status}=viewmodel();
   const originalLayers=camera.layers.mask,attachedCamera=!camera.parent;
@@ -95,8 +96,8 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
   let reserve,health,damage,damageYaw,kill,hurtAt,nextAttack,engaged;
   const events=[],pressed=new Set();
   let active=false,interactive=false,done=false,t=0,ammo=capacity,hits=0,score=0,combo=0,lastHit=-10;
-  let yaw,pitch,roll,aim,beat,bob,kick,flash,hit,remaining,reloading,grounded,jumpGrace,jumpQueue;
-  let sprint,air,fireReady,lean,lookX=0,lookY=0,lastJump=false,queued=false,charge=false,held=false,scope=false;
+  let yaw,pitch,roll,aim,beat,bob,kick,flash,hit,remaining,reloading;
+  let air,fireReady,lean,lookX=0,lookY=0,lastJump=false,queued=false,charge=false,held=false,scope=false;
   let drag=null,audio=null,ending=0;
   function sound(type,position=null,gain=1){
     const dx=position?position.x-camera.position.x:0,dz=position?position.z-camera.position.z:0;
@@ -106,8 +107,19 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
     if(!audio||audio.state!=='running')return;
     playCue(audio,type,pan,gain);
   }
+  function gamepad(){
+    // Sandboxed embeds can deny Gamepad access. Keep keyboard movement live.
+    try{return win?.navigator?.getGamepads?.()?.[0]}catch{return null}
+  }
+  const blockedButtons=new Set(),blockedAxes=new Set();
   function clear(){
-    pressed.clear();lookX=lookY=0;held=scope=queued=charge=lastJump=false;drag=null;jumpQueue=0;
+    pressed.clear();lookX=lookY=0;held=scope=queued=charge=false;drag=null;motion.clearInput();
+    // A controller button held across a restart or focus change must be
+    // released once before it can produce another action.
+    blockedButtons.clear();blockedAxes.clear();
+    const pad=interactive?gamepad():null;
+    pad?.buttons.forEach((button,i)=>{if(button.pressed)blockedButtons.add(i)});
+    pad?.axes.forEach((axis,i)=>{if(Math.abs(axis)>.16)blockedAxes.add(i)});
   }
   const live=()=>interactive&&active&&!done;
   const locked=()=>doc&&doc.pointerLockElement===canvas;
@@ -123,12 +135,11 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
   listen(win,'keydown',e=>{
     if(!live())return;
     if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
+    if(e.repeat)return;
     pressed.add(e.code);
-    if(!e.repeat){
-      if(e.code==='KeyR')charge=true;
-      if(e.code==='Space')jumpQueue=.13;
-      if(e.code==='KeyF'||e.code==='Enter')queued=true;
-    }
+    if(e.code==='KeyR')charge=true;
+    if(e.code==='Space')motion.queueJump();
+    if(e.code==='KeyF'||e.code==='Enter')queued=true;
   });
   listen(win,'keyup',e=>pressed.delete(e.code));
   listen(canvas,'contextmenu',e=>{if(live())e.preventDefault()});
@@ -153,72 +164,42 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
   });
   function controls(dt){
     const axis=(a,b)=>+pressed.has(a)-+pressed.has(b);
-    const pad=win?.navigator?.getGamepads?.()?.[0];
-    const button=i=>!!pad?.buttons[i]?.pressed;
-    const stick=i=>{const v=pad?.axes[i]||0;return Math.sign(v)*Math.max(0,(Math.abs(v)-.16)/.84)**1.5};
+    const pad=interactive?gamepad():null;
+    const button=i=>{
+      if(!pad?.buttons[i]?.pressed){blockedButtons.delete(i);return false}
+      return !blockedButtons.has(i);
+    };
+    const stick=i=>{
+      const v=pad?.axes[i]||0;
+      if(Math.abs(v)<=.16){blockedAxes.delete(i);return 0}
+      return blockedAxes.has(i)?0:Math.sign(v)*((Math.abs(v)-.16)/.84)**1.5;
+    };
     const scale=(1-.44*aim);
     const dyaw=-scale*(lookX*.0021+dt*(axis('ArrowRight','ArrowLeft')*1.86+stick(2)*2.9));
     const dpitch=-scale*(lookY*.0021+dt*(axis('ArrowDown','ArrowUp')*1.5+stick(3)*2.27));
     lookX=lookY=0;
     return {yaw:yaw+dyaw,pitch:pitch+dpitch,forward:axis('KeyW','KeyS')-stick(1),right:axis('KeyD','KeyA')+stick(0),
-      sprint:pressed.has('ShiftLeft')||pressed.has('ShiftRight')||button(10),jump:button(0),
+      sprint:pressed.has('ShiftLeft')||pressed.has('ShiftRight')||button(10),jump:button(0),crouch:pressed.has('KeyC')||button(1),
       shoot:held||button(7)||pressed.has('KeyF'),aim:scope||button(6),reload:button(2)};
   }
-  function move(axis,other,dt){
-    const v=velocity[axis],from=player[axis];
-    let next=from+v*dt;
-    for(const {min,max} of solids){
-      if(player.y>=max.y-.001||player.y+height<=min.y)continue;
-      const d=player[other]-clip(player[other],min[other],max[other]);
-      if(Math.abs(d)>=radius)continue;
-      const offset=sqrt(radius*radius-d*d);
-      if(v>0&&from<=min[axis]-offset+.0001)next=Math.min(next,min[axis]-offset);
-      if(v<0&&from>=max[axis]+offset-.0001)next=Math.max(next,max[axis]+offset);
-    }
-    player[axis]=axis==='x'?clip(next,-12,12):clip(next,-18.8,12.7);
-    if(Math.abs(player[axis]-from)<1e-7)velocity[axis]=0;
-  }
   function walk(c,dt){
-    const forward=clip(c.forward||0,-1,1),right=clip(c.right||0,-1,1);
-    sprint=!!c.sprint&&!c.aim&&forward>0&&!c.shoot;
-    const scale=(sprint?5.5:3.5-aim*1.4)/Math.max(1,hypot(forward,right));
-    const vx=(right*cos(yaw)-forward*sin(yaw))*scale,vz=(-right*sin(yaw)-forward*cos(yaw))*scale;
-    const accel=(grounded?28:8)*dt/Math.max(.0001,hypot(vx-velocity.x,vz-velocity.z));
-    velocity.x+=(vx-velocity.x)*Math.min(1,accel);velocity.z+=(vz-velocity.z)*Math.min(1,accel);
-    jumpGrace=grounded?.085:jumpGrace-dt;
-    if(jumpGrace>0&&jumpQueue>0){velocity.y=5.3;jumpGrace=jumpQueue=0;}
-    jumpQueue-=dt;
-    const ox=player.x,oz=player.z;
-    move('x','z',dt);move('z','x',dt);
-    velocity.y-=17.9*dt;
-    let y=player.y+velocity.y*dt,base=0;
-    for(const {min,max} of solids){
-      const dx=player.x-clip(player.x,min.x,max.x),dz=player.z-clip(player.z,min.z,max.z);
-      if(dx*dx+dz*dz>=radius*radius-1e-6)continue;
-      if(max.y<=player.y+.002)base=Math.max(base,max.y);
-      if(min.y>=player.y+height-.001&&y+height>min.y){y=min.y-height;velocity.y=0;}
-    }
-    if(y<=base){
-      if(!grounded&&velocity.y< -2){air=-.048;sound('step',null,1.65)}
-      y=base;velocity.y=0;grounded=true;
-    }else grounded=false;
-    player.y=y;
-    const dist=hypot(player.x-ox,player.z-oz);
+    motion.step(c,yaw,aim,dt);
+    if(motion.landed){air=-.048;sound('step',null,1.65)}
     const old=Math.floor(beat/PI);
-    if(grounded)beat+=dist*(sprint?1.97:2.37);
-    if(Math.floor(beat/PI)>old)sound('step',null,.75);
-    bob=ease(bob,grounded?Math.min(1.3,dist/(3.5*dt)):0,12,dt);
+    if(motion.grounded)beat+=motion.distance*(motion.sprinting?1.97:2.37+.54*motion.crouch);
+    if(Math.floor(beat/PI)>old)sound('step',null,.75-.38*motion.crouch);
+    bob=ease(bob,motion.grounded?Math.min(1.3,motion.speed/3.5):0,12,dt);
     air=ease(air,0,14,dt);
-    lean=ease(lean,-right*.017,8,dt);
+    lean=ease(lean,-clip(c.right||0,-1,1)*.017,8,dt);
   }
   function pose(){
-    const sway=calm*(1-.7*aim);
-    camera.position.set(player.x+.014*cos(yaw)*sin(beat)*bob*sway,player.y+1.65+sway*(.018*bob*sin(2*beat)+air+.003*sin(t*2)),player.z-.014*sin(yaw)*sin(beat)*bob*sway);
+    const sway=calm*(1-.7*aim)*(1-.35*motion.crouch);
+    camera.position.set(player.x+.014*cos(yaw)*sin(beat)*bob*sway,player.y+motion.eyeHeight+sway*(.018*bob*sin(2*beat)+air+.003*sin(t*2)),player.z-.014*sin(yaw)*sin(beat)*bob*sway);
     camera.rotation.set(pitch+kick*.013*calm,yaw,(lean+roll+.004*sin(beat)*bob)*sway,'YXZ');
     const fov=initialFov-aim*initialFov*.23;
     if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     const refill=sin(PI*reloading/loadTime);
-    device.position.set(.142*(1-aim)+.007*bob*sin(beat)*sway,-.147+.083*aim-.074*refill-.017*(sprint?bob:0)+.005*bob*cos(beat*2)*sway,-.4-.041*aim+.026*kick);
+    device.position.set(.142*(1-aim)+.007*bob*sin(beat)*sway,-.147+.083*aim-.074*refill-.017*(motion.sprinting?bob:0)+.005*bob*cos(beat*2)*sway,-.4-.041*aim+.026*kick);
     device.rotation.set((.045+.081*kick)*(1-aim)-.32*refill,.15*(1-aim)+roll,-.047*(1-aim)-.81*refill+lean);
     flare.visible=flash>.25;
     flare.material.opacity=flash;
@@ -239,7 +220,7 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
     }
   }
   function patrol(dt){
-    chest.copy(player);chest.y+=1.27;
+    chest.copy(player);chest.y+=motion.chestHeight;
     let priority=null,best=-Infinity;
     for(const a of squad){
       if(a.hp<=0)continue;
@@ -263,7 +244,9 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
       eye.copy(p);eye.y+=1.48;
       // Cover interrupts a burst and resets visual confirmation. Delay the
       // first return shot so turning a corner never takes instant health.
-      const seen=dist<17.5&&!lineBlocked(eye,chest);
+      let seen=dist<17.5&&!lineBlocked(eye,chest);
+      // A low crate can hide the torso while leaving the eyes exposed.
+      if(!seen&&motion.crouch>0&&dist<17.5)seen=!lineBlocked(eye,camera.position);
       if(!seen||!a.alert){
         a.lock=0;a.burst=0;
         if(stride>0){
@@ -336,16 +319,18 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
       const d=target.position.distanceTo(camera.position);
       if(d<dist){dist=d;nearest=target.position.toArray();nearest[1]+=1.26}
     }
-    onState({hits,total:squad.length,ammo,capacity,health,damage,damageYaw,kill,reserve,seconds:Math.max(0,duration-t),score,done,won:hits===squad.length,
+    onState({grounded:motion.grounded,sprinting:motion.sprinting,crouch:motion.crouch,crouched:motion.crouch>0,
+      standBlocked:motion.standBlocked,speed:motion.speed,eyeHeight:motion.eyeHeight,
+      hits,total:squad.length,ammo,capacity,health,damage,damageYaw,kill,reserve,seconds:Math.max(0,duration-t),score,done,won:hits===squad.length,
       combo,hit,flash,aim,reloading,nearest,elapsed:t});
   }
   function start({interactive:useInput=true}={}){
     active=true;done=false;interactive=useInput;
     clear();enable();fx.reset();events.length=0;device.visible=true;
-    player.set(.35,0,11.8);velocity.set(0,0,0);
+    player.set(.35,0,11.8);motion.reset();lastJump=false;
     yaw=.245;pitch=.045;
-    t=score=combo=hits=beat=bob=kick=flash=hit=aim=roll=air=remaining=reloading=fireReady=lean=jumpGrace=ending=0;
-    grounded=true;sprint=false;ammo=capacity;lastHit=-10;
+    t=score=combo=hits=beat=bob=kick=flash=hit=aim=roll=air=remaining=reloading=fireReady=lean=ending=0;
+    ammo=capacity;lastHit=-10;
     health=100;reserve=120;kill=damage=damageYaw=nextAttack=engaged=0;hurtAt=-10;
     for(const a of squad){
       const [x,z,w,,phase]=posts[a.i];
@@ -372,7 +357,7 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
       return;
     }
     const c=input??controls(dt);
-    if(c.jump&&!lastJump)jumpQueue=.13;
+    if(c.jump&&!lastJump)motion.queueJump();
     lastJump=!!c.jump;queued||=!!c.shoot;charge||=!!c.reload;
     const delta=(c.yaw??yaw)-yaw;
     roll=clip(roll+atan2(sin(delta),cos(delta))*.065,-.04,.04);
@@ -404,7 +389,7 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
   }
   return {start,step,events,targets,
     pause(){active=false;release();audio?.suspend()?.catch(()=>{})},
-    resume(){if(!done){active=true;enable()}},
+    resume(){if(!done&&!active){clear();active=true;enable()}},
     dispose(){
       active=false;release();handlers.forEach(f=>f());audio?.close();camera.fov=initialFov;camera.updateProjectionMatrix();
       camera.layers.mask=originalLayers;

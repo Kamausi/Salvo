@@ -18,6 +18,7 @@ Open [Pier 07](http://127.0.0.1:8931/) in a current desktop browser supporting W
 | --- | --- | --- |
 | Move, look | WASD, mouse or arrows | Left and right sticks |
 | Sprint, jump | Shift, Space | Left stick button, south face button |
+| Hold crouch | C | East face button (B or Circle) |
 | Aim, fire | Right and left mouse buttons | Left and right triggers |
 | Reload | R | West face button |
 | Pause, resume | P or Escape, then Resume | Use keyboard or mouse |
