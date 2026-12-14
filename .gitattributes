@@ -8,3 +8,4 @@ modes/sublevel-five/index.html linguist-generated=true -diff
 *.webp binary
 *.jpg binary
 *.png binary
+*.rgbe binary

@@ -622,6 +622,9 @@ let destruction=null;
 let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=null;
 @@SALVO_INCLUDE:environment/vellara-glaze.js@@
 @@SALVO_INCLUDE:environment/vellara-curtains.js@@
+@@SALVO_INCLUDE:environment/vellara-wash.js@@
+@@SALVO_INCLUDE:environment/vellara-sieves.js@@
+@@SALVO_INCLUDE:environment/vellara-bins.js@@
 @@SALVO_INCLUDE:environment/room-finish.js@@
 @@SALVO_INCLUDE:environment/counter.js@@
 @@SALVO_INCLUDE:environment/vellara-stock.js@@
@@ -629,6 +632,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-cellar.js@@
 @@SALVO_INCLUDE:environment/vellara-tailor.js@@
 @@SALVO_INCLUDE:environment/vellara-bench.js@@
+@@SALVO_INCLUDE:environment/vellara-patterns.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@

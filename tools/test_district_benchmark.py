@@ -147,7 +147,7 @@ class DistrictBenchmark(unittest.TestCase):
         preset = json.loads((review.DOCS/'vellara-views.json').read_text(encoding='utf-8'))
         _, names = review.camera_args('vellara', preset)
         cls.run_data = dict(name='Vellara', build='0'*64, weather=0, tier=preset['tier'],
-                            board='study', detailBoard='detail', frames=[
+                            board='study', detailBoard='detail', roomBoard='room', frames=[
                                 dict(v, path=name, src=name) for v, name in zip(preset['views'], names)])
         review.add_pier(cls.run_data)
 
@@ -244,6 +244,15 @@ class DistrictBenchmark(unittest.TestCase):
                         self.assertEqual((out/'review.html').read_text(), 'original')
             launcher.assert_not_called()
 
+    def test_room_coverage(self):
+        preset = json.loads((review.DOCS/'vellara-views.json').read_text())
+        self.assertEqual(review.preset_board(preset['roomBoard']).name, 'vellara-workrooms.png')
+        self.assertEqual([v.get('roomCell') for v in preset['views'][23:27]], [1, 2, 3, 4])
+        for invalid in (False, 0, 5, '2', None):
+            preset['views'][23]['roomCell'] = invalid
+            with self.assertRaises(ValueError):
+                review.camera_args('vellara', preset)
+
     def test_page_navigation(self):
         # Run the real inline viewer with only the DOM operations it uses.
         # The JPEGs are verified above. Use short source markers for Node.
@@ -259,21 +268,21 @@ const nodes=new Map(),handlers={},getNode=s=>{
 };
 class Image{}
 const document={querySelector:getNode,createElement:()=>node(),addEventListener:(k,f)=>handlers[k]=f,
-  querySelectorAll:s=>s==='[data-ref]'?['board','detailBoard','pier'].map(ref=>node({ref})):[]};
+  querySelectorAll:s=>s==='[data-ref]'?['board','detailBoard','roomBoard','pier'].map(ref=>node({ref})):[]};
 """
         check = r"""
 const press=key=>handlers.keydown({key,preventDefault(){}});
 assert.equal(sheet.src,'study');
 assert.equal(get('#place').textContent,'Vellara · '+(run.weather?'Rain':'Dry'));
 assert(document.title.includes(get('#place').textContent));
-refs[2].onclick();
+refs[3].onclick();
 for(const v of frames){
   assert.equal(get('#capture').src,v.path);
   assert.equal(get('#benchmark').src,v.pier);
   assert.equal(get('#benchmark').hidden,false);
   assert.equal(get('#cue').textContent,v.cue);
   assert.equal(crop.hidden,true);
-  assert.equal(refs[2]['aria-pressed'],true);
+  assert.equal(refs[3]['aria-pressed'],true);
   get('#next').onclick();
 }
 assert.equal(index,0);
@@ -292,6 +301,23 @@ assert.equal(refs[1].hidden,true);
 press('p');
 assert.equal(get('#benchmark').src,'slip');
 assert(get('#hashes').textContent.includes(run.pier.slip.sha256));
+for(let i=0;i<4;i++){
+  buttons[23+i].onclick();
+  press('p');
+  assert.equal(sheet.src,'room');
+  assert.equal(sheet.style.left,-(i%2)*100+'%');
+  assert.equal(sheet.style.top,-Math.floor(i/2)*100+'%');
+  assert.equal(refs[2].hidden,false);
+  press('p');
+}
+press('p');
+refs[1].onclick();
+assert.equal(sheet.src,'detail');
+refs[2].onclick();
+assert.equal(sheet.src,'room');
+get('#next').onclick();
+assert.equal(refs[2].hidden,true);
+assert.equal(sheet.src,'study');
 """
         for weather in (0, 1):
             data['weather'] = weather

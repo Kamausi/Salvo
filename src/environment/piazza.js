@@ -859,7 +859,7 @@ const MarketProduce = (() => {
   // Counter goods share the market textures, but belong to the cabinet.
   // Keep their part-tagged batches in buildWorld's normal collapse path
   // even when the first outdoor stand flushes its own local geometry.
-  function counter(x,floor,z,seed,type){
+  function counterMaterials(){
     materials();
     for(let i=0;i<batches.length;i++){
       const key=counterBatches[i];
@@ -870,9 +870,16 @@ const MarketProduce = (() => {
       SHARED_MATS.add(MAT[key]);
       BK[key]=new Batch();
     }
+  }
+  function counter(x,floor,z,seed,type){
+    counterMaterials();
     basket(x,floor,z,.154,seed,type,counterBatches);
   }
-  return {basket,fruit,sprig,finish,counter};
+  function tray(pile,type){
+    counterMaterials();
+    for(const p of pile)fruit(p.u,p.y,p.v,p.s,p.seed,type,pile,p,false,counterBatches);
+  }
+  return {basket,fruit,sprig,finish,counter,tray};
 })();
 
 const vellaraProduce=['lemon','pear','citrus','apple'];

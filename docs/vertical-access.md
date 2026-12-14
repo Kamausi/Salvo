@@ -96,6 +96,8 @@ magick montage /tmp/vellara-glass/0-vellara-view{1,2,3,4}.png \
 
 ## Old Town counter checks
 
+Compare the [four workroom captures](visual-targets/frames/vellara-workrooms.webp) to the [art target](visual-targets/vellara-workrooms.png) at stops 24–27. Check that the basin and rack leave the handrail clear. The hanging bakery tools and market stock must come away with their supporting wall. Look up at the sewing room through the window, then use the stairs to inspect the cloth folds at arm’s length.
+
 Stand outside the West Market shop and line up the brass balance with the opening. Step 50 cm sideways. The near timber frame should move across the balance. Check the reverse view, then step inside and compare the tile joints, baskets and shelf ends. The [counter walk](../tools/window_review.py) tests that the line from the street to the balance clears both faces of the wall. It also covers the opposite market, Well Street, Bakers’ Row and Little Square.
 
 ```sh
@@ -103,6 +105,10 @@ python3 tools/window_review.py --counters --entry index.html --out /tmp/vellara-
 node tools/test_vellara_bench.cjs
 node tools/test_vellara_bread.cjs
 node tools/test_vellara_books.cjs
+node tools/test_vellara_steps.cjs
+node tools/test_vellara_patterns.cjs
+node tools/test_vellara_wash.cjs
+node tools/test_vellara_sieves.cjs
 ```
 
 Open `/tmp/vellara-counters/windows.html` offline. The arrow keys step through the 13 positions. The first four cover both sides of the same opening. Inspect the scale and marble for light reaching through walls and the bread trays for a gap below their bases. Check the book spines at the end of the walk.

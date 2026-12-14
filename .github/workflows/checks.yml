@@ -47,6 +47,9 @@ jobs:
       - run: node tools/test_vellara_clock.cjs
       - run: node tools/test_vellara_glaze.cjs
       - run: node tools/test_vellara_steps.cjs
+      - run: node tools/test_vellara_wash.cjs
+      - run: node tools/test_vellara_sieves.cjs
+      - run: node tools/test_vellara_patterns.cjs
       - run: node tools/test_vellara_fronts.cjs
       - run: node tools/test_vellara_horizon.cjs
       - run: node tools/test_vellara_cover.cjs

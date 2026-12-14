@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const THREE=require('../src/vendor/three-r128.js');
 const read=name=>fs.readFileSync(path.join(__dirname,'../src',name),'utf8');
-const source=read('environment/vellara-furnishings.js');
+const source=read('environment/vellara-patterns.js')+'\n'+read('environment/vellara-furnishings.js');
 const game=read('game.js');
 const jsLine=s=>game.split('\n').find(line=>line.startsWith(s));
 const MAT={metal:{}};
@@ -84,7 +84,7 @@ for(const [level,w] of [[0,1.252],[1,1.237],[2,1.463],[2,1.74]]){
 const {rooms,inspect,lancets}=vm.runInNewContext([
   jsLine('function rng32('),jsLine('const fpoint ='),jsLine('function face(id,'),jsLine('const hash3 ='),
   game.slice(game.indexOf('function facesOf('),game.indexOf('function fbox(')),
-  ...['floorplan','owners','room-finish','vellara-furnishings','landmarks'].map(n=>read('environment/'+n+'.js')),
+  ...['floorplan','owners','vellara-patterns','room-finish','vellara-furnishings','landmarks'].map(n=>read('environment/'+n+'.js')),
   `let CUR_BID=0,collect=null;
    function fput(m,g,f,x,y,z,c,o){
      if(collect&&f.id!=='lintel')collect(CUR_BID,g,f,x,y,z,o);

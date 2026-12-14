@@ -58,6 +58,10 @@ The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, u
 
 **Inside the shops.** Look through the West Market window at the brass balance, then walk through the door and find the same fruit baskets on the marble counter. In the baking rooms, look for the mill stamp on a sack of flour, the dough and rolling pin on the board, and bread in cloth-lined trays. Little Square keeps its accounts in clothbound ledgers. See the [counter and shelf checks](docs/vertical-access.md#old-town-counter-checks).
 
+[![Well Street basin, bakery tools, market shelves and upstairs sewing room in the game](docs/visual-targets/frames/vellara-workrooms.webp)](docs/visual-targets/vellara-workrooms.png)
+
+*Four player views with the HUD and actors hidden. Compare the painted basin, hanging sieves, fruit shelves and folded fabrics with the [workroom art target](docs/visual-targets/vellara-workrooms.png). In the offline district review, select stops 24–27 and press P to compare with Pier 07.*
+
 At the gates, follow the runoff along the kerb. Inside, light from the door and hanging lamps reflects in worn terracotta tiles. Check the fitted limestone steps, the cupboards underneath and the pendulum in the tower. Curtain pairs move independently on either side of 28 clear windows. Fittings and local pools of light leave with their supports.
 
 Compare **29 player views** with [Pier 07’s in-engine stills](modes/pier-07/docs/stills), the [Old Town study](docs/visual-targets/vellara-study.png) and [skyline and shop references](docs/visual-targets/vellara-horizon.png). Check the [collapse reference](docs/visual-targets/vellara-collapse.png) separately against 18 in-engine frames. See the [camera list](docs/visual-targets/vellara-views.json) and [reproduction commands](docs/map-reviews.md).
@@ -96,6 +100,9 @@ node tools/test_dust.cjs
 node tools/test_impact.cjs
 node tools/test_vellara_clock.cjs
 node tools/test_vellara_steps.cjs
+node tools/test_vellara_wash.cjs
+node tools/test_vellara_sieves.cjs
+node tools/test_vellara_patterns.cjs
 node tools/test_vellara_glaze.cjs
 node tools/test_vellara_fronts.cjs
 node tools/test_vellara_cover.cjs

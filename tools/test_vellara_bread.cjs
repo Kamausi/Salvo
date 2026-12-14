@@ -64,7 +64,7 @@ const ctx={
 const {rooms,inspect,point}=vm.runInNewContext([
   line('function rng32('),line('const fpoint ='),line('function face(id,'),line('const hash3 ='),
   game.slice(game.indexOf('function facesOf('),game.indexOf('function fbox(')),
-  ...['floorplan','owners','room-finish','vellara-furnishings'].map(env),
+  ...['floorplan','owners','vellara-patterns','room-finish','vellara-furnishings'].map(env),
   `let CUR_BID=0;
    function fput(...args){mesh(CUR_BID,...args);}
    function fbox(){}

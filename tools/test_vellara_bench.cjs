@@ -12,7 +12,7 @@ const stairs=env('stairs');
 const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   game.split('\n').find(line=>line.startsWith('function rng32(')),
-  ...['floorplan','owners','room-finish','vellara-bench'].map(env),
+  ...['floorplan','owners','vellara-patterns','room-finish','vellara-bench'].map(env),
   stairs.slice(stairs.indexOf('function vellaraCabinet('),stairs.indexOf('function vellaraBoards(')),
   // Run the actual shelf allocator. Omit loose props, ceiling and food in
   // this fixture. A pale slab samples the cross-part light at each counter.

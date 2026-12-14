@@ -14,11 +14,13 @@ X.sim_init(1123,0,1,1,10000);
 const plan=layout.install(X,{map:0,fracture:layout.fractureVersion(0),cascade:1,floorplan:layout.revision});
 const world=[...plan.rooms.values()];
 const parts=new Map(world.flatMap(r=>r.parts.map(p=>[p.i,p])));
-const keys=['vellaraStone','valeStone','wood','valeTimber','metal','plaster','vellaraTrades','vellaraRoomPrint','ferroCasement'];
-const MAT=Object.fromEntries(keys.map(k=>[k,new THREE.MeshStandardMaterial({vertexColors:true})]));
+const wash=['vellaraMajolica','ewerMarble','ewerBrass'];
+const fruit=['counterSkin','counterReed','counterLeaf'],outdoor=['marketSkin','marketReed','marketLeaf'];
+const keys=[...wash,...fruit,'vellaraSieve','vellaraStone','valeStone','wood','valeTimber','metal','plaster','vellaraTrades','vellaraRoomPrint','ferroCasement'];
+const MAT=Object.fromEntries([...keys,...outdoor].map(k=>[k,new THREE.MeshStandardMaterial({vertexColors:true})]));
 Object.assign(MAT.ferroCasement,{map:{image:{width:256,height:512}},transparent:true,
   side:THREE.DoubleSide,opacity:.2,depthWrite:false});
-const context={THREE,Math,MAT,world,MAPID:0,LAMPS:[],oasisWaterSkin(){},
+const context={THREE,Math,MAT,world,MAPID:0,LAMPS:[],vellaraCounterMaterials(){},freightMaterial(){},oasisWaterSkin(){},
   renderer:{capabilities:{isWebGL2:true},extensions:{has:()=>false}}};
 function between(s,from,to){
   const a=s.indexOf(from),b=s.indexOf(to,a);
@@ -28,11 +30,12 @@ function between(s,from,to){
 const furniture=env('vellara-furnishings');
 const script=[
   ...['const DUMMY =','const _v =','const smooth =','const AOF =','const COLC =','function lin(',
-     'let CUR_BID =','const IDENT =','const hash3 =','function mixHex(']
+     'let CUR_BID =','const IDENT =','const hash3 =','function mixHex(','function rng32(']
     .map(a=>game.split('\n').find(l=>l.startsWith(a))),
   between(game,'class Batch {','// deterministic randomness'),
   between(game,'function face(id,','const FLOWERS ='),
-  env('owners'),env('room-finish'),
+  between(env('piazza'),'const MarketProduce','const vellaraProduce'),env('vellara-bins'),
+  env('owners'),env('vellara-wash'),env('vellara-sieves'),env('room-finish'),
   between(env('terminal'),'function terminalPanel(','function terminalBoard('),
   between(env('terminal'),'function ferroCasement(','function terminalOfficeLights('),
   between(furniture,'  const brass=','  const spines='),
@@ -53,6 +56,24 @@ const script=[
    });
    return {BK,facesOf,fpoint};`].join('\n');
 const {BK,facesOf,fpoint}=vm.compileFunction(script,Object.keys(context))(...Object.values(context));
+for(const key of outdoor)assert.equal(BK[key].count,0,'indoor stock leaked into '+key);
+// Project the real batches onto the wall. Only the narrow strip between
+// the handrail and the order board in these two rooms has a deeper shelf.
+const racks=new Map(),shelfMaterials=new Set([...fruit,'wood','valeTimber','metal']);
+for(const id of [8,9]){
+  const r=plan.rooms.get(id),wall=r.parts.find(p=>p.role==='wall'&&p.face===r.edge);
+  const f=facesOf(r.box).find(f=>f.id===r.edge);
+  // Both racks are on X-facing walls. Their room tangents reverse the
+  // exterior face, and the stair descends towards the positive end.
+  assert(Math.abs(f.nx)===1);
+  const step=r.parts.filter(p=>p.role==='step').sort((a,b)=>a.h-b.h)[0];
+  const foot=Math.max(-(step.z0-f.cz)*f.tz,-(step.z1-f.cz)*f.tz);
+  const center=(foot+f.W/2-r.thickness)/2;
+  // The skin atlas is ordered citrus, apple, lemon, pear. Distinguish
+  // the two halves of each shelf by UV, not by the requested fruit list.
+  racks.set(wall.i,{f,center,back:f.cx-f.nx*r.thickness,
+    tiles:id===8?[3,0,2,1]:[1,2,3,0],bins:[0,0,0,0],lips:new Set()});
+}
 const group=new THREE.Group(),seen=new Map();
 let triangles=0;
 for(const key of keys){
@@ -76,6 +97,22 @@ for(const key of keys){
     const id=part.i;
     if(!seen.has(id))seen.set(id,new Set());
     const tags=seen.get(id);
+    const rack=racks.get(id);
+    const u=rack?-(z-rack.f.cz)*rack.f.tz-rack.center:Infinity;
+    const shelf=Math.abs(u)<.646&&y>.96&&y<1.54&&shelfMaterials.has(key)&&
+      (rack.back-x)*rack.f.nx>0;
+    if(shelf&&key==='valeTimber'&&dx>.2)rack.lips.add(y>=1.28?1:0);
+    if(fruit.includes(key)){
+      assert(shelf&&dx>0&&dz===0,'produce outside the shelf or wrong owner '+id);
+      const tier=y>=1.28?1:0;
+      assert(y>1.04+.27*tier&&y<1.263+.27*tier,'stock between tiers '+y);
+      if(key==='counterSkin'){
+        const bin=2*tier+Number(u>0);
+        const tile=Number(a.uv.getX(i)>.5)+2*Number(a.uv.getY(i)<.5);
+        assert.equal(tile,rack.tiles[bin],'wrong fruit tile on wall '+id+' bin '+bin);
+        rack.bins[bin]++;
+      }
+    }
     if(role==='step'){
       assert(Math.max(dx,dz)<.061&&y<=h+.008&&y>=Math.max(-.001,y0-.306),'stair clearance '+id);
       if(key==='vellaraStone'&&y>h+.001&&a.normal.getY(i)>.93)tags.add('tread');
@@ -86,7 +123,8 @@ for(const key of keys){
       tags.add('header');
     }else{
       assert(['wall','divider'].includes(role),'fittings attached to '+role);
-      assert(Math.max(dx,dz)<.106&&y>=y0-.001&&y<h+.001,'wall fixture '+id);
+      const reach=(wash.includes(key)||shelf) ? .219 : .106;
+      assert(Math.max(dx,dz)<reach&&y>=y0-.001&&y<h+.001,'wall fixture '+id);
       if(key==='metal')tags.add('bracket');
       if(key==='vellaraRoomPrint'){
         const u=a.uv.getX(i)*1024,v=(1-a.uv.getY(i))*1024;
@@ -95,6 +133,10 @@ for(const key of keys){
       }
     }
   }
+}
+for(const [id,rack] of racks){
+  assert.equal(rack.lips.size,2,'missing shelf lip on wall '+id);
+  assert(rack.bins.every(n=>n>0),'missing fruit on wall '+id);
 }
 let treads=0,open=0;
 for(const r of world){

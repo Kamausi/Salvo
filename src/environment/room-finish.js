@@ -551,7 +551,8 @@ function vellaraStairWorkshop(room,f,foot,dir,base){
   const bakery=room.name.includes("Bakers"),wine=room.name.includes("Wine");
   const market=room.name.includes("Market"),well=room.name.includes("Well");
   if(!bakery&&!wine&&!market&&!well)return;
-  const u=foot-dir*clear*.5,y=base+1.934;
+  const bins=market&&(room.id===8||room.id===9)&&clear>=2.2;
+  const u=foot-dir*clear*.5,y=base+(bins?2.246:1.934);
   const oak="#90552f",dark="#523728",iron="#45413a",brass="#c1985e";
   const block=(m,x,h,z,w,a,d,c,rz=0)=>fbox(m,f,u+x,y+h,z,w,a,d,c,{rz,tu:.75,tv:1.2});
   const disk=(x,h,z,r,len,c,mat="metal")=>fput(mat,new THREE.CylinderGeometry(r,r,len,9)
@@ -573,6 +574,7 @@ function vellaraStairWorkshop(room,f,foot,dir,base){
     }
   }
   if(market){
+    if(bins)vellaraFruitRack(room,f,u,base);
     // A shallow tray, ruled receipts, pins and a carpenter's pencil.
     const w=Math.min(clear-.26,1.17);
     block("wood",0,-.332,.012,w,.728,.024,dark);
@@ -604,29 +606,11 @@ function vellaraStairWorkshop(room,f,foot,dir,base){
     return;
   }
 
-  const length=Math.min(clear-.24,well?1.14:1.31);
+  if(well)return vellaraWash(f,u,base);
+  if(bakery&&vellaraSieves(room,f,foot,dir,base))return;
+  const length=Math.min(clear-.24,1.31);
   block("valeTimber",0,0,.014,length,.124,.028,oak);
   block("wood",0,.067,.023,length+.02,.022,.046,dark);
-  if(well){
-    // Pump-room keys on paired brass hooks. An empty peg and a returned
-    // loop of rope leave the row uneven, as it would be at closing time.
-    for(let j=0;j<6;j++){
-      const x=length*(j-2.5)/6;
-      peg(x);
-      if(j===1||j===5){
-        for(let n=0;n<3;n++){
-          const radius=.063-.006*n;
-          const g=new THREE.TorusGeometry(radius,.008,5,16);
-          const p=g.attributes.position;
-          const stretch=2.93-.23*n;
-          for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)*stretch);
-          g.computeVertexNormals();
-          fput("wood",g,f,u+x,y-stretch*radius,.035+n*.018,"#be9564",{rz:(n-1)*.067});
-        }
-      }else if(j!==3)keys(x,j%2);
-    }
-    return;
-  }
   // Cloth slack accumulates at the hem. An open neck loop bends over
   // one wall peg. The rough plait is wider where it falls round the hips.
   const side=room.id%2===0?-1:1;

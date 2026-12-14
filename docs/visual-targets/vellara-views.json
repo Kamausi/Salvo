@@ -1,6 +1,7 @@
 {
   "board": "vellara-study.png",
   "detailBoard": "vellara-horizon.png",
+  "roomBoard": "vellara-workrooms.png",
   "width": 1280,
   "height": 720,
   "tier": 3,
@@ -30,10 +31,10 @@
     {"label": "East courtyard · return", "cell": 1, "view": [26.38, 5.44], "target": [14.55, 1.64, 0.87]},
     {"label": "Bell Tower · rear", "cell": 1, "view": [-4.74, 28.2], "target": [5.65, 1.59, 27.03]},
     {"label": "West Laundry Alley", "cell": 2, "view": [-14.05, -22.52], "target": [-14.49, 1.76, -5.8]},
-    {"label": "East Well Street · back room", "cell": 3, "view": [21.96, 28.13], "target": [17.97, 1.42, 23.22]},
-    {"label": "East Bakers’ Row · interior", "cell": 3, "view": [23, 14.03], "target": [18.27, 1.4, 9.27]},
-    {"label": "West Market Street · interior", "cell": 3, "view": [-22.99, 9.15], "target": [-20.66, 1.39, 14.33]},
-    {"label": "Upstairs tailor",       "cell": 4, "landing": [16, 1],       "target": [-7.38, 4, 14.77], "detail": 3},
+    {"label": "East Well Street · back room", "roomCell": 1, "cell": 3, "view": [21.96, 28.13], "target": [17.97, 1.42, 23.22]},
+    {"label": "East Bakers’ Row · interior", "roomCell": 2, "cell": 3, "view": [23, 14.03], "target": [18.27, 1.4, 9.27]},
+    {"label": "West Market Street · interior", "roomCell": 3, "cell": 3, "view": [-22.99, 9.15], "target": [-20.66, 1.39, 14.33]},
+    {"label": "Upstairs tailor", "roomCell": 4,       "cell": 4, "landing": [16, 1],       "target": [-7.38, 4, 14.77], "detail": 3},
     {"label": "Clock tower · Floor I", "cell": 5, "landing": [24, 1],       "target": [-1.01, 4.78, 18.28]},
     {"label": "Clock tower · Floor II","cell": 5, "landing": [24, 2],       "target": [-0.9, 7.64, 18.28]}
   ]

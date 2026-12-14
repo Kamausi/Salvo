@@ -5,7 +5,7 @@
   "views": {
     "vellara": {
       "path": "0-vellara-target.png",
-      "sha256": "3d7bcb712f54a3105a4283c428de74a99a40c40b54e2a14148991171e951b4dd",
+      "sha256": "80549ac760c3df86b383529cde5394bc12220ecf7973d009a7a509e3e882883c",
       "feet": [
         -1.25,
         0,
@@ -28,11 +28,11 @@
       "depthBits": 24,
       "vehicles": 2,
       "airMode": 0,
-      "drawCalls": 669,
-      "renderedTriangles": 18786118,
+      "drawCalls": 682,
+      "renderedTriangles": 19256866,
       "post": true,
       "blackSquare": 0,
-      "source": "f5c17095dbaf86677975e558fc44a16ab68e7e918bd361a6b9504acc6c8f4c09",
+      "source": "eaa524e7ac8f07cabc019a88db93bd8fbd33ab8b394c94c9b886ea0869ac0636",
       "browser": "156.0.8078.79",
       "tile": "32c66d518d3f492b6966092e0eade008a05add4aabfeba6d1eb3cca10e71f53d",
       "tileSource": "3ecf59f9a775def96349a403eadffd0d8021637a3d11c3c30ed61fa36171d196",

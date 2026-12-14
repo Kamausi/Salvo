@@ -1084,6 +1084,7 @@ const vellaraFurnishings=(()=>{
     const tint=mixHex(S.door,"#795438",.75);
     for(const storey of layout){
       const {sides,level,floor,top}=storey;
+      vellaraPatterns(room,storey);
       const rand=rng32(8507*room.id+11331*level);
       const work=ground==="clock"||!level?ground:
         (ground==="thread"||ground==="market"||ground==="bakery"&&room.id%2?"thread":"books");
