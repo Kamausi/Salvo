@@ -94,6 +94,21 @@ magick montage /tmp/vellara-glass/0-vellara-view{1,2,3,4}.png \
   docs/visual-targets/frames/vellara-windows.webp
 ```
 
+## Old Town counter checks
+
+Stand outside the West Market shop and line up the brass balance with the opening. Step 50 cm sideways. The near timber frame should move across the balance. Check the reverse view, then step inside and compare the tile joints, baskets and shelf ends. The [counter walk](../tools/window_review.py) tests that the line from the street to the balance clears both faces of the wall. It also covers the opposite market, Well Street, Bakers’ Row and Little Square.
+
+```sh
+python3 tools/window_review.py --counters --entry index.html --out /tmp/vellara-counters
+node tools/test_vellara_bench.cjs
+node tools/test_vellara_bread.cjs
+node tools/test_vellara_books.cjs
+```
+
+Open `/tmp/vellara-counters/windows.html` offline. The arrow keys step through the 13 positions. The first four cover both sides of the same opening. Inspect the scale and marble for light reaching through walls and the bread trays for a gap below their bases. Check the book spines at the end of the walk.
+
+Eight shelves carry a strip of opal glass. In rooms 8 to 13, 16 and 17, the strip and its wood or tile backing belong to the supporting wall. The case and its contents belong to the cabinet. Losing the support removes the strip’s direct contribution to the surviving counter. Rewinding restores the original vertex colors. Indirect light stays baked for the intact building. See [lighting reproduction](visual-targets/README.md).
+
 ## Scope and compatibility
 
 A structure is an in-bounds permanent building in Classic's collision table. Rows of scenery beyond the map boundary have no walkable footprint. Pier 07 and Sublevel Five have separate worlds. This table covers local Classic matches and their Theater recordings. It describes player traversal. The supplied simulation's bot navigation has no authored multi-floor routes.

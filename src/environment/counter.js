@@ -54,20 +54,24 @@ function vellaraCounterMaterials(){
 
 // Continuous top UVs and contact shading at the actual footprints. No
 // coplanar shadow cards, so the shading follows detached counters as well.
-function vellaraCounter(f,u,h,water){
+function vellaraCounter(f,u,h,work){
   vellaraCounterMaterials();
   const w=1.788,d=.372;
   const top=new THREE.PlaneGeometry(w,d,90,22);
   top.rotateX(-Math.PI/2);
   const p=top.attributes.position,shade=new Float32Array(p.count);
-  const marks=[[-.605,.206,.119,.115],[-.368,.29,.034,.034],[.368,.29,.034,.034]];
-  if(water)marks.push([.56,.227,.065,.065],[.79,.195,.044,.044]);
-  else marks.push([.611,.206,.119,.115]);
+  const board=work==="bakery";
+  const marks=[[-.605,.23,.128,.123]];
+  if(!board)marks.push([-.368,.29,.034,.034],[.368,.29,.034,.034]);
+  if(work==="water")marks.push([.583,.233,.069,.069],[.79,.195,.044,.044]);
+  else if(work==="market"||board)marks.push([.611,.23,.128,.123]);
+  else for(let i=0;i<4;i++)marks.push([.445+i*.109,.187,.051,.051]);
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i)+.213;
-    let k=.69+.49*Math.min(1,z/.229);
-    const dx=Math.max(0,Math.abs(x)-.243), dz=Math.max(0,Math.abs(z-.213)-.104);
-    k*=1-.73*Math.exp(-1300*(dx*dx+dz*dz));
+    let k=.51+.42*Math.min(1,z/.255);
+    const dx=Math.max(0,Math.abs(x)-(board?.405:.243));
+    const dz=Math.max(0,Math.abs(z-(board?.214:.213))-(board?.17:.104));
+    k*=1-.84*Math.exp(-1160*(dx*dx+dz*dz));
     for(const [a,b,r,s] of marks)k*=1-.89*Math.exp(-.91*(((x-a)/r)**2+((z-b)/s)**2));
     shade[i]=k;
   }

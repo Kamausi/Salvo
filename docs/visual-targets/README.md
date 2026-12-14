@@ -52,15 +52,20 @@ Work on one level from the scene export through the final camera check. For Vell
 ```sh
 work=$(mktemp -d)
 python3 tools/test_environments.py --source --map vellara --tier 3 --export-light --out "$work/geometry"
+node tools/test_vellara_bench.cjs "$work/geometry/vellara.scene"
 python3 tools/bake_environments.py --source "$work/geometry" --maps vellara
 python3 tools/test_environments.py --source --map vellara --tier 3 --coverage --breakables --width 1280 --height 720 --out "$work/eyes"
 ```
+
+The bench check matches each of the eight downward-facing light strips in the bake to its fixture on the corresponding wall. The [counter walk](../vertical-access.md#old-town-counter-checks) shows their direct light and the shelf contact shadows.
 
 For an offline, keyboard-navigable comparison, run `python3 tools/angle_review.py "$work/eyes" angles.html`.
 
 Review all eight PNGs. The first matches the visual target, the next four turn the camera in 72-degree increments at the same native eye position. Three further compositions check the walking routes. Confirm the foreground, the opposite sides of the buildings and the way the light falls at the feet of objects. These are sample points. A successful run cannot certify every possible player angle.
 
-Once reviewed, publish just this location.
+To record new evidence for an unchanged menu tile, use `python3 tools/visual_review.py --update "$work/eyes" --keep-tile`. The recorder checks the thumbnail against its saved hash before writing. It preserves the original game build in `tileSource` and the new build in `source`. This lets the map and collapse records identify the same playable file. Omit the option when intentionally replacing the in-game thumbnail and rebuild the bundle.
+
+To refresh the menu as well, publish just this location.
 
 ```sh
 python3 tools/visual_review.py --update "$work/eyes"
@@ -136,7 +141,7 @@ The phase labels identify sample times. Individual impacts may occur earlier or 
 
 ## Record a structural review
 
-For Old Town and Ferro, record both the district walk and the collapse from one unchanged build. Use `tools/visual_review.py --update` for the walk, then add `--record` to the collapse review command. This saves the camera ledger and two player-height stills. Run `python3 tools/map_review.py` to refresh the [comparison with Pier 07](review.html). Validation checks hashes and requires all six phases in all three cameras.
+For Old Town and Ferro, record both the district walk and the collapse from one unchanged build. Use `python3 tools/visual_review.py --update "$work/eyes" --keep-tile` for the eight-angle walk, then add `--record` to the collapse review command. This saves the camera ledger and two player-height stills. Run `python3 tools/map_review.py` to refresh the [comparison with Pier 07](review.html). Validation checks hashes and requires all six phases in all three cameras.
 
 Run each HUD check in a focused Chromium window. Each run captures five HUD states. The script applies partial damage at tick 80, checks the cracking warning while the slab is still intact and removes the remaining integrity at tick 110. Check the falling warning, debris death report and full-health respawn. The 30-tick interval is scripted for the test. In a match the next impact can occur sooner. Use an isolated display for each simultaneous run. Focus loss pauses a real match.
 

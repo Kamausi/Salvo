@@ -65,7 +65,7 @@ def collect(classic, underground):
     (DOCS/'captures.json').write_text(json.dumps(ledger,indent=2)+'\n')
 
 
-def update(directory):
+def update(directory, keep_tile=False):
     """Replace just one target and tile, leaving the other reviews intact."""
     ledger = json.loads((DOCS/'captures.json').read_text())
     if (directory/'environments.json').is_file():
@@ -94,9 +94,19 @@ def update(directory):
     if meta['width'] < 1280 or meta['width']*9 != 16*meta['height']:
         raise ValueError('Expected at least 1280 pixels at 16:9')
     image = FRAMES / (key+'.webp')
+    if keep_tile:
+        if key == 'transfer':
+            raise ValueError('The transfer hall has no Classic thumbnail')
+        # The menu tile is part of the game under review. Replacing it after
+        # a capture changes that build's digest. Keep its own provenance.
+        prior = ledger['views'][key]
+        tile = digest((TILES / image.name).read_bytes())
+        if prior.get('tile') != tile:
+            raise ValueError('Changed map thumbnail for '+key)
+        meta.update(tile=tile, tileSource=prior.get('tileSource', prior['source']))
     image.write_bytes(encode(path))
     meta['webp'] = digest(image.read_bytes())
-    if key != 'transfer':
+    if key != 'transfer' and not keep_tile:
         tile = encode(image,480,82)
         (TILES / image.name).write_bytes(tile)
         meta['tile'] = digest(tile)
@@ -119,6 +129,7 @@ def check(tiles=False):
             TILES.mkdir(exist_ok=True)
             thumb.write_bytes(encode(image, 480, 82))
             meta['tile'] = digest(thumb.read_bytes())
+            meta.pop('tileSource', None)
         elif not thumb.is_file() or digest(thumb.read_bytes()) != meta.get('tile'):
             raise ValueError('Rebuild map thumbnails with --tiles')
     if tiles:
@@ -147,13 +158,16 @@ if __name__ == '__main__':
     inputs=parser.add_mutually_exclusive_group()
     inputs.add_argument('--collect', nargs=2, type=Path, metavar=('CLASSIC','SUBLEVEL'))
     inputs.add_argument('--update', type=Path, help='One tier 3 target directory or transfer hall review')
+    parser.add_argument('--keep-tile', action='store_true', help='Preserve the verified menu tile when recording one Classic review')
     parser.add_argument('--tiles', action='store_true', help='Rebuild the seven in-game thumbnails')
     parser.add_argument('--out', type=Path, help='Make one standalone offline review')
     args = parser.parse_args()
+    if args.keep_tile and (not args.update or args.tiles):
+        parser.error('--keep-tile requires --update and cannot be combined with --tiles')
     if args.collect:
         collect(*args.collect)
     if args.update:
-        update(args.update)
+        update(args.update, args.keep_tile)
     check(args.tiles)
     if args.out:
         pack(args.out)

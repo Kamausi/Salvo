@@ -10,10 +10,11 @@ from unittest.mock import patch
 
 import district_review as review
 import window_review as windows
+import visual_review as visual
 
 
 class WindowReview(unittest.TestCase):
-    def test_shop_walk_checks_opposite_sides_and_half_turns(self):
+    def shop_fixtures(self):
         fixtures = []
         for room, u, faces, centre, step in [
             (10, 3, ('-x','+x'), (-23.91,-8.5), (-.64,0)),
@@ -28,6 +29,27 @@ class WindowReview(unittest.TestCase):
                 fixtures.append(dict(room=room+i, face=face, group='windows', u=u,
                                      floor=0, width=1.4, bottom=1, top=2.24, open=line))
         district = dict(windows=6, doors=0, trials=24, fixtures=fixtures)
+        return district
+
+    def test_counter_marks_clear_both_jambs_and_sill(self):
+        district = self.shop_fixtures()
+        shots = windows.marks(district, counters=True)
+        self.assertEqual(len(shots), 13)
+        for i in (0, 2):
+            (_, a), (_, b) = shots[i:i+2]
+            self.assertEqual(a[1:], b[1:])
+            self.assertEqual(b[0]-a[0], .5)
+        a, b = shots[0][1], shots[5][1]
+        self.assertEqual(b, [-a[0]-.25, -a[1], -a[2], a[3], -a[4]])
+        for room, key, value in [(16, 'width', .28), (17, 'bottom', 1.52)]:
+            data = self.shop_fixtures()
+            next(f for f in data['fixtures'] if f['room'] == room)[key] = value
+            with self.assertRaisesRegex(ValueError, 'mark blocked in room '+str(room)):
+                windows.marks(data, counters=True)
+
+    def test_shop_walk_checks_opposite_sides_and_half_turns(self):
+        district = self.shop_fixtures()
+        fixtures = district['fixtures']
         shots = windows.marks(district, all_shops=True)
         self.assertEqual(len(shots), 16)
         for start, axis, direction in [(4,0,1), (6,1,1), (8,1,-1), (10,1,1), (12,1,-1)]:
@@ -81,6 +103,42 @@ class WindowReview(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'sidestep'):
                 run()
             self.assertEqual(page.read_bytes(), initial)
+
+
+class CaptureLedger(unittest.TestCase):
+    def test_repeated_reviews_keep_the_original_menu_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            frames = root/'frames'
+            tiles = root/'tiles'
+            frames.mkdir()
+            tiles.mkdir()
+            image, tile = frames/'vellara.webp', tiles/'vellara.webp'
+            tile.write_bytes(b'old menu')
+            ledger = root/'captures.json'
+            first = dict(tile=visual.digest(tile.read_bytes()), source='a'*64)
+            ledger.write_text(json.dumps(dict(views=dict(vellara=first))))
+            camera = root/'0-vellara-target.png'
+            camera.write_bytes(b'game frame')
+            view = dict(path=camera.name, width=1280, height=720,
+                        sha256=visual.digest(camera.read_bytes()))
+            with patch.multiple(visual, DOCS=root, TILES=tiles, FRAMES=frames,
+                                encode=lambda _: b'new capture'):
+                for build in ['b'*64, 'c'*64]:
+                    report = dict(tier=3, failures=[], browser='local', sha256=build,
+                                  maps=[dict(id=0, weather=0, views=[view])])
+                    (root/'environments.json').write_text(json.dumps(report))
+                    visual.update(root, keep_tile=True)
+                    meta = json.loads(ledger.read_text())['views']['vellara']
+                    self.assertEqual(meta['tileSource'], first['source'])
+                    self.assertEqual(meta['source'], build)
+                    self.assertEqual(meta['webp'], visual.digest(image.read_bytes()))
+                    self.assertEqual(tile.read_bytes(), b'old menu')
+                saved = ledger.read_bytes()
+                tile.write_bytes(b'changed')
+                with self.assertRaisesRegex(ValueError, 'Changed map thumbnail'):
+                    visual.update(root, keep_tile=True)
+                self.assertEqual(ledger.read_bytes(), saved)
 
 
 class DistrictBenchmark(unittest.TestCase):

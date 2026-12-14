@@ -34,7 +34,7 @@ for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','
   ctx[name]=null;
 
 const api=vm.runInNewContext([
-  env('floorplan'),env('owners'),env('shelter'),env('props'),verge,
+  env('floorplan'),env('owners'),env('shelter'),env('props'),env('vellara-bench'),verge,
   part('const COLC =','const SUN ='),
   part('const WET =','const MAT ='),
   part('const DUMMY =','const FLOWERS ='),
@@ -67,7 +67,7 @@ const api=vm.runInNewContext([
      floorplan=SalvoRooms.install(X,{map,fracture:SalvoRooms.fractureVersion(map),
        floorplan:SalvoRooms.supports(map)?SalvoRooms.revision:undefined});
      const F=new Float32Array(X.memory.buffer),state=X.sim_checksum();
-     let worldGroup,COVER_AVOID;`,
+     let worldGroup,COVER_AVOID;vellaraBench.begin();`,
   part('BK = {}; for (const k of Object.keys(MAT))','BOX_STATE.d.fill(0);'),
   part('const renderBoxes=boxes.filter','if (worldGroup)'),
   part('worldGroup = new THREE.Group();','SalvoCloth.batch();'),

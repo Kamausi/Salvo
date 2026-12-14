@@ -91,19 +91,144 @@ const vellaraFurnishings=(()=>{
     }
     const choose=colors=>colors[rand()*colors.length|0];
     function vessel(x,y,z,type,col){
-      vellaraStock(add,x,y,z,type,col,rand);
+      return vellaraStock(add,x,y,z,type,col,rand);
     }
     function spool(x,y,z,col){
       vellaraBobbin(f,u+x,base+y,z,col);
     }
+    // Six gilt spine strips above a neutral cloth swatch. The right-hand
+    // strip is cut across the page grain at both ends of the book.
+    function bookCloth(g,w,h){
+      const rng=rng32(7419),gold="#efc173";
+      const rect=(c,x,y,a,b)=>{g.fillStyle=c;g.fillRect(x,y,a,b);};
+      const titles=["CASSA","VELLARA","ORDINI","PORTO","SALDI","RICETTE"];
+      rect("#dbcead",384,0,128,h);
+      for(let x=384;x<w;x++)rect(rng()<.42?"#5a331f50":"#fff3d466",x,0,1,h);
+      rect("#ded5c7",0,256,384,256);
+      g.strokeStyle="#87735d";g.strokeRect(20,275,344,218);
+      g.textAlign="center";g.font="bold 13px serif";
+      for(let i=0;i<spines.length;i++){
+        const x=64*i;
+        rect(spines[i],x,0,64,256);
+        // Worn corners, two raised cords, a leather title label and volume.
+        for(const y of [10,246])rect("#d4ac7b",x+5,y,54,3);
+        for(const y of [46,218]){
+          rect("#341f1e98",x+5,y-4,54,8);
+          rect(gold,x+5,y-3,54,2);rect(gold,x+5,y+1,54,2);
+        }
+        rect(i%2?"#44201e":"#282324",x+10,57,44,42);
+        for(const y of [60,94])rect(gold,x+12,y,40,1.7);
+        g.fillStyle="#ffe6a2";
+        g.fillText(titles[i],x+32,81,35);
+        g.fillText(["III","IV","VII","IX","I","II"][i],x+32,151,30);
+        if(i%2){
+          rect("#e3cda1",x+13,175,38,26);
+          g.fillStyle="#463429";g.fillText(String(178+i*73),x+32,193,32);
+        }else for(const y of [125,166]){
+          rect(gold,x+24,y,16,1.6);rect(gold,x+30,y-2,4,5.5);
+        }
+      }
+      const image=g.getImageData(0,0,w,h),pixels=image.data;
+      for(let y=0,j=0;y<h;y++)for(let x=0;x<w;x++,j+=4){
+        const edge=x<384&&y<256?Math.max(0,1-Math.min(x%64,63-x%64,y,255-y)/13):0;
+        const wear=138*edge*rng()**3;
+        const tooth=20*(rng()-.5)+((x+y)%2?4:-4)-(rng()<.019?37:0);
+        pixels[j]+=wear+tooth;pixels[j+1]+=wear*.68+tooth;pixels[j+2]+=wear*.39+tooth;
+      }
+      g.putImageData(image,0,0);
+    }
+    function bookShape(){
+      // Recess the pages inside two projecting cover boards. Templates
+      // remain in unit coordinates so every shelf uses the same seven UV sets.
+      const edge=paper=>{
+        const g=new THREE.BoxGeometry(1,1,1);
+        const {position:p,uv}=g.attributes,k=g.userData.hearthLight=new Float32Array(p.count);
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i)+.5,y=p.getY(i)+.5,z=p.getZ(i)+.5;
+          if(paper)uv.setXY(i,(391+x*114)/512,(12+z*256+y*220)/512);
+          else uv.setXY(i,(8+z*368)/512,(9+y*238)/512);
+          k[i]=(.52+.48*y)*(.55+.45*z);
+        }
+        return g;
+      };
+      const backs=spines.map((_,i)=>{
+        const g=new THREE.PlaneGeometry(1,1,6,8);
+        const {position:p,uv}=g.attributes,k=g.userData.hearthLight=new Float32Array(p.count);
+        const rows=[1,.87,.842,.815,.5,.176,.148,.12,0];
+        for(let v=0;v<p.count;v++){
+          const s=uv.getX(v),a=(s-.5)*Math.PI,t=rows[Math.floor(v/7)];
+          const rib=t===.842||t===.148;
+          p.setXYZ(v,.5*Math.sin(a),t,.35+Math.cos(a)*(rib?.15:.135));
+          uv.setXY(v,(i*64+5+54*s)/512,1-(8+240*(1-t))/512);
+          k[v]=(.54+.55*Math.cos(a))*(t===0?.45:rib?1.26:1);
+        }
+        g.computeVertexNormals();
+        // Close both headbands. Keep the curved spine's normals smooth
+        // and separate from the folded cloth on each horizontal face.
+        const cap=new THREE.CircleGeometry(1,6,Math.PI,Math.PI);
+        const {position,uv:cover}=cap.attributes;
+        for(let v=0;v<position.count;v++){
+          const x=position.getX(v),z=-position.getY(v);
+          position.setXYZ(v,x*.5,0,.35+.135*z);
+          cover.setXY(v,(i*64+32+27*x)/512,1-(8+6*z)/512);
+        }
+        cap.computeVertexNormals();
+        return {g,cap};
+      });
+      return {pages:edge(true),board:edge(false),backs};
+    }
     function books(x,y,z,num){
+      const mat="vellaraBindings";
+      freightMaterial(mat,512,512,bookCloth,.18,.04,.77);
+      const {pages,board,backs}=stock.books??=bookShape();
       for(let i=0;i<num;i++){
-        const w=.034+.034*rand(),h=.154+.1*rand();
+        // Three draws per book preserve all later stock and room seeds.
+        const w=.034+.029*rand(),h=.154+.1*rand(),slot=rand()*spines.length|0;
+        const d=(z<.15?.092:.126)+.009*(h-.154)/.1;
         x+=w*.5;
-        block(x,y+h/2,z,w,h,.121,choose(spines),"fabric");
-        block(x,y+h-.002,z,w*.78,.004,.106,ivory,"plain");
-        block(x,y+h-.043,z+.061,w*.98,.006,.002,brass,"metal");
+        const tint=spines[slot],{g,cap}=backs[slot],shape={sx:w,sy:h,sz:d};
+        for(const sign of [-1,1]){
+          add(mat,board,x+sign*(w*.5-.0016),y+h*.5,z-.075*d,tint,{sx:.0032,sy:h,sz:d*.85});
+        }
+        add(mat,pages,x,y+h*.5,z-.055*d,"#fff9e9",{sx:w-.0064,sy:h-.006,sz:d*.81});
+        add(mat,g,x,y,z,"#ffffff",shape);
+        add(mat,cap,x,y+h,z,"#ffffff",shape);
+        add(mat,cap,x,y,z,"#ffffff",{...shape,rz:Math.PI});
         x+=w*.5+.004;
+      }
+    }
+
+    // Soft contact shade on the two exposed timber faces. Work in shelf
+    // space while the actual product positions are known, including gaps
+    // and the change in diameter at the shoulder of each bottle.
+    function shelfShade(width,y,height,items,jar){
+      const nx=Math.ceil(width/.019),radius=jar?.048:.041;
+      for(const back of [false,true]){
+        const h=back?height:.112;
+        const face=new THREE.PlaneGeometry(width,h,nx,back?12:6);
+        const {position:p,uv}=face.attributes;
+        const shade=face.userData.hearthLight=new Float32Array(p.count);
+        for(let i=0;i<p.count;i++){
+          const x=p.getX(i),t=p.getY(i)+h*.5,z=.1505-t;
+          const edge=Math.min(width*.5-Math.abs(x),back?Math.min(t,h-t):h-t);
+          let gain=1-.69*Math.exp(-Math.max(0,edge)*43);
+          for(const obj of items){
+            const dx=x-obj.x;
+            if(Math.abs(dx)>.118)continue;
+            if(back){
+              const neck=jar?0:Math.max(0,Math.min(1,(t/obj.h-.57)*5));
+              const clearance=Math.hypot(dx,Math.max(0,t-obj.h))-radius*(1-.65*neck);
+              gain*=1-.54*Math.exp(-Math.max(0,clearance)*32);
+            }else{
+              const gap=Math.max(0,Math.hypot(dx,z-obj.z)-radius*.9);
+              gain*=1-.92*Math.exp(-gap*97);
+            }
+          }
+          shade[i]=gain;
+          uv.setXY(i,(x+u)/.56,(back?t+y:z+y)/1.23);
+        }
+        if(!back)face.rotateX(-Math.PI/2);
+        add("valeTimber",face,0,y+(back?h*.5:0),back?.0385:.0945,back?"#d1a574":"#ebc295");
       }
     }
 
@@ -112,7 +237,9 @@ const vellaraFurnishings=(()=>{
     function shelves(width,mode,rows){
       const cell=shelfHeight[mode];
       const h=cell*rows+.069,edge=width/2-.023;
-      block(0,h/2,.022,width-.016,h,.033,"#d1a574");
+      const glass=mode==="jar"||mode==="bottle";
+      // Recess the backing and plank core by 1.5 mm under the shaded faces.
+      block(0,h/2,glass?.02125:.022,width-.016,h,glass?.0315:.033,"#d1a574");
       for(let i=1;i<Math.ceil(width/.218);i++){
         block(width*(i/Math.ceil(width/.218)-.5),h/2,.04,.009,h,.005,"#3c281d","plain");
       }
@@ -123,7 +250,8 @@ const vellaraFurnishings=(()=>{
       }
       for(let j=0;j<=rows;j++){
         const y=.024+j*cell;
-        block(0,y,.085,width,j===rows?.046:.034,.131,"#ebc295");
+        if(glass&&j<rows)block(0,y-.00075,.085,width,.0325,.131,"#ebc295");
+        else block(0,y,.085,width,j===rows?.046:.034,.131,"#ebc295");
         block(0,y-.013,.143,width,.012,.014,"#bb8751","plain");
         if(j===rows)break;
         const low=y+.017;
@@ -133,13 +261,17 @@ const vellaraFurnishings=(()=>{
           continue;
         }
         const n=Math.floor((width-.112)/(mode==="jar"?.124:.113));
-        const shade=choose([ink,"#693224","#676b3b","#46411f"]);
+        const items=[],shade=choose([ink,"#693224","#676b3b","#46411f"]);
         for(let i=0;i<n;i++){
           if(i>2&&i<n-1&&rand()<.13)continue;
           const x=(i-(n-1)/2)*(width-.102)/n,z=.091+rand()*.006;
           if(mode==="thread")spool(x,low,z,bobbins[(i+j*2)%bobbins.length]);
-          else vessel(x,low,z,mode,i%4?shade:choose(["#a55227",ink,"#7b3926"]));
+          else {
+            const h=vessel(x,low,z,mode,i%4?shade:choose(["#a55227",ink,"#7b3926"]));
+            if(h)items.push({x,z,h});
+          }
         }
+        if(glass)shelfShade(width-.092,low,cell-(j===rows-1?.04:.034),items,mode==="jar");
       }
       if(mode==="thread"){
         for(let i=-2;i<=2;i++)post(i*width*.17,-.038,.064,.013,.113,bronze,"z");
@@ -246,6 +378,128 @@ const vellaraFurnishings=(()=>{
       add("fabric",towel,x,0,.23,ivory);
     }
 
+    // A beech worktop, a dusting of 00 flour and the mill's two-colour
+    // flour sack share one atlas. The shuttered shop and house on each
+    // side of the street use the same stock, with different work in hand.
+    function bakeTable(){
+      const mat="vellaraForno";
+      freightMaterial(mat,1024,512,(g,w,h)=>{
+        const r=rng32(48163);
+        g.fillStyle="#e9d6ae";g.fillRect(0,0,w,h);
+        g.fillStyle="#f7e3c1";g.fillRect(0,318,656,194);
+        for(let j=0;j<8;j++){
+          g.fillStyle=["#c98b50","#c3844e","#d59864","#b77a43"][j%4];
+          g.fillRect(0,j*39,656,39);
+          g.fillStyle="#673a27";g.fillRect(0,j*39,656,1);
+          for(let i=0;i<46;i++){
+            const x=r()*740-40,y=r()*35+j*39;
+            g.strokeStyle=i%3?"#692c182a":"#ffdda648";g.lineWidth=.6+r();
+            g.beginPath();g.moveTo(x-320,y+3*r());
+            g.quadraticCurveTo(x,y-5*r(),x+177*r(),y+3*r());g.stroke();
+          }
+        }
+        // Scoring and flour smears follow the working area on the board.
+        for(let i=0;i<130;i++){
+          const x=164+r()*406,y=37+r()*192;
+          g.strokeStyle=i%4?"#562a163c":"#fff8ee58";g.lineWidth=.5+r();
+          g.beginPath();g.moveTo(x,y);g.lineTo(x+63*(r()-.5),y+67*r());g.stroke();
+        }
+        for(let i=0;i<4500;i++){
+          const a=r()*tau,d=Math.sqrt(r()),x=344+246*d*Math.cos(a),y=123+96*d*Math.sin(a);
+          const k=(.6+5*r()**4)*(1.5-d);
+          g.fillStyle=i%4?"#fff8e597":"#fff1d449";g.fillRect(x,y,k,k*.85);
+        }
+        const red="#932e22",blue="#224251";
+        for(const y of [48,411]){
+          g.fillStyle=blue;g.fillRect(660,y,364,5);
+          g.fillStyle=red;g.fillRect(660,y+10,364,19);
+        }
+        g.textAlign="center";
+        for(const [name,y,size,col] of [["MOLINO VELLARA",155,27,blue],["FARINA",231,63,red],
+          ["TIPO 00",281,31,blue],["5 kg",378,24,red]]){
+          g.fillStyle=col;g.font="bold "+size+"px serif";g.fillText(name,842,y,266);
+        }
+        for(const side of [-1,1])for(let j=0;j<6;j++){
+          g.fillStyle=blue;g.beginPath();g.ellipse(842+side*(39+j*12),336-j*6,6,14,side*.44,0,tau);g.fill();
+        }
+        const img=g.getImageData(0,0,w,h),p=img.data;
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const i=(y*w+x)*4,grain=(r()-.5)*28+(x>656?((x^y)&2?9:-9):0);
+          p[i]+=grain;p[i+1]+=grain;p[i+2]+=grain;
+        }
+        g.putImageData(img,0,0);
+      },.21,0,.84);
+      const [cx,cz]=fpoint(f,u,.213),side=cx<0?1:-1;
+      const r=rng32(hash3(cx,base,cz,8801)*4294967296),y=.044;
+      const pinAngle=(r()-.5)*.22,bag=-.258*side,pin=.096*side;
+      const pieces=[[0,.148,.114,.071],[.197*side,.133,.055,.052]];
+      if(Math.abs(cx)<10)pieces.push([.315*side,.161,.051,.048]);
+      // Contact shadows are attached to the same cabinet as the tools.
+      const board=new THREE.PlaneGeometry(.81,.34,78,32);
+      board.rotateX(-Math.PI/2);
+      const {position:p,uv}=board.attributes,shade=board.userData.hearthLight=new Float32Array(p.count);
+      const contacts=[[bag,.196,.102,.095],...pieces];
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),z=p.getZ(i)+.214;
+        if(Math.abs(x)>.404||Math.abs(z-.214)>.169)p.setY(i,-.003);
+        const depth=z-.3+(x-pin)*Math.tan(pinAngle);
+        const underPin=Math.exp(-((depth/.027)**2+(Math.max(0,Math.abs(x-pin)-.15)/.038)**2));
+        let k=(.76+1.73*z)*(1-.89*underPin);
+        for(const [a,b,w,d] of contacts)
+          k*=1-.96*Math.exp(-.89*(((x-a)/w)**2+((z-b)/d)**2));
+        shade[i]=k;
+        uv.setXY(i,(328+side*x*776)/1024,1-(156+(z-.214)*862)/512);
+      }
+      board.computeVertexNormals();
+      block(0,.0205,.214,.81,.041,.34,"#cd9054");
+      block(0,.012,.383,.804,.006,.004,"#633217");
+      for(const x of [-.347,.347])post(x,.024,.385,.006,.004,bronze,"z");
+      add(mat,board,0,y,.214,"#ffffff");
+
+      // A crimped paper bag with softened corners and a rolled top seam.
+      const sack=new THREE.CylinderGeometry(1,1,1,40,26,true,Math.PI);
+      const {position:q,uv:label}=sack.attributes,fold=sack.userData.hearthLight=new Float32Array(q.count);
+      for(let i=0;i<q.count;i++){
+        const a=q.getX(i),b=q.getZ(i),t=q.getY(i)+.5,angle=tau*(label.getX(i)-.5);
+        const crease=Math.cos(7*angle+3*t)*.042+Math.sin(12*angle-6*t)*.026;
+        const bulge=1+crease+.074*Math.sin(4*t)-.13*Math.exp(-t*34);
+        const pinch=Math.max(0,(t-.71)/.29);
+        const x=.109*a*bulge,z=.087*b*bulge*(1-.98*pinch);
+        q.setXYZ(i,x,.328*t+.005*t*Math.sin(a*4),z);
+        label.setXY(i,(842+171*Math.sin(Math.max(-1.57,Math.min(1.57,angle))))/1024,1-(484-456*t)/512);
+        fold[i]=(.55+.72*Math.min(1,t*5))*(1+2.7*crease-.27*pinch);
+      }
+      sack.computeVertexNormals();
+      add(mat,sack,bag,y,.196,"#fffdf1");
+      block(bag,y+.327,.196,.217,.018,.009,"#e0c793","fabric");
+      block(bag,y+.331,.201,.213,.003,.002,"#9f4733","fabric");
+
+      // The centre barrel rests on the board. Turn the profile around its
+      // original vertical axis first, then lay the pin across the flour.
+      const half=[[.032,.147],[.031,.156],[.026,.16],[.012,.16],[.011,.166],
+        [.014,.177],[.016,.213],[.013,.224],[.006,.228],[0,.228]];
+      const profile=half.slice().reverse().map(([a,h])=>[a,-h]).concat(half);
+      const roller=new THREE.LatheGeometry(profile.map(v=>new THREE.Vector2(...v)),20);
+      const roll=roller.attributes.position,dye=roller.userData.hearthLight=new Float32Array(roll.count);
+      for(let i=0;i<roll.count;i++){
+        const body=Math.abs(roll.getY(i))<.16;
+        dye[i]=(body?1.38:.55)*(.86+10*roll.getX(i));
+      }
+      add("valeTimber",roller,pin,y+.032,.3,"#e2af6c",{rz:tau/4,ry:pinAngle});
+      for(const [x,z,w,d] of pieces){
+        const dough=new THREE.SphereGeometry(1,22,12);
+        const {position:v,uv:skin}=dough.attributes,light=dough.userData.hearthLight=new Float32Array(v.count);
+        for(let i=0;i<v.count;i++){
+          const h=v.getY(i),k=1+.05*Math.sin(4*v.getX(i)+7*v.getZ(i)+h);
+          v.setXYZ(i,v.getX(i)*w*k,Math.max(0,h+.46)*d*.78,v.getZ(i)*d*k);
+          skin.setXY(i,(18+590*skin.getX(i))/1024,(16+146*skin.getY(i))/512);
+          light[i]=.53+.71*Math.max(0,h+.2);
+        }
+        dough.computeVertexNormals();
+        add(mat,dough,x,y,z,"#fff5d6");
+      }
+    }
+
     function account(){
       books(-.809,0,.175,6);
       for(let j=0;j<4;j++){
@@ -273,9 +527,10 @@ const vellaraFurnishings=(()=>{
       if(work==="thread")measure();
       else if(work==="books")account();
       else{
-        vellaraCounter(f,u,base,work==="water");
+        vellaraCounter(f,u,base,work);
         // Contact plane for the scale and produce is the new polished slab.
-        vellaraBalance(f,u,base);
+        if(work==="bakery")bakeTable();
+        else vellaraBalance(f,u,base);
         food(-.605,work==="bakery");
         if(work==="market"||work==="bakery")food(.611,work==="bakery");
         else if(work==="water"){
@@ -865,6 +1120,8 @@ const vellaraFurnishings=(()=>{
           if(n<1)return;
           const width=Math.min(w,accent?1.024:ground==="wine"?2.08:1.52);
           fittings(f,u,floor+bottom,rand).shelves(width,mode,n);
+          if(above&&!level&&(work==="market"||work==="bakery"||work==="water"))
+            vellaraBench.underShelf(f,u,width,bottom,p,work);
           if(work==="wine")vellaraCellar.casework(f,u,floor+bottom,width,mode,step,n);
         });
       }

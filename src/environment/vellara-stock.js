@@ -153,5 +153,6 @@ const vellaraStock=(()=>{
     add("vellaraPaper",g.paper,x,y,z,"#ffffff",pose);
     add("vellaraPaper",g.wrap,x,y,z,"#ffffff",pose);
     add(seal?"metal":"plain",g.cap,x,y,z,seal?"#bd9958":"#be9157",pose);
+    return pose.sy*(jar?.169:seal?.298:.303);
   };
 })();

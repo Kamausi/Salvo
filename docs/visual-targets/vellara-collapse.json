@@ -1,6 +1,6 @@
 {
   "key": "vellara",
-  "build": "3ecf59f9a775def96349a403eadffd0d8021637a3d11c3c30ed61fa36171d196",
+  "build": "f5c17095dbaf86677975e558fc44a16ab68e7e918bd361a6b9504acc6c8f4c09",
   "weather": 0,
   "tier": 3,
   "hz": 60,
@@ -104,75 +104,75 @@
         "label": "Intact",
         "cell": 1,
         "path": "0-vellara-intact.png",
-        "sha256": "1f24eaafd94f6bbd7b1e40b86a67a28d5bf07c7ee318be90c3f88806916c6945",
-        "width": 1280,
-        "height": 720,
+        "sha256": "9250c26cc9169f14f8c8a94fb8d08d868f8d4784d03b645b943cc6a714cd1833",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 62,
         "floor": "0.00",
-        "calls": 612
+        "calls": 625
       },
       "release": {
         "label": "Release",
         "cell": 2,
         "path": "0-vellara-release.png",
-        "sha256": "dd7a5199cf878c67601313022370eb2d6caeebb924a764d728a4c560b93f6570",
-        "width": 1280,
-        "height": 720,
+        "sha256": "0dfcd181f7735d39f58636e96e3e1eeb4961feb2a3c0088d22e42dffee594646",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 62,
         "floor": "0.00",
-        "calls": 1844
+        "calls": 1869
       },
       "fall": {
         "label": "Fall",
         "cell": 3,
         "path": "0-vellara-fall.png",
-        "sha256": "16e3b5dff31c01850eb724aa0428348bbecc98983c63d2a39e8dcf33a09a0bca",
-        "width": 1280,
-        "height": 720,
+        "sha256": "07d93c0a3dc1d12f5b8931aea0497601d8121c7c513ca529e17f911e431abe4e",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 62,
         "floor": "0.00",
-        "calls": 1876,
-        "webp": "997e983bd8179ecf8029626b4e9abfeb7d4cc5c521983c08c496fbffd99d3b41"
+        "calls": 1889,
+        "webp": "0581c13469c558ab171f13c190ea02a8d8fb2884d57a4ebe116866cece8ae82f"
       },
       "impact": {
         "label": "Impact",
         "cell": 4,
         "path": "0-vellara-impact.png",
-        "sha256": "3e791c6d9c685b39f31a62db28010bdac1ded787856633aa2481ce7a481af212",
-        "width": 1280,
-        "height": 720,
+        "sha256": "647080c4f1d04f5d979c59e2970db1ff640fd1aee949b4cc524f39ae8906f226",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 62,
         "floor": "0.00",
-        "calls": 805
+        "calls": 818
       },
       "settled": {
         "label": "Settled",
         "cell": 5,
         "path": "0-vellara-settled.png",
-        "sha256": "1db0a2d6816d3019671282b8897b78404a3368000dbed2a9ef8b19d19880bbf7",
-        "width": 1280,
-        "height": 720,
+        "sha256": "c455468a348c2b4724f2a4b1071c716f02b4bcfa27de25ba7b931f1fb0959338",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 62,
         "floor": "0.00",
-        "calls": 580,
-        "webp": "15a4672f73641e6df888e63bcc1f187079f1b414ff130bab6e919f7112e53318"
+        "calls": 593,
+        "webp": "2d6876f0dc83c61f8020a5131d03ab4d3904843dcc7944e5d11328579ad517ca"
       },
       "reset": {
         "label": "Reset",
         "cell": 6,
         "path": "0-vellara-reset.png",
-        "sha256": "15d54932fdedd3e7260ff9536e27f9d3e33294cd38287288fbdb64f948ac42af",
-        "width": 1280,
-        "height": 720,
+        "sha256": "9e297b2336b9865eee1325df75586f021bb28b46f38b8a868a988f449da38e59",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 62,
         "floor": "0.00",
-        "calls": 612
+        "calls": 625
       }
     },
     "Side": {
@@ -180,73 +180,73 @@
         "label": "Intact",
         "cell": 1,
         "path": "0-vellara-side-intact.png",
-        "sha256": "164eb9eab123e0e345b14b5b91d7bc96ff52771b0c0b97180a6ef06433f15ee3",
-        "width": 1280,
-        "height": 720,
+        "sha256": "596c7cd3adeeb135004710e61c77af3322c3206e024361497c5549f07e40d5b5",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 64,
         "floor": "0.00",
-        "calls": 669
+        "calls": 682
       },
       "release": {
         "label": "Release",
         "cell": 2,
         "path": "0-vellara-side-release.png",
-        "sha256": "f4104c3d54142cd2102d2ea098fdd295fe9b638a1a6ecd846d64b5eeae251eb9",
-        "width": 1280,
-        "height": 720,
+        "sha256": "2acdfdce975a741ae8ca2c74dbc46b8db931f8f9834cd30c1b768738b04ebda1",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 64,
         "floor": "0.00",
-        "calls": 1901
+        "calls": 1926
       },
       "fall": {
         "label": "Fall",
         "cell": 3,
         "path": "0-vellara-side-fall.png",
-        "sha256": "4ccaa6d5afc2805bf0a5c36a95d131a61c0da7cdcbcb322dd67381b98deb10f0",
-        "width": 1280,
-        "height": 720,
+        "sha256": "444bd1d33b557a0788ca890c0930c82ebd4c12cd0cc39021f5dfdf2f5cec8f6e",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 64,
         "floor": "0.00",
-        "calls": 1933
+        "calls": 1946
       },
       "impact": {
         "label": "Impact",
         "cell": 4,
         "path": "0-vellara-side-impact.png",
-        "sha256": "fb384eb289c790e0c483223baa5e750d56db9d2e84a3e5ebd5f5e3db7adf7b21",
-        "width": 1280,
-        "height": 720,
+        "sha256": "f2c1e44244afd6e1fe4fb433bef49ac84398696a959cc7da3f3c2f42a37c0840",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 64,
         "floor": "0.00",
-        "calls": 862
+        "calls": 875
       },
       "settled": {
         "label": "Settled",
         "cell": 5,
         "path": "0-vellara-side-settled.png",
-        "sha256": "163478c2187382920fc59df8c48a7e1aa3b99cb7f5835b01d530befdbc0608e8",
-        "width": 1280,
-        "height": 720,
+        "sha256": "cf1b674bb24fcdf9e830db0c967a460219c2b9010229e44201343f6126a48a28",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 64,
         "floor": "0.00",
-        "calls": 637
+        "calls": 650
       },
       "reset": {
         "label": "Reset",
         "cell": 6,
         "path": "0-vellara-side-reset.png",
-        "sha256": "c27f86998754293fedd704d155048f51cb5ea696dbafe7f4e96c3efe3b0cba88",
-        "width": 1280,
-        "height": 720,
+        "sha256": "c3be8928fd77a54383aba57baea48f50502ad0f81c50e15dbc4ecee1572622cb",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 64,
         "floor": "0.00",
-        "calls": 669
+        "calls": 682
       }
     },
     "Reverse": {
@@ -254,73 +254,73 @@
         "label": "Intact",
         "cell": 1,
         "path": "0-vellara-reverse-intact.png",
-        "sha256": "a20b0f1e01cc4a0179ba94f7edf71ba1c836397f7017036850f088bf6a549aa8",
-        "width": 1280,
-        "height": 720,
+        "sha256": "58b86e848f2f208f1ec7d7337c2c3f17e7e6b281230a70bca087c7ce82e48d91",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 67,
         "floor": "0.00",
-        "calls": 503
+        "calls": 512
       },
       "release": {
         "label": "Release",
         "cell": 2,
         "path": "0-vellara-reverse-release.png",
-        "sha256": "91babacf37e37500b547205427587630cb48d71a281f36d7cbe9f17507a88d0a",
-        "width": 1280,
-        "height": 720,
+        "sha256": "9eaffccfd766a8caf6e65924530c0361b25e1ccaf14610707c685a7118e7af64",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 67,
         "floor": "0.00",
-        "calls": 1747
+        "calls": 1768
       },
       "fall": {
         "label": "Fall",
         "cell": 3,
         "path": "0-vellara-reverse-fall.png",
-        "sha256": "9e1b2f4021442f18039fb78be269eb8be1358d5b31695af6eaaf020978ad7b52",
-        "width": 1280,
-        "height": 720,
+        "sha256": "ae7c8d311b5e9c5e25eeb61e72717aa08d6a1d04957d90666154b4723738fe81",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 67,
         "floor": "0.00",
-        "calls": 1779
+        "calls": 1788
       },
       "impact": {
         "label": "Impact",
         "cell": 4,
         "path": "0-vellara-reverse-impact.png",
-        "sha256": "a293321dd5424c731381980f9d65c5a6afb63ba98e5468441dc4edb28728c7b5",
-        "width": 1280,
-        "height": 720,
+        "sha256": "447a0926cecffe42b02af6c0f85947448cf83243523573be72c513d768de5259",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 67,
         "floor": "0.00",
-        "calls": 708
+        "calls": 717
       },
       "settled": {
         "label": "Settled",
         "cell": 5,
         "path": "0-vellara-reverse-settled.png",
-        "sha256": "71c01fff2b768dda14700c2c0b23119d048417acd94c66c665da4e2df7b38361",
-        "width": 1280,
-        "height": 720,
+        "sha256": "128e8bfd43c02fd2f64bb67bf8cd7355bd39ce6b0404ef7a5af8ec2523a6900d",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 67,
         "floor": "0.00",
-        "calls": 483
+        "calls": 492
       },
       "reset": {
         "label": "Reset",
         "cell": 6,
         "path": "0-vellara-reverse-reset.png",
-        "sha256": "bcbbc3b7d6662a12e3204a482342d7bd087db445880e0d89fce978f611cd76d0",
-        "width": 1280,
-        "height": 720,
+        "sha256": "144aba15000f7a20951b211e51ef412f1c2a82ecb337deabe8efb516657392fb",
+        "width": 960,
+        "height": 540,
         "eye": "1.62",
         "fov": 67,
         "floor": "0.00",
-        "calls": 503
+        "calls": 512
       }
     }
   }

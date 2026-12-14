@@ -4,6 +4,7 @@
 python3 tools/window_review.py --source --out /tmp/vellara-glass
 python3 tools/window_review.py --entry index.html --out /tmp/vellara-glass
 python3 tools/window_review.py --all-shops --out /tmp/vellara-shop-walk
+python3 tools/window_review.py --counters --entry index.html --out /tmp/vellara-counter-walk
 python3 tools/window_review.py --plan
 Supply --fixtures PATH to reuse the JSON from node tools/test_windows.cjs PATH.
 Use a dedicated output directory. Open the self-contained windows.html. Add --review to reuse a completed capture.
@@ -20,7 +21,7 @@ from tempfile import TemporaryDirectory
 from district_review import ROOT, digest, verify_preset
 
 
-def marks(district, all_shops=False):
+def marks(district, all_shops=False, counters=False):
     """Use only verified native windows for both parallax pairs."""
     counts = {key: sum(f['group'] == key for f in district['fixtures']) for key in ('doors', 'windows')}
     if (counts != {key: district[key] for key in counts} or
@@ -51,6 +52,41 @@ def marks(district, all_shops=False):
             back = -back
         return [round(v, 6) for v in (x+nx*back+nz*shift, z+nz*back-nx*shift, *target)]
 
+    if counters:
+        # Keep the balance on the optical axis while sidestepping outside.
+        # Both rays must clear the jambs and sill on BOTH faces of the wall.
+        def look_in(room, sign, shift, name):
+            f = pane(room, '+z' if sign == 1 else '-z', 1.5)
+            (ax, az), (bx, bz) = (f['open'][s] for s in ('inside', 'outside'))
+            cx = (ax+bx)*.5 + sign*(f['u']-f['open']['u'])
+            cz = (az+bz)*.5
+            tx, ty, tz = -7.38*sign, 1.22, 14.77*sign
+            x = cx + (cx-tx)*1.42/abs(cz-tz) + sign*shift
+            z = cz + 1.42*sign
+            for side in (-.09, .09):
+                t = (cz+side-z)/(tz-z)
+                if not (0 < t < 1 and abs(x+(tx-x)*t-cx) < f['width']*.5-.04
+                        and f['bottom']+.04 < 1.62+(ty-1.62)*t < f['top']-.04):
+                    raise ValueError('Counter mark blocked in room '+str(room))
+            return (name, [round(x, 6), round(z, 6), tx, ty, tz])
+
+        market = pane(16, '+z', 1.5)
+        return [
+            look_in(16, 1, -.25, 'West Market · outside A'),
+            look_in(16, 1, .25, 'West Market · outside B'),
+            ('West Market · inside A', view(market, 'inside', -.25)),
+            ('West Market · inside B', view(market, 'inside', .25)),
+            ('West Market · balance', [-9.45, 13.22, -7.38, 1.2, 14.77]),
+            look_in(17, -1, 0, 'East Market · through glass'),
+            ('East Market · balance', [9.19, -14.9, 7.4, 1.32, -14.77]),
+            ('Well Street · jug', [-22.18, -28.01, -23.625, 1.3, -28.86]),
+            ('West bakery · kneading board', [-22.18, -14.01, -23.625, 1.3, -14.86]),
+            ('East bakery · shelf', [22.26, 14.85, 23.625, 1.27, 14.8]),
+            ('Bakers’ Row · mill poster', [-7.56, -12.45, -6.38, 1.13, -12]),
+            ('Market house · fruit', [22.36, -9.6, 23.625, 1.32, -9.23]),
+            ('Little Square · ledgers', [-7.87, 28.14, -6.38, 1.22, 28.77]),
+        ]
+
     baker = pane(10, '-x', 3)
     result = [(f'Bakers’ Row · {side} · {shift:+.2f} m', view(baker, side, shift))
               for side in ('outside', 'inside') for shift in (-.25, .25)]
@@ -78,7 +114,7 @@ def marks(district, all_shops=False):
     return result
 
 
-def review(out, district, shots, entry, rain):
+def review(out, district, shots, entry, rain, counters=False):
     report = json.loads((out/'environments.json').read_text())
     level, = report['maps']
     if report['failures'] or level['id'] != 0 or level['portals'] != district['windows'] + district['doors']:
@@ -101,6 +137,10 @@ def review(out, district, shots, entry, rain):
                       f'src="data:image/png;base64,{b64encode(data).decode()}" hidden>')
     metadata = b64encode((out/'environments.json').read_bytes()).decode()
     labels = ['Street A','Street B','Room A','Room B'] + [name for name, _ in shots[4:]]
+    cue = ('Watch the jamb move across the scale on West Market Street. Follow the same counter '
+           'into the room, then compare the East Market window and its balance.' if counters else
+           'Watch the doorway and stairs move behind the jamb on Bakers’ Row. '
+           'The final two views show open merchandise displays on solid walls.')
     (out/'windows.html').write_text(f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Old Town · Street windows</title>
@@ -121,9 +161,7 @@ footer{{font:13px/1.7 ui-monospace,monospace;margin-top:.7rem}}
 <main>{''.join(frames)}</main>
 <footer><span>Classic · {'Rain' if rain else 'Dry'} · Tier 3 · 1280 × 720 · Build {report['sha256'][:12]}</span>
 <a href="data:application/json;base64,{metadata}" download="environments.json">Download camera records</a></footer>
-<p>Use the arrow keys or buttons to compare the two sides of the Bakers’ Row window.
-A and B are 50 cm apart. Watch the doorway and stairs move behind the jamb.
-The final two views show open merchandise displays on solid walls.</p>
+<p>Use the arrow keys or buttons to compare views. A and B are 50 cm apart. {cue}</p>
 <p>In-engine stills at player eye height with the HUD and actors hidden.
 The geometry check covered {district['windows']} panes and {district['doors']} doorways.</p>
 <script>
@@ -157,7 +195,9 @@ def main():
     cli.add_argument('--fixtures', type=Path)
     cli.add_argument('--out', type=Path)
     cli.add_argument('--rain', action='store_true')
-    cli.add_argument('--all-shops', action='store_true', help='Check both sides of every ground-floor pane')
+    route = cli.add_mutually_exclusive_group()
+    route.add_argument('--counters', action='store_true', help='Follow the market balances through glass and visit the counters')
+    route.add_argument('--all-shops', action='store_true', help='Check both sides of every ground-floor pane')
     cli.add_argument('--review', action='store_true', help='Verify and package a completed capture')
     cli.add_argument('--plan', action='store_true', help='Print camera marks without running Chromium')
     args = cli.parse_args()
@@ -170,7 +210,7 @@ def main():
                 subprocess.run(['node', str(ROOT/'tools/test_windows.cjs'), str(fixture)],
                                check=True, stdout=sys.stderr)
             district, = [m for m in json.loads(fixture.read_text())['maps'] if m['map'] == 0]
-        shots = marks(district, all_shops=args.all_shops)
+        shots = marks(district, all_shops=args.all_shops, counters=args.counters)
         if args.plan:
             print(json.dumps(shots, indent=2, ensure_ascii=False))
             return
@@ -184,7 +224,7 @@ def main():
             cmd.extend(['--view', *map(str, v)])
         if not args.review:
             subprocess.run(cmd, check=True)
-        review(args.out, district, shots, entry, args.rain)
+        review(args.out, district, shots, entry, args.rain, args.counters)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
         cli.error(str(exc))
 

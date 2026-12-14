@@ -43,6 +43,16 @@
       }
     }
   }
+  // The small opal strips use an unlit runtime material. Export the
+  // downward face of each diffuser with the same length and placement.
+  if(MAPID===0)for(const {f,u,y,out,half} of vellaraBench.emitters(worldGroup)){
+    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{
+      const [x,z]=fpoint(f,u+a*half,out+b*.017);
+      return [x,y-.017,z,-1,-1];
+    });
+    for(const [a,b,c] of [[0,1,2],[0,2,3]])
+      rows.push(fmt([...corners[a],...corners[b],...corners[c],.8,.7,.49,8.8,5.24,2.24,0]));
+  }
   if(MAPID===1)for(const room of floorplan.rooms.values()){
     for(const {x,y,z,w,d} of ferroRoomLights(room)){
       const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*w*.5,y,z+b*d*.5,-1,-1]);

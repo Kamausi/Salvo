@@ -53,6 +53,9 @@ jobs:
       - run: node tools/test_vellara_skies.cjs
       - run: node tools/test_vellara_bays.cjs
       - run: node tools/test_vellara_shelves.cjs
+      - run: node tools/test_vellara_bench.cjs
+      - run: node tools/test_vellara_books.cjs
+      - run: node tools/test_vellara_bread.cjs
       - run: node tools/test_vellara_layouts.cjs
       - run: python3 tools/test_district_benchmark.py
       - run: node tools/test_dust.cjs

@@ -36,6 +36,12 @@ The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, u
 
 **Street windows.** The menu tour uses the same Old Town layout as a new local match. Deploy in Old Town and visit Bakers’ Row, Well Street or Market Street. Each has an east and west window at street height. Sidestep beside the frame to see the actual counter and room, then look back out onto the street. All 28 panes are transparent. Breaking a pane leaves the timber frame and brass fittings attached to the surrounding masonry. Solid walls carry closed timber shutters or open shelves with modelled goods. See the [window checks](docs/vertical-access.md#old-town-window-checks).
 
+[![West Market window from the street and the shop](docs/visual-targets/frames/vellara-market-glass.webp)](docs/vertical-access.md#old-town-counter-checks)
+
+*In-game views, with actors and HUD hidden. Each row shows a 50 cm sidestep. The camera faces the same point on the counter from the street and the same point in the opening from inside.*
+
+**Inside the shops.** Look through the West Market window at the brass balance, then walk through the door and find the same fruit baskets on the marble counter. In the baking rooms, look for the mill stamp on a sack of flour, the dough and rolling pin on the board, and bread in cloth-lined trays. Little Square keeps its accounts in clothbound ledgers. See the [counter and shelf checks](docs/vertical-access.md#old-town-counter-checks).
+
 At the gates, follow the runoff along the kerb. Inside, light from the door and hanging lamps reflects in worn terracotta tiles. Check the fitted limestone steps, the cupboards underneath and the pendulum in the tower. Curtain pairs move independently on either side of 28 clear windows. Fittings and local pools of light leave with their supports.
 
 Compare **29 player views** with [Pier 07’s in-engine stills](modes/pier-07/docs/stills), the [Old Town study](docs/visual-targets/vellara-study.png) and [skyline and shop references](docs/visual-targets/vellara-horizon.png). Check the [collapse reference](docs/visual-targets/vellara-collapse.png) separately against 18 in-engine frames. See the [camera list](docs/visual-targets/vellara-views.json) and [reproduction commands](docs/map-reviews.md).
@@ -80,6 +86,9 @@ node tools/test_vellara_cover.cjs
 node tools/test_vellara_skies.cjs
 node tools/test_vellara_bays.cjs
 node tools/test_vellara_shelves.cjs
+node tools/test_vellara_bench.cjs
+node tools/test_vellara_books.cjs
+node tools/test_vellara_bread.cjs
 node tools/test_vellara_layouts.cjs
 node tools/test_vellara_horizon.cjs
 python3 tools/test_district_benchmark.py

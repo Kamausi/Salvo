@@ -13,7 +13,7 @@ const c=vm.createContext({THREE,TextEncoder,TextDecoder,performance,console,scen
   SalvoShelter:{changed(){}},document:{hidden:true},drawMapBase(){},refreshAcoustics(){},WORLD_BOXES:[],STATE:'menu',CFG:{calm:true}});
 const load=(file,name)=>vm.runInContext(read(file)+'\n;'+name,c,{filename:file});
 const R=load('vendor/rapier.js','SALVO_RAPIER');
-for(const name of ['support','crush','fragments','rubble','wreckage','destruction'])
+for(const name of ['support','crush','fragments','rubble','wreckage','destruction','vellara-bench'])
   load('environment/'+name+'.js','void 0');
 const rooms=load('environment/floorplan.js','SalvoRooms');
 const sim=new WebAssembly.Module(read('assets/sim.wasm'));

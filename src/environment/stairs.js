@@ -241,6 +241,10 @@ function vellaraCabinet(room,p,S) {
   piece("wood",0,y0+.101,.191,1.8,.097,.379,paint);
   for(let j=-1;j<=1;j++){
     const cx=.582*j;
+    if(!up&&MAPID===0){
+      vellaraBench.door(room,inner,cx,y0);
+      continue;
+    }
     piece("valeTimber",cx,y0+.483,.37,.56,.643,.024,paint);
     if(up){
       for(let k=0;k<3;k++) {

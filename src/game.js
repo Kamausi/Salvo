@@ -628,6 +628,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-shelves.js@@
 @@SALVO_INCLUDE:environment/vellara-cellar.js@@
 @@SALVO_INCLUDE:environment/vellara-tailor.js@@
+@@SALVO_INCLUDE:environment/vellara-bench.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
@@ -1591,6 +1592,7 @@ function crossingContent(boxes) {
 @@SALVO_INCLUDE:environment/ferro-detail.js@@
 function buildWorld() {
   views();
+  vellaraBench.begin();
   HALF = X.sim_half();
   indirectField.load(MAPID,HALF,WEATHER);
   RND = rng32(7 + MAPID * 31);
@@ -1619,6 +1621,7 @@ function buildWorld() {
   }
   BK = {};
   clearPropSources();
+  if(MAPID===0)vellaraBench.finish(worldGroup);
   SalvoCloth.batch();
   for (const m of WORLD_EXTRA) worldGroup.add(m);
   if (MAPID === 1 || MAPID === 2) for (const L of LAMPS) { // Only the dusk and snow palettes have halos
@@ -5899,6 +5902,7 @@ function mountDestruction(h){
   if(!floorplan.destructible)return;
   const updateDeckLights=MAPID===1 ? ferroDeckLighting(worldGroup,floorplan.rooms) :
     MAPID===0 ? vellaraDeckLighting(worldGroup) : ()=>{};
+  const updateShopLights=MAPID===0?vellaraBench.lighting(worldGroup):null;
   const extras=new Map();
   const collect=m=>{
     const {partId,partIds}=m.userData;
@@ -5926,6 +5930,7 @@ function mountDestruction(h){
     },
     layout(removed,piles){
       updateDeckLights(removed);
+      updateShopLights?.(removed);
       SalvoShelter.changed(removed);
       drawMapBase(WORLD_BOXES,removed,piles);
       refreshAcoustics();
