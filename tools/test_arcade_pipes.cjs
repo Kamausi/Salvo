@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const THREE=require(root+'/src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const read=file=>fs.readFileSync(path.join(root,'src',file));
 const game=read('game.js').toString();
 const snip=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));

@@ -1,5 +1,7 @@
 # Survival and rendering integration
 
+> This document records an earlier release. The [active browser builds](docs/studio-stack.md#renderer-compatibility) now use Three.js r187 and WebGL 2.
+
 This pass extends the existing Holdout mode, shares equipment geometry, and adapts one licensed component from Claude-of-Duty. SALVO remains a Three.js r128 browser client with a shared native/WebAssembly C++ simulation. See [HOLDOUT.md](HOLDOUT.md) for the player rules and server settings.
 
 ## Source review

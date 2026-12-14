@@ -575,7 +575,7 @@ function createMapReflection(group,height,eligible,nearSurface=()=>true){
     return true;
   }
   function capture(now){
-    if(qLevel<2||!renderer.capabilities.isWebGL2){
+    if(qLevel<2){
       if(rt)release();
       return;
     }

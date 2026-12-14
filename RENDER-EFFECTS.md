@@ -1,5 +1,7 @@
 # Rendering and effect contracts
 
+> This document records an earlier release. The [active browser builds](docs/studio-stack.md#renderer-compatibility) now use Three.js r187 and WebGL 2.
+
 These modules extend SALVO's current Three.js r128 renderer. They do not change
 the fixed 60 Hz simulation, gameplay RNG, hit registration, or replay rules.
 They are clean implementations of rendering patterns discussed in the Saltline

@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {createHash}=require('node:crypto');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../src',file));
 const env=name=>read('environment/'+name+'.js').toString();
 const binary=read('assets/props/vellara/plants.bin');
@@ -91,7 +91,7 @@ function run(map,wet=0){
 }
 for(let map=1;map<=6;map++)run(map);
 
-// Exercise the real r128 shader hooks, including the shadow pass and damage
+// Exercise the real r187 shader hooks, including the shadow pass and damage
 // ownership. A clear-weather build must not install the rain shader.
 function shaders(mesh,wet){
   const {material,customDepthMaterial:depth}=mesh;
@@ -113,6 +113,14 @@ function shaders(mesh,wet){
   const motion=sh=>sh.vertexShader.match(/bladeLight=uv\.x;[\s\S]*?transformed\+=uv\.y[^;]*;/)[0];
   assert.equal(motion(sun),motion(shadow),'Leaves and shadows move apart');
   assert.match(sun.fragmentShader,/#define RE_Direct vergeDirect/);
+  // The override must accept the same argument types and qualifiers as
+  // the actual lighting chunk. Older releases passed a GeometricContext.
+  const signature=(source,name)=>{
+    const args=source.split('void '+name+'(')[1].split(')')[0];
+    return args.split(',').map(s=>s.trim().split(/\s+/).slice(0,-1).join(' '));
+  };
+  assert.deepEqual(signature(sun.fragmentShader,'vergeDirect'),
+    signature(THREE.ShaderChunk.lights_physical_pars_fragment,'RE_Direct_Physical'));
   assert.doesNotMatch(shadow.fragmentShader,/vergeDirect/);
   assert.equal(!!sun.uniforms.uWet,wet);
   assert.equal(sun.fragmentShader.includes('texture2D(uShelter'),wet);

@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const THREE = require('../src/vendor/three-r128.js');
+const THREE = require('./three-classic.cjs');
 const read = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
 const game = read('game.js'), lines = game.split('\n');
 const start = game.indexOf('const THEMES =');
@@ -32,6 +32,8 @@ assert.equal(surface.uniforms.uVellaraRain,cutout.uniforms.uVellaraRain);
 assert.doesNotMatch(cutout.fragmentShader,/classicIndirect/);
 for(const shader of [surface,cutout]){
   assert.equal(shader.uniforms.uSkyField.value,atmosphereTile);
+  assert.match(shader.fragmentShader,/\bvFogDepth\b/);
+  assert.doesNotMatch(shader.fragmentShader,/\bfogDepth\b/);
   assert.match(shader.fragmentShader,/uVellaraRain>.5 && length\(sitePoint.xz\)>110\./);
   assert.match(shader.fragmentShader,/vec3 hillRadiance=gl_FragColor.rgb;[\s\S]*#include <tonemapping_fragment>/);
   assert.match(shader.fragmentShader,/slopes=toneMapping\(slopes\);[\s\S]*slopes=linearToOutputTexel/);
@@ -141,4 +143,43 @@ for (const [name,x,z,aim] of [
   const fraction=covered/count;
   assert(fraction>.15 && fraction<.78, name+' lost cloud banks or blue openings');
   console.log(name, Math.round(100*fraction)+'% of sampled directions inside banks');
+}
+
+// Intercept only the GPU prefilter. Check the real Classic decoder's
+// input to PMREM, including the local shop capture and the brightest skies.
+const capture=vm.runInNewContext([
+  game.slice(game.indexOf('function assetBytes('),game.indexOf('const CHAR =')),
+  game.slice(game.indexOf('const SKY ='),game.indexOf('function skyEnv(')),
+  '({filterRGBE,SKY})'
+].join('\n'),{
+  atob,renderer:{},THREE:{...THREE,PMREMGenerator:class {
+    fromEquirectangular(texture){return {texture};}
+    dispose(){}
+  }}
+});
+const {SKY,filterRGBE}=capture;
+assert.throws(()=>filterRGBE('AAAA'),/RGBE dimensions/);
+for(const token of [...SKY.maps,'@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@']){
+  const filename=token.match(/^@@SALVO_ASSET:(.+)@@$/)[1];
+  const raw=fs.readFileSync(path.join(__dirname,'../src',filename));
+  const tex=filterRGBE(raw.toString('base64'));
+  assert.equal(tex.mapping,THREE.EquirectangularReflectionMapping);
+  assert.equal(tex.colorSpace,THREE.LinearSRGBColorSpace);
+  assert.equal(tex.type,THREE.HalfFloatType);
+  assert.equal(tex.flipY,false);
+  const {width,height,data}=tex.image;
+  assert.equal(width,SKY.w);
+  assert.equal(height,SKY.h);
+  assert.equal(data.length,raw.length);
+  let peak=0;
+  for(let i=0;i<raw.length;i+=4){
+    for(let k=i;k<i+3;k++){
+      const expected=raw[i+3] ? raw[k]/255*2**(raw[i+3]-128) : 0;
+      const value=THREE.DataUtils.fromHalfFloat(data[k]);
+      assert(Math.abs(value-expected)<=Math.max(6e-8,expected/1024),filename+' invalid radiance at '+k);
+      peak=Math.max(peak,value);
+    }
+    assert.equal(THREE.DataUtils.fromHalfFloat(data[i+3]),1);
+  }
+  assert(peak>1,filename+' clipped to display range');
 }

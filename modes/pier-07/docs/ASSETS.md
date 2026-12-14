@@ -24,7 +24,20 @@ The equipment model is original procedural game art. The movement events, enviro
 
 ## Renderer
 
-Three.js r185 is vendored in `vendor/`. Its MIT notice is in `vendor/THREE-LICENSE` and in the HTML export. The environment, capture pipeline, C++ tracer and GLSL are project source.
+Three.js [r187](https://github.com/mrdoob/three.js/releases/tag/r187) is vendored in `vendor/`. Its MIT notice is in `vendor/THREE-LICENSE` and in the HTML export. The environment, capture pipeline, C++ tracer and GLSL are project source.
+
+For a byte-level check, install `three@0.187.0` and `esbuild@0.25.12` in a separate directory and set `DEPS` to its absolute `node_modules` path. The published package supplies unminified ES modules. Keep the core import and re-export on one shared module when minifying. This recipe writes only to a temporary directory.
+
+```sh
+set -eu
+out=$(mktemp -d)
+for part in core module; do
+  sed "s|'\./three.core.js'|'./three.core.min.js'|g" "$DEPS/three/build/three.$part.js" |
+    "$DEPS/.bin/esbuild" --minify --format=esm --legal-comments=inline > "$out/three.$part.min.js"
+  cmp "$out/three.$part.min.js" "vendor/three.$part.min.js"
+done
+cmp "$DEPS/three/LICENSE" vendor/THREE-LICENSE
+```
 
 ## Updating checksums
 

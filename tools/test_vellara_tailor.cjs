@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const assert=require('node:assert/strict');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const src=fs.readFileSync(path.join(__dirname,'../src/environment/vellara-tailor.js'),'utf8');
 const BK={},MAT={},f={};
 let bounds,station,contact;

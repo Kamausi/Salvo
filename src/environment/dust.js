@@ -92,7 +92,7 @@ const SalvoDust=(()=>{
           tint*=.66+.34*smoothstep(.01,.52,aboveFloor);
           gl_FragColor=vec4(tint,opacity*contact);
           #include <tonemapping_fragment>
-          #include <encodings_fragment>
+          #include <colorspace_fragment>
         }`
     });
   }

@@ -1,5 +1,7 @@
 # Source-checked backlog — updated 15 November 2026
 
+> This document records an earlier release. The [active browser builds](docs/studio-stack.md#renderer-compatibility) now use Three.js r187 and WebGL 2.
+
 The pasted v52 inventory is useful historical context, but it is not an exhaustive or current specification. Earlier passes checked the items below directly; the dated quality section records current work. Unchecked items are not claimed absent or complete.
 
 ## Saltline systems — pass 111, integration delivered; full audit coverage remains partial

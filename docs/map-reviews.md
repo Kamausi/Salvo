@@ -62,7 +62,7 @@ Counts refer to permanent in-bounds buildings and street doors. **Survey** means
 
 ## Repeatable sign-off
 
-Classic uses the 60 Hz WebAssembly simulation and Three.js r128. Pier uses Three.js r185 and WebGL 2. Sublevel has a separate browser loop. Validate the active renderer and settings for each run. Record unsupported features explicitly.
+All active districts use Three.js r187 and WebGL 2. Classic uses the 60 Hz WebAssembly simulation. Pier and Sublevel have separate browser loops. Record the build hash, active renderer and settings for each run. Historical frames retain the renderer and lighting of their original builds.
 
 - [ ] **Room dressing on every map.** Inspect each floor from its entrance and from the opposite corner. Trace fixtures back to a plausible source. Check the furniture and personal items against the room's purpose and era. Check wear paths, contact shadows, moisture and debris below the damaged surface. Repeat after breakage and reset. Verify that footstep sounds follow the remaining surface and that landings and windows stay clear.
 

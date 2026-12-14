@@ -519,12 +519,12 @@ function terminalCasementMaterials(){
         if(townGlass>.5){
           // Accumulated mineral residue near the putty, clear in the centre.
           // Use the sheet's own streaks. No view of a room or street is baked in.
-          vec2 border=min(vUv,1.-vUv);
+          vec2 border=min(vMapUv,1.-vMapUv);
           float d=min(border.x,border.y);
           float salt=1.-smoothstep(.034,.124,d);
           float streak=clamp(dot(diffuseColor.rgb,vec3(.34,.56,.1)),0.,1.);
           float film=salt*(.42+streak)+.12*streak;
-          float sky=clamp(.28-inverseTransformDirection(normalize(vViewPosition),viewMatrix).y,0.,1.);
+          float sky=clamp(.28-transformDirectionByInverseViewMatrix(normalize(vViewPosition),viewMatrix).y,0.,1.);
           totalEmissiveRadiance+=vec3(.19,.215,.24)*(.14+film+.78*glaze+sky*.32);
           diffuseColor.a=min(.32,diffuseColor.a+.12*film+.025*edge);
         }

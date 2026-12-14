@@ -154,7 +154,7 @@ function vellaraFountainTiles(){
         float streak=inside*tap*smoothstep(.41,.64,pits.g+.44*(grain.b-.5));
         float wet=clamp(inside*under+streak+.75*base+.42*smoothstep(.42,.65,stain.g)+.8*drips,0.,1.);
         // Light limestone beneath an uneven damp film.
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.69,.61)*vColor,.31);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.69,.61)*vColor.rgb,.31);
         diffuseColor.rgb*=mix(vec3(1.),vec3(.55,.56,.52),wet);
         diffuseColor.rgb*=mix(vec3(1.),vec3(.42,.55,.50),streak);
         diffuseColor.rgb*=mix(vec3(1.),vec3(.27,.31,.14),moss);
@@ -206,7 +206,7 @@ function vellaraRipples(material,reach,level){
       // The bright tile floor is visible through a shallow layer of water.
       vec2 bottom=p+bent.xz*min(.2,.54*max(.0,nearWall))/max(.45,-bent.y);
       vec4 tiles=texture2D(map,.5+vec2(1.,-1.)*bottom/3.14);
-      diffuseColor*=mapTexelToLinear(tiles);
+      diffuseColor*=tiles;
       float focus=1.-smoothstep(.015,.092,abs(wave.x+.14*ring));
       diffuseColor.rgb*=(.68+.43*focus+.27*wave.y)*mix(.44,1.,smoothstep(.0,.25,nearWall));
     `).replace('#include <normal_fragment_maps>',`

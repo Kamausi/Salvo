@@ -203,11 +203,12 @@ function piazzaTreeSurfaces(){
     surface(sh);
     sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
       `#include <lights_physical_pars_fragment>
-      void piazzaDirect(const in IncidentLight lamp, const in GeometricContext geom,
+      void piazzaDirect(const in IncidentLight lamp, const in vec3 pos, const in vec3 n,
+          const in vec3 viewDir, const in vec3 coatNormal,
           const in PhysicalMaterial mat, inout ReflectedLight energy){
-        RE_Direct_Physical(lamp,geom,mat,energy);
-        float through=max(0.,-dot(geom.normal,lamp.direction));
-        energy.directDiffuse+=mat.diffuseColor*lamp.color*vec3(.45,.52,.21)*through;
+        RE_Direct_Physical(lamp,pos,n,viewDir,coatNormal,mat,energy);
+        float through=max(0.,-dot(n,lamp.direction));
+        energy.directDiffuse+=mat.diffuseColor*lamp.color*RECIPROCAL_PI*vec3(.45,.52,.21)*through;
       }
       #undef RE_Direct
       #define RE_Direct piazzaDirect

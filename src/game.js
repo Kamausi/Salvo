@@ -91,18 +91,21 @@ function applyAccess() {
 }
 applyAccess();
 // ---------- renderer ----------
+// Classic stores linear vertex colors and already converts its sRGB palette in lin().
+// Keep numerical colors untouched. Textures declare their own color spaces.
+THREE.ColorManagement.enabled = false;
 const canvas = $("view");
 { // check for WebGL before building anything on it
-  let ok = false; try { const c = document.createElement("canvas"); ok = !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) {}
-  if (!ok) { fatal("This browser or device has WebGL turned off or unavailable, and Salvo needs it to draw the game. Turn on hardware acceleration in the browser settings, or try another browser."); throw new Error("no webgl"); }
+  let ok = false; try { const c = document.createElement("canvas"); ok = !!c.getContext("webgl2"); } catch (e) {}
+  if (!ok) { fatal("SALVO requires WebGL 2, which is unavailable in this browser. Turn on hardware acceleration in the browser settings, or try another browser."); throw new Error("no webgl"); }
 }
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !TOUCH, powerPreference: "high-performance" }); }
 catch (e) { fatal("The graphics driver refused to create a WebGL context: " + e.message); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 1.75)); // replaced by applyQuality() once settings load
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.autoClear = false;
@@ -122,24 +125,25 @@ const vmCam = new THREE.PerspectiveCamera(58, 1, 0.01, 10);
 const menuScene = new THREE.Scene(); // the operator / weapon stage drawn over the arena while the menu is up
 
 // ---------- light: warm noon sun, cool sky fill, warm bounce off the stone ----------
-const hemi = new THREE.HemisphereLight(lin("#c3d6ea"), lin("#9c8462"), 0.62);
+// Convert the authored legacy diffuse intensities to the current physical light scale.
+const hemi = new THREE.HemisphereLight(lin("#c3d6ea"), lin("#9c8462"), Math.PI * 0.62);
 scene.add(hemi);
 const shadowRight = new THREE.Vector3(), shadowUp = new THREE.Vector3();
-const sun = new THREE.DirectionalLight(lin("#ffe7c7"), 3.1);
+const sun = new THREE.DirectionalLight(lin("#ffe7c7"), Math.PI * 3.1);
 sun.position.copy(SUN).multiplyScalar(100);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 240 });
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 scene.add(sun);
-const bounce = new THREE.DirectionalLight(lin("#e8c39a"), 0.42);
+const bounce = new THREE.DirectionalLight(lin("#e8c39a"), Math.PI * 0.42);
 bounce.position.set(-SUN.x, 0.25, -SUN.z).multiplyScalar(50);
 scene.add(bounce);
 const flashLight = new THREE.PointLight(0xffc27a, 0, 9, 2);
 scene.add(flashLight);
 
-const vmHemi = new THREE.HemisphereLight(lin("#d7e3ee"), lin("#8a7458"), 0.9); vmScene.add(vmHemi);
-const vmSun = new THREE.DirectionalLight(lin("#ffe7c7"), 2.2); vmSun.position.set(-1, 2, 1); vmScene.add(vmSun);
+const vmHemi = new THREE.HemisphereLight(lin("#d7e3ee"), lin("#8a7458"), Math.PI * 0.9); vmScene.add(vmHemi);
+const vmSun = new THREE.DirectionalLight(lin("#ffe7c7"), Math.PI * 2.2); vmSun.position.set(-1, 2, 1); vmScene.add(vmSun);
 
 // ---------- canvas texture kit ----------
 const rr = (a, b) => a + Math.random() * (b - a);
@@ -148,7 +152,7 @@ function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   draw(c.getContext("2d"), w, h);
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = ANISO;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
   return t;
 }
 function grain(g, w, h, amt) {
@@ -427,7 +431,7 @@ Object.assign(TX, {
     for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 16) { const lit = Math.random() < 0.33; g.fillStyle = lit ? (Math.random() < 0.5 ? "#ffd99a" : "#fff0cf") : "#2a323d"; g.fillRect(x, y, 10, 9); }
   }),
 });
-TX.fence.encoding = THREE.LinearEncoding;
+TX.fence.colorSpace = THREE.NoColorSpace;
 Object.assign(MAT, {
   corr: std({ map: TX.corr, roughness: 0.62, metalness: 0.15, side: THREE.DoubleSide }),
   conc: std({ map: TX.conc, roughness: 0.95 }),
@@ -531,10 +535,6 @@ class Batch {
       ?new THREE.BufferAttribute(this.data.uv2.slice(0,this.count*2),2):g.attributes.uv);
     const Index = this.count <= 65535 ? Uint16Array : Uint32Array;
     g.setIndex(new THREE.BufferAttribute(new Index(this.indices.subarray(0, this.used)), 1));
-    // Older WebGL1 devices may not support 32-bit element indices.
-    if (Index === Uint32Array && !renderer.capabilities.isWebGL2 && !renderer.extensions.has("OES_element_index_uint")) {
-      const indexed = g; g = g.toNonIndexed(); indexed.dispose();
-    }
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mat); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false;
     return m;
@@ -1320,13 +1320,13 @@ function coverTex(kind) {
     has.set(nh); }
   for (let i = 0; i < W * H; i++) if (!has[i]) { D[i * 4] = ar / an; D[i * 4 + 1] = ag / an; D[i * 4 + 2] = ab / an; }
   const flip = new Uint8Array(D.length); for (let y = 0; y < H; y++) flip.set(D.subarray(y * W * 4, (y + 1) * W * 4), (H - 1 - y) * W * 4); // DataTexture rows run bottom-up
-  const t = new THREE.DataTexture(flip, W, H, THREE.RGBAFormat); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  const t = new THREE.DataTexture(flip, W, H, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 const COVER_MATS = {};
 function coverMat(kind) {
   if (COVER_MATS[kind]) return COVER_MATS[kind];
-  const blades = kind === "grass" && (renderer.capabilities.isWebGL2 || renderer.extensions.has("ANGLE_instanced_arrays"));
+  const blades = kind === "grass";
   const m = new THREE.MeshStandardMaterial({ map: blades ? null : coverTex(kind), alphaTest: blades ? 0 : 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 1, metalness: 0 });
   m.userData.blades = blades;
   m.customProgramCacheKey = () => blades ? "grassRoot" : "coverAtlas";
@@ -1357,7 +1357,7 @@ function coverMat(kind) {
           transformed.y-=.004;`);
     }
     // both faces keep the upward normal (three.js flips it on back faces, which would light half the cards from below)
-    sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n  normal = normalize( vNormal ); geometryNormal = normal;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n  normal = normalize( vNormal ); nonPerturbedNormal = normal;");
   };
   SHARED_MATS.add(m); return (COVER_MATS[kind] = m);
 }
@@ -1827,9 +1827,9 @@ function applyTheme(t) {
   // Keep short shadows attached to eaves and planter lips in the sunny piazza.
   sun.shadow.bias=t===THEMES[0]?-.00017:-.0003;
   sun.shadow.normalBias=t===THEMES[0]?.023:.04;
-  sun.color.copy(lin(t.sunCol)); sun.intensity = t.sunI; sun.position.copy(SUN).multiplyScalar(100);
-  hemi.color.copy(lin(t.hemiSky)); hemi.groundColor.copy(lin(t.hemiGround)); hemi.intensity = t.hemiI;
-  bounce.color.copy(lin(t.bounceCol)); bounce.intensity = t.bounceI; bounce.position.set(-SUN.x, 0.25, -SUN.z).multiplyScalar(50);
+  sun.color.copy(lin(t.sunCol)); sun.intensity = Math.PI * t.sunI; sun.position.copy(SUN).multiplyScalar(100);
+  hemi.color.copy(lin(t.hemiSky)); hemi.groundColor.copy(lin(t.hemiGround)); hemi.intensity = Math.PI * t.hemiI;
+  bounce.color.copy(lin(t.bounceCol)); bounce.intensity = Math.PI * t.bounceI; bounce.position.set(-SUN.x, 0.25, -SUN.z).multiplyScalar(50);
   scene.fog.color.copy(lin(t.fog)); scene.fog.near = t.fogNear; scene.fog.far = t.fogFar;
   renderer.toneMappingExposure = t.exposure;
   vmSun.color.copy(lin(t.vmSun)); vmHemi.color.copy(lin(t.vmHemi));
@@ -1881,7 +1881,7 @@ const RAIN = (() => {
         void main(){
           gl_FragColor=vec4(.62,.70,.79,weight);
           #include <tonemapping_fragment>
-          #include <encodings_fragment>
+          #include <colorspace_fragment>
         }`
     });
     return townRain;
@@ -1928,7 +1928,7 @@ const RAIN = (() => {
       g.attributes.position.needsUpdate = true;
       // now and then lightning: a white flash across the sky, thunder a moment later
       nextFlash -= dt; if (nextFlash <= 0 && STATE === "play") { nextFlash = 18 + Math.random() * 26; flashT = 0.18; thunder(0.8 + Math.random() * 2.2); }
-      if (flashT > 0) { flashT -= dt; hemi.intensity = THEMES_NOW.hemiI * (flashT > 0.09 || flashT < 0.04 ? 2.6 : 1.4); if (flashT <= 0) hemi.intensity = THEMES_NOW.hemiI; }
+      if (flashT > 0) { flashT -= dt; hemi.intensity = Math.PI * THEMES_NOW.hemiI * (flashT > 0.09 || flashT < 0.04 ? 2.6 : 1.4); if (flashT <= 0) hemi.intensity = Math.PI * THEMES_NOW.hemiI; }
     },
   };
 })();
@@ -2089,12 +2089,12 @@ const SOLDIER_SURF = (() => {
     }
   }
   ng.putImageData(ni, 0, 0);
-  const map = new THREE.CanvasTexture(cv); map.encoding = THREE.sRGBEncoding; map.anisotropy = ANISO;
+  const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = ANISO;
   const nrm = new THREE.CanvasTexture(nc); nrm.anisotropy = ANISO;
   const rough = new THREE.CanvasTexture(rc);
   return { map, nrm, rough };
 })();
-const SOLDIER_MAT = new THREE.MeshStandardMaterial({ map: SOLDIER_SURF.map, normalMap: SOLDIER_SURF.nrm, normalScale: new THREE.Vector2(0.9, 0.9), roughnessMap: SOLDIER_SURF.rough, vertexColors: true, skinning: true, roughness: 1 });
+const SOLDIER_MAT = new THREE.MeshStandardMaterial({ map: SOLDIER_SURF.map, normalMap: SOLDIER_SURF.nrm, normalScale: new THREE.Vector2(0.9, 0.9), roughnessMap: SOLDIER_SURF.rough, vertexColors: true, roughness: 1 });
 // Dual-quaternion skinning: blending rotations instead of matrices keeps elbows, shoulders and hips from pinching.
 const DQS_GLSL = `
 vec4 m2q(mat3 m) {
@@ -2145,7 +2145,7 @@ const DQS_POSITION = `
 #endif
 `;
 SOLDIER_MAT.onBeforeCompile = (sh, mat) => soldierShader(sh, SOLDIER_MAT);
-const SOLDIER_DEPTH = new THREE.MeshDepthMaterial({ skinning: true, depthPacking: THREE.RGBADepthPacking });
+const SOLDIER_DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 SOLDIER_DEPTH.onBeforeCompile = (sh) => {
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + DQS_GLSL)
     .replace("#include <skinbase_vertex>", "#include <skinbase_vertex>\nvec3 objectNormal = vec3(0.0, 1.0, 0.0);\n" + DQS_NORMAL).replace("#include <skinning_vertex>", DQS_POSITION);
@@ -2160,12 +2160,12 @@ function soldierShader(sh, m) {
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aReg;\nvarying vec2 vReg;\nvarying vec3 vBP;\nvarying vec3 vBN;\n" + DQS_GLSL)
     .replace("#include <skinnormal_vertex>", DQS_NORMAL).replace("#include <skinning_vertex>", DQS_POSITION)
     .replace("#include <uv_vertex>", "#include <uv_vertex>\nvReg = aReg; vBP = position; vBN = normal;");
-  const G = "varying vec3 vBP;\nvarying vec3 vBN;\nvec3 perturbUV(vec3 eye, vec3 N, vec3 mapN, vec2 uv) {\n  vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2 st0 = dFdx(uv), st1 = dFdy(uv);\n  vec3 q1p = cross(q1, N), q0p = cross(N, q0);\n  vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;\n  float det = max(dot(T, T), dot(B, B)), sc = det == 0.0 ? 0.0 : inversesqrt(det);\n  return normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + N * mapN.z);\n}\n#if __VERSION__ >= 300\n#define SAMPLE_T(t, c) (dot(vReg,vReg)<0.001 ? textureLod(t,c,0.0) : textureGrad(t, c, dFdx(vUv) * 0.25, dFdy(vUv) * 0.25))\n#define SAMPLE_P(t, c) textureGrad(t, vReg + (0.008 + fract(c) * 0.984) * 0.25, dFdx(c) * 0.25, dFdy(c) * 0.25)\n#else\n#define SAMPLE_T(t, c) texture2D(t, c)\n#define SAMPLE_P(t, c) texture2D(t, vReg + (0.008 + fract(c) * 0.984) * 0.25)\n#endif\n";
+  const G = "varying vec3 vBP;\nvarying vec3 vBN;\nvec3 perturbUV(vec3 eye, vec3 N, vec3 mapN, vec2 uv) {\n  vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2 st0 = dFdx(uv), st1 = dFdy(uv);\n  vec3 q1p = cross(q1, N), q0p = cross(N, q0);\n  vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;\n  float det = max(dot(T, T), dot(B, B)), sc = det == 0.0 ? 0.0 : inversesqrt(det);\n  return normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + N * mapN.z);\n}\n#if __VERSION__ >= 300\n#define SAMPLE_T(t, c) (dot(vReg,vReg)<0.001 ? textureLod(t,c,0.0) : textureGrad(t, c, dFdx(vMapUv) * 0.25, dFdy(vMapUv) * 0.25))\n#define SAMPLE_P(t, c) textureGrad(t, vReg + (0.008 + fract(c) * 0.984) * 0.25, dFdx(c) * 0.25, dFdy(c) * 0.25)\n#else\n#define SAMPLE_T(t, c) texture2D(t, c)\n#define SAMPLE_P(t, c) texture2D(t, vReg + (0.008 + fract(c) * 0.984) * 0.25)\n#endif\n";
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vReg;\n" + G)
-    .replace("#include <map_fragment>", "vec2 tuv = vReg + (0.008 + fract(vUv) * 0.984) * 0.25;\n#ifdef USE_MAP\nvec4 texelColor;\nif (vReg.y > 0.7 && vReg.x < 0.4) {\n  vec3 bw = pow(abs(normalize(vBN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);\n  vec3 q = vBP / 0.8 + vec3(0.37, 0.11, 0.73);\n  texelColor = SAMPLE_P(map, q.zy) * bw.x + SAMPLE_P(map, q.xz) * bw.y + SAMPLE_P(map, q.xy) * bw.z;\n  texelColor = mapTexelToLinear(texelColor);\n} else texelColor = mapTexelToLinear(SAMPLE_T(map, tuv));\ndiffuseColor *= texelColor;\n#endif")
+    .replace("#include <map_fragment>", "vec2 tuv = vReg + (0.008 + fract(vMapUv) * 0.984) * 0.25;\n#ifdef USE_MAP\nvec4 texelColor;\nif (vReg.y > 0.7 && vReg.x < 0.4) {\n  vec3 bw = pow(abs(normalize(vBN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);\n  vec3 q = vBP / 0.8 + vec3(0.37, 0.11, 0.73);\n  texelColor = SAMPLE_P(map, q.zy) * bw.x + SAMPLE_P(map, q.xz) * bw.y + SAMPLE_P(map, q.xy) * bw.z;\n} else texelColor = SAMPLE_T(map, tuv);\ndiffuseColor *= texelColor;\n#endif")
     // includes are not expanded yet at this point, so swap whole chunks: each lookup goes to this vertex's own atlas tile
-    .replace("#include <normal_fragment_maps>", "if (vReg.y > 0.7 && vReg.x < 0.4) {\n  vec3 bw = pow(abs(normalize(vBN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);\n  vec3 q = vBP / 0.2;\n  vec3 nx = SAMPLE_P(normalMap, q.zy).xyz * 2.0 - 1.0, ny = SAMPLE_P(normalMap, q.xz).xyz * 2.0 - 1.0, nz = SAMPLE_P(normalMap, q.xy).xyz * 2.0 - 1.0;\n  nx.xy *= normalScale; ny.xy *= normalScale; nz.xy *= normalScale;\n  normal = normalize(perturbUV(-vViewPosition, normal, nx, q.zy) * bw.x + perturbUV(-vViewPosition, normal, ny, q.xz) * bw.y + perturbUV(-vViewPosition, normal, nz, q.xy) * bw.z);\n} else {\n  vec3 mapN = SAMPLE_T( normalMap, tuv ).xyz * 2.0 - 1.0;\n  mapN.xy *= normalScale;\n  normal = perturbNormal2Arb( -vViewPosition, normal, mapN, faceDirection );\n}")
-    .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness * ((vReg.y > 0.7 && vReg.x < 0.4) ? 0.97 : SAMPLE_T( roughnessMap, vReg + (0.008 + fract(vUv) * 0.984) * 0.25 ).g);")
+    .replace("#include <normal_fragment_maps>", "if (vReg.y > 0.7 && vReg.x < 0.4) {\n  vec3 bw = pow(abs(normalize(vBN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);\n  vec3 q = vBP / 0.2;\n  vec3 nx = SAMPLE_P(normalMap, q.zy).xyz * 2.0 - 1.0, ny = SAMPLE_P(normalMap, q.xz).xyz * 2.0 - 1.0, nz = SAMPLE_P(normalMap, q.xy).xyz * 2.0 - 1.0;\n  nx.xy *= normalScale; ny.xy *= normalScale; nz.xy *= normalScale;\n  normal = normalize(perturbUV(-vViewPosition, normal, nx, q.zy) * bw.x + perturbUV(-vViewPosition, normal, ny, q.xz) * bw.y + perturbUV(-vViewPosition, normal, nz, q.xy) * bw.z);\n} else {\n  vec3 mapN = SAMPLE_T( normalMap, tuv ).xyz * 2.0 - 1.0;\n  mapN.xy *= normalScale;\n  normal = normalize( tbn * mapN );\n}")
+    .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness * ((vReg.y > 0.7 && vReg.x < 0.4) ? 0.97 : SAMPLE_T( roughnessMap, vReg + (0.008 + fract(vMapUv) * 0.984) * 0.25 ).g);")
     .replace("#include <common>", "#include <common>\nuniform vec3 uSkin;\nuniform vec3 uGlove;\nuniform vec3 uGear;\nuniform float uDirt;\nuniform float uBeard;\nuniform float uFade;\nfloat svHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }")
     .replace("diffuseColor *= texelColor;\n#endif", "diffuseColor *= texelColor;\n#endif\nif (distance(vReg, vec2(0.25, 0.0)) < 0.01) diffuseColor.rgb *= uSkin;\nif (distance(vReg, vec2(0.75, 0.5)) < 0.01) diffuseColor.rgb *= uGlove;\n" +
       // per soldier: gear shade (nylon, webbing, helmet paint), sun-faded camo, stubble or beard on a bare face, mud up the legs
@@ -2371,6 +2371,7 @@ function nightshadeBody(parent, team) {
   };
   mat.customProgramCacheKey = () => "nightshade-textured-dq";
   const body = new THREE.SkinnedMesh(nightshadeGeometry(false), mat);
+  body.boundingSphere = body.geometry.boundingSphere.clone();
   body.name = "Nightshade"; parent.add(body); parent.updateMatrixWorld(true);
   body.bind(parent.skeleton, parent.bindMatrix);
   body.customDepthMaterial = SOLDIER_DEPTH;
@@ -2568,6 +2569,8 @@ function makeSoldier(team, wid, kit = 0, appearance = null) {
   if(kit===4){mat.userData.skin=lin("#ffffff");mat.userData.gear=lin("#ffffff");mat.userData.beard=0;mat.userData.fade=0;}
   mat.onBeforeCompile = (sh) => soldierShader(sh, mat); mat.customProgramCacheKey = () => "soldier-atlas-appearance-v1";
   const mesh = new THREE.SkinnedMesh(kitGeo(SOLDIER_GEO[team][wid], kit), mat);
+  // Preserve the authored all-pose bound. Otherwise r187 caches the first skinned pose.
+  if (mesh.geometry.boundingSphere) mesh.boundingSphere = mesh.geometry.boundingSphere.clone();
   mesh.customDepthMaterial = SOLDIER_DEPTH; // shadows use the same dual-quaternion skinning as the surface, so no self-shadow blocks
   const build = 0.94 + R() * 0.12, height = 0.965 + R() * 0.07;
   mesh.scale.set(height * (0.97 + (build - 1) * 0.5), height, height);
@@ -2703,7 +2706,7 @@ const AppearanceUI=(()=>{
       if(lookCoated()){
         vec4 p=lookParams();
         vec4 c=vLook.z<1.5?texture2D(uLookTexP,vLook.xy):texture2D(uLookTexS,vLook.xy);
-        diffuseColor.rgb=p.y>0.5&&p.y<1.5?vec3(0.69,0.47,0.12):mapTexelToLinear(c).rgb;
+        diffuseColor.rgb=p.y>0.5&&p.y<1.5?vec3(0.69,0.47,0.12):c.rgb;
       }
     `).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
       if(lookCoated()){vec4 p=lookParams();metalnessFactor=p.y>0.5?0.9:p.z;roughnessFactor=p.y>0.5?0.24:p.w;}
@@ -2966,8 +2969,16 @@ const SKY = {"w":128,"h":64,"maps":["@@SALVO_ASSET:assets/sky/maps.0.bin@@","@@S
 function filterRGBE(source) {
   const u = new Uint8Array(assetBytes(source));
   if(u.length!==SKY.w*SKY.h*4)throw Error("Unexpected RGBE dimensions");
-  const t = new THREE.DataTexture(u, SKY.w, SKY.h, THREE.RGBAFormat, THREE.UnsignedByteType);
-  t.encoding = THREE.RGBEEncoding; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false;
+  // The packed sky and shop captures share the same RGBE byte layout.
+  // PMREM now takes a linear equirectangular texture, without an RGBE decoder.
+  const hdr = new Uint16Array(u.length);
+  for(let i=0;i<u.length;i+=4){
+    const scale = u[i+3] ? 2 ** (u[i+3]-128) / 255 : 0;
+    for(let c=0;c<3;c++) hdr[i+c]=THREE.DataUtils.toHalfFloat(Math.min(65504,u[i+c]*scale));
+    hdr[i+3]=0x3c00;
+  }
+  const t = new THREE.DataTexture(hdr, SKY.w, SKY.h, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false;
   t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true;
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose();
   return env;
@@ -3019,7 +3030,7 @@ const sleeveTex = canvasTex(256, 256, (g) => organicCamo(g, 0, 0, 256, SPOT_A[0]
         const texture=new THREE.Texture();
         texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
         texture.anisotropy=options.anisotropy||1;
-        texture.encoding=map.encoding==='srgb'?THREE.sRGBEncoding:THREE.LinearEncoding;
+        texture.colorSpace=map.encoding==='srgb'?THREE.SRGBColorSpace:THREE.NoColorSpace;
         texture.name=`${name}-${channel}`;
         textures[name][channel]=texture;
         pending.push({texture,map,width:material.width,height:material.height});
@@ -3067,7 +3078,7 @@ const vmM = {
   lens: new THREE.MeshBasicMaterial({ color: 0x9fd4e0, transparent: true, opacity: 0.16 }),
   dot: new THREE.MeshBasicMaterial({ color: 0xff3b24 }),
 };
-// SALTLINE-informed surface response, implemented for SALVO's Three.js r128.
+// SALTLINE-informed surface response, implemented for SALVO's Three.js r187.
 // See SALTLINE-INTEGRATION.md. No source renderer, geometry or textures imported.
 (function(root,factory){
   const api=factory();
@@ -3094,9 +3105,9 @@ vec3 salvoSurfaceNormal(vec3 n, float height) {
 `;
   const detail=`
 // Preserve base/finish diffuse maps, normal maps and their UV transforms.
-#if defined( USE_UV ) && ! defined( UVS_VERTEX_ONLY )
+#ifdef USE_MAP
 if(salvoSurfaceGain>0.0) {
-  vec2 su=vUv;
+  vec2 su=vMapUv;
   float broad=sin(su.x*17.0+0.7)*sin(su.y*13.0-0.4);
   float fine=salvoResolved(330.0,su);
   float brushed=sin(su.y*330.0+sin(su.x*23.0)*0.7);
@@ -4007,14 +4018,14 @@ function waitForBoot() {
       tex = new THREE.TextureLoader().load(url,done,undefined,fail);
       return ()=>URL.revokeObjectURL(url);
     },'Operator texture');
-    if (color) tex.encoding = THREE.sRGBEncoding;
+    if (color) tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     return tex;
   };
   const albedo = texture("nightshadeAlbedo", "image/jpeg", true), normal = texture("nightshadeNormal", "image/png"), orm = texture("nightshadeORM", "image/png");
   NIGHTSHADE_MAT = new THREE.MeshStandardMaterial({ map: albedo, normalMap: normal, normalScale: new THREE.Vector2(.65,.65),
     roughnessMap: orm, metalnessMap: orm, aoMap: orm, aoMapIntensity: .6, roughness: 1, metalness: 1,
-    skinning: true, envMap: ENV, envMapIntensity: .35 });
+    envMap: ENV, envMapIntensity: .35 });
 }
 
 {
@@ -4230,7 +4241,7 @@ function tankShotFx(F, o) {
   return Object.freeze({create,PRIORITY});
 });
 
-/* Optional bounded world-depth effects for Three.js r128. No shader-chunk replacement.
+/* Optional bounded world-depth effects for Three.js r187. No shader-chunk replacement.
  * Capture/compose the WORLD before rendering the separate viewmodel scene. */
 (function(root,factory){
   const api=factory();
@@ -4295,7 +4306,7 @@ function tankShotFx(F, o) {
       }
       gl_FragColor=vec4(c.rgb*uColor,c.a*uOpacity*fade);
       #include <tonemapping_fragment>
-      #include <encodings_fragment>
+      #include <colorspace_fragment>
       #include <fog_fragment>
     }`;
   function create(THREE,renderer,{scale=.5,maxDistance=80,maxObjects=4096,maxMaterials=512,onWarning}={}){
@@ -4345,7 +4356,7 @@ function tankShotFx(F, o) {
       // Custom vertex deformations need a caller-provided depth material; do not invent their silhouette.
       if(source.isShaderMaterial||source.isRawShaderMaterial){excluded++;return invisible;}
       let item=cache.get(source);
-      if(!item){if(owned.length>=maxMaterials)throw new Error('material-budget');item=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,skinning:true,morphTargets:true});item.toneMapped=false;cache.set(source,item);owned.push(item);}
+      if(!item){if(owned.length>=maxMaterials)throw new Error('material-budget');item=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});item.toneMapped=false;cache.set(source,item);owned.push(item);}
       let changedProgram=false;
       for(const key of PROGRAM_PROPERTIES){if(item[key]!==source[key]){item[key]=source[key];changedProgram=true;}}
       for(const key of VALUE_PROPERTIES)if(source[key]!==undefined)item[key]=source[key];
@@ -4412,7 +4423,7 @@ function tankShotFx(F, o) {
       // Reuse the shadow map from this world draw. The viewmodel has its
       // own projection and is drawn only after the air and AO composite.
       const u=composite.uniforms;
-      const tex=airSun&&!wet&&renderer.shadowMap.enabled&&shadow?.map?.texture;
+      const tex=airSun&&!wet&&renderer.shadowMap.enabled&&shadow?.map?.depthTexture;
       u.uAirMode.value=!airSun?0:wet?-1:tex?2:1;
       u.tAirShadow.value=tex||null;
       if(airSun){
@@ -6586,7 +6597,7 @@ const JETS = [makeJet(), makeJet(), makeJet(), makeJet()];
 const VEH = { ready: false, heli: null, jet: null, atv: null, tex: {} };
 {
   const A = {"tex": {"msh_g": "@@SALVO_ASSET:assets/vehicles/tex.msh_g.jpg@@", "msh_t": "@@SALVO_ASSET:assets/vehicles/tex.msh_t.jpg@@", "hmg": "@@SALVO_ASSET:assets/vehicles/tex.hmg.jpg@@", "fa": "@@SALVO_ASSET:assets/vehicles/tex.fa.jpg@@", "atv_g": "@@SALVO_ASSET:assets/vehicles/tex.atv_g.jpg@@", "atv_t": "@@SALVO_ASSET:assets/vehicles/tex.atv_t.jpg@@", "ac1": "@@SALVO_ASSET:assets/vehicles/tex.ac1.jpg@@", "wheels": "@@SALVO_ASSET:assets/vehicles/tex.wheels.jpg@@"}, "atv": "@@SALVO_ASSET:assets/vehicles/atv.glb@@", "msh": "@@SALVO_ASSET:assets/vehicles/msh.glb@@", "fa": "@@SALVO_ASSET:assets/vehicles/fa.glb@@"};
-  const tex = (k) => { if (VEH.tex[k]) return VEH.tex[k]; const t = loadVehicleTexture(A.tex[k]); t.flipY = false; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; SHARED_TEX.add(t); return (VEH.tex[k] = t); };
+  const tex = (k) => { if (VEH.tex[k]) return VEH.tex[k]; const t = loadVehicleTexture(A.tex[k]); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; SHARED_TEX.add(t); return (VEH.tex[k] = t); };
   // Vehicle variants use scalar material settings; cache by texture and sorted settings.
   // Shared materials survive map disposal, so allocating them per truck leaks every rebuild.
   const materials = new Map();
@@ -8483,10 +8494,10 @@ function onCfg(key) {
 // ---------- the stage: the player's operator (Play, Career) or their primary weapon (Loadout), lit like a studio ----------
 const STAGE = { cam: new THREE.PerspectiveCamera(26, 1, 0.1, 60), op: null, opW: -1, yaw: 0, gyaw: 0, guns: [], buf: new Float32Array(32), drag: null };
 {
-  menuScene.add(new THREE.HemisphereLight(lin("#c6d3df"), lin("#3a3128"), 0.42));
-  const key = new THREE.DirectionalLight(lin("#ffe2bf"), 3.0); key.position.set(-2.2, 3.2, 3.4); menuScene.add(key);
-  const rim = new THREE.DirectionalLight(lin("#9fc4dc"), 2.2); rim.position.set(2.6, 2.4, -3.2); menuScene.add(rim);
-  const rim2 = new THREE.DirectionalLight(lin("#e3a857"), 0.9); rim2.position.set(-3, 1.2, -2.5); menuScene.add(rim2);
+  menuScene.add(new THREE.HemisphereLight(lin("#c6d3df"), lin("#3a3128"), Math.PI * 0.42));
+  const key = new THREE.DirectionalLight(lin("#ffe2bf"), Math.PI * 3.0); key.position.set(-2.2, 3.2, 3.4); menuScene.add(key);
+  const rim = new THREE.DirectionalLight(lin("#9fc4dc"), Math.PI * 2.2); rim.position.set(2.6, 2.4, -3.2); menuScene.add(rim);
+  const rim2 = new THREE.DirectionalLight(lin("#e3a857"), Math.PI * 0.9); rim2.position.set(-3, 1.2, -2.5); menuScene.add(rim2);
   const sh = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, "rgba(0,0,0,0.75)"); r.addColorStop(0.55, "rgba(0,0,0,0.35)"); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.7, 40), new THREE.MeshBasicMaterial({ map: sh, transparent: true, depthWrite: false, toneMapped: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.004; menuScene.add(blob);
@@ -9055,7 +9066,7 @@ function emblemTexture() {
   if (EM_TEX && !emTexDirty) return EM_TEX;
   emTexDirty = false;
   const c = document.createElement("canvas"); c.width = c.height = 128;
-  if (!EM_TEX) { EM_TEX = new THREE.CanvasTexture(c); EM_TEX.encoding = THREE.sRGBEncoding; }
+  if (!EM_TEX) { EM_TEX = new THREE.CanvasTexture(c); EM_TEX.colorSpace = THREE.SRGBColorSpace; }
   const img = new Image();
   img.onload = () => { const g = EM_TEX.image.getContext("2d"); g.clearRect(0, 0, 128, 128); g.drawImage(img, 0, 0, 128, 128); EM_TEX.needsUpdate = true; };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(emblemSvg(PROG.emblem, 128, 'xmlns="http://www.w3.org/2000/svg"'));
@@ -9133,7 +9144,7 @@ function stickerTex(id) {
   if (id === 0) return emblemTexture();
   if (STK_TX[id]) return STK_TX[id];
   const S = STICKERS[id], c = document.createElement("canvas"); c.width = c.height = 128;
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; STK_TX[id] = t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; STK_TX[id] = t;
   if (S.text) { const g = c.getContext("2d"); g.fillStyle = "#0e1214"; g.fillRect(4, 38, 120, 52); g.font = "800 40px 'Big Shoulders Display', sans-serif"; g.textAlign = "center"; g.fillStyle = "#e8e4da"; g.fillText("SAL", 50, 79); g.fillStyle = "#e3a857"; g.fillText("VO", 96, 79); t.needsUpdate = true; return t; }
   const img = new Image(); img.onload = () => { c.getContext("2d").drawImage(img, 0, 0, 128, 128); t.needsUpdate = true; };
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(emblemSvg({ layers: [{ s: S.s, x: 50, y: 50, k: 0.9, r: 0, f: 0, c: S.c, o: 1 }] }, 128, 'xmlns="http://www.w3.org/2000/svg"'));
@@ -9785,7 +9796,7 @@ function coverBreak(o) {
 }
 // a painted canvas over the large maps: tank and jeep tracks, scorch where things blew up. It lasts the match.
 const MARKS = (() => {
-  const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d"), tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+  const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d"), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const M = { c, g, tex, mesh: null, dirty: 0, last: {}, on: false };
   M.reset = () => { g.clearRect(0, 0, 1024, 1024); tex.needsUpdate = true; M.last = {}; M.on = false; M.mesh = null; };
   MARKS_U.value = tex;
@@ -13726,7 +13737,7 @@ function paintDraw(c, P, done) { // draws the paint job onto canvas c (any size)
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(paintDesignSvg(P, 256));
 }
 function paintTexture() {
-  if (!PAINT_TEX) { const c = document.createElement("canvas"); c.width = c.height = 512; PAINT_TEX = new THREE.CanvasTexture(c); PAINT_TEX.encoding = THREE.sRGBEncoding; PAINT_TEX.wrapS = PAINT_TEX.wrapT = THREE.RepeatWrapping; PAINT_TEX.anisotropy = 4; }
+  if (!PAINT_TEX) { const c = document.createElement("canvas"); c.width = c.height = 512; PAINT_TEX = new THREE.CanvasTexture(c); PAINT_TEX.colorSpace = THREE.SRGBColorSpace; PAINT_TEX.wrapS = PAINT_TEX.wrapT = THREE.RepeatWrapping; PAINT_TEX.anisotropy = 4; }
   paintDraw(PAINT_TEX.image, PROG.paint, () => { PAINT_TEX.needsUpdate = true; });
   return PAINT_TEX;
 }
@@ -14138,8 +14149,7 @@ function netEndCheck(dt, st, p) {
 });
 
 const POST = (() => {
-  const gl2 = renderer.capabilities.isWebGL2;
-  const hdr = gl2 && !!renderer.extensions.get("EXT_color_buffer_float");
+  const hdr = renderer.extensions.has("EXT_color_buffer_float");
   const type = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const opt = { type, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false };
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -14147,10 +14157,10 @@ const POST = (() => {
   const VS = "varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
   const mk = (fs, u, add) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false, blending: add ? THREE.AdditiveBlending : THREE.NoBlending, transparent: !!add });
   // Reject non-finite half-float samples before they spread through the
-  // bloom pyramid. WebGL 1 resolves directly to a bounded RGBA8 texture.
-  const finiteScene = gl2 ? `
+  // bloom pyramid. Both HDR and RGBA8 targets use the same WebGL 2 shader.
+  const finiteScene = `
     bool validSample(vec3 c){return !(any(isnan(c)) || any(isinf(c)));}
-  ` : 'bool validSample(vec3 c){return true;}';
+  `;
   const pre = mk(`${finiteScene}uniform sampler2D tSrc; uniform vec2 uHp; uniform float uExp, uThr; varying vec2 vUv;
     vec3 tap(vec2 o) { vec3 c = texture2D(tSrc, vUv + o).rgb * uExp;
       if(!validSample(c))return vec3(0.);
@@ -14201,7 +14211,7 @@ const POST = (() => {
     { tHdr: { value: null }, tBloom: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.018 }, uCA: { value: 0.0 }, uRes: { value: new THREE.Vector2() } });
   let main=null,w=0,h=0,prevTM=THREE.ACESFilmicToneMapping,t=0,profile=null,prevTarget=null,prevAuto=true,inFrame=false;
   const lv=[],dbs=new THREE.Vector2();let NL=5;
-  const capabilities={webgl2:gl2,colorBufferFloat:hdr,maxSamples:gl2?renderer.getContext().getParameter(renderer.getContext().MAX_SAMPLES):0,maxTextureSize:renderer.capabilities.maxTextureSize};
+  const capabilities={webgl2:true,colorBufferFloat:hdr,maxSamples:renderer.getContext().getParameter(renderer.getContext().MAX_SAMPLES),maxTextureSize:renderer.capabilities.maxTextureSize};
   function dispose(){if(main)main.dispose();main=null;for(const r of lv)r.dispose();lv.length=0;profile=null;w=h=0;}
   function restore(){if(!inFrame)return;renderer.toneMapping=prevTM;renderer.autoClear=prevAuto;renderer.setRenderTarget(prevTarget);inFrame=false;}
   function ensure(){
@@ -14210,13 +14220,12 @@ const POST = (() => {
     const next=SalvoPostProfile.plan({width:dbs.x,height:dbs.y,level:qLevel,...capabilities});
     if(main&&profile&&profile.key===next.key)return;
     dispose();profile=next;w=next.width;h=next.height;NL=next.profile.bloomLevels;
-    // r128 requests DEPTH_COMPONENT16 without a stencil attachment.
-    // At 25 m and a 5 cm near plane a depth step can then span 19 cm,
+    // Keep 24-bit scene depth for shallow-angle wall trim.
+    // With 16 bits, a 5 cm near plane and a 25 m subject, one step can span 19 cm,
     // swallowing sills, shutters and other relief on a distant facade.
     // Packed D24S8 stays inside the existing four-byte depth allowance.
-    const sceneOptions={...opt,depthBuffer:true,stencilBuffer:gl2};
-    if(next.profile.samples&&THREE.WebGLMultisampleRenderTarget){main=new THREE.WebGLMultisampleRenderTarget(w,h,sceneOptions);main.samples=next.profile.samples;}
-    else main=new THREE.WebGLRenderTarget(w,h,sceneOptions);
+    main=new THREE.WebGLRenderTarget(w,h,{...opt, depthBuffer:true, stencilBuffer:true,
+      samples:next.profile.samples});
     for(const b of next.bloom)lv.push(new THREE.WebGLRenderTarget(b.width,b.height,opt));
   }
   const pass = (m, src, dst, hpFrom) => { quad.material = m; m.uniforms.tSrc.value = src.texture; m.uniforms.uHp.value.set(0.5 / hpFrom.width, 0.5 / hpFrom.height); renderer.setRenderTarget(dst); renderer.render(sc, cam); };

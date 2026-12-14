@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const THREE = require('../src/vendor/three-r128.js');
+const THREE = require('./three-classic.cjs');
 const read = (name, enc) => fs.readFileSync(path.join(__dirname, '../src', name), enc);
 
 // Use native planter coordinates (including float precision) and both square-facing dials.

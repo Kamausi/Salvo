@@ -28,7 +28,7 @@ function vellaraVoile(){
     }
   }
   const map=new THREE.DataTexture(pixels,w,h,THREE.RGBAFormat);
-  map.encoding=THREE.sRGBEncoding;
+  map.colorSpace=THREE.SRGBColorSpace;
   map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
   map.generateMipmaps=true;map.needsUpdate=true;
   const m=std({map,roughness:1,side:THREE.DoubleSide,transparent:true,alphaTest:.22,depthWrite:false});

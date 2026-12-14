@@ -8,6 +8,13 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
   const PI=Math.PI;
   const random=rng32(0x057ABE);
   const plane=(w,h,n=1,m=1)=>new THREE.PlaneGeometry(w,h,n,m);
+  // The relief uses raw pigment density. Keep the same image but let the
+  // material sample it independently of the sRGB albedo transfer function.
+  function heightFromPaint(texture){
+    const height=texture.clone();
+    height.colorSpace=THREE.NoColorSpace;
+    return height;
+  }
 
   // Keep the original generated diffuse maps usable immediately, even when a
   // browser cannot decode WebP. Decode directly from this offline document.
@@ -102,7 +109,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
           ctx.fillRect(x+j,y+j,size-2*j,size-2*j);
         }
       }
-    },true);
+    },true,THREE.NoColorSpace);
     MAT[id].bumpMap=height;MAT[id].bumpScale=id==='block'?.008:.0037;
     t.needsUpdate=true;
   }
@@ -154,7 +161,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
     lput('hatch',g,F,u,y,z,tint);
   }
   MAT.hatch=new THREE.MeshStandardMaterial({map:enamel,roughness:.64,metalness:.12,vertexColors:true,
-    bumpMap:enamel,bumpScale:.0023,emissiveMap:enamel,emissive:0x25251f});
+    bumpMap:heightFromPaint(enamel),bumpScale:.0023,emissiveMap:enamel,emissive:0x25251f});
   const wired=canvasTex(256,256,(g,w,h)=>{
     const grad=g.createLinearGradient(0,0,w,h);
     grad.addColorStop(0,'#686962');grad.addColorStop(.5,'#b2ac94');grad.addColorStop(1,'#746f5f');
@@ -273,7 +280,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
         data[p+2]=255;
       }
       ctx.putImageData(pixels,0,0);
-    },true);
+    },true,THREE.NoColorSpace);
   }
   // Sheet water bridges the smooth tile faces, with brittle, dry grout seams.
   const damp=canvasTex(256,256,(g,w,h)=>{
@@ -292,7 +299,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
       data.data[p+3]=255;
     }
     g.putImageData(data,0,0);
-  },true);
+  },true,THREE.NoColorSpace);
   MAT.terrazzo.roughnessMap=damp;MAT.checker.roughnessMap=damp;
   const ready=Promise.all([
     surface('@@SALVO_ASSET:assets/environment/common/concrete_floor_worn_02_diff.webp@@',
@@ -311,7 +318,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
   // The tile and brick mortar is part of the authored bitmap. Use the
   // corresponding height field, rather than a second unrelated pattern.
   for(const id of ['brick','tile']){
-    MAT[id].bumpMap=MT[id];
+    MAT[id].bumpMap=heightFromPaint(MT[id]);
     MAT[id].bumpScale=id==='brick'?.007:.003;
   }
 
@@ -328,13 +335,13 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
     {tint:[1.1,.71,.35],off:0xff9148,on:0xffb364,reach:10.2,
       lamps:[[5.5,4.5],[9.5,4.5]]}
   ];
-  // r128 evaluates every point light at every surface, even through a room's
+  // Forward lighting evaluates every point light, even through a room's
   // solid dividing wall. Restrict direct lighting on the four floor materials
   // to their room. Blend over the doorway so moving lights never hard cut.
   // The local hook leaves Three's shared chunks and all actors untouched.
-  const pointCall='getPointDirectLightIrradiance( pointLight, geometry, directLight );';
+  const pointCall='getPointLightInfo( pointLight, geometryPosition, directLight );';
   const mask=THREE.ShaderChunk.lights_fragment_begin;
-  if(THREE.REVISION==='128'&&mask.includes(pointCall)){
+  if(THREE.REVISION==='187'&&mask.includes(pointCall)){
     const masked=mask.replace(pointCall,pointCall+`
       directLight.color *= floorVisibility(pointLight.position);
     `);
@@ -348,7 +355,8 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
       MAT[id].customProgramCacheKey=()=>'sublevel-floor-'+zone;
       MAT[id].onBeforeCompile=shader=>{
         const begin='#include <lights_fragment_begin>',end='#include <lights_fragment_end>';
-        if(!shader.fragmentShader.includes(begin)||!shader.fragmentShader.includes(end))return;
+        if(!shader.fragmentShader.includes(begin)||!shader.fragmentShader.includes(end))
+          throw Error('Sublevel Five floor lighting hooks are unavailable');
         shader.uniforms.floorRect={value:bounds};
         shader.uniforms.ceilingLocations={value:lamps};
         shader.uniforms.ceilingTint={value:tint};
@@ -382,12 +390,12 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
           float wallY=floorPoint.y+min(timeToWall.x,timeToWall.y)*ray.y;
           float window=smoothstep(.46,1.78,wallY)*(1.-smoothstep(2.32,3.67,wallY));
           float fresnel=pow(clamp(1.-ray.y,0.,1.),4.);
-          reflectedLight.indirectSpecular+=ceilingTint*gloss*(.03+fresnel*.46)*window;
+          reflectedLight.indirectSpecular+=ceilingTint*gloss*(.008+fresnel*.22)*window;
           reflectedLight.indirectSpecular+=ceilingTint*(lobe*gloss*(.3+gloss*.38)*${gain}*smoothstep(.08,.32,ray.y));
         `);
       };
     });
-  }
+  }else throw Error('Sublevel Five needs the audited r187 point-light shader');
   const roomAt=(x,z)=>ROOM_RECTS.findIndex(([x0,z0,x1,z1])=>x>=x0&&z>=z0&&x<=x1&&z<=z1);
   function power(on){
     for(const L of roomLights){
@@ -395,7 +403,9 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
       L.l.distance=style.reach;
       L.l.position.set(L.x+L.nx*.65,2.23,L.z+L.nz*.65);
       L.l.color.setHex(on?style.on:style.off);
-      L.base=on?1.36:1.1;
+      // A unit decay exponent models the long fluorescent cage. Match
+      // the original illumination at three metres, including Lambert falloff.
+      L.base=on?8.46:6.84;
       L.fx.material.color.copy(L.l.color).multiplyScalar(on?.78:.51);
     }
   }
@@ -418,14 +428,14 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
       const dx=w.cx+w.inx*.55-x,dz=w.cz+w.inz*.55-z;
       cold+=3/(1.65+dx*dx+dz*dz+(1.55-y)**2);
     }
-    const ambient=zone===3?.75:zone===1?.51:.72;
+    const ambient=zone===3?.88:zone===1?.51:.80;
     if(zone===0&&nz>0){
       const bounce=1.7/(.75+(x-5.26)**2+(y-2.2)**2);
       return lit.setRGB(color.r*(ambient+.58*direct+bounce),color.g*(ambient+.62*direct+bounce*.68),
         color.b*(ambient+.58*direct+bounce*.38));
     }
     if(zone===0&&ny>0){
-      direct*=.43;
+      direct*=.57;
       cold*=.78;
     }
     return lit.setRGB(color.r*(ambient+direct*rgb[0]+cold*.34),
@@ -506,7 +516,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
     }
   });
   MAT.orb=new THREE.MeshStandardMaterial({map:verdigris,roughness:.245,metalness:.17,
-    emissiveMap:verdigris,emissive:0x224d4e,bumpMap:verdigris,bumpScale:.0025});
+    emissiveMap:verdigris,emissive:0x224d4e,bumpMap:heightFromPaint(verdigris),bumpScale:.0025});
   function relic(p){
     put('orb',new THREE.SphereGeometry(.17,16,14),p.x,1.325,p.z,'#ffffff');
     for(const y of [1.139,1.18])put('metal',new THREE.CylinderGeometry(.125,.139,.042,12),p.x,y,p.z,'#967339');

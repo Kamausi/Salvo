@@ -1,7 +1,7 @@
 // Verify color, material, texture and triangle area continuity across an
 // oblique cut. Restoring the level must leave all shared resources intact.
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
-const assert=require("node:assert/strict"),THREE=require("../src/vendor/three-r128.js");
+const assert=require("node:assert/strict"),THREE=require("./three-classic.cjs");
 const read=file=>fs.readFileSync(path.join(__dirname,"../src/environment",file+".js"));
 const {create}=vm.runInNewContext(read("fracture-skin")+"\nSalvoFractureSkin",{THREE,Math});
 const group=new THREE.Group(),opaque=new THREE.MeshStandardMaterial(),trim=opaque.clone();

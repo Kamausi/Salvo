@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 // Rapier samples performance.now during a step, even with a fixed timestep.
 const env=vm.createContext({THREE,TextDecoder,TextEncoder,console,performance,URL,Request,Response,
   fetch(){throw Error('Unexpected request');}});

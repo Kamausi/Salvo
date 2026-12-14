@@ -3,7 +3,7 @@
 // alpha. The depth helper and inverse projection use the bounded depth camera.
 uniform mat4 uAirWorld, uAirShadow; // view to world, view to directional shadow UVZ
 uniform vec3 uAirSun;               // world direction toward the sun
-uniform sampler2D tAirShadow;       // r128 PCF shadow map, packed RGBA depth
+uniform highp sampler2DShadow tAirShadow; // PCF depth comparison from the world pass
 uniform float uAirMode;            // -1 rain, 0 disabled, 1 mist, 2 mist and sun
 
 // Integrate the exponential layer analytically. Starting at the lower end
@@ -28,8 +28,9 @@ float ferroLitMist(vec3 viewEnd, float lengthM, float eyeY, float rayY) {
         // shadow texel across the horizon. Depth bias is in light UVZ units.
         vec3 margin = min(uvz, 1. - uvz);
         float weight = smoothstep(0., .024, min(margin.x, min(margin.y, margin.z)));
-        float blocker = unpackRGBAToDepth(texture2D(tAirShadow, clamp(uvz.xy, 0., 1.)));
-        float sunlit = 1. - smoothstep(.00032, .00105, uvz.z - blocker);
+        // Fold the centre of the previous soft bias into the reference
+        // depth. The shadow texture compares and bilinearly filters taps.
+        float sunlit = texture(tAirShadow, vec3(clamp(uvz.xy, 0., 1.), uvz.z - .000685));
         lit += weight * sunlit * exp2(-.16 * max(0., altitude));
         uvz += stepSun;
         altitude += rayY * stride;

@@ -3,7 +3,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file));
 const manifest=JSON.parse(read('src/assets/props/vellara/ewer.json'));
 const model=read('src/assets/props/vellara/ewer.bin');
@@ -66,6 +66,8 @@ const Batch=vm.runInNewContext([
   'Batch'
 ].join('\n'),{THREE});
 const batch=new Batch(),transform=new THREE.Matrix4(),material=new THREE.MeshStandardMaterial({aoMap:new THREE.Texture()});
+// In r187 the AO sampler selects UVs through the texture channel.
+material.aoMap.channel=2;
 const add=g=>batch.add(g,transform,'#ffffff',false);
 add(mesh);
 const simple=batch.mesh(material).geometry.attributes;
@@ -85,9 +87,9 @@ assert.equal(offset,shadows.array.length);
 const rapier=JSON.parse(read('licenses/Rapier-PROVENANCE.json'));
 require('../src/vendor/rapier.js');
 (async()=>{
-  assert.equal(THREE.REVISION,'128');
-  assert.equal((await import('../modes/pier-07/vendor/three.module.min.js')).REVISION,'185');
+  assert.equal(THREE.ColorManagement.enabled,false);
+  assert.equal((await import('../modes/pier-07/vendor/three.module.min.js')).REVISION,THREE.REVISION);
   await SALVO_RAPIER.init();
   assert.equal(SALVO_RAPIER.version(),rapier.version);
-  console.log('Three r128 and r185, Rapier '+rapier.version+', Blender asset '+manifest.indices/3+' triangles.');
+  console.log('Three r187 (Classic and Pier 7), Rapier '+rapier.version+', Blender asset '+manifest.indices/3+' triangles.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

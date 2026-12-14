@@ -564,7 +564,8 @@ const SalvoWreckage=(()=>{
       geometry.setDrawRange(0,used/STRIDE);
       mesh.visible=used>0;
       if(used){
-        buffer.updateRange.count=used;
+        buffer.clearUpdateRanges();
+        buffer.addUpdateRange(0,used);
         buffer.needsUpdate=true;
       }
     }

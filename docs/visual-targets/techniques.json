@@ -879,7 +879,7 @@
             "src/game.js",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/game.js",
-            "src/vendor/three-r128.js"
+            "src/vendor/three-r187.js"
           ]
         },
         {
@@ -1061,7 +1061,7 @@
           "notes": "Review Classic standard materials, Pier Schlick lobes and Sublevel floor Fresnel response at grazing angles.",
           "sources": [
             "src/game.js",
-            "src/vendor/three-r128.js",
+            "src/vendor/three-r187.js",
             "modes/pier-07/src/surfaces.mjs",
             "modes/pier-07/src/water.mjs",
             "src/modes/sublevel-five/game.js",
@@ -1089,7 +1089,7 @@
           "notes": "Three standard lighting adds geometric roughness. Ferro also fades unresolved micro-normal slopes. Pier bounds peak specular energy. Inspect highlights in motion on grazing surfaces.",
           "sources": [
             "src/game.js",
-            "src/vendor/three-r128.js",
+            "src/vendor/three-r187.js",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/game.js",
             "src/modes/sublevel-five/environment.js",
@@ -1699,7 +1699,7 @@
           "sublevel": "present",
           "notes": "Three standard materials use GGX. Pier computes a distribution, masking approximation and view-angle reflectance.",
           "sources": [
-            "src/vendor/three-r128.js",
+            "src/vendor/three-r187.js",
             "src/game.js",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/environment.js"
@@ -2252,7 +2252,7 @@
           "notes": "Default mesh culling applies to eligible bounds. Pier additionally tests water visibility. Always-visible effects need separate review.",
           "sources": [
             "src/game.js",
-            "src/vendor/three-r128.js",
+            "src/vendor/three-r187.js",
             "modes/pier-07/src/engine.mjs",
             "modes/pier-07/src/batches.mjs",
             "src/modes/sublevel-five/game.js"
@@ -2344,7 +2344,7 @@
             "src/game.js",
             "src/environment/atmosphere.js",
             "modes/pier-07/src/surfaces.mjs",
-            "src/vendor/three-r128.js",
+            "src/vendor/three-r187.js",
             "src/modes/sublevel-five/game.js"
           ]
         },
@@ -4932,7 +4932,7 @@
           "notes": "Classic keys patched material variants by shader options. Ferro adds per-finish keys and reuses clones for shared surfaces. Other clients reuse materials. Persistent pipeline coverage remains unverified.",
           "sources": [
             "src/game.js",
-            "src/vendor/three-r128.js",
+            "src/vendor/three-r187.js",
             "modes/pier-07/src/surfaces.mjs",
             "modes/pier-07/src/engine.mjs",
             "src/modes/sublevel-five/game.js",

@@ -27,11 +27,13 @@ Open [Pier 07](http://127.0.0.1:8931/) in a current desktop browser supporting W
 
 The first connected standard-mapped controller is used. Sticks and triggers held across pause or restart must return to neutral before the next action.
 
-Without pointer lock, drag to look and click to fire. F also fires. The browser's reduced-motion preference reduces camera movement. The live match is local and uses a 120 Hz movement loop. The SALVO r128 shell and its 60 Hz WebAssembly game remain separate. There is no multiplayer, cloud save or progression in this slice.
+Without pointer lock, drag to look and click to fire. F also fires. The browser's reduced-motion preference reduces camera movement. The live match is local and uses a 120 Hz movement loop. SALVO Classic runs its 60 Hz WebAssembly simulation in a separate document. There is no multiplayer, cloud save or progression in this slice.
 
 The ambient mix follows the listener. Seawater, wind, branches and rigging are strongest outdoors. The workshop and boathouse have separate early reflections. Pausing suspends the audio context and restarting clears the previous effects and resets the shoreline loop. No microphone or network access is used.
 
 ## Graphics and measurement
+
+Pier 07 runs Three.js r187 on WebGL 2. The served game and portable HTML use the same two local modules. See [the renderer recipe](docs/ASSETS.md#renderer) for the pinned inputs. Confirm the loaded revision in the browser console with `salvo.stats.three`.
 
 The default uses the window's physical drawing-buffer dimensions. Append a query string to the game URL for a controlled run.
 
@@ -76,7 +78,9 @@ The movie commands also need FFmpeg with libx264, AAC, the SSIM, alimiter and eb
 
 ## What the trailer shows
 
-The [recorded match](docs/measurements/README.md) precedes the additional canopy and interior lighting and the latest hillside changes. The recording runs the same movement, collision, patrol, damage, animation, HUD and rendering code as the interactive match. The input sequence in `tools/take.mjs` sends movement, look and action values at 60 Hz. It never assigns the player's position, score, health or outcomes. The recording clock samples 480 native 3840×2160 frames at 24 fps over 20 seconds. The camera follows the player at a nominal 1.65 metres. The capture harness leaves the gameplay view in place during the final half-second instead of opening the replay menu.
+The [recorded match](docs/measurements/README.md) used r185 and predates the additional canopy and interior lighting and the latest hillside changes. Use `--archived-r185` with the verifier for those original recordings. The verifier expects r187 for new captures.
+
+The input sequence in `tools/take.mjs` sends movement, look and action values at 60 Hz through the interactive game. It never assigns the player's position, score, health or outcomes. The recording clock samples 480 native 3840×2160 frames at 24 fps over 20 seconds. The camera follows the player at a nominal 1.65 metres. The capture harness leaves the gameplay view in place during the final half-second instead of opening the replay menu.
 
 The offline mix combines the recorded game events with an original score and shoreline sound bed. The video export takes as long as the GPU needs to render every frame. There is no upscaling, image interpolation, camera fly-through or pre-rendered background.
 

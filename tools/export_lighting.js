@@ -92,7 +92,7 @@
         let sum=0;
         for(let i=k;i<rgba.length;i+=4){
           const c=rgba[i]/255;
-          sum+=tex.encoding===THREE.sRGBEncoding?Math.pow(c,2.2):c;
+          sum+=tex.colorSpace===THREE.SRGBColorSpace?Math.pow(c,2.2):c;
         }
         result[k]*=sum/144;
       }

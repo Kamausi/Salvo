@@ -223,6 +223,8 @@ class Splitter:
 
 def script_name(i, body):
     head = body.lstrip()[:200]
+    if "three.js r187, GLTFLoader and SkeletonUtils" in head:
+        return "vendor/three-r187.js"
     if "three.js r128" in head and "GLTFLoader" not in head:
         return "vendor/three-r128.js"
     if "Three.js Authors" in head:

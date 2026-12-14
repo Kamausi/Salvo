@@ -20,13 +20,15 @@ function valeMaterials(){
     standard.call(wall,sh,renderer);
     sh.uniforms.valePaint={value:coating};
     sh.fragmentShader='uniform sampler2D valePaint;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
-      vec2 coatUv=vUv*vec2(.85,.92);
-      vec3 coat=mapTexelToLinear(texture2D(valePaint,coatUv)).rgb*vec3(1.29,1.18,1.);
-      vec3 chip=mapTexelToLinear(texture2D(map,vUv)).rgb;
-      vec2 drift=vec2(vUv.x*.95+vUv.y*.63,vUv.y-vUv.x*.6);
-      float flake=texture2D(valePaint,drift*.45).r;
-      float weather=.52*flake+.22*cos(dot(vUv,vec2(1.83,1.27)))+.13*sin(dot(vUv,vec2(4.3,-3.3)));
-      weather+=.4*chip.r+.05*sin(vUv.x*16.);
+      vec2 coatUv=vMapUv*vec2(.85,.92);
+      vec3 coat=texture2D(valePaint,coatUv).rgb*vec3(1.29,1.18,1.);
+      vec3 chip=texture2D(map,vMapUv).rgb;
+      vec2 drift=vec2(vMapUv.x*.95+vMapUv.y*.63,vMapUv.y-vMapUv.x*.6);
+      // The flake threshold was authored on the sRGB red channel.
+      // Only that mask needs the encoded value. Albedo samples are linear.
+      float flake=sRGBTransferOETF(texture2D(valePaint,drift*.45)).r;
+      float weather=.52*flake+.22*cos(dot(vMapUv,vec2(1.83,1.27)))+.13*sin(dot(vMapUv,vec2(4.3,-3.3)));
+      weather+=.4*chip.r+.05*sin(vMapUv.x*16.);
       float valeCover=smoothstep(.33,.47,weather);
       diffuseColor.rgb*=mix(chip,coat,.1+.82*valeCover);
     `).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace(

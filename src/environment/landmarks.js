@@ -675,7 +675,7 @@ function varnMillwheel() {
     new THREE.MeshBasicMaterial({color:lin("#cff6ee"),transparent:true,opacity:.73,depthWrite:false}),52);
   drip.renderOrder=2;drip.frustumCulled=false;drip.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   // Classic disposes geometry when a map is unloaded. The instanced
-  // buffer belongs to the mesh and needs its own dispose event in r128.
+  // buffer belongs to the mesh and needs its own dispose event.
   drip.geometry.addEventListener("dispose",()=>drip.dispose());
   body.add(drip);
   const headwheelBeads=[],rnd=rng32(4865);

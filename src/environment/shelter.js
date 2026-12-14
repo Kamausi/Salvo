@@ -3,7 +3,7 @@
 // missing roof quadrant cannot wet its neighbour. No per-frame raycasts.
 const SalvoShelter=(()=>{
   const n=512, bytes=new Uint8Array(n*n);
-  const texture=new THREE.DataTexture(bytes,n,n,THREE.LuminanceFormat,THREE.UnsignedByteType);
+  const texture=new THREE.DataTexture(bytes,n,n,THREE.RedFormat,THREE.UnsignedByteType);
   texture.magFilter=texture.minFilter=THREE.NearestFilter;
   texture.generateMipmaps=false;
   const uniforms={uShelter:{value:texture},uShelterScale:{value:0}};

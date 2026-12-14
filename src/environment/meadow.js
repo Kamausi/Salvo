@@ -63,7 +63,7 @@ function meadowAtlas(g, kind, rand) {
 
 // The high-quality depth prepass runs before the first colour draw. It
 // must consume the same instanced roots and wind as the visible grass.
-// A stock depth material puts every blade at the origin and leaves r128
+// A stock depth material puts every blade at the origin and leaves the renderer
 // without an instance capacity on a freshly uploaded cell.
 let meadowDepth=null;
 function meadowDepthFor(material){
@@ -119,7 +119,7 @@ function meadowCell(chunk, material, key, cellSize) {
   g.setAttribute('rootSize',new THREE.InstancedBufferAttribute(new Float32Array(chunk.p),4));
   g.setAttribute('spinShade',new THREE.InstancedBufferAttribute(new Float32Array(chunk.c),3));
   g.instanceCount=chunk.p.length/4;
-  // Three r128 derives bounds from the template positions alone. Expand
+  // Three derives bounds from the template positions alone. Expand
   // to include every root in the cell plus the maximum gust displacement.
   const [cx,cz]=key.split(',').map(Number);
   const center=new THREE.Vector3((cx+.5)*cellSize-HALF,.3,(cz+.5)*cellSize-HALF);
@@ -197,7 +197,7 @@ function parishVergeMaterial(){
   const data=new Uint8Array(pixels.data.length);
   for(let y=0;y<256;y++)data.set(pixels.data.subarray(y*4096,(y+1)*4096),(255-y)*4096);
   const map=new THREE.DataTexture(data,1024,256,THREE.RGBAFormat);
-  map.encoding=THREE.sRGBEncoding;map.anisotropy=4;map.generateMipmaps=true;
+  map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.generateMipmaps=true;
   map.minFilter=THREE.LinearMipmapLinearFilter;map.magFilter=THREE.LinearFilter;map.needsUpdate=true;
   map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
   const wheat=coverMat("wheat");

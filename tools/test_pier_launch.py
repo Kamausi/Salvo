@@ -65,9 +65,11 @@ def check(browser, start, offline, standalone=False, folder=None):
         page.goto(start)
         page.locator('#frontStart:enabled').click()
         page.locator('#frontHub').wait_for()
+        assert page.evaluate("THREE.REVISION === '187' && renderer.getContext() instanceof WebGL2RenderingContext")
         assert page.locator('#frontChoices button').count() == 4
         if standalone:
             assert page.locator('#frontPier').is_hidden()
+            assert not errors,errors
             print('Classic-only file stays standalone')
             return
         page.locator('#frontPier').wait_for()
@@ -80,7 +82,7 @@ def check(browser, start, offline, standalone=False, folder=None):
         page.keyboard.press('Enter')
         page.wait_for_url('**.html#from-salvo')
         page.locator('#home').wait_for()
-        page.wait_for_function("window.salvo?.stats.three==='185'")
+        page.wait_for_function("window.salvo?.stats.three==='187'")
         print('Pier ready',flush=True)
         page.locator('#go').click()
         page.wait_for_function("salvo.mode==='play' && salvo.state.elapsed>0")
@@ -89,7 +91,7 @@ def check(browser, start, offline, standalone=False, folder=None):
         page.locator('#home').click()
         page.locator('#frontHub').wait_for()
         page.locator('#frontPier').wait_for()
-        assert page.evaluate("!window.salvo && SalvoFront.route()==='home'")
+        assert page.evaluate("!window.salvo && THREE.REVISION==='187' && SalvoFront.route()==='home'")
         page.locator('[data-route="survival"]').click()
         page.locator('[data-route="zombies"]').wait_for()
         assert page.locator('#frontPier').is_hidden()

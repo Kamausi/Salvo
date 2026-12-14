@@ -6,7 +6,7 @@
 
 | Upstream | Role and evidence | How to verify |
 | --- | --- | --- |
-| 1. [Three.js](https://github.com/mrdoob/three.js) | [Classic](../src/index.html) embeds [r128](../src/vendor/three-r128.js). [Pier 07](../modes/pier-07/src/engine.mjs) imports [r185](../modes/pier-07/vendor/three.module.min.js) separately. Keeping both pins preserves each renderer’s shader hooks and loaders. | Check both `REVISION` exports, [test offline launch](../tools/test_pier_launch.py) and [compare eye-height views](map-reviews.md). |
+| 1. [Three.js](https://github.com/mrdoob/three.js) | [Classic](../src/index.html) and [Sublevel Five](../src/modes/sublevel-five/index.html) embed [r187](../src/vendor/three-r187.js). [Pier 07](../modes/pier-07/src/engine.mjs) imports the [same revision](../modes/pier-07/vendor/three.module.min.js) as ES modules. | Check the [renderer contracts](#renderer-compatibility), [test offline launch](../tools/test_pier_launch.py) and [compare eye-height views](map-reviews.md). |
 | 2. [Rapier JS](https://github.com/dimforge/rapier.js) | The original repository is archived. [dimforge/rapier](https://github.com/dimforge/rapier) now supplies [`@dimforge/rapier3d-compat` 0.21.0](../licenses/Rapier-PROVENANCE.json). Rapier drives [local debris](../src/environment/destruction.js). The native simulation owns movement, damage and solid cover. | [Verify the bundle and license](../tools/vendor_rapier.py). [Test all 22 Old Town buildings](../tools/test_vellara_collapse.cjs) for support loss, glass, cover and local replay consistency. |
 | 3. [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) | Optional prop authoring. [Studio dependencies](../tools/studio/pyproject.toml) pin `mcp-for-blender` 2.5.3 and `mcp` 1.29.0. Use an isolated Blender 4.3.2 instance. The [scene driver](../tools/studio/scene.py) clears the scene and runs Python. | Check versions against the [lockfile](../tools/studio/uv.lock). Compare the [Vellara pitcher](../tools/studio/ewer.py) mesh and UVs from direct and MCP runs, then inspect it at player height. |
 
@@ -230,7 +230,7 @@ Check `shopProbe` in `environments.json`, including the eye coordinates and SHA-
 
 ## Old Town plants
 
-The [plant cooker](../tools/studio/weeds.mjs) calls `getPlantData` from [WeedsJS 0.15.0](https://github.com/maxliebscher/WeedsJS/tree/5c34b7bf8db015abe195578842bc20dd0d61504c). Keep the [MIT notice](../licenses/WeedsJS.txt) with the generated assets. The cooker stages hash-checked source files and Three.js r187 in a temporary directory before importing either package. Classic still runs r128 and Pier 07 still runs r185. Neither game loads WeedsJS.
+The [plant cooker](../tools/studio/weeds.mjs) calls `getPlantData` from [WeedsJS 0.15.0](https://github.com/maxliebscher/WeedsJS/tree/5c34b7bf8db015abe195578842bc20dd0d61504c). Keep the [MIT notice](../licenses/WeedsJS.txt) with the generated assets. The cooker stages hash-checked source files and Three.js r187 in a temporary directory before importing either package. Only the cooked geometry and vertex data ship in the game.
 
 Run `node tools/studio/weeds.mjs --check` offline from the repository root with Node alone. This checks the recipe, notice and binary against [plants.json](../src/assets/props/vellara/plants.json), including bounds, normals, indices and collapsed triangles.
 
@@ -268,21 +268,30 @@ The comparison used the projects’ public documentation. The game includes no n
 
 ## Renderer compatibility
 
-The plant generator uses Three.js r187 in an isolated directory. Only its compact geometry and vertex data enter Classic. This avoids loading a second renderer during a match.
+All active game documents require **Three.js r187 and WebGL 2**. They work offline with the checked-in files. A separate [v52 snapshot](../versions/salvo-v52/) retains its original dependencies. Historical captures and release records describe the builds that produced them.
 
-Run the shader checks on both embedded Classic engines before changing a vendored dependency. To inspect a candidate, point the second command at a local copy of its ES module.
+Use Node 22 or newer to run the offline checks. The first command checks the active pins, entry points, loader types, color handling, buffer updates, multisampling and shader hooks. The second confirms both embedded HTML documents match the source.
 
 ```sh
 node tools/check_three.mjs
-node tools/check_three.mjs "$THREE_DIR/build/three.module.js"
+python3 tools/bundle.py --check
 ```
 
-The command returns a failure for known incompatibilities. It checks selected shader and API assumptions, so a pass still needs rendered comparisons. See the [Three.js migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide).
+To reproduce the vendor files from npm, use a fresh directory outside the checkout. Only the install step needs network access.
 
-| Document | Tested | Result |
-| --- | --- | --- |
-| Classic | Shipped r128, offline r185 and r187 API comparisons | Both candidates change the color conversion, legacy encoding flags, packed RGBE skies, PCF depth sampler, multisample targets and [debris buffer ranges](../src/environment/wreckage.js). Verify the [surface hooks](../src/environment/facades.js), [leaf shader](../src/environment/verge.js), debris buffers and wet pavement in both lighting states. The r187 comparison also flags the cube UV mapping check for the pitcher. |
-| Sublevel Five | Shipped r128, offline r185 and r187 API comparisons | The [floor shader](../src/modes/sublevel-five/environment.js) checks the revision and injects the light mask into a call whose name and arguments have changed. Recheck ceiling reflections and light leaks in all four rooms with power off and on. |
-| Pier 07 | Shipped r185, isolated r187 browser trial | The offline match, controller recovery, history reset and post-processing checks passed. A 960 × 540 comparison at the harbor lane camera matched pixel for pixel in Chromium with Mesa. This single view does not establish parity across the district or measure hardware performance. |
+```sh
+deps=$(mktemp -d)
+npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund --save-exact three@0.187.0 esbuild@0.25.12
+node tools/vendor_three.mjs "$deps" --check
+node tools/check_three.mjs "$deps/node_modules/three/build/three.module.js"
+```
 
-The r187 renderer needs WebGL 2. Classic and Sublevel Five embed scripts in standalone documents. Updating them involves packaging matching renderer and loader code and revisiting their WebGL 1 fallbacks. Keep the renderer revision with every new capture and performance record.
+Omit `--check` on the vendor command to regenerate the shared browser script, both Pier modules and the two license notices. Run `python3 tools/bundle.py` after changing the shared script. Check Pier with `(cd modes/pier-07 && bash tools/check.sh)`. For a future update, read the [migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide) and test the candidate module before changing pins. Review the Pier hashes and the separate [plant recipe](../tools/studio/weeds.mjs) on every update.
+
+| Game | Compatibility checks in the rendered game |
+| --- | --- |
+| Classic | The palette helper already converts sRGB to linear. Classic disables automatic color conversion for numeric colors and tags albedo textures as sRGB. Sky and counter RGBE captures decode into linear half floats for prefiltered cubemaps. Check the [counter and brass UVs](../tools/check_portals.js), shadows in Ferro, bloom, the [leaf shader](../src/environment/verge.js), wet reflections and [debris uploads](../src/environment/wreckage.js). |
+| Sublevel Five | The [room mask](../src/modes/sublevel-five/environment.js) targets the r187 point-light call. Check the floor, lamp spill and the host material handoff on powered and unpowered routes. |
+| Pier 07 | The standalone and hosted versions share the same ESM core. Repeat the [ten walking views](../modes/pier-07/docs/measurements/README.md), local match and history reset. |
+
+Follow the [district review commands](map-reviews.md) and save the renderer version with each capture. A matching shader signature alone cannot establish visual parity or hardware performance.

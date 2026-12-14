@@ -177,7 +177,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
           }
           if(!changed)continue;
           // Re-evaluate from the original tint, even for non-monotonic
-          // replay seeks and after the indexed WebGL1 fallback expands.
+          // replay seeks and for both indexed and expanded geometry.
           const feet=removed?run.feet.filter(p=>!removed.has(p.i)):run.feet;
           const lamps=removed?run.lamps.filter(l=>!removed.has(l.owner)):run.lamps;
           run.paint(run,position.array,color.array,!!geometry.index,feet,lamps,tileContact?.array);

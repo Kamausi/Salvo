@@ -509,7 +509,7 @@ function oasisRoads(group,aoAt,basin){
         const x=p.x-v.z*offset,z=p.z+v.x*offset;
         const light=aoAt(x,z)*((basin?.58:.84)+.08*Math.sin(.96*d+.61*x-.82*z)+.06*hash3(row,0,col,13));
         const k=pos.length/3;
-        // Fade the two ends into the ground using r128's vertex alpha.
+        // Fade the two ends into the ground using vertex alpha.
         // Keep the receiver at a fixed clearance to avoid depth fighting.
         pos.push(x,.008,z);colors.push(light,light*.96,light*.91,(basin?.72:.7)*start*end);uv.push(col/cols,d/7.46);
         if(row&&col)index.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1);
@@ -597,7 +597,7 @@ function oasisShrubMaterial(){
       `);
       // Preserve the sky-facing normal on the reverse of each cutout.
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',
-        '#include <normal_fragment_begin>\nnormal=normalize(vNormal); geometryNormal=normal;');
+        '#include <normal_fragment_begin>\nnormal=normalize(vNormal); nonPerturbedNormal=normal;');
     };
     SHARED_MATS.add(mat);SHARED_TEX.add(map);MAT.oasisStraw=mat;
   }

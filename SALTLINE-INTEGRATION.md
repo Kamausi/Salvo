@@ -1,5 +1,7 @@
 # Saltline integration and coverage
 
+> This document records an earlier release. The [active browser builds](docs/studio-stack.md#renderer-compatibility) now use Three.js r187 and WebGL 2.
+
 Revision 111 adds a native Relay Assault mission, coordinated PvE attacks, a
 cosmetic mission debrief, generated environmental acoustics, a build-time weapon
 content contract, cached gun surfaces and explicit depth/effect budgets. These

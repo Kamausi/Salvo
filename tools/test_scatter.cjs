@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../src/environment/scatter.js'),'utf8');
 const lib=vm.runInNewContext(source+'\nSalvoScatter',{THREE});
 const b={x0:-.8,x1:.8,y0:0,h:1.2,z0:-.15,z1:.15};

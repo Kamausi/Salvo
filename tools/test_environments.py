@@ -216,7 +216,7 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze])=>{
   const air=typeof DEPTH_FX!=='undefined'?DEPTH_FX.stats():{};
   if(air.airMode!==undefined){
     const inYard=MAPID===1&&CFG.gfx===3&&qLevel===3&&POST.on();
-    const mode=inYard?(WEATHER?-1:renderer.shadowMap.enabled&&sun.shadow.map?.texture?2:1):0;
+    const mode=inYard?(WEATHER?-1:renderer.shadowMap.enabled&&sun.shadow.map?.depthTexture?2:1):0;
     if(air.airMode!==mode)throw Error('Unexpected atmosphere '+JSON.stringify(air));
   }
   const png=canvas.toDataURL('image/png');
@@ -374,7 +374,7 @@ def main():
     parser.add_argument('--out', '--output', type=Path, default=Path('environment-review'))
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
     parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
-    parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances')
+    parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances for Vellara and Ferro')
     parser.add_argument('--collapse',action='store_true',help='Record a local support failure, impact, cover and reset in Ferro or Vellara')
     parser.add_argument('--last-side', action='store_true',
                         help='Keep one wall standing during the Old Town collapse check')
@@ -398,6 +398,8 @@ def main():
     args = parser.parse_args()
     if not (args.width > 0 and args.height > 0 and 0 < args.fov < 180):
         parser.error('Expected positive dimensions and a field of view between 0 and 180 degrees')
+    if args.portals and any(key not in ('vellara', 'ferro') for key in args.maps):
+        parser.error('--portals requires --map vellara, ferro or both. Use tools/test_layouts.cjs for the other districts.')
     if args.landing and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
         parser.error('Use --landing with one --map and optional ground --view marks')
     if args.targets and args.view:
@@ -426,7 +428,7 @@ def main():
     output = args.out / 'environments.json'
 
     def failure(text):
-        errors.append(str(text)[:800])
+        errors.append(str(text)[:8000])
         print('FAIL', errors[-1], flush=True)
 
     def route(r):
@@ -462,7 +464,13 @@ def main():
             page.wait_for_function("typeof BOOTED!=='undefined'&&(BOOTED||BOOT_FAILED)",polling=100)
             if not page.evaluate('BOOTED'):
                 raise RuntimeError(page.evaluate("document.getElementById('err').textContent"))
-            print('Classic ready',flush=True)
+            report['renderer'] = page.evaluate("""() => {
+                const gl = renderer.getContext();
+                return {three: THREE.REVISION, gl: gl.getParameter(gl.VERSION)};
+            }""")
+            print('Classic ready', report['renderer'], flush=True)
+            if args.source and (report['renderer']['three'] != '187' or 'WebGL 2' not in report['renderer']['gl']):
+                raise RuntimeError('Unexpected Classic renderer')
             for key in args.maps:
                 try:
                     i = list(VIEWS).index(key)

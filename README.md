@@ -1,6 +1,6 @@
 # SALVO
 
-SALVO is a first-person shooter you can play offline in a browser.
+SALVO is a first-person shooter you can play offline in a browser with WebGL 2.
 
 **[Download the game and source from main](https://github.com/Kamausi/Salvo/archive/refs/heads/main.zip)** · [Walk the districts](docs/vertical-access.md) · [Review the maps](docs/map-reviews.md)
 
@@ -30,7 +30,7 @@ These are in-engine views from the player camera with the HUD and actors hidden.
 
 ### Build and compatibility
 
-**Which version of Three.js runs each map?** Old Town and the other six Classic maps share r128. Sublevel Five embeds a second copy of r128. Pier 07 loads r185 separately. The r187 plant generator exports geometry at build time. Updating that generator leaves the game's rendering code unchanged. The [compatibility review](docs/studio-stack.md#renderer-compatibility) covers the remaining work for color conversion, shaders and dynamic geometry. Use the [single-district comparison](docs/visual-targets/README.md#comparing-one-district) to check a candidate at identical camera positions.
+**Three.js r187 and WebGL 2** power all seven Classic maps, Sublevel Five and Pier 07. Enable hardware acceleration in a WebGL 2 browser. Classic and Sublevel Five embed the same offline library, including the r187 GLTF loader and skeleton utilities. Pier 07 uses ES modules from the same upstream release. [Rebuild or check all three renderers](docs/studio-stack.md#renderer-compatibility) with the pinned vendor tool. The separate [v52 source archive](versions/salvo-v52/) keeps its original dependencies for historical builds.
 
 Classic runs a 60 Hz C++/WebAssembly simulation. Its release baseline is revision 111, Relay Assault (2026-11-15, replay build `m43ghh`). The repository adds cloud saves, environment work and the waterfront scene. [manifest.json](manifest.json) describes the imported release. Use `python3 tools/bundle.py --check` to verify the current browser build.
 
@@ -176,7 +176,7 @@ The [visual review guide](docs/visual-targets/README.md) covers captures, source
 
 ## Vellara waterfront · Pier 07
 
-[Pier 07](modes/pier-07/README.md) is Vellara’s waterfront district. It uses a separately loaded Three.js r185 scene and an offline infantry match. The old town and waterfront have distinct playable boundaries. It includes an original lightmapped district, two traversable buildings, reproducible source assets, a C++ lighting tool and browser tests. The original Relay Assault package below remains available.
+[Pier 07](modes/pier-07/README.md) is Vellara’s waterfront district. It uses a separately loaded Three.js r187 scene and an offline infantry match. The old town and waterfront have distinct playable boundaries. It includes an original lightmapped district, two traversable buildings, reproducible source assets, a C++ lighting tool and browser tests. The original Relay Assault package below remains available.
 
 Run `python3 -m http.server 8931 --bind 127.0.0.1` at the repository root, then open [SALVO](http://127.0.0.1:8931/). Choose **Vellara / Pier 07** next to Settings on the main hub. The mode opens as its own document so only one renderer owns input, sound and the canvas. Choose **Main menu** before deploying, while paused, or after a match to return to the hub. You can also open [the waterfront directly](http://127.0.0.1:8931/modes/pier-07/).
 
@@ -237,8 +237,8 @@ src/                  editable source; edit here, then rebuild
   styles/             base.css (fonts, HUD, menus), front-reference.css (loadout geometry), front-end.css (gate, hubs, lobbies)
   cloud-save.js       Settings → Cloud save: Supabase sign-in and save upload/download (added in this repo)
   supabase-config.js  built-in Supabase project URL and publishable key (empty by default)
-  vendor/             three.js r128 and its GLTFLoader (MIT)
-  modes/sublevel-five/ the Zombies mode: its own document, game.js, zombies.css and three.js build,
+  vendor/             Three.js r187, GLTFLoader and SkeletonUtils (MIT)
+  modes/sublevel-five/ the Zombies mode: its own document, game.js, zombies.css and shared renderer,
                       embedded into game.js as ZOMBIES_CONTENT at build time
   assets/             binary assets that the build inlines as base64:
     sim.wasm          the compiled match simulation

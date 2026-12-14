@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {createHash}=require('node:crypto');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../src/environment/dust.js'),'utf8');
 const globals={THREE,WEATHER:0,SUN:new THREE.Vector3(.46,.71,.54).normalize()};
 const dust=vm.runInNewContext(source+'\nSalvoDust',globals);

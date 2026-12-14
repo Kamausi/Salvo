@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {createHash}=require('node:crypto');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const source=fs.readFileSync(path.join(__dirname,'../src/environment/wreckage.js'),'utf8');
 const library=vm.runInNewContext(source+'\nSalvoWreckage',{THREE});
 // Pin representative post-fracture vertex streams including normals, UVs and tints.
@@ -56,6 +56,14 @@ function check(map){
     assert.equal(mesh.visible,expected.size>0);
     assert.equal(g.drawRange.count,fx.stats().triangles*3);
     assert.equal(position.data.array,original);
+    // r187 tracks component ranges until upload. A second edit before
+    // rendering must replace the previous range, including on compaction.
+    if(g.drawRange.count){
+      const {updateRanges,stride}=position.data;
+      assert.equal(updateRanges.length,1);
+      assert.equal(updateRanges[0].start,0);
+      assert.equal(updateRanges[0].count,g.drawRange.count*stride);
+    }
     assert.equal(shadow.count,expected.size);
     let start=0,index=0;
     for(const {b,count,kind} of expected.values()){

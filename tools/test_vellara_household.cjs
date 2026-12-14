@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {createHash}=require('node:crypto');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const file=f=>fs.readFileSync(path.join(__dirname,'../src',f));
 const env=name=>file('environment/'+name+'.js').toString();
 const game=file('game.js').toString();

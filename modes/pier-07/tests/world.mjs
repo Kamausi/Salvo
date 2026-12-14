@@ -8,6 +8,11 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {atlasSize, diffuse, materials, world} from '../src/world.mjs';
+import * as core from '../vendor/three.core.min.js';
+import * as three from '../vendor/three.module.min.js';
+
+assert.equal(three.REVISION, '187', 'Pier 07 renderer revision');
+assert.equal(three.Vector3, core.Vector3, 'Scene and renderer must share one Three.js core');
 
 const vector = (p, n = 3) => Array.isArray(p) && p.length === n && p.every(Number.isFinite);
 const rgb = p => vector(p) && p.every(x => x >= 0);

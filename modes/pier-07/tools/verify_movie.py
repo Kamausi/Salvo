@@ -15,9 +15,10 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def validate_session(session, events):
+def validate_session(session, events, *, archived=False):
     require((session['width'],session['height'])==(3840,2160),'Expected a native UHD capture')
-    require(session['three']=='185','Unexpected renderer version')
+    revision = '185' if archived else '187'
+    require(session['three']==revision, f'Expected a Three.js r{revision} capture')
     fps = session['fps']
     require(fps > 0 and session['duration']==20 and session['frames']==fps*20,
             'Capture duration or sample count changed')
@@ -93,10 +94,11 @@ def main():
     cli.add_argument('directory',type=Path)
     cli.add_argument('movie',type=Path)
     cli.add_argument('--out',type=Path)
+    cli.add_argument('--archived-r185', action='store_true', help='Check an original r185 recording')
     args=cli.parse_args()
     session=json.loads((args.directory/'session.json').read_text())
     events=json.loads((args.directory/'events.json').read_text())
-    counts=validate_session(session,events)
+    counts=validate_session(session,events,archived=args.archived_r185)
     metadata=inspect_movie(args.movie,session)
     report=compare(args.directory,args.movie,session)
     text=json.dumps(dict(**metadata,events=counts,**report),indent=2)

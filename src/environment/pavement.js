@@ -91,7 +91,7 @@ function markPaving(material) {
       float stains=1.-smoothstep(.23,1.41+.83*flow.b,trace);
       run=max(run,uFountain*stream*(.23+.77*depth));
       diffuseColor.rgb*=1.-.19*uFountain*stains;
-      float mortarPocket=${material.userData.civic?'texture2D(normalMap,vUv).a':'0.'};
+      float mortarPocket=${material.userData.civic?'texture2D(normalMap,vNormalMapUv).a':'0.'};
       damp=max(damp,run*.94);
       pockets+=run*.096+mortarPocket*.073;
       `:''}

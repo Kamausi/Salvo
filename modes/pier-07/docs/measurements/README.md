@@ -1,6 +1,12 @@
 # Pier 07 performance and recording
 
-## Current lighting and terraced coast
+## Three.js r187 image comparison
+
+The offline r185 and r187 exports matched at all ten walking stops in Chromium 156.0.8078.79 on Linux with Mesa software rendering. The comparison covered 5,184,000 RGB pixels. It checks the scene at these viewpoints only. The recorded frame times and movies below still use r185.
+
+Both exports used `?capture=1&w=960&h=540`, the [walking cameras](../../tools/walk.mjs) in route order at 1.65 m, and the [stills procedure](../../tools/stills.py) with one frame at 1/60 s after each post history reset. Each canvas was read as PNG. In alphabetical order by stop ID, the concatenated decoded RGB bytes produced SHA-256 `54f3fe732f8a5e19115bb32c459584fc095173d822a935a7a0f80205db01473c` on both revisions. Different drivers can produce different pixels.
+
+## Lighting and terraced coast
 
 These runs use commit [a60359e](https://github.com/Kamausi/Salvo/commit/a60359eb04ee6ee3d6b9c67bfee81bbfa29e25bf) on Linux with four CPU cores, Chromium 156 and Mesa llvmpipe through ANGLE. They ran sequentially, with the same gameplay route. There were 198 spatial batches and 307,610 scene triangles including scatter. WebGL rendered into a linear HDR buffer for SDR presentation.
 

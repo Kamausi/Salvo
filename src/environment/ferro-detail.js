@@ -27,7 +27,7 @@ const ferroDetail=(()=>{
     const surface=`
       {
         vec3 p=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
-        vec3 face=geometryNormal*mat3(viewMatrix);
+        vec3 face=nonPerturbedNormal*mat3(viewMatrix);
         bool top=abs(face.y)>.707;
         vec3 u=top?vec3(1.,0.,0.):abs(face.x)>abs(face.z)?
           vec3(0.,0.,-sign(face.x)):vec3(sign(face.z),0.,0.);
@@ -35,7 +35,7 @@ const ferroDetail=(()=>{
         vec2 metres=vec2(dot(p,u),dot(p,v));
         // Formed siding has a 2 m stock repeat. Its local grain stays
         // attached to the panel as it folds during structural loss.
-        ${kind==="siding"?"metres=vUv*2.;":""}
+        ${kind==="siding"?"metres=vMapUv*2.;":""}
         vec2 fine=mat2(.8,.6,-.6,.8)*metres*${concrete?"1.19":"2.17"};
         vec3 pores=texture2D(${detail},fine).rgb;
         vec2 slope=mat2(.8,-.6,.6,.8)*(pores.rg*2.-1.);

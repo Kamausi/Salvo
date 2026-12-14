@@ -1,6 +1,9 @@
 # index.html and modes/sublevel-five/index.html are built from src/ by tools/bundle.py.
 /index.html linguist-generated=true -diff
 modes/sublevel-five/index.html linguist-generated=true -diff
+# Rebuilt from pinned upstream code with tools/vendor_three.mjs.
+src/vendor/three-r187.js linguist-vendored=true -diff
+modes/pier-07/vendor/three.*.min.js linguist-vendored=true -diff
 *.wasm binary
 *.glb binary
 *.bin binary

@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as playwright:
     page.goto('http://127.0.0.1/pier')
     page.wait_for_function('''window.salvo || document.querySelector("#brief").innerText.startsWith("Could not")''')
     assert not failures,failures
-    assert page.evaluate('salvo.stats.three')=='185'
+    assert page.evaluate('salvo.stats.three')=='187'
     assert page.evaluate('salvo.game.targets.filter(t=>t.children.some(c=>c.isSkinnedMesh)).length')==6
     if directory:=os.getenv('PIER_SHOTS'):
         page.screenshot(path=str(Path(directory)/'menu.jpg'))

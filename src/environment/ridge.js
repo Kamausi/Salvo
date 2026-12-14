@@ -145,7 +145,7 @@ function kessaPowderMaps(prints){
   }
   function texture(data,colour){
     const tex=new THREE.DataTexture(new Uint8Array(data.buffer),size,size,THREE.RGBAFormat);
-    tex.encoding=colour?THREE.sRGBEncoding:THREE.LinearEncoding;
+    tex.colorSpace=colour?THREE.SRGBColorSpace:THREE.NoColorSpace;
     tex.wrapS=tex.wrapT=prints?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;
     tex.anisotropy=ANISO;tex.generateMipmaps=true;
     tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;

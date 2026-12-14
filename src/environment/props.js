@@ -224,6 +224,9 @@ function vellaraEwer(f,u,y,out){
     map.wrapT=relief.n.wrapT=relief.r.wrapT=THREE.ClampToEdgeWrapping;
     for(const t of [map,relief.n,relief.r])SHARED_TEX.add(t);
     const aoMap=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/ewer_ao.webp@@",true);
+    // Only the separate light bake uses the split UV atlas. Packed
+    // occlusion, roughness and metalness elsewhere share channel zero.
+    aoMap.channel=2;
     aoMap.wrapS=aoMap.wrapT=THREE.ClampToEdgeWrapping;
     MAT[key]=std({map,normalMap:relief.n,roughnessMap:relief.r,roughness:.82,aoMap,aoMapIntensity:.72});
     shopFinish(MAT[key],.46);

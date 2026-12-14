@@ -3,7 +3,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../src',file));
 const env=name=>read('environment/'+name+'.js').toString();
 const game=read('game.js').toString();

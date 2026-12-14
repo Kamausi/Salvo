@@ -2,7 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const read=name=>fs.readFileSync(path.join(__dirname,'../src',name));
 const game=read('game.js').toString(),wasm=new WebAssembly.Module(read('assets/sim.wasm'));
 const section=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));

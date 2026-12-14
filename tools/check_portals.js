@@ -1,6 +1,8 @@
 // Run in the actual Three.js world after batching. A gap in the collider
 // alone does not prove the window, shutter, counter or shop sign was cut.
 () => {
+  if(THREE.REVISION!=='187'||THREE.ColorManagement.enabled)
+    throw Error('Unexpected Classic Three.js revision or colour pipeline');
   const volumes=[], problems=new Set();
   for (const r of floorplan.rooms.values()) {
     for (const d of r.doors.concat(r.windows)) {
@@ -59,14 +61,18 @@
   if(MAPID===0&&floorplan.destructible){
     const jug=worldGroup.children.find(m=>m.material===MAT.vellaraEwer);
     if(!jug?.geometry.attributes.bid||!jug.material.normalMap||!jug.material.roughnessMap||
-        !jug.material.aoMap||!jug.geometry.attributes.uv2||
+        jug.material.aoMap?.channel!==2||!jug.geometry.attributes.uv2||
+        jug.material.map?.colorSpace!==THREE.SRGBColorSpace||
+        jug.material.aoMap.colorSpace!==THREE.NoColorSpace||
         jug.geometry.attributes.uv2===jug.geometry.attributes.uv||
-        jug.material.envMap?.mapping!==THREE.CubeUVReflectionMapping)
+        !jug.material.envMap?.isPMREMTexture||!jug.material.envMap.isCubeTexture)
       throw Error("Missing Well Street glaze or structural owner");
     for(const mat of [MAT.balance_weight,MAT.balance_pan]){
       const brass=worldGroup.children.find(m=>m.material===mat);
       if(!brass?.geometry.attributes.bid||!mat.map||!mat.normalMap||!mat.aoMap||
           mat.roughnessMap!==mat.metalnessMap||mat.aoMap!==mat.metalnessMap||
+          mat.aoMap.channel!==0||mat.aoMap.colorSpace!==THREE.NoColorSpace||
+          mat.map.colorSpace!==THREE.SRGBColorSpace||mat.normalMap.colorSpace!==THREE.NoColorSpace||
           mat.envMap!==jug.material.envMap||!mat.map.flipY)
         throw Error("Missing brass balance material, probe or owner");
     }

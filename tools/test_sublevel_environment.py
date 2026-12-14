@@ -40,10 +40,50 @@ window.sublevelReview={
     OPTIONS.fov=fov;
     if(typeof facility!=='undefined' && !(await facility.ready).every(Boolean))
       throw Error('Missing offline environment texture');
+    if (THREE.REVISION==='187') {
+      if (!(renderer.getContext() instanceof WebGL2RenderingContext) ||
+          renderer.outputColorSpace!==THREE.SRGBColorSpace || !THREE.ColorManagement.enabled)
+        throw Error('Sublevel requires WebGL 2 with colour management enabled');
+      if (typeof THREE.GLTFLoader!=='function' || typeof THREE.SkeletonUtils?.clone!=='function')
+        throw Error('Sublevel and Classic must use the same Three.js helpers');
+      for (const id of ['terrazzo','checker','slab','flag','block','wood']) {
+        const m=MAT[id];
+        if (m.map.colorSpace!==THREE.SRGBColorSpace || m.normalMap.colorSpace!==THREE.NoColorSpace ||
+            (m.roughnessMap && m.roughnessMap.colorSpace!==THREE.NoColorSpace))
+          throw Error('Incorrect surface encoding on '+id);
+      }
+      for (const id of ['hatch','brick','tile','orb']) {
+        const {map,bumpMap}=MAT[id];
+        if (map.colorSpace!==THREE.SRGBColorSpace || bumpMap.colorSpace!==THREE.NoColorSpace)
+          throw Error('Relief must sample raw canvas data on '+id);
+      }
+      // Check every floor, even when this run only visits the intake hall.
+      for (const [zone,id] of ['terrazzo','checker','slab','flag'].entries()) {
+        const shader={uniforms:{},fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+        MAT[id].onBeforeCompile(shader,renderer);
+        if (!shader.fragmentShader.includes('directLight.color *= floorVisibility(') ||
+            !shader.fragmentShader.includes('reflectedLight.indirectSpecular+=ceilingTint') ||
+            shader.uniforms.ceilingLocations.value.length!==[5,6,3,2][zone])
+          throw Error('Missing room lighting on '+id);
+      }
+    }
     // Isolate the world from both camera overlays. Use the normal round reset.
     resetGame();PM.root.visible=false;updateWorld(1/60);
     return {grid:[...grid],props:[...prop],zones:[...zoneOf],windows:windows.length,
             doors:doors.length,version:THREE.REVISION,touch:isTouch};
+  },
+  async checkParentMaterial(){
+    if (THREE.REVISION!=='187') return;
+    // Classic's packed linear tint and the canvas pigment have different transfer functions.
+    const color=0x4080bc;
+    const url=document.createElement('canvas').toDataURL();
+    await installWeapons({
+      textures:{canvas:{url,repeat:[1,1],wrap:[THREE.RepeatWrapping,THREE.RepeatWrapping]}},
+      models:{pistol:{muzzle:[0,0,0],parts:[{p:new Float32Array([0,0,0,1,0,0,0,1,0]),color,map:'canvas'}]}}
+    });
+    const m=salvoWeaponTemplates.pistol.children[0].material;
+    if (m.color.getHex(THREE.LinearSRGBColorSpace)!==color || m.map?.colorSpace!==THREE.SRGBColorSpace)
+      throw Error('Host material transfer mismatch');
   },
   power(){turnOnPower();updateWorld(1/60)},
   cycle(){
@@ -134,7 +174,8 @@ def main():
         assert not failures, failures
         assert 60 <= a.fov <= 100
         state = page.evaluate('fov=>sublevelReview.init(fov)',a.fov)
-        assert (state['version'], state['doors'], state['windows']) == ('128', 4, 14)
+        assert (state['doors'], state['windows']) == (4, 14)
+        assert state['version'] in (('128', '187') if a.html else ('187',))
         if a.power:
             page.evaluate('sublevelReview.power()')
         data = {k: state[k] for k in ['doors','windows','version','touch']}
@@ -156,6 +197,7 @@ def main():
             page.screenshot(path=str(a.out/(name+'-play.png')), timeout=60000)
         data['reset'] = page.evaluate('sublevelReview.cycle()')
         assert data['reset'] == {'gates': 4, 'lamps': 8}
+        page.evaluate('sublevelReview.checkParentMaterial()')
         assert not failures, failures
         b.close()
     (a.out/'results.json').write_text(json.dumps(data, indent=2)+'\n')

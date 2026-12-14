@@ -141,8 +141,8 @@ function atmosphereDome(t){
         c+=sunTint*(.45*inner*halo+core*5.*disc)*(1.-.85*cloud);
         gl_FragColor=vec4(mix(haze,c,skyMask),1.);
         #include <tonemapping_fragment>
-        #include <encodings_fragment>
-        // r128 applies built-in fog *after* output encoding. On the direct
+        #include <colorspace_fragment>
+        // Three applies built-in fog after output encoding. On the direct
         // path match that exact horizon, while the post target stays linear.
         #ifdef TONE_MAPPING
           gl_FragColor.rgb=mix(haze,gl_FragColor.rgb,smoothstep(0.,.08,up));
@@ -185,7 +185,7 @@ function atmosphereSurface(sh){
     reflectedLight.indirectDiffuse*=(1.-.28*seam)*(vec3(1.)+.17*bounce*uSkyGround);
   `).replace('#include <fog_fragment>',`
     #if defined(USE_FOG) && !defined(FOG_EXP2)
-    // Retain r128 fog for the streets and every other theme. Use one
+    // Retain standard fog for the streets and every other theme. Use one
     // extinction calculation per distant surface, without stacking fog.
     if(uVellaraAir>.5 && length(sitePoint.xz)>110.){
       float belt=length(sitePoint.xz);
@@ -211,7 +211,7 @@ function atmosphereSurface(sh){
       coast=mix(coast,vec3(.79,.83,.90),.64*mist);
       // Close the far belt into the same horizon tint as the dome.
       coast=mix(coast,fogColor,smoothstep(.78*fogFar,fogFar,range));
-      vec3 street=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,fogDepth));
+      vec3 street=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth));
       gl_FragColor.rgb=mix(street,coast,smoothstep(110.,174.,belt));
     }else
     #endif
@@ -240,7 +240,7 @@ function atmosphereDepth(sh, surface=false){
   sh.fragmentShader='uniform float uVellaraRain;\n'+
     (surface?'':'uniform sampler2D uSkyField;\n')+
     sh.fragmentShader.replace('#include <tonemapping_fragment>',`
-      // The direct renderer has already encoded the street by the time r128
+      // The direct renderer has already encoded the street by the time Three
       // applies fog. Keep the source radiance for mixing light in the hills.
       vec3 hillRadiance=gl_FragColor.rgb;
       #include <tonemapping_fragment>
@@ -273,7 +273,7 @@ function atmosphereDepth(sh, surface=false){
         slopes=toneMapping(slopes);
       #endif
       slopes=linearToOutputTexel(vec4(slopes,1.)).rgb;
-      vec3 street=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,fogDepth));
+      vec3 street=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth));
       gl_FragColor.rgb=mix(street,slopes,smoothstep(110.,156.,belt));
     }else
     #endif

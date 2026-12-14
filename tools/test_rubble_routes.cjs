@@ -4,7 +4,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const THREE=require('../src/vendor/three-r128.js');
+const THREE=require('./three-classic.cjs');
 const context=vm.createContext({THREE,TextEncoder,TextDecoder,performance,console,
   fetch(){throw Error('Unexpected network request');}});
 const read=file=>fs.readFileSync(path.join(__dirname,'../src',file));
