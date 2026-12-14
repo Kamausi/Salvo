@@ -63,7 +63,7 @@ function effects(scene){
 }
 
 export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
-  const initialFov=camera.fov, win=globalThis.window, doc=globalThis.document;
+  const initialFov=camera.fov, win=globalThis.window, doc=canvas?.ownerDocument??globalThis.document;
   const calm=win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:1;
   const player=new T.Vector3(),velocity=new T.Vector3(),direction=new T.Vector3();
   const solids=colliders.map(({min,max})=>new T.Box3(new T.Vector3(...min),new T.Vector3(...max)));
@@ -144,14 +144,16 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
   });
   listen(win,'keyup',e=>pressed.delete(e.code));
   listen(canvas,'contextmenu',e=>{if(live())e.preventDefault()});
-  listen(canvas,'pointerdown',e=>{
+  // Pointer events only report the first press and final release of a
+  // chord. Mouse events track both buttons independently, even in lock.
+  listen(canvas,'mousedown',e=>{
     if(!live())return;
     if(e.button===2)scope=true;
     if(e.button!==0)return;
     if(locked())held=queued=true;
     else drag={x:e.clientX,y:e.clientY,moved:0};
   });
-  listen(win,'pointerup',e=>{
+  listen(win,'mouseup',e=>{
     if(e.button===2)scope=false;
     if(e.button===0){if(live()&&drag&&drag.moved<6)queued=true;drag=null;held=false;}
   });

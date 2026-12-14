@@ -134,3 +134,42 @@ for(const top of [1.17,.92]){
   }
 }
 console.log('Movement OK: stance, braking, headroom, walls, cover, cadence and input reset');
+
+// Mouse button chords generate one pointerdown and one pointerup for an
+// entire drag. There is, however, one mouse event per individual button.
+{
+  const oldWin=globalThis.window;
+  const canvas=new EventTarget(),win=globalThis.window=new EventTarget();
+  const doc=canvas.ownerDocument=Object.assign(new EventTarget(),{pointerLockElement:canvas});
+  let state;
+  const game=makeGame({scene:new Scene(),camera:new PerspectiveCamera(),canvas,onState:value=>state=value});
+  const down=(button,first=false)=>{
+    if(first)canvas.dispatchEvent(Object.assign(new Event('pointerdown'),{button}));
+    canvas.dispatchEvent(Object.assign(new Event('mousedown'),{button}));
+  };
+  const up=(button,last=false)=>{
+    if(last)win.dispatchEvent(Object.assign(new Event('pointerup'),{button}));
+    win.dispatchEvent(Object.assign(new Event('mouseup'),{button}));
+  };
+  try{
+    for(const first of [0,2]){
+      game.start();down(first,true);down(2-first);
+      game.step(.2);
+      assert.ok(state.aim>.9 && state.ammo===28,'Both buttons should work together');
+      up(first);game.step(.2);
+      assert.equal(state.ammo,first===0?28:26);
+      assert.equal(state.aim>.9,first===0);
+      up(2-first,true);
+      const ammo=state.ammo;game.step(.25);
+      assert.equal(state.ammo,ammo);assert.ok(state.aim<.04);
+    }
+    game.start();doc.pointerLockElement=null;
+    down(0,true);up(0,true);game.step(.2);assert.equal(state.ammo,29);
+    down(0,true);win.dispatchEvent(new Event('pointercancel'));up(0,true);
+    game.step(.2);assert.equal(state.ammo,29);
+  }finally{
+    game.dispose();
+    if(oldWin===undefined)delete globalThis.window;else globalThis.window=oldWin;
+  }
+}
+console.log('Mouse input OK: both button orders, drag fallback and cancel');
