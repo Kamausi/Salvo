@@ -1,0 +1,30 @@
+{
+  "origin": "Original image-generated surface art for SALVO. The WebP atlases are the build inputs.",
+  "color": "sRGB",
+  "textures": [
+    {
+      "file": "spall.webp",
+      "role": "Torn brickwork, limestone, cracks and loose lime powder",
+      "columns": 2,
+      "rows": 2,
+      "alpha": true,
+      "sha256": "62a1333c42d28a77877046b9e4c6433886603446f308fcf0d74ce3f817a348bb"
+    },
+    {
+      "file": "travel.webp",
+      "role": "Scuffed saddle leather over herringbone luggage canvas",
+      "columns": 1,
+      "rows": 2,
+      "alpha": false,
+      "sha256": "e1a253ec92a6bc903259854e32f1f0ae9f2adce1ea071caf6a7ed86c0385602b"
+    },
+    {
+      "file": "weave.webp",
+      "role": "Side-by-side faded wool rugs with woven borders",
+      "columns": 2,
+      "rows": 1,
+      "alpha": false,
+      "sha256": "5495290640617821b3048b760295b2f60d471411c6b7047ea62b965bb2d8fe9a"
+    }
+  ]
+}

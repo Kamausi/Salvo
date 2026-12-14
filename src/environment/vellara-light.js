@@ -1,6 +1,6 @@
 // Old Town floor bounce. Reuse the material batches and the authored shop
 // openings. Direct sun and moving shadows still come from the shadow map.
-const {vellaraSlab,vellaraSoffit,vellaraDeckLighting}=(()=>{
+const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
   const layouts=new WeakMap(), ranges=new WeakMap();
 
   function layoutOf(room){
@@ -23,7 +23,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting}=(()=>{
     }
     return lamps;
   }
-  function sources(room,h){
+  function sources(room,h,items){
     // Half-landings see the upper portions of the downstairs openings.
     const layout=layoutOf(room);
     let storey=layout[0];
@@ -47,6 +47,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting}=(()=>{
     // shapes for treads, walls, rails and furniture.
     const feet=room.parts.filter(o=>o.y0<h+.025&&o.h>h+.06)
       .map(({x0,x1,z0,z1,i})=>({x0,x1,z0,z1,i}));
+    if(items)for(const p of items)if(p.type!=="rug"&&Math.abs(p.base-h)<.025)feet.push(p);
     return {lamps,holes,feet};
   }
 
@@ -64,10 +65,16 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting}=(()=>{
       for(let k=0;k<feet.length;k++){
         const o=feet[k];
         const dx=Math.max(o.x0-x,0,x-o.x1),dz=Math.max(o.z0-z,0,z-o.z1);
-        dist2=Math.min(dist2,dx*dx+dz*dz);
+        // Loose chips cast a shallow, elliptical contact shadow within
+        // the reserved envelope. Only solid furniture darkens the full box.
+        if(o.type==="chips"){
+          const u=(2*x-o.x0-o.x1)/(o.x1-o.x0),v=(2*z-o.z0-o.z1)/(o.z1-o.z0);
+          dist2=Math.min(dist2,.012+.081*(u*u+v*v));
+        }else dist2=Math.min(dist2,dx*dx+dz*dz);
       }
       // Broad bounce occlusion, then a much closer shadow at the plinth.
-      const ao=1-.38*Math.exp(-dist2*6.8)-.42*Math.exp(-dist2*98);
+      const pile=run.wearAt?1-.18*run.wearAt(x,z):1;
+      const ao=pile*(1-.38*Math.exp(-dist2*6.8)-.42*Math.exp(-dist2*98));
       if(contact)contact[i]=Math.round((1-ao)*255);
       for(let k=0;k<lamps.length;k++){
         const l=lamps[k];
@@ -101,7 +108,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting}=(()=>{
 
   // Keep the old slab's underside and exposed edges, including their UVs.
   // Only the upward face needs a grid. Both draws inherit the same part ID.
-  function vellaraSlab(room,mat,w,h,d,x,y,z,col,tile){
+  function vellaraSlab(room,mat,w,h,d,x,y,z,col,tile,items){
     if(MAPID!==0)return box(mat,w,h,d,x,y,z,col,{tu:tile});
     const shell=new THREE.BoxGeometry(w,h,d);
     const {position:p,normal:n,uv}=shell.attributes;
@@ -117,7 +124,11 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting}=(()=>{
     const a=top.attributes;
     for(let i=0;i<a.position.count;i++)
       a.uv.setXY(i,(x+a.position.getX(i))/tile,(z+a.position.getZ(i))/tile);
-    litFace(mat,top,x,y+h*.5,z,col,sources(room,y+h*.5),shade);
+    litFace(mat,top,x,y+h*.5,z,col,sources(room,y+h*.5,items),shade);
+  }
+
+  function vellaraLitRunner(room,geo,x,y,z,items,wearAt){
+    litFace("vellaraWeave",geo,x,y,z,"#fffaf2",{...sources(room,y,items),wearAt},shade);
   }
 
   function litFace(mat,geo,x,y,z,col,sources,paint){
@@ -269,5 +280,5 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting}=(()=>{
     litFace("valeLime",vault,x,top,z,"#eddab9",{sides:storey.sides,feet,lamps,plan},shadeVault);
   }
 
-  return {vellaraSlab,vellaraSoffit,vellaraDeckLighting};
+  return {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner};
 })();

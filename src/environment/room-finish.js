@@ -327,6 +327,52 @@ function vellaraOpalLamp(lamp){
   }
 }
 
+// The shelf planner already excludes 167 mm either side of each lamp.
+// Stay within that strip and require a single panel behind the full drop.
+function vellaraSwitch(room,storey,lamp){
+  const {run:{f,u,a,z},y}=lamp,{floor,dressing}=storey;
+  if(lamp.rosette||!room.edge||room.levels.length>2||u-a<.17||z-u<.17)return;
+  if(dressing.some(p=>p.f===f&&Math.abs(p.u-u)<p.w/2+.105))return;
+  const center=floor+1.29,base=center+.044,cap=y-.166;
+  if(cap-base<.28)return;
+  const side=storey.sides.find(s=>s.f===f);
+  if(vellaraWearSites(room,side,storey).some(p=>Math.abs(p.u-u)<p.w/2+.06&&
+      p.y+p.h/2>center-.06&&p.y-p.h/2<cap))return;
+  const [x,v]=fpoint(f,u,-.02);
+  const wall=room.parts.find(p=>p.role==="wall"&&p.face===f.id&&
+    x>=p.x0+.09*Math.abs(f.tx)&&x<=p.x1-.09*Math.abs(f.tx)&&
+    v>=p.z0+.09*Math.abs(f.tz)&&v<=p.z1-.09*Math.abs(f.tz)&&
+    p.y0<=center-.06&&p.h>=y+.172);
+  if(!wall||room.parts.some(p=>p.role==="cabinet"&&p.y0<cap&&p.h>floor&&
+    x>=p.x0-.29&&x<=p.x1+.29&&v>=p.z0-.29&&v<=p.z1+.29))return;
+  FerroOwners.withId(wall.i+1,()=>{
+    const brass="#ad834a",patina="#725335",ivory="#ebd8b3",bakelite="#412e25";
+    const disc=(du,h,out,r,d,col,n=12,mat="metal")=>
+      fput(mat,new THREE.CylinderGeometry(r,r,d,n),f,u+du,h,out,col,{rx:Math.PI/2});
+    const pipe=(h,length,r,c)=>fput("metal",new THREE.CylinderGeometry(r,r,length,10),
+      f,u,h,.014,c);
+    pipe((cap+base)/2,cap-base,.0085,brass);
+    for(const end of [cap-.012,base+.012])pipe(end,.024,.012,patina);
+    for(const t of [.21,.79]){
+      const h=base+t*(cap-base);
+      fbox("metal",f,u,h,.003,.055,.014,.006,patina);
+      pipe(h,.015,.011,brass);
+      for(const s of [-1,1])disc(s*.021,h,.007,.003,.003,"#69482c",6);
+    }
+    // Glazed round backplate, stepped phenolic insert and tilted lever.
+    disc(0,center,.004,.052,.008,patina,24);
+    disc(0,center,.015,.049,.017,ivory,24,"plain");
+    fput("plain",new THREE.TorusGeometry(.043,.004,6,24),f,u,center,.023,"#dac499");
+    disc(0,center,.027,.029,.012,bakelite,18,"plain");
+    disc(0,center,.034,.018,.004,brass);
+    for(const s of [-1,1])disc(.036*s,center,.024,.003,.003,patina,6);
+    fput("metal",new THREE.CylinderGeometry(.004,.005,.02,8),f,u,center+.004,.044,
+      brass,{rx:1.13});
+    fput("plain",new THREE.SphereGeometry(.007,10,6),f,u,center+.008,.052,bakelite);
+  });
+  return wall;
+}
+
 function vellaraRoomWindow(f,d,trim,floor){
   const {u,width,bottom,top}=d,h=top-bottom;
   const space=f.W*.5-Math.abs(u)-width*.5;
@@ -745,53 +791,6 @@ function vellaraRoomStairs(room,storey,color){
   }
 }
 
-// Chips in the rendering reveal courses of the underlying limestone. The
-// uneven rim dies back into the existing wall plane. A shared UV projection
-// keeps mortar lines aligned across adjacent areas of missing plaster.
-function vellaraWallWear(room,{f,bays},storey){
-  if(room.id>=24||f.W<3.24)return;
-  const {floor,top,level}=storey;
-  const seed=hash3(f.cx,level,f.cz,room.id);
-  function patch(cx,cy,w,h){
-    if(cx-w/2<-f.W/2||cx+w/2>f.W/2||cy-h/2<floor||cy+h/2>top)return;
-    if(bays.some(d=>Math.abs(d.u-cx)<(w+d.width)*.5+.17&&
-        cy+h/2>d.bottom-.12&&cy-h/2<d.top+.22))return;
-    const [x,z]=fpoint(f,cx,-.004);
-    const mount=FerroOwners.at(x,cy,z);
-    const owner=room.parts.find(p=>p.i===mount-1);
-    // Never bridge an aperture, a wall cut, or a corner return.
-    if(owner){
-      const lo=f.nx?owner.z0:owner.x0,hi=f.nx?owner.z1:owner.x1;
-      const center=f.nx?z:x;
-      if(owner.face!==f.id||center-w/2<lo||center+w/2>hi||
-         cy-h/2<owner.y0||cy+h/2>owner.h)return;
-    }
-    const geo=new THREE.PlaneGeometry(w,h,7,5);
-    const {position:p,uv}=geo.attributes,gain=[];
-    for(let i=0;i<p.count;i++){
-      const u=p.getX(i),v=p.getY(i);
-      const grit=hash3(cx+u,cy+v,seed,87);
-      const edge=Math.hypot(2*u/w,2*v/h);
-      const flake=Math.max(-.55,Math.min(1,(.678-edge)*4.1+grit*1.44-.54));
-      p.setZ(i,flake*.004);
-      uv.setXY(i,(cx+u)/2.38+seed,(cy+v)/2.38+seed);
-      gain.push((.56+.32*grit)*(.67+.25*flake));
-    }
-    geo.computeVertexNormals();geo.userData.hearthLight=gain;
-    FerroOwners.withId(mount,()=>fput("valeStone",geo,f,cx,cy,0,"#cda580"));
-  }
-  if(f.id===room.edge&&level===0){
-    const climb=(room.reverse?-1:1)*(f.nx?f.tz:f.tx);
-    const corner=-climb*(f.W*.5-.72);
-    patch(corner,floor+1.517,1.076,.949);
-    patch(corner+climb*.62,floor+1.27,.409,.422);
-  }else if(seed>.33){
-    const side=seed>.58?1:-1;
-    patch(side*(f.W*.5-.721),floor+1.474,1.27,.68+.35*seed);
-    patch(side*(f.W*.5-.481),floor+2.04,.61,.334);
-  }
-}
-
 function vellaraRoomFinish(room,S){
   if(MAPID!==0)return;
   oasisWaterSkin("vellaraRoomPrint",1024,1024,vellaraRoomPrints,.68,.045);
@@ -814,6 +813,7 @@ function vellaraRoomFinish(room,S){
     vellaraRoomStairs(room,storey,color);
     for(const lamp of lamps)vellaraOpalLamp(lamp);
     vellaraRoomGallery(storey,trade);
+    for(const lamp of lamps)if(vellaraSwitch(room,storey,lamp))break;
   }
   return layout;
 }

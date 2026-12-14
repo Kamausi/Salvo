@@ -110,3 +110,83 @@ assert.equal(play(0,300,null,0),play(220,300,null,0));
 assert.notEqual(play(0,150,'concrete',0),concrete);
 assert.notEqual(play(0,150,'wood',0),wood);
 console.log('Ferro and Vellara scatter passed 300 impacts, 80-site replacement, replay, budgets, contact, height and cleanup.');
+
+// Isolated damage must read as the material that broke. Pane shards settle
+// outside every face, with their contact stamps on the same paving course.
+for(const face of ['-x','+x','-z','+z']){
+  const scene=new THREE.Scene(),fx=lib.create(scene,0);
+  const batch=name=>scene.getObjectByName('Ground breakup / '+name);
+  const cx=face==='-x'?6.09:face==='+x'?23.91:0;
+  const hx=face.endsWith('x')?.014:.7,hz=hx===.014?.7:.014;
+  const pane={x0:cx-hx,x1:cx+hx,z0:-hz,z1:hz,y0:1,h:2.2,role:'glass',face};
+  assert(fx.land(pane,'glass',119));
+  const chips=batch('aggregate'),contact=batch('contact'),pos=chips.geometry.attributes.position;
+  assert(chips.count>=24&&chips.count<=31);
+  assert.equal(chips.count,contact.count);
+  for(let i=0;i<chips.count;i++){
+    chips.getMatrixAt(i,yaw);
+    const x=Math.abs(yaw.elements[12]),y=x>6?.001:x>5.21?.01:.005;
+    assert(Math.abs(yaw.elements[13]-y)<1e-6,'Detached from street');
+    for(let k=0;k<pos.count;k++){
+      v.fromBufferAttribute(pos,k).applyMatrix4(yaw);
+      assert(v.y>=y-1e-6&&v.y<y+.01);
+      assert((face.endsWith('x')?v.x-cx:v.z)*(face[0]==='+'?1:-1)>.09,'Shard inside reveal');
+    }
+    contact.getMatrixAt(i,yaw);
+    assert(Math.abs(yaw.elements[13]-y)<1e-6);
+  }
+  assert(fx.land(b,'wood',47));
+  assert.equal(batch('lath').count,4);
+  assert(fx.land({...b,role:'wreckage'},'concrete',52));
+  assert.equal(batch('coppo').count+batch('channel').count+batch('limestone').count,0);
+  assert.equal(contact.count,fx.stats().pieces);
+  fx.dispose();
+}
+
+// Drive an actual staged wall failure, then clear one native pile. Verify
+// that retired panes land exactly once and cleared cover stays gone.
+(async()=>{
+  const context=vm.createContext({THREE,TextEncoder,TextDecoder,performance,console});
+  const read=file=>fs.readFileSync(path.join(__dirname,'../src',file));
+  const load=(file,name)=>vm.runInContext(read(file)+'\n'+name,context,{filename:file});
+  const R=load('vendor/rapier.js','SALVO_RAPIER');
+  await R.init();
+  for(const name of ['support','crush','fragments','rubble','wreckage'])
+    load('environment/'+name+'.js','void 0');
+  const rooms=load('environment/floorplan.js','SalvoRooms');
+  const destruction=load('environment/destruction.js','SalvoDestruction');
+  const x=new WebAssembly.Instance(new WebAssembly.Module(read('assets/sim.wasm'))).exports;
+  x.sim_set_map(0);x.sim_set_mode(0);x.sim_set_rules(0);x.sim_spectate(0);
+  x.sim_init(1123,0,1,1,10000);
+  const plan=rooms.install(x,{map:0,fracture:3,floorplan:rooms.revision,cascade:2});
+  const scene=new THREE.Scene(),scatter=lib.create(scene,0),deposits=[];
+  const {land}=scatter;
+  let tick=0;
+  scatter.land=(bounds,kind,key)=>{
+    if(bounds.role)deposits.push({tick,bounds});
+    return land(bounds,kind,key);
+  };
+  const control=destruction.create(R,x,scene,plan,1123,{scatter});
+  function step(lost=[]){
+    tick++;
+    x.sim_clear_events();control.beforeTick();
+    for(const p of lost)x.sim_sc_box_damage(p.i,x.sim_box_hp(p.i));
+    x.sim_tick();control.afterTick(0);
+  }
+  try{
+    const room=plan.rooms.get(16);
+    step(room.parts.filter(p=>p.role==='wall'&&p.y0===0));
+    for(let i=0;i<150;i++)step();
+    const glass=deposits.filter(o=>o.bounds.role==='glass');
+    assert.equal(glass.length,room.windows.length);
+    assert.equal(new Set(glass.map(o=>o.bounds.i)).size,glass.length);
+    assert(glass.every(o=>o.tick>20));
+    const pile=control.cover()[0];
+    assert(pile);
+    step([pile]);
+    assert(!control.cover().some(p=>p.i===pile.i));
+    assert.equal(deposits.filter(o=>o.bounds.role==='wreckage'&&o.bounds.i===pile.i).length,1);
+  }finally{control.dispose();}
+  assert.equal(scene.children.length,0);
+  console.log('Vellara windows, timber and cleared pile deposits passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});

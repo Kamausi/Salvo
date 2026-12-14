@@ -1,0 +1,234 @@
+{
+  "sha256": "56d42e3389abc0145a4ec436acabcc57f83521006ab1b332c739455968eaa528",
+  "tier": 3,
+  "maps": [
+    {
+      "id": 0,
+      "name": "Vellara",
+      "weather": 0,
+      "half": 30,
+      "boxes": 674,
+      "meshes": 194,
+      "gi": true,
+      "geometries": 194,
+      "vertices": 4883786,
+      "triangles": 5740655,
+      "geometryBytes": 285652636,
+      "views": [
+        {
+          "path": "0-vellara-view1.png",
+          "sha256": "7559cb24a16b3d8ee73cc7b066f55b54eb4e6f8e5e3db3e52027ab55e54a7363",
+          "feet": [
+            8.5,
+            0,
+            -1.2200000286102295
+          ],
+          "eye": [
+            8.5,
+            1.6199999523162842,
+            -1.2200000286102295
+          ],
+          "target": [
+            11.64,
+            0.99,
+            -0.0
+          ],
+          "fov": 52,
+          "width": 3840,
+          "height": 2160,
+          "planar": 512,
+          "depthBits": 24,
+          "vehicles": 2,
+          "airMode": 0,
+          "drawCalls": 500,
+          "renderedTriangles": 19311665,
+          "post": true,
+          "blackSquare": 0
+        },
+        {
+          "path": "0-vellara-view2.png",
+          "sha256": "3f319284c93d6d5b8cb503a82f59241322ff2ddc18e0fabccfca2cd6bfa5c583",
+          "feet": [
+            21.959999084472656,
+            0,
+            28.1299991607666
+          ],
+          "eye": [
+            21.959999084472656,
+            1.6199999523162842,
+            28.1299991607666
+          ],
+          "target": [
+            22.94,
+            0.92,
+            29.59
+          ],
+          "fov": 52,
+          "width": 3840,
+          "height": 2160,
+          "planar": 512,
+          "depthBits": 24,
+          "vehicles": 2,
+          "airMode": 0,
+          "drawCalls": 392,
+          "renderedTriangles": 18502894,
+          "post": true,
+          "blackSquare": 0
+        },
+        {
+          "path": "0-vellara-view3.png",
+          "sha256": "8f0412598cb8c249e24ecf7079dd76053a67e117d5ab292f43b8a5ea02c26d9b",
+          "feet": [
+            10.3100004196167,
+            0,
+            -1.309999942779541
+          ],
+          "eye": [
+            10.3100004196167,
+            1.6199999523162842,
+            -1.309999942779541
+          ],
+          "target": [
+            11.53,
+            0.22,
+            -2.23
+          ],
+          "fov": 52,
+          "width": 3840,
+          "height": 2160,
+          "planar": 512,
+          "depthBits": 24,
+          "vehicles": 2,
+          "airMode": 0,
+          "drawCalls": 457,
+          "renderedTriangles": 19343158,
+          "post": true,
+          "blackSquare": 0
+        },
+        {
+          "path": "0-vellara-view4.png",
+          "sha256": "00cc78ff4729aec244fa91e669fe5fd455ec69ab6bde86faed73d1800f24fb4b",
+          "feet": [
+            10.649999618530273,
+            0,
+            -0.49000000953674316
+          ],
+          "eye": [
+            10.649999618530273,
+            1.6199999523162842,
+            -0.49000000953674316
+          ],
+          "target": [
+            11.62,
+            0.96,
+            0.06
+          ],
+          "fov": 52,
+          "width": 3840,
+          "height": 2160,
+          "planar": 512,
+          "depthBits": 24,
+          "vehicles": 2,
+          "airMode": 0,
+          "drawCalls": 484,
+          "renderedTriangles": 19306201,
+          "post": true,
+          "blackSquare": 0
+        },
+        {
+          "path": "0-vellara-view5.png",
+          "sha256": "bdca3f495025b587cb72e95f9996c790f485afa9c55d0963645e737fdb1cd1e2",
+          "feet": [
+            -9.449999809265137,
+            0,
+            10.920000076293945
+          ],
+          "eye": [
+            -9.449999809265137,
+            1.6199999523162842,
+            10.920000076293945
+          ],
+          "target": [
+            -7.7,
+            0.65,
+            9.56
+          ],
+          "fov": 52,
+          "width": 3840,
+          "height": 2160,
+          "planar": 512,
+          "depthBits": 24,
+          "vehicles": 2,
+          "airMode": 0,
+          "drawCalls": 719,
+          "renderedTriangles": 21601729,
+          "post": true,
+          "blackSquare": 0
+        },
+        {
+          "path": "0-vellara-view6.png",
+          "sha256": "16de966b532869191d0e98ea02e0dec3c78444017797dae4797acd5986dd3dc6",
+          "feet": [
+            21.959999084472656,
+            0,
+            28.1299991607666
+          ],
+          "eye": [
+            21.959999084472656,
+            1.6199999523162842,
+            28.1299991607666
+          ],
+          "target": [
+            17.97,
+            0.98,
+            23.22
+          ],
+          "fov": 52,
+          "width": 3840,
+          "height": 2160,
+          "planar": 512,
+          "depthBits": 24,
+          "vehicles": 2,
+          "airMode": 0,
+          "drawCalls": 968,
+          "renderedTriangles": 22528184,
+          "post": true,
+          "blackSquare": 1
+        },
+        {
+          "path": "0-vellara-landing-12-1-1.png",
+          "sha256": "f3e2f31a0a8b8d37ac62bed5932a1f4c4832681f4937ad0e1d3639c1cae9a263",
+          "feet": [
+            -15.774999618530273,
+            2.7200000286102295,
+            -28.27219581604004
+          ],
+          "eye": [
+            -15.774999618530273,
+            4.339999980926514,
+            -28.27219581604004
+          ],
+          "target": [
+            -23.63,
+            3.53,
+            -26
+          ],
+          "fov": 52,
+          "width": 3840,
+          "height": 2160,
+          "planar": 0,
+          "depthBits": 24,
+          "vehicles": 2,
+          "airMode": 0,
+          "drawCalls": 361,
+          "renderedTriangles": 14376801,
+          "post": true,
+          "blackSquare": 0
+        }
+      ],
+      "portals": 70
+    }
+  ],
+  "failures": [],
+  "browser": "156.0.8078.79"
+}

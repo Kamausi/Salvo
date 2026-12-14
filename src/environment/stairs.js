@@ -177,17 +177,26 @@ function roomFront(f,room,S) {
 
 function buildRoom(room,S) {
   const {box:b,thickness:t,ceiling,levels}=room;
+  const household=MAPID===0?vellaraHousehold(room):null;
   vellaraTileMaterial();
   vellaraBoards();
   const stone=S.tower, timber="#ad865f";
   vellaraSoffit(room,b.w,b.h-ceiling,b.d,b.cx,(ceiling+b.h)*.5,b.cz,S.band);
   // Finish just above the street surface, without a physical threshold.
-  vellaraSlab(room,"entryTiles",b.w-t,.018,b.d-t,b.cx,b.y0+.008,b.cz,stone?"#b3aba0":"#f2e9dc",2.24);
+  vellaraSlab(room,"entryTiles",b.w-t,.018,b.d-t,b.cx,b.y0+.008,b.cz,stone?"#b3aba0":"#f2e9dc",2.24,household?.items);
   for(const part of room.parts)FerroOwners.withId(part.i+1,()=>{
     const {x0,x1,z0,z1,h,y0,role}=part;
     if(role==="wall")return;
     const w=x1-x0,d=z1-z0,x=(x0+x1)/2,z=(z0+z1)/2;
-    if(role==="cabinet"){vellaraCabinet(room,part,S);return;}
+    if(role==="cabinet"){
+      if(household?.tables.has(part)){
+        const f=facesOf(b).find(f=>f.id===part.face);
+        const depth=f.nx?w:d;
+        const inner=face(f.id,x+depth*.5*f.nx,z+depth*.5*f.nz,-f.nx,-f.nz,f.nx?d:w);
+        vellaraSupper(inner,0,y0+(y0===b.y0?.017:0),inner.W,depth,h-y0-(y0===b.y0?.017:0),room.id*1847);
+      }else vellaraCabinet(room,part,S);
+      return;
+    }
     if(role==="rail"){
       box("valeLime",w,h-y0-.061,d,x,(h+y0-.061)*.5,z,S.wall,{tu:1.6});
       box("wood",w+.024,.061,d+.024,x,h-.0305,z,"#674434",{tu:1.81});
@@ -201,7 +210,7 @@ function buildRoom(room,S) {
     if(role!=="step"){
       const finish=role==="landing"||stone?"valeStone":"vellaraBoards";
       vellaraSoffit(room,w,h-y0-.021,d,x,(h+y0-.021)*.5,z,S.band);
-      vellaraSlab(room,finish,w,.021,d,x,h-.0105,z,finish==="valeStone"?S.stone:"#ffffff",2.4);
+      vellaraSlab(room,finish,w,.021,d,x,h-.0105,z,finish==="valeStone"?S.stone:"#ffffff",2.4,household?.items);
       return;
     }
     const onX=room.edge.endsWith("x"),returning=room.routes[0].length>2;
@@ -216,7 +225,10 @@ function buildRoom(room,S) {
         stone?S.stone:timber,{tu:1.19});
     box("metal",onX?w-.042:.022,.007,onX?.022:d-.042,x-ox*lip,h-.001,z-oz*lip,"#aa8552");
   });
-  if(MAPID===0)vellaraFurnishings(room,S,vellaraRoomFinish(room,S));
+  if(household){
+    vellaraFurnishings(room,S,vellaraRoomFinish(room,S),household.tables);
+    vellaraDressFloors(room,household.items);
+  }
 }
 
 // District sideboards share joinery and the actual native cabinet bounds.

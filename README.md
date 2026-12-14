@@ -18,6 +18,14 @@ SALVO is a first-person shooter you can play offline in a browser.
 
 Both views come from the player camera in a local Team Deathmatch. The capture tool placed the player on each side of the window. Move sideways to see the shelves shift behind the frame. All 28 panes in the current local layout look into actual rooms. [See the window checks and repeat the walk](docs/vertical-access.md#old-town-window-checks).
 
+### Inside the homes of Old Town
+
+[![Water jars by the stairs, a breakfast table, the market barrel and an upstairs room in Vellara](docs/visual-targets/frames/vellara-household.webp)](docs/visual-targets/frames/vellara-household.webp)
+
+Start in **East Arcade**. The fish shop has two places set for breakfast, a travel case left beside the door and broken plaster above the skirting. Walk from the tiles onto the wool rug and listen for the softer tread. On **West Well Street**, climb to the rooms above the shops. The floorboards, rug and loose masonry follow the floor if the building loses support.
+
+These are in-engine views from the player camera with the HUD and actors hidden. [Compare the art reference](docs/visual-targets/vellara-household.webp) and [reproduce the seven 4K captures](docs/visual-targets/README.md#old-town-household-review). The current [map review](docs/map-reviews.md) calls out repeated wall finishes, sparse upstairs rooms and remaining hardware tests. The small props and light switches are scenic details. The tables occupy existing breakable furniture positions.
+
 ### Build and compatibility
 
 Classic runs a 60 Hz C++/WebAssembly simulation with Three.js r128. Its release baseline is revision 111, Relay Assault (2026-11-15, replay build `m43ghh`). The repository adds cloud saves, environment work and a separate Three.js r185 waterfront scene. [manifest.json](manifest.json) describes the imported release. Use `python3 tools/bundle.py --check` to verify the current browser build.
@@ -140,6 +148,8 @@ node tools/test_vellara_shelves.cjs
 node tools/test_vellara_bench.cjs
 node tools/test_vellara_books.cjs
 node tools/test_vellara_bread.cjs
+node tools/test_vellara_household.cjs
+node tools/test_vellara_switch.cjs
 node tools/test_vellara_layouts.cjs
 node tools/test_vellara_horizon.cjs
 python3 tools/test_district_benchmark.py

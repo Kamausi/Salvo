@@ -216,16 +216,58 @@ const SalvoScatter=(()=>{
     const contact=mark("contact",solids.reduce((n,m)=>n+m.instanceMatrix.count/LIMIT,0),.8);
     const tint=new THREE.Color(),matrix=new THREE.Matrix4(),size=new THREE.Vector3();
     let disposed=false,landed=0;
-    function place(mesh,x,z,yaw,w,h,d,color,gain=1){
-      matrix.makeRotationY(yaw).scale(size.set(w,h,d)).setPosition(x,GROUND,z);
+    function place(mesh,x,z,yaw,w,h,d,color,gain=1,y=GROUND){
+      matrix.makeRotationY(yaw).scale(size.set(w,h,d)).setPosition(x,y,z);
       tint.setHex(color).convertSRGBToLinear().multiplyScalar(gain);
       mesh.setMatrixAt(mesh.count,matrix);
       mesh.setColorAt(mesh.count++,tint);
     }
+    // Local breaks leave smaller deposits than a collapsed roof. Project
+    // the long axis onto the actual bay so the densest part of the fan
+    // stays at the sill, broken furniture or former cover footprint.
+    function remnant(b,kind,rand,offcut){
+      const glass=kind==="glass",wooden=kind==="wood";
+      const w=b.x1-b.x0,d=b.z1-b.z0,xLong=w>=d,yaw=xLong?0:Math.PI/2;
+      const along=Math.min(1,Math.max(w,d)*.5),across=Math.min(.79,Math.min(w,d)*.5);
+      const cx=(b.x0+b.x1)*.5,cz=(b.z0+b.z1)*.5;
+      const outward=glass&&b.face[0]==="-"?-1:1;
+      const colors=glass?[0x628586,0xabc2bf,0x79969b,0xc3e6e5,0x8fa7a3]:
+        wooden?[0xe4c28f,0x844b28,0xb98453,0x593621]:[0xdcbf95,0xa78368,0xd29b73,0xc7ae95];
+      const reach=glass?.4:across;
+      // Glass falls outside. Match the cobbles, flagstones and drainage
+      // strip in vellaraStonework instead of using the higher interior tile.
+      const paving=x=>!glass?GROUND:Math.abs(x)>6?.001:Math.abs(x)>5.21?.010:.005;
+      for(const s of [-1,1]){
+        const t=along*s*.37,l=glass?outward*(.38+.06*s):s*reach*.23;
+        const x=cx+(xLong?t:l);
+        place(stain,x,cz+(xLong?l:t),yaw,along*1.46,1,reach*1.57,
+          glass?0x91a2a2:wooden?0xa57950:0x9e8166,glass?.42:1,paving(x));
+      }
+      if(wooden)for(let j=0;j<4;j++){
+        const t=(rand()-.5)*along,l=(rand()-.5)*reach*1.52;
+        const len=Math.min(.76,along*(.6+.58*rand()));
+        offcut(wood,cx+(xLong?t:l),cz+(xLong?l:t),yaw+(rand()-.5)*1.18,
+          len,len*(.1+.08*rand()),Math.min(.067,len*.095),colors[j]);
+      }
+      const n=(glass?24:wooden?16:29)+Math.floor(rand()*8);
+      for(let i=0;i<n;i++){
+        const t=(rand()-.5)*2*along;
+        // The outside edge of a wall is 9 cm from the pane. Even the
+        // nearest sharp sliver clears it. No fragments hang on a ledge.
+        const l=glass?outward*(.23+.72*rand()**2):(rand()-.5)*2*reach;
+        const len=glass?.028+.135*rand()**2:.042+.198*rand()**2;
+        const depth=len*(wooden?.11+.17*rand():.29+.51*rand());
+        const height=glass?.003+.006*rand():Math.min(.072,depth*(.3+.68*rand()));
+        const x=cx+(xLong?t:l);
+        offcut(stone,x,cz+(xLong?l:t),rand()*TAU,
+          len,depth,height,colors[i%colors.length],paving(x));
+      }
+    }
     function land(b,kind,seed){
-      if(disposed||!b||!["concrete","metal","wood"].includes(kind)||
+      const glass=town&&kind==="glass"&&b?.role==="glass"&&["+x","-x","+z","-z"].includes(b.face);
+      if(disposed||!b||(!glass&&!["concrete","metal","wood"].includes(kind))||
         ![b.x0,b.x1,b.y0,b.h,b.z0,b.z1,seed].every(Number.isFinite)||
-        Math.abs(b.y0)>.1||b.x0>=b.x1||b.z0>=b.z1||b.y0>=b.h)return false;
+        (glass?b.y0<=0:Math.abs(b.y0)>.1)||b.x0>=b.x1||b.z0>=b.z1||b.y0>=b.h)return false;
       // Compact by whole site, never by material. This keeps contact
       // shadows attached even when the next surface has different pieces.
       const retired=sites.length===LIMIT?sites.shift():null;
@@ -238,7 +280,24 @@ const SalvoScatter=(()=>{
         }
         counts[i]=m.count;
       }
-      const rand=stream(seed),pick=colors=>colors[Math.floor(rand()*colors.length)];
+      const rand=stream(seed);
+      function offcut(mesh,x,z,a,len,depth,height,col,y){
+        place(mesh,x,z,a,len,height,depth,col,.69+rand()*.44,y);
+        place(contact,x,z,a,len*1.64,1,depth*1.68+height*.92,0x17110e,1,y);
+      }
+      if(town&&(glass||kind==="wood"||b.role==="wreckage"))remnant(b,kind,rand,offcut);
+      else collapse(b,kind,rand,offcut);
+      for(const [i,m] of batches.entries()){
+        counts[i]=m.count-counts[i];
+        m.visible=m.count>0;
+        if(counts[i]||retired?.[i])m.instanceColor.needsUpdate=m.instanceMatrix.needsUpdate=true;
+      }
+      sites.push(counts);
+      landed++;
+      return true;
+    }
+    function collapse(b,kind,rand,offcut){
+      const pick=colors=>colors[Math.floor(rand()*colors.length)];
       const w=b.x1-b.x0,d=b.z1-b.z0;
       const span=Math.min(2.35,Math.max(w,d)),size=Math.min(1.71,.22+span*.82);
       const yaw=(w<d?Math.PI/2:0)+(rand()-.5)*1.11;
@@ -251,17 +310,13 @@ const SalvoScatter=(()=>{
       place(stain,cx,cz,yaw,size*1.88,1,size*1.15,town?0xc2845f:metal?0xad825d:0xc3b59d);
       place(stain,cx+dx*.46,cz+dz*.46,-angle,size*1.44,1,size*.52,0xdfc39c);
       if(rand()<.58)place(stain,cx-dx*.32,cz-dz*.32,yaw+.57,size*1.21,1,size*.54,0x9e886e);
-      function offcut(mesh,x,z,a,len,depth,height,col){
-        place(mesh,x,z,a,len,height,depth,col,.69+rand()*.44);
-        place(contact,x,z,a,len*1.64,1,depth*1.68+height*.92,0x17110e);
-      }
       if(town){
         // In the piazza mixed masonry brings the roof courses down with
         // it. Pitch the larger fragments along the fall line, clustering
         // the smaller channels alongside their broken convex neighbours.
         const clay=[0xb35832,0x993e26,0xca693b,0x9e4528,0xd7804c,0x843b27];
         const lead=(rand()-.5)*.85,across=.13+rand()*.18;
-        const pairs=timber?Math.floor(rand()*2):1+Math.floor(rand()*3);
+        const pairs=1+Math.floor(rand()*3);
         for(let i=0;i<pairs;i++){
           const t=lead+(i-1)*.18,side=(rand()-.5)*.5;
           const x=cx+dx*t-dz*side,z=cz+dz*t+dx*side;
@@ -272,13 +327,13 @@ const SalvoScatter=(()=>{
           offcut(trim,x+dz*across,z-dx*across,yaw+(rand()-.5)*3.2,
             len*(.4+.43*rand()),depth*.77,Math.min(.057,depth*.3),pick(clay));
         }
-        const blocks=timber?0:rand()<.63?1:2;
+        const blocks=rand()<.63?1:2;
         for(let i=0;i<blocks;i++){
           const t=i?-.28:.07,len=Math.min(.81,size*(.19+.42*rand()));
           offcut(plinth,cx+dx*t,cz+dz*t,yaw+(rand()-.5)*2.3,len,
             Math.min(.271,len*.61),Math.min(.079,len*.21),pick([0xe4cfaa,0xd7bb92,0xbda37b]));
         }
-        const laths=timber?4:1+Math.floor(2*rand());
+        const laths=1+Math.floor(2*rand());
         for(let i=0;i<laths;i++){
           const t=.27*rand()-.19,side=.41*(rand()-.5),len=size*(.25+rand()*.52);
           const depth=Math.min(.116,len*(.068+rand()*.09));
@@ -329,14 +384,6 @@ const SalvoScatter=(()=>{
         const depth=len*(.45+.51*rand()),height=Math.min(.075,len*(.26+.49*rand()));
         offcut(stone,x,z,a,len,depth,height,col);
       }
-      for(const [i,m] of batches.entries()){
-        counts[i]=m.count-counts[i];
-        m.visible=m.count>0;
-        if(counts[i]||retired?.[i])m.instanceColor.needsUpdate=m.instanceMatrix.needsUpdate=true;
-      }
-      sites.push(counts);
-      landed++;
-      return true;
     }
     function dispose(){
       if(disposed)return;

@@ -110,6 +110,24 @@ Open `/tmp/vellara-review/review.html` offline. Select **Pier 07** or press **P*
 
 The collapse test removes the ground-floor supports of market shop 16 and checks house 14 across the lane. Follow all three cameras in the six phases described below. Watch the downpipes, projecting trim, laundry anchors, shelves and light pools as their supports fall. Compare restored glazing and cabinet contents after reset. Use `node tools/test_vellara_collapse.cjs` to exercise all 22 buildings. See the [studio workflow](../studio-stack.md) for counter and plant assets.
 
+### Old Town household review
+
+[Original visual target](vellara-household.webp) · [Four captured rooms](frames/vellara-household.webp) · [Seven source frames and cameras](vellara-household-captures.json)
+
+Use the browser capture setup above, Python 3.10 or later and ImageMagick for the optional JPEG package. From the repository root run
+
+```sh
+python3 tools/environment_assets.py
+node tools/test_vellara_household.cjs
+node tools/test_vellara_switch.cjs
+python3 tools/household_review.py /tmp/old-town-rooms --zip
+python3 tools/household_review.py /tmp/old-town-rooms --check
+```
+
+Six cameras place the player on the ground. The seventh walks up the stairs of building 12 to the first landing. Classic renders each dry High view with a 52° field of view and an eye 1.62 m above the feet. Actors and HUD are hidden. The tool checks the current bundle, GI, portals, camera data, PNG dimensions and each file's SHA-256. The archive contains 4:4:4 JPEGs at native dimensions and the original PNG report. Hashes describe the PNGs from that run. Driver differences can change individual pixels.
+
+Read the four-room sheet clockwise from top left as shots 6, 1, 7 and 5. Look for daylight on the water jars, worn cloth under the plates, the clear turn at the top of the stairs and the basket sitting on the barrel. Shots 2 through 4 isolate the damaged wall, case and meal. These are static composition checks. The software-rendered Linux run gives no Apple Silicon frame-rate measurement.
+
 ### Old Town with one side standing
 
 Use the full collapse in `/tmp/vellara-collapse` from the preceding commands. Repeat the west market test on the same build with one ground wall left standing. This catches an earlier problem where one wall held up both floor plates and the entire roof.

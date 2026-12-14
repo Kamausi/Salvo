@@ -21,6 +21,80 @@ function vellaraRafterPlan(room,storey){
   return {b,top,alongX,f,depth,center,clear,rows,slabs,beamH,pendant};
 }
 
+// The beech worktop and mill deliveries share one printed atlas. Either
+// can be the first part assembled when the world batches are rebuilt.
+function vellaraFornoMaterial(){
+  const tau=2*Math.PI;
+  const mat="vellaraForno";
+  freightMaterial(mat,1024,512,(g,w,h)=>{
+    const r=rng32(48163);
+    g.fillStyle="#e9d6ae";g.fillRect(0,0,w,h);
+    g.fillStyle="#f7e3c1";g.fillRect(0,318,656,194);
+    for(let j=0;j<8;j++){
+      g.fillStyle=["#c98b50","#c3844e","#d59864","#b77a43"][j%4];
+      g.fillRect(0,j*39,656,39);
+      g.fillStyle="#673a27";g.fillRect(0,j*39,656,1);
+      for(let i=0;i<46;i++){
+        const x=r()*740-40,y=r()*35+j*39;
+        g.strokeStyle=i%3?"#692c182a":"#ffdda648";g.lineWidth=.6+r();
+        g.beginPath();g.moveTo(x-320,y+3*r());
+        g.quadraticCurveTo(x,y-5*r(),x+177*r(),y+3*r());g.stroke();
+      }
+    }
+    // Scoring and flour smears follow the working area on the board.
+    for(let i=0;i<130;i++){
+      const x=164+r()*406,y=37+r()*192;
+      g.strokeStyle=i%4?"#562a163c":"#fff8ee58";g.lineWidth=.5+r();
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+63*(r()-.5),y+67*r());g.stroke();
+    }
+    for(let i=0;i<4500;i++){
+      const a=r()*tau,d=Math.sqrt(r()),x=344+246*d*Math.cos(a),y=123+96*d*Math.sin(a);
+      const k=(.6+5*r()**4)*(1.5-d);
+      g.fillStyle=i%4?"#fff8e597":"#fff1d449";g.fillRect(x,y,k,k*.85);
+    }
+    const red="#932e22",blue="#224251";
+    for(const y of [48,411]){
+      g.fillStyle=blue;g.fillRect(660,y,364,5);
+      g.fillStyle=red;g.fillRect(660,y+10,364,19);
+    }
+    g.textAlign="center";
+    for(const [name,y,size,col] of [["MOLINO VELLARA",155,27,blue],["FARINA",231,63,red],
+      ["TIPO 00",281,31,blue],["5 kg",378,24,red]]){
+      g.fillStyle=col;g.font="bold "+size+"px serif";g.fillText(name,842,y,266);
+    }
+    for(const side of [-1,1])for(let j=0;j<6;j++){
+      g.fillStyle=blue;g.beginPath();g.ellipse(842+side*(39+j*12),336-j*6,6,14,side*.44,0,tau);g.fill();
+    }
+    const img=g.getImageData(0,0,w,h),p=img.data;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=(y*w+x)*4,grain=(r()-.5)*28+(x>656?((x^y)&2?9:-9):0);
+      p[i]+=grain;p[i+1]+=grain;p[i+2]+=grain;
+    }
+    g.putImageData(img,0,0);
+  },.21,0,.84);
+  return mat;
+}
+
+// Centred on the base. Both the mill delivery and the smaller paper
+// packet on the kitchen board use the same printed flour label.
+function vellaraFlourSack(){
+  const tau=2*Math.PI;
+  const sack=new THREE.CylinderGeometry(1,1,1,40,26,true,Math.PI);
+  const {position:q,uv:label}=sack.attributes,fold=sack.userData.hearthLight=new Float32Array(q.count);
+  for(let i=0;i<q.count;i++){
+    const a=q.getX(i),b=q.getZ(i),t=q.getY(i)+.5,angle=tau*(label.getX(i)-.5);
+    const crease=Math.cos(7*angle+3*t)*.042+Math.sin(12*angle-6*t)*.026;
+    const bulge=1+crease+.074*Math.sin(4*t)-.13*Math.exp(-t*34);
+    const pinch=Math.max(0,(t-.71)/.29);
+    const x=.109*a*bulge,z=.087*b*bulge*(1-.98*pinch);
+    q.setXYZ(i,x,.328*t+.005*t*Math.sin(a*4),z);
+    label.setXY(i,(842+171*Math.sin(Math.max(-1.57,Math.min(1.57,angle))))/1024,1-(484-456*t)/512);
+    fold[i]=(.55+.72*Math.min(1,t*5))*(1+2.7*crease-.27*pinch);
+  }
+  sack.computeVertexNormals();
+  return sack;
+}
+
 function vellaraCrust(){
   if(!MAT.vellaraCrust){
     const r=rng32(9371);
@@ -378,57 +452,10 @@ const vellaraFurnishings=(()=>{
       add("fabric",towel,x,0,.23,ivory);
     }
 
-    // A beech worktop, a dusting of 00 flour and the mill's two-colour
-    // flour sack share one atlas. The shuttered shop and house on each
-    // side of the street use the same stock, with different work in hand.
+    // The shuttered shop and house on each side of the street use
+    // the same stock, with different work in hand.
     function bakeTable(){
-      const mat="vellaraForno";
-      freightMaterial(mat,1024,512,(g,w,h)=>{
-        const r=rng32(48163);
-        g.fillStyle="#e9d6ae";g.fillRect(0,0,w,h);
-        g.fillStyle="#f7e3c1";g.fillRect(0,318,656,194);
-        for(let j=0;j<8;j++){
-          g.fillStyle=["#c98b50","#c3844e","#d59864","#b77a43"][j%4];
-          g.fillRect(0,j*39,656,39);
-          g.fillStyle="#673a27";g.fillRect(0,j*39,656,1);
-          for(let i=0;i<46;i++){
-            const x=r()*740-40,y=r()*35+j*39;
-            g.strokeStyle=i%3?"#692c182a":"#ffdda648";g.lineWidth=.6+r();
-            g.beginPath();g.moveTo(x-320,y+3*r());
-            g.quadraticCurveTo(x,y-5*r(),x+177*r(),y+3*r());g.stroke();
-          }
-        }
-        // Scoring and flour smears follow the working area on the board.
-        for(let i=0;i<130;i++){
-          const x=164+r()*406,y=37+r()*192;
-          g.strokeStyle=i%4?"#562a163c":"#fff8ee58";g.lineWidth=.5+r();
-          g.beginPath();g.moveTo(x,y);g.lineTo(x+63*(r()-.5),y+67*r());g.stroke();
-        }
-        for(let i=0;i<4500;i++){
-          const a=r()*tau,d=Math.sqrt(r()),x=344+246*d*Math.cos(a),y=123+96*d*Math.sin(a);
-          const k=(.6+5*r()**4)*(1.5-d);
-          g.fillStyle=i%4?"#fff8e597":"#fff1d449";g.fillRect(x,y,k,k*.85);
-        }
-        const red="#932e22",blue="#224251";
-        for(const y of [48,411]){
-          g.fillStyle=blue;g.fillRect(660,y,364,5);
-          g.fillStyle=red;g.fillRect(660,y+10,364,19);
-        }
-        g.textAlign="center";
-        for(const [name,y,size,col] of [["MOLINO VELLARA",155,27,blue],["FARINA",231,63,red],
-          ["TIPO 00",281,31,blue],["5 kg",378,24,red]]){
-          g.fillStyle=col;g.font="bold "+size+"px serif";g.fillText(name,842,y,266);
-        }
-        for(const side of [-1,1])for(let j=0;j<6;j++){
-          g.fillStyle=blue;g.beginPath();g.ellipse(842+side*(39+j*12),336-j*6,6,14,side*.44,0,tau);g.fill();
-        }
-        const img=g.getImageData(0,0,w,h),p=img.data;
-        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-          const i=(y*w+x)*4,grain=(r()-.5)*28+(x>656?((x^y)&2?9:-9):0);
-          p[i]+=grain;p[i+1]+=grain;p[i+2]+=grain;
-        }
-        g.putImageData(img,0,0);
-      },.21,0,.84);
+      const mat=vellaraFornoMaterial();
       const [cx,cz]=fpoint(f,u,.213),side=cx<0?1:-1;
       const r=rng32(hash3(cx,base,cz,8801)*4294967296),y=.044;
       const pinAngle=(r()-.5)*.22,bag=-.258*side,pin=.096*side;
@@ -456,21 +483,7 @@ const vellaraFurnishings=(()=>{
       for(const x of [-.347,.347])post(x,.024,.385,.006,.004,bronze,"z");
       add(mat,board,0,y,.214,"#ffffff");
 
-      // A crimped paper bag with softened corners and a rolled top seam.
-      const sack=new THREE.CylinderGeometry(1,1,1,40,26,true,Math.PI);
-      const {position:q,uv:label}=sack.attributes,fold=sack.userData.hearthLight=new Float32Array(q.count);
-      for(let i=0;i<q.count;i++){
-        const a=q.getX(i),b=q.getZ(i),t=q.getY(i)+.5,angle=tau*(label.getX(i)-.5);
-        const crease=Math.cos(7*angle+3*t)*.042+Math.sin(12*angle-6*t)*.026;
-        const bulge=1+crease+.074*Math.sin(4*t)-.13*Math.exp(-t*34);
-        const pinch=Math.max(0,(t-.71)/.29);
-        const x=.109*a*bulge,z=.087*b*bulge*(1-.98*pinch);
-        q.setXYZ(i,x,.328*t+.005*t*Math.sin(a*4),z);
-        label.setXY(i,(842+171*Math.sin(Math.max(-1.57,Math.min(1.57,angle))))/1024,1-(484-456*t)/512);
-        fold[i]=(.55+.72*Math.min(1,t*5))*(1+2.7*crease-.27*pinch);
-      }
-      sack.computeVertexNormals();
-      add(mat,sack,bag,y,.196,"#fffdf1");
+      add(mat,vellaraFlourSack(),bag,y,.196,"#fffdf1");
       block(bag,y+.327,.196,.217,.018,.009,"#e0c793","fabric");
       block(bag,y+.331,.201,.213,.003,.002,"#9f4733","fabric");
 
@@ -1137,7 +1150,7 @@ const vellaraFurnishings=(()=>{
     }
   }
 
-  return function vellaraFurnishings(room,S,layout){
+  return function vellaraFurnishings(room,S,layout,tables){
     if(MAPID!==0||!layout)return;
     stock??=kit();
     const trade=VELLARA_PRINTS.findIndex(([key])=>room.name.includes(key));
@@ -1151,7 +1164,7 @@ const vellaraFurnishings=(()=>{
       const work=ground==="clock"||!level?ground:
         (ground==="thread"||ground==="market"||ground==="bakery"&&room.id%2?"thread":"books");
       const p=room.parts.find(p=>p.role==="cabinet"&&Math.abs(p.y0-floor)<.001);
-      if(p){
+      if(p&&!tables?.has(p)){
         const {f,bays}=sides.find(s=>s.f.id===p.face);
         const u=((p.x0+p.x1)*.5-f.cx)*f.tx+((p.z0+p.z1)*.5-f.cz)*f.tz;
         if(!bays.some(d=>Math.abs(u-d.u)<d.width*.5+.91)){
@@ -1183,7 +1196,7 @@ const vellaraFurnishings=(()=>{
           if(n<1)return;
           const width=Math.min(w,accent?1.024:ground==="wine"?2.08:1.52);
           fittings(f,u,floor+bottom,rand).shelves(width,mode,n);
-          if(above&&!level&&(work==="market"||work==="bakery"||work==="water"))
+          if(above&&!tables?.has(p)&&!level&&(work==="market"||work==="bakery"||work==="water"))
             vellaraBench.underShelf(f,u,width,bottom,p,work);
           if(work==="wine")vellaraCellar.casework(f,u,floor+bottom,width,mode,step,n);
         });

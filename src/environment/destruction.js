@@ -155,11 +155,18 @@ const SalvoDestruction = (() => {
         }
       }
     });
+    // A broken pane has no solid rubble body to call deposit(). Schedule
+    // its street-side residue on the simulation clock, once per pane.
+    const glassFalls=[];
     function glass(b,point){
       if(!fixed.has(b.i))return;
       unbind(b.i);panes++;
       hooks.stage?.(b.i,3);
       fracture(b,point,hash(b.i),"glass");
+      if(map===0&&hooks.scatter){
+        const seconds=Math.sqrt(2*clamp(point.y,b.y0,b.h)/(heavy?16.5:9.81));
+        glassFalls.push({b,key:hash(b.i),at:tick+Math.ceil(seconds*60)});
+      }
       if(tick>=nextGlass){hooks.sound?.(point,"glass");nextGlass=tick+3;}
     }
     const retiredRooms=new Set();
@@ -316,6 +323,12 @@ const SalvoDestruction = (() => {
       if(X.sim_event_count()===0)deaths.clear();
       tick++;chipBudget=7;hooks.dust?.tick();
       advanceRelease();
+      for(let i=glassFalls.length-1;i>=0;i--){
+        const {b,key,at}=glassFalls[i];
+        if(at>tick)continue;
+        hooks.scatter.land(b,"glass",key);
+        glassFalls.splice(i,1);
+      }
       if(!rubble.stats().active&&!chips.stats().active)return;
       rubble.beforeStep();
       crush.beginTick();
@@ -369,6 +382,9 @@ const SalvoDestruction = (() => {
       for(const i of pending)if(piles.has(i)){
         const p=piles.get(i);
         wreckage.remove(i);piles.delete(i);unbind(i);pending.delete(i);
+        // Preserve small chips in the cleared footprint, without keeping
+        // the cover or sending a second collision event through the world.
+        if(map===0)hooks.scatter?.land(p,material(p),hash(i));
         fracture(p,centre(p),hash(i),material(p));changed=true;
       }
       breakParts(pending,points);
@@ -381,7 +397,7 @@ const SalvoDestruction = (() => {
     }
     function dispose(){
       if(disposed)return;
-      disposed=true;waiting.clear();nextRelease=Infinity;
+      disposed=true;waiting.clear();glassFalls.length=0;nextRelease=Infinity;
       chips.dispose();rubble.dispose();wreckage.dispose();hooks.dust?.dispose();hooks.scatter?.dispose();
       world.free();
     }

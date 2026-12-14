@@ -3,7 +3,7 @@
 // construction, never re-parent trim to a neighbour after a collapse.
 const FerroOwners = (() => {
   const cache = new WeakMap();
-  let current = null;
+  let current = null,permanent = false;
 
   function prepare(room) {
     const box=room.box, floor=box.y0, top=room.ceiling;
@@ -37,7 +37,7 @@ const FerroOwners = (() => {
   }
 
   function owner(geo,matrix) {
-    if (!current) return 0;
+    if (!current || permanent) return 0;
     const pos=geo.attributes.position,m=matrix.elements;
     // A geometry can be modelled in local space or already in world space.
     // Compute its actual transformed bounds (including rotations and scale)
@@ -110,7 +110,13 @@ const FerroOwners = (() => {
     finally { CUR_BID=saved; }
   }
 
-  return {begin,end(){current=null;},owner,at,withId};
+  function grounded(build){
+    // Keep point lookups live for the wall lamps shading a permanent rug.
+    const active=permanent;
+    try { permanent=true;return withId(0,build); }
+    finally { permanent=active; }
+  }
+  return {begin,end(){current=null;},owner,at,withId,grounded};
 })();
 
 // Legacy layouts and off-map silhouettes have no removable parts. A

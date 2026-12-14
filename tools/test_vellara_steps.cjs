@@ -16,7 +16,7 @@ const world=[...plan.rooms.values()];
 const parts=new Map(world.flatMap(r=>r.parts.map(p=>[p.i,p])));
 const wash=['vellaraMajolica','ewerMarble','ewerBrass'];
 const fruit=['counterSkin','counterReed','counterLeaf'],outdoor=['marketSkin','marketReed','marketLeaf'];
-const keys=[...wash,...fruit,'vellaraSieve','vellaraStone','valeStone','wood','valeTimber','metal','plaster','vellaraTrades','vellaraRoomPrint','ferroCasement'];
+const keys=[...wash,...fruit,'vellaraSieve','vellaraStone','vellaraSpall','plain','valeStone','wood','valeTimber','metal','plaster','vellaraTrades','vellaraRoomPrint','ferroCasement'];
 const MAT=Object.fromEntries([...keys,...outdoor].map(k=>[k,new THREE.MeshStandardMaterial({vertexColors:true})]));
 Object.assign(MAT.ferroCasement,{map:{image:{width:256,height:512}},transparent:true,
   side:THREE.DoubleSide,opacity:.2,depthWrite:false});
@@ -35,7 +35,7 @@ const script=[
   between(game,'class Batch {','// deterministic randomness'),
   between(game,'function face(id,','const FLOWERS ='),
   between(env('piazza'),'const MarketProduce','const vellaraProduce'),env('vellara-bins'),
-  env('owners'),env('vellara-wash'),env('vellara-sieves'),env('room-finish'),
+  env('owners'),env('vellara-wash'),env('vellara-sieves'),env('room-finish'),env('vellara-damage'),
   between(env('terminal'),'function terminalPanel(','function terminalBoard('),
   between(env('terminal'),'function ferroCasement(','function terminalOfficeLights('),
   between(furniture,'  const brass=','  const spines='),

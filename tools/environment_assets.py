@@ -65,6 +65,37 @@ def foliage(code, repack=False):
     print('Verified', len(specs), 'foliage cutouts')
 
 
+def household(code):
+    """Check the three Old Town sheets against the actual packed WebP headers."""
+    folder = SRC / "assets/props/vellara"
+    spec = json.loads((folder / "household.json").read_text())
+    sizes = {"weave.webp": (2, 1, False), "travel.webp": (1, 2, False), "spall.webp": (2, 2, True)}
+    if spec["color"] != "sRGB" or sorted(t["file"] for t in spec["textures"]) != sorted(sizes):
+        raise ValueError("Old Town surface inventory changed")
+    for t in spec["textures"]:
+        path = folder / t["file"]
+        data = path.read_bytes()
+        relative = path.relative_to(SRC).as_posix()
+        if digest(path) != t["sha256"] or code.count(f"@@SALVO_ASSET:{relative}@@") != 1:
+            raise ValueError(f"Missing, duplicate or changed atlas {relative}")
+        if data[:4] != b"RIFF" or data[8:12] != b"WEBP" or int.from_bytes(data[4:8], "little")+8 != len(data):
+            raise ValueError(f"Truncated WebP {relative}")
+        if data[12:16] == b"VP8X":
+            width, height = (1+int.from_bytes(data[i:i+3], "little") for i in (24, 27))
+            alpha = bool(data[20] & 16)
+        elif data[12:16] == b"VP8 " and data[23:26] == bytes.fromhex("9d012a"):
+            width, height = (int.from_bytes(data[i:i+2], "little") & 16383 for i in (26, 28))
+            alpha = False
+        else:
+            raise ValueError(f"Unexpected WebP packing for {relative}")
+        cols, rows, cutout = sizes[path.name]
+        if (t["columns"], t["rows"], t["alpha"]) != (cols, rows, cutout) or alpha != cutout:
+            raise ValueError(f"Wrong grid or alpha channel on {relative}")
+        if width != height or width % cols or height % rows or min(width//cols, height//rows) < 512:
+            raise ValueError(f"Insufficient or uneven atlas cells in {relative}")
+    print(f"Verified {len(sizes)} Old Town material atlases")
+
+
 def check(cache=None, repack=False):
     game = (SRC / "game.js").read_text()
     modules = sorted((SRC / "environment").glob("*.js"))
@@ -74,6 +105,7 @@ def check(cache=None, repack=False):
             raise ValueError(f"Expected one entry for {module.name} in game.js")
     code = "\n".join(m.read_text() for m in modules)
     foliage(code, repack)
+    household(code)
     packed = set()
     total = 0
     with tempfile.TemporaryDirectory() as temp:

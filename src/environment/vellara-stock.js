@@ -76,6 +76,18 @@ function vellaraStockPrint(g){
   }
 }
 
+// A fruit breakfast still needs glazed china even when no bottle or
+// preserve jar has created the shared glass batch on this visit.
+function vellaraBottleMaterial(){
+  if(!MAT.vellaraBottle){
+    const glass=std({roughness:.145,metalness:.035,
+      envMap:MAT.metal.envMap,envMapIntensity:.83});
+    MAT.vellaraBottle=glass;SHARED_MATS.add(glass);
+  }
+  if(!BK.vellaraBottle)BK.vellaraBottle=new Batch();
+  return "vellaraBottle";
+}
+
 // Centimetre-scale ridges at the heel, shoulders and mouth catch real
 // environment reflections. All profiles below are in millimetres.
 const vellaraStock=(()=>{
@@ -131,12 +143,7 @@ const vellaraStock=(()=>{
     return {glass,paper,wrap,cap};
   }
   return function draw(add,x,y,z,type,col,rand){
-    if(!MAT.vellaraBottle){
-      const glass=std({roughness:.145,metalness:.035,
-        envMap:MAT.metal.envMap,envMapIntensity:.83});
-      MAT.vellaraBottle=glass;SHARED_MATS.add(glass);
-    }
-    if(!BK.vellaraBottle)BK.vellaraBottle=new Batch();
+    const glass=vellaraBottleMaterial();
     oasisWaterSkin("vellaraPaper",1024,512,vellaraStockPrint,.59,.025);
     // Preserve the three original layout draws per item.
     const pose={sy:.86+.14*rand(),ry:(rand()-.5)*.53},variation=rand();
@@ -149,7 +156,7 @@ const vellaraStock=(()=>{
     const key=4*label+seal;
     if(!cache.has(key))cache.set(key,profile(label,seal));
     const g=cache.get(key);
-    add("vellaraBottle",g.glass,x,y,z,hues[label],pose);
+    add(glass,g.glass,x,y,z,hues[label],pose);
     add("vellaraPaper",g.paper,x,y,z,"#ffffff",pose);
     add("vellaraPaper",g.wrap,x,y,z,"#ffffff",pose);
     add(seal?"metal":"plain",g.cap,x,y,z,seal?"#bd9958":"#be9157",pose);

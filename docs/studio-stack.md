@@ -34,6 +34,25 @@
 
 Revisit a deferred project when a reproducible map or workflow problem needs it. Compare the same route before and after, including the offline build, and record visual and timing evidence separately.
 
+## Building the Old Town rooms
+
+The room pass uses the Classic floor plan, existing material batches and the same damage ownership records as the shell. Preserve the following order when adding a room.
+
+1. Reserve the actual stair turns, openings and walkable decks in [the room planner](../src/environment/vellara-household.js). Attach the lamp, conduit, clamps and switch to the same surviving panel.
+2. Use the existing cabinet footprint for a [table and chairs](../src/environment/vellara-supper.js). Seat dishes and food on the tabletop. Put [civilian travel cases](../src/environment/vellara-baggage.js) against a clear wall. The cellar date alone cannot date every possession in town.
+3. Align the rug's wear path to traffic. Bind [broken plaster](../src/environment/vellara-damage.js) to the wall and loose stone to the surface below it. Check the room again after losing a floor.
+4. Run [material checks and the eye-height capture](visual-targets/README.md#old-town-household-review). The [surface manifest](../src/assets/props/vellara/household.json) records the three original sRGB sheets. The tool checks the WebP container, cell dimensions, alpha requirement, runtime links and content hashes. The build consumes the checked-in sheets offline.
+
+| Reviewed reference | Application to SALVO |
+| --- | --- |
+| [Infinigen](https://github.com/princeton-vl/infinigen) and [DetailKit](https://github.com/LucasQ520/DetailKit) | Use clearance constraints for seeded dressing and connect switches to their fittings. All placement code runs in Classic. |
+| [TexWeft](https://github.com/JulietteMilo/TexWeft) | Check sheet layout and colour channels before packing. These sheets carry colour and optional coverage. Keep numerical roughness and normals in linear space. |
+| [BuildingNodes](https://github.com/Durman/BuildingNodes) and [UE5 Procedural Building](https://github.com/bendemott/UE5-Procedural-Building) | Architectural references. Preserve the authored floor plan and physical openings in the native map. |
+| [Shader Graph examples](https://github.com/UnityTechnologies/ShaderGraph_ExampleLibrary) and [advanced shader tutorials](https://github.com/Habrador/Unity-Advanced-Shaders-Tutorial) | Surface reference only. Windows must show the actual room from either side as the player moves. |
+| [Awesome Gamedev](https://github.com/FronkonGames/Awesome-Gamedev), [GameDev Toolkit](https://github.com/GameDev-Toolkit/awesome-GameDev-tool) and [Free resources](https://github.com/teamgravitydev/gamedev-free-resources) | Discovery directories. Record the licence for each candidate model or scan before importing it. |
+
+This pass imports no third-party models or editor dependencies. The 4K check measures the render canvas. Individual sheets have their own resolutions. Movable table clutter, switch interactions and persistent wet footprints remain open.
+
 ## Cast bronze lights with Sculta
 
 The market and spring houses use an original [five-line Sculta drawing](../tools/studio/rosette.sculta). Twelve openings cut through a seven-millimetre disc with a shallow bevel. The player sees the opal glass through those openings. Walk from one side of the room to the other and check how the bronze masks the light. The opal, spun rim, fasteners and screen must leave together when the wall falls.

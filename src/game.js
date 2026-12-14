@@ -628,6 +628,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-wash.js@@
 @@SALVO_INCLUDE:environment/vellara-sieves.js@@
 @@SALVO_INCLUDE:environment/vellara-bins.js@@
+@@SALVO_INCLUDE:environment/vellara-damage.js@@
 @@SALVO_INCLUDE:environment/room-finish.js@@
 @@SALVO_INCLUDE:environment/counter.js@@
 @@SALVO_INCLUDE:environment/vellara-stock.js@@
@@ -638,6 +639,9 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-patterns.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
+@@SALVO_INCLUDE:environment/vellara-baggage.js@@
+@@SALVO_INCLUDE:environment/vellara-supper.js@@
+@@SALVO_INCLUDE:environment/vellara-household.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
 @@SALVO_INCLUDE:environment/facades.js@@
 
@@ -4958,6 +4962,13 @@ function step(surface,gain=.3,random=Math.random){
   const events=[], o=null, t=0, rand=(a,b)=>a+(b-a)*random();
   const nz=(_,at,duration,type,f0,f1,q,gain,attack=.001)=>events.push({noise:true,at,duration,type,f0,f1,q,gain,attack});
   const tn=(_,at,duration,f0,f1,type,gain,attack=.002)=>events.push({noise:false,at,duration,type,f0,f1,q:0,gain,attack});
+  if(surface==='carpet'){
+    // The heel still carries through the backing. The wool damps the scrape.
+    nz(o,t,.095,'lowpass',rand(470,620),190,.75,gain*.69,.004);
+    tn(o,t,.076,133,64,'sine',gain*.32,.004);
+    nz(o,t+.022,.066,'bandpass',rand(1150,1650),640,.8,gain*.15,.012);
+    return events;
+  }
   if(surface==='wood'){nz(o,t,.08,'bandpass',650,280,1,gain);tn(o,t,.09,180,80,'sine',gain*.65);return events;}
   if (surface === 'snow') {
     // neige : pas étouffé puis crissement des grains qui se tassent
@@ -5214,11 +5225,12 @@ const SalvoCombatAudio = (() => {
     const breakage=['glass','collapse','land','strain'];
     async function warm(){
       for(const s of surfaces)for(const k of ['step','impact'])await prepare(k,s);
+      await prepare('step','carpet');
       for(const s of breakage)await prepare('impact',s);
     }
     function clear(){generation++;for(const v of [...voices])v.stop();clock=ctx.currentTime;tokens=32;}
     function play(kind,surface,{pos=null,listener={x:0,y:0,z:0},gain=1,occlusion=0,own=false}={}){
-      if(!(surfaces.includes(surface)||kind==='impact'&&breakage.includes(surface))||!['step','impact'].includes(kind)||!finite(listener)||pos&&!finite(pos)||!Number.isFinite(gain)||gain<=0||ctx.state!=='running')return false;
+      if(!(surfaces.includes(surface)||kind==='step'&&surface==='carpet'||kind==='impact'&&breakage.includes(surface))||!['step','impact'].includes(kind)||!finite(listener)||pos&&!finite(pos)||!Number.isFinite(gain)||gain<=0||ctx.state!=='running')return false;
       const d=own?0:pos?distance(pos,listener):0,max=kind==='step'?28:60;
       if(d>max)return false;
       const key=kind+':'+surface,ready=bank.get(key);
@@ -5537,6 +5549,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = SalvoAcous
 let COMBAT_AUDIO=null, WORLD_AUDIO=null, AUDIO_SCENE=null, acousticInterior=0;
 const ACOUSTICS=new SalvoCombatAudio.World(), FOOTSTEPS=new SalvoCombatAudio.Steps();
 const WORLD_SOURCES=new SalvoWorldAudio.Sources();
+let acousticFooting=null;
 let acousticMap=-1, acousticRefresh=0, combatAudioFocused=true;
 function resetCombatAudio(){if(AUDIO_SCENE)AUDIO_SCENE.clear();acousticInterior=0;FOOTSTEPS.reset();WORLD_SOURCES.reset();if(COMBAT_AUDIO)COMBAT_AUDIO.clear();if(WORLD_AUDIO)WORLD_AUDIO.clear();clearHelicopterAudio();RAIN.clearAudio();visualAudioSources([]);soundSubtitleClear();acousticRefresh=0;}
 function refreshAcoustics(){
@@ -5569,7 +5582,7 @@ function updateCombatAudio(dt){
     const d=own?0:Math.hypot(pos.x-camera.position.x,pos.y-camera.position.y,pos.z-camera.position.z);if(d>28)continue;
     const source={x:pos.x,y:pos.y+.15,z:pos.z},occ=own?0:occluded(source),level=step.gain*(1-occ*.7)*SalvoCombatAudio.attenuation(d);
     if(!own)visualAudioSound("step",{pos:source,level});
-    if(COMBAT_AUDIO)COMBAT_AUDIO.play("step",ACOUSTICS.surface(pos,acousticActive),{pos:source,listener:camera.position,gain:step.gain,occlusion:occ,own});
+    if(COMBAT_AUDIO)COMBAT_AUDIO.play("step",acousticFooting?.(pos,acousticActive)??ACOUSTICS.surface(pos,acousticActive),{pos:source,listener:camera.position,gain:step.gain,occlusion:occ,own});
   }
   updateWorldAudio(dt);
 }
@@ -6058,6 +6071,7 @@ function startSim(spectate, hdr) {
   destruction?.dispose();
   destruction=null;
   floorplan=SalvoRooms.install(X,h);
+  acousticFooting=MAPID===0&&floorplan.rooms.size?vellaraFooting(floorplan):null;
   SalvoShelter.reset(floorplan,X.sim_half(),WEATHER===1);
   MATCH = h; AppearanceUI.start(h);tickReset();
   scriptHud([]); SZ.data.clear(); scriptZones([]); scriptProps([]); NETBOX.clear();

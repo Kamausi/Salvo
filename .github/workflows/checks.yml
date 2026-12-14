@@ -34,6 +34,7 @@ jobs:
       - run: python3 tools/visual_review.py
       - run: python3 tools/map_review.py --check
       - run: python3 -m unittest discover -s tools -p test_map_review.py
+      - run: python3 -m unittest discover -s tools -p test_household_review.py
       - run: python3 tools/bundle.py --check
       - uses: actions/setup-node@v4
         with:
@@ -65,6 +66,8 @@ jobs:
       - run: node tools/test_vellara_bench.cjs
       - run: node tools/test_vellara_books.cjs
       - run: node tools/test_vellara_bread.cjs
+      - run: node tools/test_vellara_household.cjs
+      - run: node tools/test_vellara_switch.cjs
       - run: node tools/test_vellara_layouts.cjs
       - run: python3 tools/test_district_benchmark.py
       - run: node tools/test_dust.cjs
