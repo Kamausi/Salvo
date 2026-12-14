@@ -6,11 +6,13 @@ These runs use commit [a60359e](https://github.com/Kamausi/Salvo/commit/a60359eb
 
 | Run | Samples | Mean FPS | Median ms | P95 ms |
 | --- | ---: | ---: | ---: | ---: |
-| [1080p foreground callbacks](terraces-foreground-linux.json) | 16 | 0.76 | 1,066.60 | 5,516.50 |
+| [1080p foreground 1](terraces-foreground-linux.json) | 16 | 0.76 | 1,066.60 | 5,516.50 |
+| [1080p foreground 2](terraces-foreground-2-linux.json) | 15 | 0.73 | 1,033.30 | 5,433.10 |
+| [1080p foreground 3](terraces-foreground-3-linux.json) | 18 | 0.88 | 983.30 | 3,749.90 |
 | [1080p synchronized readback](terraces-1080-linux.json) | 48 | 0.60 | 1,620.15 | 2,089.00 |
 | [Native UHD synchronized readback](terraces-2160-linux.json) | 8 | 0.29 | 3,469.45 | 4,140.80 |
 
-**The 60 FPS target remains unverified on Apple Silicon.** This software rasterizer missed the frame budget. The foreground test sampled the whole match over 20.92 seconds, with 14 of 16 callback intervals longer than 33.34 ms. The other two runs sampled the opening after four warm-up frames each. They wait for a pixel to come back from WebGL. The P95 of eight samples is their maximum. Workload, warm-up and scheduling affect all three measurements. The figures do not establish speedups over earlier sessions.
+**The 60 FPS target remains unverified on Apple Silicon.** This software rasterizer missed the frame budget. Three complete foreground replays averaged between 0.73 and 0.88 FPS. Their median rate was 0.76 FPS. Of 49 callback intervals, 44 took longer than 33.34 ms. The first run used the offline test response. Runs 2 and 3 loaded the same exported HTML on loopback and pressed **1080p test** on a fresh page each time. The two synchronized tests sampled only the opening after four warm-up frames each. They wait for a pixel to come back from WebGL. The P95 of eight samples is their maximum. Workload, warm-up and scheduling affect all three measurements. The figures do not establish speedups over earlier sessions.
 
 Use the same readback commands as the waterfront run below. To record the foreground test offline in Chromium on a running Mesa display, use the following command in `modes/pier-07`. The `PIER_REPORT` option is available in the test harness accompanying these records.
 
@@ -56,3 +58,9 @@ These records describe commit d929244 on the codex/pier-07 branch. They apply to
 The capture machine had a four-core CPU quota and software rasterization. These short, synchronized samples from the opening route include the cost of a one-pixel GPU readback. Shared compute load varies. The 1080p and 4K sample windows differ in length. Both are far below real time. Apple Silicon and physical HDR are untested. Run the in-game 1080p test on target hardware for real presentation timing.
 
 The 20-second trailer rendered 480 native frames in 984.73 seconds before video encoding. `session.json` stores the actual framebuffer, player result and capture time. `events.json` contains the recorded actions used for the stereo cue. The original checkpoint MP4 had SHA-256 `616dd070175188d32fe494e02b6f9b53da240514899502de210afc7a53c457ec`.
+
+## Reproducing the current release
+
+An extracted Pier 07 source archive at `d05f764` rebuilt the standalone HTML with SHA-256 `c045d62f209364da728e7005266c5890fcf0411ec83a6b730eeed6f59a6a17de`. That matched the standalone game and the companion file in the linked package.
+
+Running `bash tools/lighting.sh 768 4` inside the extracted copy produced byte-identical `lightmap.bin`, `probes.bin` and `scene.json` on the capture machine. It traced 64,843,008 paths across 83,615 mapped texels and 816 probes at five diffuse bounces. Check their individual hashes in [the asset manifest](../../assets.sha256). The measured bake time in `bake.json` varies each run.
