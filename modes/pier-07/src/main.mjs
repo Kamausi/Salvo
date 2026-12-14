@@ -24,7 +24,7 @@ async function boot(){
   const [app]=await Promise.all([engine({canvas,w,h,low,capture,hdrCanvas:args.has('hdr')?$('hdr'):null}),prepareInfantry()]);
   const {camera,scene,colliders,render,renderer,post}=app;
   let state,mode='ready',last=0,scheduled=0;
-  const game=makeGame({canvas,camera,scene,colliders,onState:s=>state=s});
+  const game=makeGame({canvas,camera,scene,colliders,onState:s=>state=s,onPause:pause});
   scene.traverse(o=>{if(o.isSkinnedMesh)o.layers.enable(2)});
   function frame(dt){
     render(dt);
@@ -46,16 +46,27 @@ async function boot(){
     if(mode!=='play')return;
     const dt=Math.min(.25,(now-last)*.001);
     last=now;
-    game.step(dt);frame(dt);
+    game.step(dt);
+    if(mode!=='play')return;
+    frame(dt);
     if(state.done){
       mode='end';menu.hidden=false;go.textContent='Play again';restart.hidden=true;
       $('title').textContent=state.won?'SECURED':state.health<=0?'KIA':'TIME UP';
       $('kicker').textContent='PIER 07   /   AFTER ACTION';
       $('brief').textContent=state.hits+' of '+state.total+' eliminated  ·  '+state.score+' points  ·  '+state.elapsed.toFixed(1)+' seconds';
+      scheduled=requestAnimationFrame(settle);
     }else scheduled=requestAnimationFrame(tick);
+  }
+  // Finish the visible outcome, with the simulation clock and score frozen.
+  function settle(now){
+    if(mode!=='end'||!game.settling||document.hidden)return;
+    const dt=Math.min(.25,(now-last)*.001);last=now;
+    game.step(dt);frame(dt);
+    if(game.settling)scheduled=requestAnimationFrame(settle);
   }
   function begin(fresh){
     if(mode==='play'||mode==='benchmark')return;
+    cancelAnimationFrame(scheduled);
     benchmark.hidden=true;
     if(fresh)game.start();else game.resume();
     post.reset();
@@ -100,6 +111,16 @@ async function boot(){
     if(e.code==='Escape'||e.code==='KeyP'&&mode==='play')pause();
     else if((e.code==='Enter'||e.code==='KeyP'&&mode==='pause')&&mode!=='play'&&!e.target.closest('button,a,input,select'))go.click();
   });
+  function controllerMenu(){
+    if(mode!=='play'){
+      const focused=!document.hidden&&document.hasFocus();
+      const buttons=game.samplePad(focused?mode:'reset');
+      if(buttons.start)go.click();
+      if(buttons.restart)begin(true);
+    }
+    requestAnimationFrame(controllerMenu);
+  }
+  if(!capture)requestAnimationFrame(controllerMenu);
   document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)pause()});
   window.addEventListener('blur',pause);
   $('brief').textContent='Clear the pier in 90 seconds. Six enemy infantry are holding the route to the waterfront.';

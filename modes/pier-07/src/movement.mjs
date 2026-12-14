@@ -1,6 +1,8 @@
 // The game calls step once per 120 Hz simulation tick. Feet are the origin of
 // a vertical cylinder. Headroom, eye height and cover all follow one stance.
 const radius=.29, tall=1.78, low=1.16;
+const separation=radius+.26; // player cylinder + standing patrol cylinder
+const empty=[];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const {sin,cos,hypot,sqrt}=Math;
 
@@ -57,7 +59,48 @@ export function makeMovement(feet,velocity,solids){
     if(Math.abs(feet[axis]-from-v*dt)>1e-8)velocity[axis]=0;
   }
 
-  function step(input,yaw,aim,dt){
+  function solidActor({hp,body}){
+    const y=body.position.y;
+    return hp>0&&feet.y<y+tall&&feet.y+state.height>y;
+  }
+
+  function moveHorizontal(dt,actors){
+    const x=feet.x,z=feet.z;
+    const reach=separation+hypot(velocity.x,velocity.z)*dt;
+    let nearby=false;
+    for(const actor of actors){
+      if(!solidActor(actor))continue;
+      const p=actor.body.position,dx=x-p.x,dz=z-p.z;
+      const d2=dx*dx+dz*dz;
+      if(d2>reach*reach||!d2)continue;
+      nearby=true;
+      // Sweep against the near tangent of the expanded actor circle. At
+      // 120 Hz a sprint moves <46 mm per step. Keep all sideways motion,
+      // and never push a player outward if an actor already overlaps them.
+      const d=sqrt(d2),nx=dx/d,nz=dz/d;
+      const inward=velocity.x*nx+velocity.z*nz;
+      const limit=Math.min(0,(separation-d)/dt);
+      if(inward<limit){
+        velocity.x+=(limit-inward)*nx;
+        velocity.z+=(limit-inward)*nz;
+      }
+    }
+    move('x','z',dt);move('z','x',dt);
+    if(!nearby)return;
+    // Sliding against a wall or second actor can remove a component the
+    // first contact needed. Keep the last safe point in a pinched corner.
+    for(const actor of actors){
+      if(!solidActor(actor))continue;
+      const p=actor.body.position;
+      if(hypot(feet.x-p.x,feet.z-p.z)+1e-8<Math.min(separation,hypot(x-p.x,z-p.z))){
+        feet.x=x;feet.z=z;
+        velocity.x=velocity.z=0;
+        return;
+      }
+    }
+  }
+
+  function step(input,yaw,aim,dt,actors=empty){
     stance(input.crouch,dt);
     const f=clamp(input.forward||0,-1,1),r=clamp(input.right||0,-1,1);
     const duck=state.crouch;
@@ -81,7 +124,7 @@ export function makeMovement(feet,velocity,solids){
     }
     jumpQueue-=dt;
     const ox=feet.x,oz=feet.z;
-    move('x','z',dt);move('z','x',dt);
+    moveHorizontal(dt,actors);
     velocity.y-=17.9*dt;
     let y=feet.y+velocity.y*dt,base=0;
     for(const {min,max} of solids){

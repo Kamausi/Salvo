@@ -71,6 +71,29 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as playwright:
     page.wait_for_function('salvo.mode==="pause"')
     page.set_viewport_size({'width':844,'height':390})
     page.wait_for_function('document.querySelector("#view").height===390')
+    # Controller in slot 1 after another device has disconnected. Keep
+    # A held during resume to verify the first play tick cannot also jump.
+    page.bring_to_front()
+    page.evaluate("""() => {
+        const pad={connected:true,index:1,mapping:'standard',axes:[0,0,0,0],
+                   buttons:Array.from({length:17},()=>({pressed:false}))};
+        Object.defineProperty(navigator,'getGamepads',{value:()=>[null,pad]});
+        window.setButton=(i,pressed)=>{pad.buttons[i].pressed=pressed};
+        setButton(0,true);
+    }""")
+    page.wait_for_function('salvo.mode==="play"')
+    page.evaluate('setButton(0,false)')
+    page.wait_for_function('salvo.state.elapsed>0.28')
+    assert page.evaluate('salvo.state.grounded')
+    page.evaluate('setButton(9,true)')
+    page.wait_for_function('salvo.mode==="pause"')
+    page.evaluate('setButton(9,false)')
+    page.wait_for_timeout(80)
+    page.evaluate('setButton(3,true)')
+    page.wait_for_function('salvo.mode==="play" && salvo.state.ammo===30')
+    page.evaluate('setButton(3,false)')
+    page.keyboard.press('p')
+    page.wait_for_function('salvo.mode==="pause"')
     assert page.evaluate('salvo.renderer.getContext().getError()')==0
     assert not failures,failures
     print('Offline export OK',page.evaluate('salvo.stats'))

@@ -9,6 +9,8 @@ node tools/import-operator.mjs --check
 node tests/world.mjs
 node tests/environment.mjs
 node tests/movement.mjs
+node tests/pad.mjs
+node tests/actors.mjs
 node tests/take.mjs
 node tests/audio.mjs
 node tests/acoustics.mjs

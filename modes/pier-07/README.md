@@ -21,7 +21,11 @@ Open [Pier 07](http://127.0.0.1:8931/) in a current desktop browser supporting W
 | Hold crouch | C | East face button (B or Circle) |
 | Aim, fire | Right and left mouse buttons | Left and right triggers |
 | Reload | R | West face button |
-| Pause, resume | P or Escape, then Resume | Use keyboard or mouse |
+| Pause, resume | P or Escape, then Resume | Start / Options |
+| Deploy, resume | Enter or the main action button | South face button or Start |
+| Restart from pause or results | Restart or Play again | North face button |
+
+The first connected standard-mapped controller is used. Sticks and triggers held across pause or restart must return to neutral before the next action.
 
 Without pointer lock, drag to look and click to fire. F also fires. The browser's reduced-motion preference reduces camera movement. The live match is local and uses a 120 Hz movement loop. The SALVO r128 shell and its 60 Hz WebAssembly game remain separate. There is no multiplayer, cloud save or progression in this slice.
 
