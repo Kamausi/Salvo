@@ -27,7 +27,7 @@ jobs:
       - run: python3 tools/studio/asset.py check
       - run: python3 tools/studio/brass.py check
       - run: python3 tools/studio/occlusion.py check
-      - run: python3 -m unittest tools.studio.test_uv_quality
+      - run: python3 -m unittest tools.studio.test_uv_quality tools.studio.test_fab
       - run: python3 tools/bake_environments.py
       - run: python3 tools/test_environment_lighting.py
       - run: python3 tools/visual_review.py

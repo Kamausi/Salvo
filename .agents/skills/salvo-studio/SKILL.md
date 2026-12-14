@@ -14,6 +14,7 @@ Work from the repository root. Pick one district and compare multiple walkable v
 
 ## Vellara prop changes
 
+- **External surfaces.** For a local Fab cache, follow the [asset review](../../../docs/studio-stack.md#review-a-local-fab-cache). Use `python3 tools/studio/fab.py --query plaster --verify` to inspect existing files. Check the acquisition license and attribution separately. Keep source downloads and session data outside the repository.
 - **Brass.** Use the [in-house Cycles workflow](../../../docs/studio-stack.md#market-brass). Patinel was inspected only. The pan and weight depend on `brass_scene.py` and `wear.py`. Preserve bottom-left UVs, positive-Y normals and the packed white, roughness and metalness channels. Only diffuse color uses sRGB. Run `python3 tools/studio/brass.py verify` to reproduce the assets. Use `build` for intentional changes.
 - **Pitcher.** Preserve Glaze UVs for painted detail. Use the [pinned Foil CLI](../../../docs/studio-stack.md#foil-and-pitcher-occlusion) for a separate occlusion atlas. Compare overlap counts, stretch, tile use and seam length in `review.json`. Leave the pan and weight charts intact. After changing `ewer.bin`, run `python3 tools/studio/occlusion.py build --foil "$foil"` and repeat with `verify`. Inspect the packed AO for seams on the handle, spout and inner rim.
 - **Offline checks.** Run `python3 tools/studio/brass.py check`, `python3 tools/studio/occlusion.py check` and `python3 -m unittest tools.studio.test_uv_quality`. Match the manifests to the current recipes before bundling.

@@ -46,7 +46,7 @@ Settled piles change movement and sightlines until cleared. Approach a low pile 
 
 Visit the four tree beds by the fountain and the ivy along the limestone walls. Seven [WeedsJS](https://github.com/maxliebscher/WeedsJS) species share a mesh library. Plants sway in the sun and cast moving shadows. On Well Street, the brass balance and painted pitcher share a reflection captured in the shop. The pitcher uses separate UVs for its painted glaze and baked shadow detail. Look for the wine racks on Wine Street, the patterned cloth on the upstairs sewing table and the clockwork above the square. Follow the green copper dome past the market to see both belfries.
 
-The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, unwrap lighting UVs with Foil, bake materials in Blender, and verify them offline. The [SALVO studio skill](.agents/skills/salvo-studio/SKILL.md) covers the optional local Blender bridge. The Blender tools and the Three.js r187 plant generator run during authoring only. Players need no add-ons or downloads.
+The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, unwrap lighting UVs with Foil, bake materials in Blender, and verify them offline. The [SALVO studio skill](.agents/skills/salvo-studio/SKILL.md) covers the optional local Blender bridge. Artists can [inspect a local Fab or Megascans cache](docs/studio-stack.md#review-a-local-fab-cache) without connecting the game to Fab. The authoring tools and asset caches stay outside the game.
 
 **Visual review is still open.** Old Town has yet to match the waterfront across the entire walk. Check both gates, stall details, rear courts and rooms after damage. Traversal, collision and collapse tests are separate from the art review.
 
@@ -79,7 +79,7 @@ python3 tools/cook_props.py --check
 python3 tools/studio/asset.py check
 python3 tools/studio/brass.py check
 python3 tools/studio/occlusion.py check
-python3 -m unittest tools.studio.test_uv_quality
+python3 -m unittest tools.studio.test_uv_quality tools.studio.test_fab
 node tools/studio/weeds.mjs --check
 node tools/test_studio.cjs
 node tools/test_verge.cjs

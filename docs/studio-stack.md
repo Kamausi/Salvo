@@ -34,6 +34,24 @@
 
 Revisit a deferred project when a reproducible map or workflow problem needs it. Compare the same route before and after, including the offline build, and record visual and timing evidence separately.
 
+## Review a local Fab cache
+
+SALVO can read completed download folders from [fab-megascans-mcp 0.1.0](https://github.com/GuangminJu/fab-megascans-mcp/tree/55f6bf976ca66f2bbc85728d70562dfcd6a38a47). This optional Python 3.11+ tool works offline. It reads each [asset manifest](https://github.com/GuangminJu/fab-megascans-mcp/blob/55f6bf976ca66f2bbc85728d70562dfcd6a38a47/src/app/asset-service.ts) inside `assets/<listing>/<format-and-tier>/`. Keep the cache outside this checkout. The tool never starts a browser, signs in, claims a listing or copies source files.
+
+Give `--cache` the directory containing `assets/`. Omitting it uses `FAB_CACHE_DIR`, then `FAB_DATA_DIR/cache`, then the plugin's platform default.
+
+```sh
+python3 tools/studio/fab.py --cache /path/to/cache --query plaster --verify
+python3 -m unittest tools.studio.test_fab
+```
+
+1. Match by title, seller or listing ID. Compare the listed models and surfaces with the current district study. For Old Town, look for lime plaster repairs, worn limestone and timber joinery. Check scale and repeat distance from both sides of a window.
+2. Inspect the file roles. Names provide hints only. Check which channel holds roughness on packed maps and confirm normal conventions before converting to OpenGL. A generic normal filename leaves the convention unknown.
+3. With `--verify`, compare the SHA-256 of a retained download with its manifest. If the plugin discarded a ZIP, the report says `not retained`. The individual file hashes record the local versions. They cannot verify a discarded ZIP. Missing files, unsafe paths and mismatched hashes return an error.
+4. Confirm the specific listing's license at acquisition and record the seller, listing, permitted use, attribution and changes before incorporating anything. The **MIT license covers the plugin**. The [Fab EULA](https://www.fab.com/eula) separately covers assets. Standard-licensed game distribution requires restricting extraction and use outside the project. Keep such sources out of public Git and freely extractable HTML. Check attribution for CC BY listings. Review older Quixel acquisitions under their original terms.
+
+The upstream cache record has no license field. This inventory cannot clear an asset for publication. No Fab account or downloaded scans are required to build or play SALVO.
+
 ## Reproduce the Well Street pitcher
 
 The [SALVO studio skill](../.agents/skills/salvo-studio/SKILL.md) ties the authoring steps to in-game review. The [original Blender recipe](../tools/studio/ewer.py) builds a turned body, open rim, spout and loop handle. The exporter converts Blender Z-up to game Y-up and preserves smooth shading across the UV seam. The [game](../src/environment/props.js) applies the painted ceramic finish at load time. The editable Blender file contains the geometry and UVs.
