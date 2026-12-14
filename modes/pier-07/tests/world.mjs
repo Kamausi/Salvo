@@ -1,5 +1,6 @@
 // Offline scene and traversal checks. Run with node tests/world.mjs.
 import assert from 'node:assert/strict';
+import {walkPlan} from '../tools/walk.mjs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
@@ -155,6 +156,12 @@ function validateBake(texels) {
 const scene = world();
 validateScene(scene);
 validateNavigation(scene);
+assert.equal(walkPlan(scene), readFileSync(new URL('../docs/walk.js',import.meta.url),'utf8'),
+  'The walking tour is stale. Run node tools/walk.mjs');
+// Clutter in front of the lofting plans can spoil a view even if the
+// workshop's main route remains fully open.
+const crate={min:[-8,0,7.9], max:[-7,1,8.9]};
+assert.throws(()=>walkPlan({colliders:[...scene.colliders,crate]}), /Blocked walk/);
 const texels = validateAtlas(scene);
 assert.equal(digest(scene), digest(world()), 'World construction is not repeatable');
 validateBake(texels);

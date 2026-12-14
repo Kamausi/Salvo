@@ -18,7 +18,7 @@ LIBGL_ALWAYS_SOFTWARE=1 python3 tools/capture.py --mesa capture/1080 --width 192
 LIBGL_ALWAYS_SOFTWARE=1 python3 tools/capture.py --mesa capture/2160 --width 3840 --height 2160 --benchmark 8
 ```
 
-For frame pacing on a physical GPU, use the built-in 20-second test in a focused tab and save its JSON. The live test uses display intervals with no per-frame readback.
+For frame pacing on a physical GPU, use the built-in 20-second test in a focused tab and save its JSON. The live test uses browser animation callback intervals with no per-frame readback.
 
 ## First infantry build
 

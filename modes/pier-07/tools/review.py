@@ -6,6 +6,8 @@ import json
 
 root=Path(__file__).resolve().parents[1]
 page=(root/'docs/review.html').read_text()
+page=page.replace('<script src="walk.js"></script>',
+                  '<script>'+ (root/'docs/walk.js').read_text()+'</script>')
 figures={}
 for file in sorted((root/'docs/stills').glob('*.jpg'))+[root/'references/target.png']:
     key=file.stem if file.suffix=='.jpg' else '../references/target.png'

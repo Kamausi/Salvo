@@ -43,7 +43,7 @@ The default uses the window's physical drawing-buffer dimensions. Append a query
 | `?bench=4k` | Run the same test at 3840×2160 |
 | `?hdr=1` | Request optional WebGPU extended-range output on a supported HDR display in a secure context |
 
-Keep the tab in front. Frame intervals include scheduling and presentation cadence. A frame that misses its deadline is counted even when the simulation catches up. The result reports mean FPS and frame-time percentiles. Record the Mac model, GPU core count, refresh rate, browser version and power mode alongside the report. Run the same route three times after warm-up. A native resolution or encoded frame rate alone cannot establish a hardware performance result.
+Keep the tab in front. The live test measures browser animation callback intervals. It records mean FPS, frame-time percentiles and counts of intervals over 17 ms and 33.34 ms. The display may present at a different cadence. Choose **Save results** after each test and reload the page for the next run. Record the Mac model, GPU core count, refresh rate, browser version and power mode alongside the report. Run the same route three times after warm-up. A native resolution or encoded frame rate alone cannot establish a hardware performance result.
 
 The optional WebGPU output currently copies the linear scene using a synchronous readback and applies its own extended shoulder. It bypasses the WebGL post effects. Unsupported configurations retain SDR. All normal gameplay and the trailer use WebGL 2.
 
@@ -64,6 +64,7 @@ For optional browser tests and capture, install Python Playwright and a compatib
 ```sh
 python3 tests/browser.py
 python3 tests/post.py
+node tools/walk.mjs
 python3 tools/stills.py
 python3 tools/capture.py capture/entry --frame 0
 python3 tools/capture.py capture/1080 --width 1920 --height 1080 --benchmark 120
@@ -75,11 +76,13 @@ The movie commands also need FFmpeg with libx264, AAC, the SSIM filter and ffpro
 
 ## What the trailer shows
 
-The recording runs the same movement, collision, patrol, damage, animation, HUD and rendering code as the interactive match. The input sequence in `tools/take.mjs` sends movement, look and action values at 60 Hz. It never assigns the player's position, score, health or outcomes. The recording clock samples 480 distinct 3840×2160 frames at 24 fps over 20 seconds. The camera follows the player at a nominal 1.65 metres. The capture harness leaves the gameplay view in place during the final half-second instead of opening the replay menu.
+The recording runs the same movement, collision, patrol, damage, animation, HUD and rendering code as the interactive match. The input sequence in `tools/take.mjs` sends movement, look and action values at 60 Hz. It never assigns the player's position, score, health or outcomes. The recording clock samples 480 native 3840×2160 frames at 24 fps over 20 seconds. The camera follows the player at a nominal 1.65 metres. The capture harness leaves the gameplay view in place during the final half-second instead of opening the replay menu.
 
 The offline mix combines the recorded game events with an original score and shoreline sound bed. The video export takes as long as the GPU needs to render every frame. There is no upscaling, image interpolation, camera fly-through or pre-rendered background.
 
-Open [the visual comparison](docs/review.html) to compare the original concept, first lighting pass, revised entry, gameplay capture and eye-height views. The viewmodel uses a separate visual prop. The repeated operator and the simplified distant settlement are visible limits of this prototype.
+Open [the visual comparison](docs/review.html) to compare the original concept, first lighting pass, revised entry, gameplay capture and eye-height views. Choose **Walk the pier** and select a numbered camera to see the 1080p view from that position. The dashed line connects the cameras through the actual doorways. The amber sector indicates the view direction. The plan shows obstacles at standing height, with taller ones in a lighter tone.
+
+The viewmodel uses a separate visual prop. The repeated operator and the simplified distant settlement are visible limits of this prototype.
 
 ### Recording checks
 

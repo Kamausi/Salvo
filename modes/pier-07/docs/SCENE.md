@@ -17,6 +17,12 @@ The following points are **(X, Z)**. Follow each line in order, turning at the l
 
 The workshop has a 3 m opening between sliding doors at X = −3.6 and a side exit at Z = −4. The warehouse has two open arches at X = 4.5 and a side exit at Z = −9. For an eye-height review, check the door tracks from below, turn back toward the bright quay from each workshop bench, and look inland from the warehouse arches toward the boat in its cradle. Walk all five thresholds in both directions.
 
+## Review the walk
+
+The ten viewpoints and the turns between them live in `tools/walk.mjs`. The east arch closest to the water is a short out-and-back detour before the quay. The offline world test drives the standing player from spawn through all ten positions and back using the 120 Hz movement controller. It uses the actual static collision boxes, with no patrol present. The test checks each stop within 2 mm of its stated coordinates and checks eye height throughout. The visual review uses stills from the same camera positions with the HUD hidden. The match recording uses a separate live input route.
+
+After changing the layout, rebuild the plan with `node tools/walk.mjs`, refresh the images with `python3 tools/stills.py`, then run `python3 tools/review.py SALVO-Pier-07-Review.html`. The world test rejects a stale plan, a blocked stop or a broken return route. The standalone game excludes the review data.
+
 ## Where to edit
 
 | File under `src/` | Responsibility |
@@ -52,7 +58,7 @@ The street and harbor use different mirrored cameras. The horizontal pavement pa
 
 ## Rebuild lighting
 
-Run from the repository root with Node.js, Bash, a C++17 compiler with threads, and Python 3 for the transport tests. The baker writes little-endian floats. Set `CXX` to select the compiler. `LIGHTING_TMPDIR` can place large geometry exports on a separate volume. The compiled tracer runs from the usual executable temporary directory.
+Run from the Pier 07 directory (`modes/pier-07` in the full repository) with Node.js, Bash, a C++17 compiler with threads, and Python 3 for the transport tests. The baker writes little-endian floats. Set `CXX` to select the compiler. `LIGHTING_TMPDIR` can place large geometry exports on a separate volume. The compiled tracer runs from the usual executable temporary directory.
 
 ```sh
 python3 tests/bake.py
@@ -61,6 +67,8 @@ sha256sum assets/* vendor/* references/* > assets.sha256
 node tests/world.mjs
 node tests/take.mjs
 ```
+
+On macOS use `shasum -a 256 assets/* vendor/* references/* > assets.sha256` for the checksum step.
 
 The two shell arguments are samples per receiver and worker count. The script fixes the diffuse bounce limit at five. **It replaces all four lighting artifacts in `assets/`**, including when run at a reduced sample count. Rebuild at 768 before shipping. For a disposable test bake without changing those artifacts, run the two stages separately.
 

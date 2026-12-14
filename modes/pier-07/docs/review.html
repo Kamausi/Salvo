@@ -12,7 +12,7 @@ h1{font-size:clamp(24px,3.4vw,56px);letter-spacing:-.055em;margin:0}nav{flex-wra
 button{background:none;color:#b3bec0;padding:.42rem .1rem;border:0;border-bottom:2px solid transparent;cursor:pointer;letter-spacing:.05em}
 button[aria-pressed=true],button:hover{color:#ffcc86;border-color:#ffcc86}
 figure{margin:0;aspect-ratio:16/9;background:#212627;position:relative;overflow:hidden}
-img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}img{object-fit:cover}
+figure img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}figure img{object-fit:cover}
 #reveal{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
 #divider{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:white;box-shadow:0 0 8px #131a1e}
 #divider:after{content:'‹   ›';white-space:pre;background:white;color:#1d242b;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;font-weight:bold;line-height:40px;width:40px;text-align:center}
@@ -22,16 +22,74 @@ figure small{position:absolute;bottom:3%;padding:.5rem .6rem;background:#0e1417d
 #left{left:1.6%}#right{right:1.6%}
 footer{justify-content:space-between;margin:1rem 0 3rem;align-items:baseline}p{margin:0;line-height:1.6;color:#ccd4d4;max-width:76ch}footer small{color:#ffcc86;white-space:nowrap}
 @media(max-width:780px){header span,footer small{display:none}nav{gap:.2rem .65rem}button{font-size:.65rem}p{font-size:.92rem}}
+[hidden]{display:none!important}
+#walk{display:grid;grid-template-columns:minmax(0,3fr) minmax(270px,1fr);gap:1rem;align-items:start}
+#plan{background:#152025;position:relative;aspect-ratio:28/36}
+#plan svg{display:block;width:100%}
+#plan button{position:absolute;display:grid;place-content:center;transform:translate(-50%,-50%);width:7%;aspect-ratio:1;min-width:21px;max-width:36px;border:1px solid #b9cbca;background:#152027;color:white;font-variant-numeric:tabular-nums;border-radius:50%;padding:0;font-size:clamp(.64rem,1vw,.82rem)}
+#plan button[aria-pressed=true],#plan button:hover{background:#ffbf73;border-color:#ffbf73;color:#15181a}
+#plan button:focus-visible{outline:2px solid white;outline-offset:2px}
+#stopImage{display:block;background:#212627;width:100%;aspect-ratio:16/9;object-fit:contain}
+#stopTitle{font-size:clamp(19px,2.4vw,34px);letter-spacing:-.04em;margin:0}
+#step{display:flex;align-items:center;gap:1rem;padding:.8rem 0;flex-wrap:wrap}
+#step small{color:#ffcc86}
+#step button{border:1px solid #586468;color:white;letter-spacing:0;min-width:46px;height:42px;font-size:1.3rem}
+#step button:hover{color:#ffcc86;border-color:#ffcc86}
+#prev{margin-left:auto}
+#stopInfo{font-variant-numeric:tabular-nums;color:#c8d4d7;font-size:.9rem}
+@media(max-width:840px){
+ #walk{grid-template-columns:1fr}
+ #step{gap:.5rem}
+ #plan{width:min(100%,360px);margin:0 auto}
+}
 </style></head>
 <body>
 <header><b>SALVO</b><span>Vellara &nbsp; / &nbsp; Environment review</span><h1>PIER 07</h1></header>
 <nav aria-label="Comparison"></nav>
+<section id="pairs">
 <figure style="--split:50%">
 <img id="base" alt=""><img id="reveal" alt=""><div id="divider"></div>
 <small id="left"></small><small id="right"></small>
 <input type="range" aria-label="Comparison divider" min="0" max="100" value="50" step="0.25">
 </figure>
 <footer><p aria-live="polite"></p><small>Drag to compare &nbsp; ↔</small></footer>
+</section>
+<section id="walk" hidden aria-label="Walk the pier">
+ <div>
+  <img id="stopImage" alt="">
+  <div id="step">
+   <small id="stopCount"></small>
+   <h2 id="stopTitle" aria-live="polite"></h2>
+   <button id="prev" aria-label="Previous stop">←</button>
+   <button id="next" aria-label="Next stop">→</button>
+  </div>
+  <p id="stopInfo"></p>
+ </div>
+ <div id="plan" role="group" aria-label="Select a camera on the floor plan">
+  <svg viewBox="-14 -21 28 36" aria-hidden="true">
+   <defs>
+    <pattern id="grid" patternUnits="userSpaceOnUse" width="2" height="2">
+     <path d="M2 0H0V2" stroke="#27373b" stroke-width=".06" fill="none"/>
+    </pattern>
+   </defs>
+   <rect x="-14" y="-21" width="28" height="36" fill="url(#grid)"/>
+   <rect x="-14" y="-21" width="28" height="2.1" fill="#285261"/>
+   <g id="footprints"></g>
+   <polyline id="trail" fill="none" stroke="#dbb278" stroke-width=".135" stroke-dasharray=".37 .24" stroke-linejoin="round"/>
+   <g text-anchor="middle" fill="#c5d9d7" font-size=".82" font-weight="bold" letter-spacing=".1">
+    <text y="-19.7">VELLARA  /  PIER 07</text>
+    <text x="-7.2" y="-10.2">QUAY</text>
+    <text x="-7.4" y="-1.5" textLength="5.2" lengthAdjust="spacingAndGlyphs">WORKSHOP</text>
+    <text x="7.8" y="7.9" textLength="5.2" lengthAdjust="spacingAndGlyphs">WAREHOUSE</text>
+    <text y="14.3">INLAND</text>
+   </g>
+   <path d="M-11 13.5v.5h5v-.5" fill="none" stroke="#c5d9d7" stroke-width=".12"/>
+   <text x="-5.5" y="14.3" fill="#c5d9d7" font-size=".88">5 m</text>
+   <path id="sight" d="M0 0L-2.3 -3.55Q0 -4.9 2.3 -3.55Z" fill="#ffc177" opacity=".45"/>
+  </svg>
+ </div>
+</section>
+<script src="walk.js"></script>
 <script>
 const views=[
  ['Art target','../references/target.png','Generated concept','entry','WebGL • Spawn','The workshop number, lamp, ropes and foliage frame the lane. The game leaves more space beside the arch for movement. The distant waterfront still has simpler silhouettes and surface detail than the target.'],
@@ -48,6 +106,7 @@ views.forEach(([name,a,left,b,right,note],i)=>{
  const button=document.createElement('button');button.textContent=name;
  button.onclick=()=>{
    for(const item of nav.children)item.setAttribute('aria-pressed',item===button);
+   get('walk').hidden=true;get('pairs').hidden=false;
    get('base').src=path(b);get('reveal').src=path(a);
    get('base').alt=get('right').textContent=right;get('reveal').alt=get('left').textContent=left;
    document.querySelector('p').textContent=note;
@@ -56,6 +115,44 @@ views.forEach(([name,a,left,b,right,note],i)=>{
  nav.append(button);
 });
 slider.oninput=()=>document.querySelector('figure').style.setProperty('--split',slider.value+'%');
+const tour=document.createElement('button');
+tour.textContent='Walk the pier';
+nav.append(tour);
+const stops=pierWalk.views;
+const markers=stops.map(({title,x,z},i)=>{
+ const pin=document.createElement('button');
+ pin.setAttribute('aria-label',(i+1)+' · '+title);
+ pin.title=title;pin.textContent=i+1;
+ pin.style.left=(100*(x+14)/28)+'%';
+ pin.style.top=(100*(z+21)/36)+'%';
+ pin.onclick=()=>visit(i);
+ get('plan').append(pin);
+ return pin;
+});
+get('trail').setAttribute('points',pierWalk.points.map(p=>p.join(',')).join(' '));
+for(const [x,y,width,height,wall] of pierWalk.footprints){
+ const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+ for(const [key,v] of Object.entries({x,y,width,height,fill:wall?'#a1b2b3':'#536367'}))
+  rect.setAttribute(key,v);
+ get('footprints').append(rect);
+}
+let current=0;
+function visit(i){
+ current=(i+stops.length)%stops.length;
+ const {id,title,x,z,yaw}=stops[current];
+ get('sight').setAttribute('transform','translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')');
+ get('stopImage').src=path(id);get('stopImage').alt=title;
+ get('stopCount').textContent=String(current+1).padStart(2,'0')+' / '+stops.length;
+ get('stopTitle').textContent=title;
+ get('stopInfo').textContent='1.65 m eye height   ·   X '+x.toFixed(2)+' m   ·   Z '+z.toFixed(2)+' m';
+ markers.forEach((m,j)=>m.setAttribute('aria-pressed',current===j));
+}
+tour.onclick=()=>{
+ for(const item of nav.children)item.setAttribute('aria-pressed',item===tour);
+ get('pairs').hidden=true;get('walk').hidden=false;visit(current);
+};
+get('prev').onclick=()=>visit(current-1);
+get('next').onclick=()=>visit(current+1);
 nav.children[0].click();
 </script>
 </body></html>
