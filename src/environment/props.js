@@ -140,7 +140,7 @@ function ferroDockGear(f,u){
 // The glaze follows the wheel profile across the seam. Paint in texture
 // space with an independent seed so dressing never advances the street RNG.
 function vellaraMaiolica(g,w,h){
-  const r=rng32(0x52a911),wrap=w*.79;
+  const r=rng32(0x52a911),wrap=w*.79,scale=h/256;
   const cream=g.createLinearGradient(0,0,0,h);
   for(const [at,col] of [[0,"#b8a17e"],[.09,"#ffeac3"],[.53,"#f4e3c2"],[.82,"#dbc49b"],[1,"#844025"]])
     cream.addColorStop(at,col);
@@ -151,32 +151,40 @@ function vellaraMaiolica(g,w,h){
     g.fillStyle=ink;
     for(let x=0;x<w;x++){
       const t=2*Math.PI*x/wrap;
-      g.fillRect(x,at+1.11*Math.sin(t*4)+.42*Math.sin(17*t),1,size+r());
+      const top=at+1.11*Math.sin(t*4)+.42*Math.sin(17*t);
+      g.fillRect(x,top*scale,1,(size+r())*scale);
+      if(size>=5)g.fillRect(x,(top+size+2.4)*scale,1,1.25);
     }
   }
   g.save();g.beginPath();g.rect(0,0,wrap,h);g.clip();
   for(let i=0;i<10;i++){
     g.save();
-    g.translate((i+.5)*wrap/10,171+3*r());
-    g.scale(.83,.92);g.rotate(r()*.34-.17);
+    g.translate((i+.5)*wrap/10,(171+3*r())*scale);
+    g.scale(.83*scale,.92*scale);g.rotate(r()*.34-.17);
     for(let j=0;j<6;j++){
       g.rotate(Math.PI/3);
       g.beginPath();g.ellipse(0,-13,5+r()*2,9+r()*2,.09,0,Math.PI*2);
       g.fillStyle=j%2?mid:cobalt;g.fill();
+      g.strokeStyle="#f7d791b8";g.lineWidth=.72;
+      g.beginPath();g.moveTo(0,-7);g.quadraticCurveTo(2,-10,.6,-19);g.stroke();
     }
     g.beginPath();g.arc(0,0,7,0,Math.PI*2);g.fillStyle=yellow;g.fill();
     g.restore();
-    g.save();g.translate((i+.5)*wrap/10,74);g.rotate(i%2?.61:-.61);
+    g.save();g.translate((i+.5)*wrap/10,74*scale);g.scale(scale,scale);g.rotate(i%2?.61:-.61);
     g.fillStyle=i%2?mid:cobalt;g.beginPath();
     g.moveTo(0,-21);g.quadraticCurveTo(-19,0,0,21);g.quadraticCurveTo(21,0,0,-21);g.fill();
     g.strokeStyle="#efdfa8";g.lineWidth=1.8;g.beginPath();g.moveTo(0,-13);g.lineTo(0,15);g.stroke();
+    g.lineWidth=.75;
+    for(let k=-1;k<=1;k++)for(const side of [-1,1]){
+      g.beginPath();g.moveTo(0,7*k+3);g.quadraticCurveTo(side*4,k*7+1,side*6,k*7-4);g.stroke();
+    }
     g.restore();
   }
   g.restore();
   g.fillStyle=cobalt;g.fillRect(w*.806,0,w*.194,h);
   const im=g.getImageData(0,0,w,h);
   for(let y=0;y<h;y++){
-    const band=2*Math.sin(y*.82)+r()*2;
+    const band=2*Math.sin(y*.82/scale)+r()*2;
     for(let x=0;x<w;x++){
       const k=4*(x+y*w),v=band+(r()+r()-1)*11-(r()<.005?31:0);
       for(let c=0;c<3;c++)im.data[k+c]+=v;
@@ -219,7 +227,7 @@ function splitLightUV(source,encoded){
 function vellaraEwer(f,u,y,out){
   const key="vellaraEwer";
   if(!MAT[key]){
-    const map=canvasTex(512,256,vellaraMaiolica);
+    const map=canvasTex(1024,512,vellaraMaiolica);
     const relief=reliefMaps(map,.055,.25,.68);
     map.wrapT=relief.n.wrapT=relief.r.wrapT=THREE.ClampToEdgeWrapping;
     for(const t of [map,relief.n,relief.r])SHARED_TEX.add(t);

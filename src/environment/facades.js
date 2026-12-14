@@ -51,17 +51,17 @@ function valeMaterials(){
   };
   // Long exposed fibres, hairline splitting, flecks of the previous coat,
   // and dark cut ends. This atlas is independent of the world layout seed.
-  const timber=canvasTex(256,512,(g,w,h)=>{
+  const timber=canvasTex(512,512,(g,w,h)=>{
     const rnd=rng32(734625);
     g.fillStyle='#ccc9c2';g.fillRect(0,0,w,h);
-    for(let i=0;i<4500;i++){
+    for(let i=0;i<9100;i++){
       const x=rnd()*w,y=rnd()*h,d=rnd()**3;
       const drift=.84*Math.sin(x*.172)+.84*Math.sin(y*.028);
       g.strokeStyle=i%3===0?'#6b554284':i%3===1?'#53453549':'#fff6dfa0';
       g.lineWidth=.42+d*.69;g.beginPath();g.moveTo(x,y);
       g.quadraticCurveTo(x+drift,y+2+d*34,x+.43*drift,y+5+d*64);g.stroke();
     }
-    for(let i=0;i<93;i++){
+    for(let i=0;i<186;i++){
       const x=rnd()*w,y=rnd()*h;
       for(let j=0;j<12;j++){
         const u=x+23*(rnd()-.5),v=y+53*(rnd()-.5);

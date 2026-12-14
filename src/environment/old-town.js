@@ -1,24 +1,35 @@
+// Four texels describe the shadow, crown and far edge of a yarn. Alternate
+// the upper yarn at each crossing. Slubs persist along the strand, while
+// the short fibres use a separate sample at each native texel.
+function vellaraLoom(w,h,seed){
+  const random=rng32(seed);
+  const yarn=n=>Float32Array.from({length:n/4},()=>16*random()-8);
+  const warp=yarn(w),weft=yarn(h),profile=[-10,8,6,-4];
+  return (x,y)=>{
+    const vertical=((x>>2)^(y>>2))&1;
+    const ridge=profile[(vertical?x:y)&3];
+    const under=profile[(vertical?y:x)&3];
+    return ridge+.23*under+(vertical?warp[x>>2]:weft[y>>2])+15*(random()-.5);
+  };
+}
+
 // The cloth solver writes the actual shadow-casting geometry. No secondary
 // shader displacement, including along the cable where UV.y is one.
 function vellaraLinen(){
   if(MAT.vellaraLinen)return;
-  const weave=canvasTex(128,256,(g,w,h)=>{
-    const r=rng32(6347);
-    g.fillStyle='#f4eee7';g.fillRect(0,0,w,h);
-    for(let x=0;x<w;x++){
-      g.fillStyle=rgba(130,112,87,.05+r()*.13);g.fillRect(x,0,1,h);
-    }
-    for(let y=0;y<h;y+=2){
-      g.fillStyle=rgba(91,77,69,r()*.17);g.fillRect(0,y,w,1);
-    }
-    for(const y of [0,h-7]){
-      g.fillStyle='#31261948';g.fillRect(0,y,w,7);
-      for(let x=0;x<w;x+=5){
-        g.fillStyle='#fff7dfac';g.fillRect(x,y+3,3,1);
+  const weave=canvasTex(512,1024,(g,w,h)=>{
+    const yarn=vellaraLoom(w,h,6347),im=g.createImageData(w,h),pixels=im.data;
+    for(let y=0,k=0;y<h;y++){
+      const v=(y+.5)*256/h,edge=Math.min(v,256-v);
+      const stripe=(v>=20&&v<22)||(v>=25&&v<27)||(v>=220&&v<228)||(v>=231&&v<233);
+      for(let x=0;x<w;x++,k+=4){
+        const stitch=edge>3&&edge<4&&x%20<13;
+        const binding=edge<7?(stitch?12:edge>6.5?-68:-47):stripe?-40:0;
+        const grey=226+yarn(x,y)+binding;
+        pixels[k]=grey;pixels[k+1]=grey-7;pixels[k+2]=grey-15;pixels[k+3]=255;
       }
     }
-    g.fillStyle='#725b4e65';
-    for(const y of [20,25,220,231])g.fillRect(0,y,w,y===220?8:2);
+    g.putImageData(im,0,0);
   });
   weave.wrapS=weave.wrapT=THREE.ClampToEdgeWrapping;
   const cloth=std({map:weave,roughness:.96,side:THREE.DoubleSide});

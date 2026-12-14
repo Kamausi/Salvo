@@ -18,7 +18,7 @@ const RIVIERA_DATA = {
 };
 const surfaceTextures = [new Map(), new Map()];
 function environmentTexturesReady(){
-  return surfaceTextures.every(cache=>Array.from(cache.values()).every(({image})=>
+  return (typeof vellaraSurfaces==="undefined"||vellaraSurfaces.ready()) && surfaceTextures.every(cache=>Array.from(cache.values()).every(({image})=>
     image.complete && image.naturalWidth>0 && image.naturalHeight>0));
 }
 function loadSurfaceTexture(encoded,normal=false){

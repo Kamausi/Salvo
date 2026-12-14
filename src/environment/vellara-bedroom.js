@@ -53,7 +53,7 @@ function vellaraBedspread(g,w,h){
 }
 
 function vellaraBedroom(room,part){
-  freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
+  freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
   freightMaterial("vellaraBedspread",2048,2048,vellaraBedspread,.19,0,.94);
   // Standing at the footboard, the far hem is seen from underneath.
   MAT.vellaraBedspread.side=THREE.DoubleSide;

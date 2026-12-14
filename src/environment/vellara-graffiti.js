@@ -120,8 +120,9 @@ const vellaraGraffiti=(()=>{
       m.customProgramCacheKey=()=>key.call(m)+"|street-writing";
       m.onBeforeCompile=function(sh,renderer){
         previous.call(this,sh,renderer);
-        if(!m.defines.VELLARA_INK)return;
+        // Keep the atlas reference for the cached Old Town shader on return.
         sh.uniforms.uWriting={value:atlas};
+        if(!m.defines.VELLARA_INK)return;
         sh.vertexShader="attribute vec3 graffito; varying vec3 vWriting;\n"+
           sh.vertexShader.replace("#include <color_vertex>","#include <color_vertex>\n vWriting=graffito;");
         sh.fragmentShader="uniform sampler2D uWriting; varying vec3 vWriting;\n"+

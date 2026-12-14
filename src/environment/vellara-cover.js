@@ -101,8 +101,9 @@ const vellaraCover=(()=>{
   // atlas. Alpha testing keeps the lettering on the opaque depth pass.
   function tradeInk(){
     if(MAT.vellaraTrade)return;
-    const map=canvasTex(512,256,(g,w,h)=>{
+    const map=canvasTex(1024,512,g=>{
       const rand=rng32(375);
+      g.scale(2,2);
       g.textAlign='center';
       function line(s,x,y,size,c){
         g.fillStyle=c;g.font='bold '+size+'px serif';g.fillText(s,x,y,226);
@@ -121,7 +122,8 @@ const vellaraCover=(()=>{
         g.beginPath();g.moveTo(x-31,180);g.lineTo(x,142);g.lineTo(x+31,180);g.fill();
       }
       g.fillRect(305,225,158,8);
-      for(let i=0;i<4800;i++)g.clearRect(rand()*w,rand()*h,.6+13*rand()**4,.6+rand()*2);
+      for(let i=0;i<4800;i++)g.clearRect(rand()*512,rand()*256,.6+13*rand()**4,.6+rand()*2);
+      for(let i=0;i<2300;i++)g.clearRect(rand()*512,rand()*256,.46+2*rand(),.45);
       for(let i=0;i<230;i++)g.clearRect(rand()*256,rand()>.5?3:116,rand()*13,rand()*11);
     });
     const mat=std({map,alphaTest:.43,roughness:.92});

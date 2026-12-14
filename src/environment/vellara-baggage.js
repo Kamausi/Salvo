@@ -30,26 +30,26 @@ function vellaraBarrel(f,u,floor,seed,stock){
 
 // Cotton duck for the table linen with two letterpress transfers in the margin.
 function vellaraDuck(g,w,h){
-  const r=rng32(68254),image=g.createImageData(w,h);
-  const warp=Array.from({length:w},()=>r()*21-12);
+  const yarn=vellaraLoom(w,h,68254),image=g.createImageData(w,h);
   for(let y=0,k=0;y<h;y++){
-    const weft=r()*22-11;
     for(let x=0;x<w;x++,k+=4){
-      const weave=((x>>1)+(y>>1))%2?8:-6;
-      const v=226+warp[x]+weft+weave+34*(r()-.5);
+      const v=225+1.25*yarn(x,y);
       image.data[k]=v;image.data[k+1]=v-4;image.data[k+2]=v-9;image.data[k+3]=255;
     }
   }
   g.putImageData(image,0,0);
+  // Keep the print rectangles in atlas space. Rasterise the type directly
+  // at the native size and let some of the cotton show through the ink.
+  const unit=w/512,r=rng32(41972);
   for(const [i,name] of ["PENSIONE VELLARA","PORTO  •  VII"].entries()){
-    const x=256*i+4;
-    g.fillStyle="#f2ddae";g.fillRect(x,206,248,48);
-    g.fillStyle=i?"#1b4143":"#8a3221";g.fillRect(x+5,210,238,40);
-    g.fillStyle="#fce8b1";g.font="bold 27px serif";g.textAlign="center";
-    g.fillText(name,x+124,239,222);
+    const x=i*w/2+4*unit;
+    g.fillStyle="#f2ddaecc";g.fillRect(x,206*unit,248*unit,48*unit);
+    g.fillStyle=i?"#1b4143f2":"#8a3221f2";g.fillRect(x+5*unit,210*unit,238*unit,40*unit);
+    g.fillStyle="#fce8b1";g.font="bold "+27*unit+"px serif";g.textAlign="center";
+    g.fillText(name,x+124*unit,239*unit,222*unit);
   }
   for(let i=0;i<180;i++){
-    const x=r()*w,y=r()*h,size=1+32*r()**3;
+    const x=r()*w,y=r()*h,size=unit*(1+32*r()**3);
     const stain=g.createRadialGradient(x,y,0,x,y,size);
     stain.addColorStop(0,i%3?'#5d412143':'#ffefc44a');
     stain.addColorStop(1,'#745d3700');
@@ -65,7 +65,7 @@ function vellaraTravelMaterial(){
     SHARED_MATS.add(MAT[mat]);
   }
   if(!BK[mat])BK[mat]=new Batch();
-  freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
+  freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
   return mat;
 }
 

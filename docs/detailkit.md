@@ -35,7 +35,7 @@ python3 tools/test_environments.py --source --map vellara --tier 3 --fov 63 \
 
 ## Rain at the threshold
 
-The [starter decal artwork](https://github.com/LucasQ520/DetailKit/tree/adc11a9ee81156b11ce890cf0db8a7b491633bb9/extension/decals/starter) has a separate revision and CC0 licence. Download `detail_wet_sole_print.png` and `ARTWORK-LICENSE.txt` from that directory to `../starter`. The [mask recipe](../tools/studio/damp.cjs) validates both hashes, then packs tread and moisture into a linear, lossless WebP. The [manifest](../src/assets/props/vellara/damp.json) includes the source notice.
+The [starter decal artwork](https://github.com/LucasQ520/DetailKit/tree/adc11a9ee81156b11ce890cf0db8a7b491633bb9/extension/decals/starter) has a separate revision and CC0 licence. Download `detail_wet_sole_print.png` and `ARTWORK-LICENSE.txt` from that directory to `../starter`. The [mask recipe](../tools/studio/damp.cjs) validates both hashes, then packs tread and moisture into a 512 × 2048 linear, lossless WebP. It samples the original 208 × 418 tread artwork at texel centres and evaluates contact pressure over the 42 cm strip. The [manifest](../src/assets/props/vellara/damp.json) includes the source notice.
 
 ```sh
 work=$(mktemp -d)

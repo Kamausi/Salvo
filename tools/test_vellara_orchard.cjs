@@ -81,4 +81,33 @@ for(const offset of [0,4,6,8,10,-1]){
   });
   assert.throws(()=>bad('apple',true,false,0),/Invalid Vellara orchard geometry/);
 }
-console.log('Old Town orchard passed for 3 variants across loose, basket and packed tiers');
+// Run both stock entry points. Counter and stand use the same painted
+// sheets, even if a room was furnished before the first outdoor stand.
+const game=fs.readFileSync(path.join(__dirname,'../src/game.js'),'utf8');
+const MAT={vellaraTravertine:{}},SHARED_TEX=new Set();
+vm.runInNewContext([
+  game.split('\n').find(l=>l.startsWith('function rng32(')),src,
+  'MarketProduce.tray([],"pear");vellaraMarket();vellaraFountainTiles();piazzaEarth({});'
+].join('\n'),{
+  THREE,MAT,BK:{},SHARED_TEX,SHARED_MATS:new Set(),Batch:class {},
+  std:o=>new THREE.MeshStandardMaterial(o),
+  canvasTex:(width,height)=>new THREE.Texture({width,height}),
+  reliefMaps:t=>({n:t.clone(),r:t.clone()}),
+  freightMaterial:(key,width,height)=>{MAT[key]={map:new THREE.Texture({width,height})};},
+  valeMaterials(){},vellaraAlloy(){},box(){}
+});
+for(const name of ['Reed','Leaf','Skin']){
+  const stand=MAT['market'+name],counter=MAT['counter'+name];
+  for(const key of ['map','normalMap','roughnessMap'])if(stand[key]){
+    assert.equal(stand[key],counter[key],name+' duplicated '+key);
+    assert(SHARED_TEX.has(stand[key]));
+  }
+}
+for(const [name,aspect] of Object.entries({
+  marketReed:4,marketLeaf:.5,marketSkin:2,vellaraPlacard:2,vellaraFrieze:4,piazzaEarth:1
+})){
+  const {width,height}=MAT[name].map.image;
+  assert(Math.min(width,height)>=512,name+' undersized');
+  assert.equal(width/height,aspect,name+' UV aspect changed');
+}
+console.log('Old Town orchard passed for 3 fruit variants, shared stock and full-size piazza sheets.');

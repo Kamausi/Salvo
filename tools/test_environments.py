@@ -3,6 +3,7 @@
 
 python3 tools/test_environments.py index.html --maps 0 3 --out /tmp/maps
 python3 tools/test_environments.py --source --maps ferro --view -7 15 -20 2.5 8
+python3 tools/test_environments.py --map vellara --tier 3 --surface-audit
 For hardware/Mesa on a desktop set DISPLAY and PIER_MESA=1. CHROMIUM chooses
 the browser binary. --source expands the working src/ package in memory.
 """
@@ -417,6 +418,8 @@ def main():
     parser.add_argument('--source', action='store_true')
     parser.add_argument('--out', '--output', type=Path, default=Path('environment-review'))
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
+    parser.add_argument('--surface-audit', action='store_true',
+                        help='Inventory world textures and review room density at 512 texels per metre after capture')
     parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
     parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances for Vellara and Ferro')
     parser.add_argument('--collapse',action='store_true',help='Record a local support failure, impact, cover and reset in Ferro or Vellara')
@@ -447,6 +450,8 @@ def main():
     if not (args.width > 0 and args.height > 0 and 0 < args.fov < 180):
         parser.error('Expected positive dimensions and a field of view between 0 and 180 degrees')
     upstairs = args.landing or args.room
+    if args.surface_audit and (args.shop_probe or args.export_light):
+        parser.error('--surface-audit requires a camera capture, which exports skip')
     if args.inscriptions and (args.maps!=['vellara'] or args.view or upstairs or args.targets
                               or args.coverage or args.export_light or args.collapse or args.shop_probe):
         parser.error('Use --inscriptions with --map vellara and no other camera or export options')
@@ -523,7 +528,11 @@ def main():
             print('Classic ready', report['renderer'], flush=True)
             if args.source and (report['renderer']['three'] != '187' or 'WebGL 2' not in report['renderer']['gl']):
                 raise RuntimeError('Unexpected Classic renderer')
-            for key in args.maps:
+            for visit,key in enumerate(args.maps):
+                # Repeating a district in one WebGL context tests cached
+                # programs. Preserve both frames for a direct comparison.
+                occurrence = args.maps[:visit].count(key) + 1
+                suffix = '' if occurrence == 1 else f'-visit{occurrence}'
                 try:
                     i = list(VIEWS).index(key)
                     record = page.evaluate(LOAD,[i,args.tier,int(args.rain)])
@@ -587,7 +596,7 @@ def main():
                             if args.collapse and '-' not in label:
                                 record.setdefault('collapse',{})[label] = page.evaluate('('+scenario+')',[label,args.last_side])
                             data = page.evaluate(SHOT,[*coords,lens,landing,args.collapse,idle])
-                            image = args.out / f'{i}-{key}-{label}.png'
+                            image = args.out / f'{i}-{key}-{label}{suffix}.png'
                             pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)
                             image.write_bytes(pixels)
                             record['views'].append(dict(path=image.name,sha256=sha256(pixels).hexdigest(),**data))
@@ -603,6 +612,17 @@ def main():
                             print(image,data['drawCalls'],'calls',flush=True)
                         except Exception as exc:
                             failure(f'{key}/{label}: {exc}')
+                    if args.surface_audit:
+                        # Inspect the already drawn materials after the last pose. In
+                        # particular, custom samplers appear only after compilation.
+                        script = (ROOT / 'tools/inspect_surfaces.js').read_text()
+                        audit = page.evaluate('(' + script + ')', {})
+                        record['surfaces'] = audit
+                        counts = audit['counts']
+                        print(key, counts['bothEdgesPass'], 'of', counts['surfaceTextures'],
+                              'surface textures meet', counts['reviewPixels'], 'px on both axes,',
+                              counts['belowDensity'], 'of', counts['segments'], 'room surfaces below',
+                              counts['reviewTexelsPerMetre'], 'texels/metre', flush=True)
                     if args.portals:
                         script = (ROOT / 'tools/check_portals.js').read_text()
                         record['portals'] = page.evaluate('(' + script + ')')

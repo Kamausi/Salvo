@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from brass import SIZES
 from wear import aged_brass, bake, finish
 
 dest = Path(sys.argv[sys.argv.index('--')+1]).resolve(strict=True)
@@ -92,5 +93,5 @@ for obj in (pan,weight):
     export(obj)
 bpy.context.view_layer.objects.active = pan
 bpy.ops.wm.save_as_mainfile(filepath=str(dest/'brass.blend'))
-bake(pan, dest, 512, 256)
-bake(weight, dest, 256, 256)
+bake(pan, dest, *SIZES['pan'])
+bake(weight, dest, *SIZES['weight'])

@@ -22,7 +22,7 @@ const MAT=Object.fromEntries(materials.map(k=>[k,new THREE.MeshStandardMaterial(
 const program=[
   between(game,'const COLC =','const SUN ='),between(game,'const DUMMY =','const FLOWERS ='),
   ...['floorplan','owners','room-finish','vellara-cover','vellara-stock','vellara-baggage','vellara-supper',
-    'vellara-household','vellara-damage','vellara-light','props'].map(env),
+    'vellara-household','vellara-damage','vellara-light','vellara-surfaces','props'].map(env),
   between(env('piazza'),'const MarketProduce','const vellaraProduce'),
   env('vellara-furnishings').split('function vellaraCrust(')[0],
   between(env('stairs'),'function buildRoom(','function vellaraCabinet('),

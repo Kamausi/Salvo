@@ -104,13 +104,66 @@ function groveSpray(tile,x,y,z,w,h,yaw,tilt,roll,col){
   }
   put(tile===2?"hedgeLeaf":"groveLeaf",g,x,y,z,col,{sx:w,sy:h,ry:yaw,rx:tilt,rz:roll});
 }
+// Break up hard plate edges with a tiled grain field. Growth follows V,
+// with much longer fibres on cypress. The colour and relief use the same
+// eroded surface, including at the seam on the back of each branch.
+function vellaraBarkGrain(g,w,h,cypress){
+  const r=rng32(cypress?9028:33829);
+  const field=Float32Array.from({length:128*128},()=>r()-.5);
+  function noise(x,y,mask=127){
+    const X=x|0,Y=y|0,u=x-X,v=y-Y;
+    const l=X&127,m=(X+1)&127,a=(Y&mask)*128,b=((Y+1)&mask)*128;
+    return (1-v)*((1-u)*field[a+l]+u*field[a+m])+v*((1-u)*field[b+l]+u*field[b+m]);
+  }
+  const image=g.getImageData(0,0,w,h),out=image.data,base=out.slice();
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const u=x*128/w,v=y*128/h;
+    const fibre=cypress?noise(2*u,v*.5,63):noise(2*u,v*2),mottle=noise(u,v);
+    const grain=noise(4*u,4*v);
+    const px=(x+Math.round(5*mottle+2*fibre+grain))&(w-1);
+    const py=(y+Math.round(4*fibre-2*grain))&(h-1);
+    const delta=24*fibre+17*mottle+13*grain+20*(r()-.5);
+    const k=(y*w+x)*4,i=(py*w+px)*4;
+    out[k]=base[i]+delta;out[k+1]=base[i+1]+delta;out[k+2]=base[i+2]+delta;
+  }
+  g.putImageData(image,0,0);
+}
+
+// Keep the river and valley's existing bark, even when the player loads
+// those maps after Old Town. Cypress trunks have long, peeling ridges.
+function vellaraCypressBark(g,w,h){
+  const r=rng32(83451),fibres=rng32(6401);
+  g.fillStyle="#817262";g.fillRect(0,0,w,h);
+  for(let i=0;i<540;i++){
+    const x=r()*w,y=r()*h,len=24+r()*196,width=1.8+r()**3*28;
+    const dx=24*r()-12;
+    const strip=new Path2D();
+    strip.moveTo(0,0);strip.lineTo(dx+width*.5,len*.4);strip.lineTo(dx*.6,len);
+    strip.lineTo(dx-width*.43,len*.66);strip.lineTo(-width*.28,len*.16);strip.closePath();
+    const split=new Path2D();
+    split.moveTo(dx,len*.4);
+    split.bezierCurveTo(dx-width*.32,len*.46,dx*.7,len*.56,
+      dx*.45+width*(fibres()-.5),len*(.58+.41*fibres()));
+    for(let v=y-h;v<h;v+=h)for(let u=x-w;u<w+32;u+=w){
+      if(u< -32||v< -len)continue;
+      g.save();g.translate(u,v);
+      g.fillStyle=i%3?"#3a312889":"#ccbc9c9a";g.fill(strip);
+      g.strokeStyle="#30221889";g.lineWidth=.7+width*.09;g.stroke(split);
+      g.translate(-1.5,0);g.strokeStyle="#fae5b262";g.lineWidth=.9;g.stroke(split);
+      g.restore();
+    }
+  }
+  vellaraBarkGrain(g,w,h,true);
+}
 function groveLimb(a,b,r0,r1,n){
   const axis=b.clone().sub(a);
   const g=new THREE.CylinderGeometry(r1,r0,axis.length()+r1*.8,n,1,true);
   DUMMY.position.copy(a).lerp(b,.5);
   DUMMY.quaternion.setFromUnitVectors(_v.set(0,1,0),axis.normalize());
   DUMMY.scale.set(1,1,1);DUMMY.updateMatrix();
-  BK.groveBark.add(g,DUMMY.matrix,"#dbc7aa",true);
+  const key=MAPID===0?"vellaraCypress":"groveBark";
+  if(MAPID===0&&!BK[key])freightMaterial(key,512,1024,vellaraCypressBark,0,0,.95);
+  BK[key].add(g,DUMMY.matrix,"#dbc7aa",true);
 }
 // The four pollarded plane trees carry individual folded leaves along their
 // outer shoots. The original dense sprays still fill the interior. Keep the
@@ -131,44 +184,68 @@ function piazzaTreeSurfaces(){
   };
   crown.customProgramCacheKey=()=>'vellara-crown-'+WEATHER;
   SHARED_MATS.add(crown);
-  const r=rng32(3496);
-  const bark=canvasTex(256,512,(g,w,h)=>{
+  const bark=canvasTex(512,1024,(g,w,h)=>{
+    const r=rng32(3496),peel=rng32(6948);
     g.fillStyle="#8b7b5d";g.fillRect(0,0,w,h);
     const plates=["#6d644f","#998e73","#716d55","#aa9e7f","#a28f69","#897c65"];
     for(let k=0;k<1080;k++){
-      const x=w*r(),y=h*r(),scale=.06+r()**3,rx=19*scale,ry=(16+r()*30)*scale;
+      const x=w*r(),y=h*r(),scale=2*(.06+r()**3),rx=19*scale,ry=(16+r()*30)*scale;
       const path=new Path2D(),phase=r()*6.28;
       for(let j=0;j<24;j++){
         const a=phase+j*Math.PI/12,d=.79+.16*Math.sin(3*a)+.27*r();
         path.lineTo(rx*d*Math.cos(a),ry*d*Math.sin(a));
       }
       path.closePath();
-      g.fillStyle=plates[k%plates.length];g.lineWidth=.9*scale;
-      g.strokeStyle=k%2?"#34291a69":"#ddcd9e94";
-      for(let v=y-h;v<h+62;v+=h)for(let u=x-w;u<w+28;u+=w){
-        if(u< -28||v< -62)continue;
-        g.save();g.translate(u,v);g.fill(path);g.stroke(path);g.restore();
+      // Plane trees shed plates. A thin lip catches light over the dark
+      // crevice, and the same split repeats across the cylindrical seam.
+      const split=scale>.9&&peel()<.42,drift=rx*(peel()-.5);
+      for(let v=y-h;v<h+136;v+=h)for(let u=x-w;u<w+58;u+=w){
+        if(u< -58||v< -136)continue;
+        g.save();g.translate(u,v);
+        g.strokeStyle="#382c2163";g.lineWidth=2*scale;g.stroke(path);
+        g.fillStyle=plates[k%plates.length];g.fill(path);
+        g.strokeStyle=k%2?"#34291a69":"#ddcd9e94";g.lineWidth=.9*scale;g.stroke(path);
+        if(split){
+          g.clip(path);g.translate(0,1.6);
+          g.strokeStyle="#f0dbad88";g.lineWidth=.89;g.stroke(path);
+          g.strokeStyle="#4231229b";g.lineWidth=1.12;g.beginPath();
+          g.moveTo(drift,ry*1.31);g.lineTo(drift+rx*.16,ry*.54);
+          g.lineTo(drift+rx*.032,ry*.31);g.lineTo(drift*.76,-ry*.15);g.stroke();
+        }
+        g.restore();
       }
     }
-    const image=g.getImageData(0,0,w,h),bytes=image.data;
-    for(let k=0;k<bytes.length;k+=4){
-      const n=(r()-.5)*36;
-      bytes[k]+=n;bytes[k+1]+=n;bytes[k+2]+=n;
-    }
-    g.putImageData(image,0,0);
+    vellaraBarkGrain(g,w,h,false);
   });
-  const veins=canvasTex(128,128,g=>{
-    g.fillStyle="#dedfce";g.fillRect(0,0,128,128);
+  const veins=canvasTex(512,512,(g,w,h)=>{
+    const r=rng32(4802);
+    // Same folded blade UVs. The lighter ribs fan out from the stalk
+    // and divide into capillaries toward the margins.
+    const tint=g.createLinearGradient(0,0,w,0);
+    for(const [at,c] of [[0,"#aca87d"],[.37,"#d3dabb"],[.49,"#edf1cd"],
+        [.51,"#eeeac5"],[.62,"#dce0bc"],[1,"#bbb889"]])tint.addColorStop(at,c);
+    g.fillStyle=tint;g.fillRect(0,0,w,h);
     const vein=(x,y,u,v,w)=>{
-      g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);
-      g.strokeStyle="#fff8ce";g.stroke();
+      const bend=(v-y)*.26;
+      g.lineWidth=w;g.beginPath();g.moveTo(x,y);
+      g.quadraticCurveTo((x+u)*.5,y+bend,u,v);g.strokeStyle="#fff8ce";g.stroke();
+      for(let k=1;k<=6;k++){
+        const t=(k+r()*.56)/7,X=x+(u-x)*t,Y=y+2*t*(1-t)*bend+(v-y)*t*t;
+        g.strokeStyle="#fbffd283";g.lineWidth=1.12;
+        g.beginPath();g.moveTo(X,Y);g.lineTo(X+(u-x)*.086,Y-17-r()*19);g.stroke();
+      }
     };
     for(const sign of [-1,1]){
-      for(let j=0;j<10;j++)vein(64,108-8*j,64+sign*35,83-9*j,.85);
-      vein(64,114,64+sign*60,51,2);
-      vein(64,114,64+sign*51,106,1.5);
+      for(let j=0;j<10;j++)vein(256,432-32*j+6*r(),256+sign*(140-1.08*j*j),332-36*j+10*r(),3.4-j*.16);
+      vein(256,456,256+sign*240,204,8);
+      vein(256,456,256+sign*204,424,6);
     }
-    vein(64,128,64,3,2.2);
+    g.lineWidth=8.8;g.beginPath();g.moveTo(256,h);g.lineTo(256,12);
+    g.strokeStyle="#fff8ce";g.stroke();
+    for(let i=0;i<1800;i++){
+      g.fillStyle=i%7?"#85834f3a":"#a1612d65";
+      g.beginPath();g.ellipse(r()*w,r()*h,.4+r()**4*2,.7+2*r(),r()*3,0,6.29);g.fill();
+    }
   });
   const finish=reliefMaps(bark,.27);
   MAT.piazzaBark=std({map:bark,normalMap:finish.n,roughnessMap:finish.r});
@@ -756,20 +833,27 @@ function rivieraBasilica(x,z){
   const tau=Math.PI*2,cream="#dfcfb2",stone="#cbb295",flint="#827868";
   const gold="#b48d57",iron="#3d3930",oxide="#365c58",lead="#67998b";
   const random=rng32(478201);
-  freightMaterial("patinatedCopper",256,256,(g,w,h)=>{
+  freightMaterial("patinatedCopper",512,512,(g,w,h)=>{
     // Standing seams, variable sheet age, streaks from water running down
     // the plates. All surfaces share these repeatable sheets.
     g.fillStyle="#446761";g.fillRect(0,0,w,h);
-    for(let sy=0;sy<h;sy+=64)for(let sx=0;sx<w;sx+=32){
+    const oxide=rng32(18951);
+    for(let sy=0;sy<h;sy+=128)for(let sx=0;sx<w;sx+=64){
       const k=random()*22;
       g.fillStyle=rgba(47+k,79+k*1.5,81+k*1.3);
-      g.fillRect(sx+1,sy+1,30,62);
+      g.fillRect(sx+2,sy+2,60,124);
       for(let j=0;j<22;j++){
         g.fillStyle=j%3?"#8fb8ab2b":"#1a23291f";
-        g.fillRect(sx+random()*31,sy+3,1+random()*4,random()*58);
+        g.fillRect(sx+random()*62,sy+6,2+random()*8,random()*116);
       }
-      g.fillStyle="#97cabe80";g.fillRect(sx,sy+1,1.1,62);
-      g.fillStyle="#1b292eb0";g.fillRect(sx+31,sy,.93,64);g.fillRect(sx,sy,32,1.25);
+      // Verdigris follows the folded edges and collects at the lower seam.
+      for(let j=0;j<130;j++){
+        const x=sx+32+(j%2?1:-1)*30*(1-oxide()**3);
+        g.fillStyle=j%4?"#b2ddbd40":"#422d226f";
+        g.fillRect(x,sy+124-120*oxide()**2,1+oxide(),1+oxide()*4);
+      }
+      g.fillStyle="#97cabe80";g.fillRect(sx,sy+2,2.2,124);
+      g.fillStyle="#1b292eb0";g.fillRect(sx+62,sy,1.86,128);g.fillRect(sx,sy,64,2.5);
     }
   },.061,.23,.62);
   const round=(u,v,y,r,h,top,c,m="stone",steps=28)=>{

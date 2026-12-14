@@ -1,8 +1,8 @@
 {
   "plane": {
     "sourceSHA256": "9f05a925f85bf6a74ce9d960f490e3f2905373e16fc5a51b4817d0c7f26fabed",
-    "sha256": "b623a95eef3b4be7ed7507cc9862054d79e732845e7094f621e14cfb9fba16c0",
-    "size": 256,
+    "sha256": "2fecd32f3e3b53fdcd2c26182e85b0c755d98db16d493d036cf44fc08e73a2d6",
+    "size": 512,
     "quality": 89
   }
 }

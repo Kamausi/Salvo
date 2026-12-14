@@ -25,7 +25,7 @@ const context={THREE,MAT,SHARED_MATS:new Set(),SHARED_TEX:new Set(),MAPID:0,
     return new THREE.Texture();
   },
   canvasTex(w,h,draw){
-    draw({fillText:s=>stencils.push(s),fillRect(){},clearRect(){},
+    draw({scale:(x,y)=>assert.deepEqual([w,h,x,y],[1024,512,2,2]),fillText:s=>stencils.push(s),fillRect(){},clearRect(){},
       beginPath(){},moveTo(){},lineTo(){},fill(){}},w,h);
     return new THREE.Texture();
   }};

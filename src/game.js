@@ -340,9 +340,12 @@ function reliefFor(map) {
 const WET = { value: 0 }, WET_SKY = { value: new THREE.Color(0.32, 0.35, 0.38) };
 const WET_MATS = new Set();
 function wetInject(sh) { // no extra varyings: the standard material is close to the varying limit already
-  if (window.__noWet || WEATHER !== 1) return; // dry maps compile the plain shader
+  // r187 shares a material's uniform table between cached variants.
+  // Keep bindings stable across rain → dry → rain. The dry program
+  // declares no wet uniforms, so the renderer skips their upload.
   Object.assign(sh.uniforms,SalvoShelter.uniforms);
   sh.uniforms.uWet = WET; sh.uniforms.uWetSky = WET_SKY;
+  if (window.__noWet || WEATHER !== 1) return;
   sh.fragmentShader = "uniform sampler2D uShelter;\nuniform float uShelterScale;\nuniform float uWet;\nuniform vec3 uWetSky;\n" + sh.fragmentShader
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   vec3 wWorld = transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz); // back from view space
@@ -637,6 +640,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-tailor.js@@
 @@SALVO_INCLUDE:environment/vellara-bench.js@@
 @@SALVO_INCLUDE:environment/vellara-patterns.js@@
+@@SALVO_INCLUDE:environment/vellara-alloy.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
 @@SALVO_INCLUDE:environment/vellara-baggage.js@@
@@ -1625,6 +1629,8 @@ function crossingContent(boxes) {
     },
   };
 }
+@@SALVO_INCLUDE:environment/pier-layers.js@@
+@@SALVO_INCLUDE:environment/vellara-surfaces.js@@
 @@SALVO_INCLUDE:environment/surfaces.js@@
 @@SALVO_INCLUDE:environment/stores.js@@
 @@SALVO_INCLUDE:environment/vellara-cover.js@@
@@ -1653,6 +1659,7 @@ function buildWorld() {
   const W = MAPID === 1 ? yardContent(renderBoxes) : MAPID === 2 ? ridgeContent(renderBoxes) : MAPID === 3 ? wellsContent(renderBoxes) : MAPID === 4 ? valleyContent(renderBoxes) : MAPID === 5 ? basinContent(renderBoxes) : MAPID === 6 ? crossingContent(renderBoxes) : townContent(renderBoxes);
   if(MAPID===0)vellaraNotices(floorplan.rooms);
   if(MAPID===0)vellaraLoanBills(floorplan.rooms);
+  vellaraSurfaces.bind(MAPID);
   if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
   worldGroup = new THREE.Group();
   // With back-face-only shadow casters, the lit outside edge of a pier

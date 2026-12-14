@@ -8,15 +8,32 @@ const read=name=>fs.readFileSync(path.join(__dirname,'../src',name),'utf8');
 const game=read('game.js');
 const between=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
 const world=[], material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide});
-const MAT={vellaraLinen:material,wood:material,metal:material};
+const MAT={wood:material,metal:material};
+// Record the native weave before secondary stains and letterpress. No browser
+// canvas is required to run the actual per-pixel fabric painters.
+function canvasTex(width,height,paint){
+  let image;
+  const labels=[];
+  paint({
+    createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(w*h*4)}),
+    putImageData:im=>{image=im;},
+    fillText:(text,x,y,w)=>labels.push([x,y,w]),
+    fillRect(){},createRadialGradient:()=>({addColorStop(){}})
+  },width,height);
+  assert.equal(image.width,width);
+  assert.equal(image.height,height);
+  image.labels=labels;
+  return new THREE.CanvasTexture(image);
+}
 const {cloth,rooms,build,ferroAssembly,facesOf,vellaraRoomLayout,vellaraWainscot,
-  vellaraDrain,BK,Batch}=vm.runInNewContext([
+  vellaraDrain,BK,Batch,vellaraDuck,vellaraGingham}=vm.runInNewContext([
   ...['const DUMMY =','const _v =','const smooth =','const AOF =','const COLC =','function lin(',
     'let CUR_BID =','const IDENT =','const LAUNDRY =','const pick =','function rng32(']
     .map(prefix=>game.split('\n').find(l=>l.startsWith(prefix))),
   between('class Batch {','// deterministic randomness'),
   between('function face(id,','const FLOWERS ='),
-  ...['floorplan','owners','cloth','vellara-curtains','room-finish','old-town','piazza'].map(f=>read('environment/'+f+'.js')),
+  ...['floorplan','owners','cloth','vellara-curtains','room-finish','old-town','piazza',
+    'vellara-baggage','vellara-cellar'].map(f=>read('environment/'+f+'.js')),
   `let RND,floorplan;
    function build(plan){
      floorplan=plan;RND=rng32(7);
@@ -32,8 +49,8 @@ const {cloth,rooms,build,ferroAssembly,facesOf,vellaraRoomLayout,vellaraWainscot
      SalvoCloth.batch();
    }
    ({cloth:SalvoCloth,rooms:SalvoRooms,build,ferroAssembly,facesOf,vellaraRoomLayout,
-     vellaraWainscot,vellaraDrain,BK,Batch})`
-].join('\n'),{THREE,Math,WORLD_EXTRA:world,LAMPS:[],MAT,SHARED_TEX:new Set(),SHARED_MATS:new Set(),
+     vellaraWainscot,vellaraDrain,BK,Batch,vellaraDuck,vellaraGingham})`
+].join('\n'),{THREE,Math,canvasTex,WORLD_EXTRA:world,LAMPS:[],MAT,SHARED_TEX:new Set(),SHARED_MATS:new Set(),
   std:options=>new THREE.MeshStandardMaterial({vertexColors:true,...options})});
 const sim=new WebAssembly.Module(fs.readFileSync(path.join(__dirname,'../src/assets/sim.wasm')));
 function layout(fracture){
@@ -197,9 +214,30 @@ assert.equal(tied,56,'window dressing missing');
 for(const bay of windows)assert.equal(bay.sides.size,2,'missing a curtain');
 const voile=MAT.vellaraVoile;
 assert(voile.transparent&&!voile.depthWrite&&voile.side===THREE.DoubleSide);
+const duck=canvasTex(1024,512,vellaraDuck).image;
+const checked=canvasTex(512,512,vellaraGingham).image;
+assert.deepEqual(duck.labels,[[256,478,444],[768,478,444]],'luggage label atlas moved');
+assert(checked.data[4*(80*checked.width+80)+1]>checked.data[1]+100,'missing red-on-red check');
+for(const image of [duck,checked,MAT.vellaraLinen.map.image,voile.map.image]){
+  const {width,height,data}=image;
+  assert(Math.min(width,height)>=512);
+  let warp=0,weft=0;
+  for(let y=32;y<96;y++)for(let x=32;x<96;x++){
+    const i=4*(x+y*width);
+    if(data[i]!==data[i+4])warp++;
+    if(data[i]!==data[i+4*width])weft++;
+  }
+  assert(warp>3000&&weft>3000,'missing native thread detail');
+}
 const mask=voile.map.image.data.filter((_,i)=>i%4===3);
 assert(mask.some(v=>v===0)&&mask.some(v=>v>0&&v<225)&&mask.some(v=>v>248),
   'lace, voile or reinforced hem missing');
+const {width,height}=voile.map.image;
+for(let i=0;i<8;i++){
+  const x=(i+.5)*width/8;
+  assert.equal(mask[x+width*(18*height/512)],0,'missing hem eyelet');
+  assert(mask[x+width*(22*height/512)]>0,'missing woven centre');
+}
 assert.equal(banners,68,'pennant strip missing');
 assert(laundry>35,'washing lines missing');
 assert(sheets.length<tied+banners+laundry,'individual panel draw calls');

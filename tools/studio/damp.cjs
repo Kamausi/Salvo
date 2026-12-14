@@ -14,14 +14,22 @@ if(sha(input)!=='4237a1f43ac2a00a753ee1302db4695e33ea11efb7dfc6f8ab2c04b7131ec28
    sha(notice)!=='b9eab2e0637c39cad25087434cb5ab00592281e104ed4e52c7523900f2bd5be3')
   throw Error('Unexpected DetailKit texture or license. Check the pinned revision.');
 // ImageMagick 6/7 with lossless WebP is needed only to cook the two masks.
-const convert=(input,...args)=>execFileSync('convert',args,{input});
+const convert=(input,...args)=>execFileSync('convert',args,{input,maxBuffer:4*1024*1024});
 const alpha=convert(input,'png:-','-alpha','extract','-depth','8','gray:-');
 if(alpha.length!==208*418)throw Error('Unexpected sole dimensions');
 
 // One 42 cm wide strip. The green channel holds a soft capillary stain
 // beneath each tread. The red channel carries the raised chevrons. Each
 // successive contact leaves less water on the glazed tiles.
-const side=256,height=1024;
+const side=512,height=2048;
+// Preserve the size of the print in metres. Reconstruct its alpha at
+// texel centres and evaluate fresh pressure and capillary fields there.
+function tread(x,y){
+  const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+  if(i<0||i>=207||j<0||j>=417)return 0;
+  const k=i+j*208;
+  return ((1-v)*((1-u)*alpha[k]+u*alpha[k+1])+v*((1-u)*alpha[k+208]+u*alpha[k+209]))/145;
+}
 const field=Buffer.alloc(side*height*3);
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const step=.42/side;
@@ -33,9 +41,7 @@ for(const [cx,cz,yaw,strength,sign] of [[-.075,.232,-.11,1,1],[.073,.793,.08,.76
     for(let i=0;i<side;i++){
       const x=(i+.5)*step-.21-cx;
       const a=sign*(c*x-s*z),b=c*z+s*x;
-      const u=Math.floor(105+a*680),v=Math.floor(203-b*1190);
-      if(u<0||u>=208||v<0||v>=418)continue;
-      const chevron=alpha[v*208+u]/145;
+      const chevron=tread(104.5+a*680,202.5-b*1190);
       const ball=Math.hypot((a+.004)/.059,(b-.055)/.101);
       const heel=Math.hypot((a-.006)/.045,(b+.096)/.056);
       const sole=smooth((1.07-Math.min(ball,heel))/.29);

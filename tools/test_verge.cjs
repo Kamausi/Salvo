@@ -19,7 +19,7 @@ function section(src,a,b){
 const part=(a,b)=>section(game,a,b);
 const verge=env('verge').replace('@@SALVO_ASSET:assets/props/vellara/plants.bin@@',binary.toString('base64'));
 let loads=0;
-const ctx={THREE,window:{},renderer:{capabilities:{isWebGL2:true}},GRASS_T:{value:0},
+const ctx={THREE,window:{},vellaraSurfaces:{bind(){}},renderer:{capabilities:{isWebGL2:true}},GRASS_T:{value:0},
   SHARED_MATS:new Set(),MAT:{},LAMPS:[],atob(s){loads++;return atob(s);}};
 // Non-plant decorations do not consume space in this isolated fixture.
 // Leave the real facade selection, native openings and ownership scopes intact.
@@ -124,7 +124,8 @@ function shaders(mesh,wet){
   assert.deepEqual(signature(sun.fragmentShader,'vergeDirect'),
     signature(THREE.ShaderChunk.lights_physical_pars_fragment,'RE_Direct_Physical'));
   assert.doesNotMatch(shadow.fragmentShader,/vergeDirect/);
-  assert.equal(!!sun.uniforms.uWet,wet);
+  assert.ok(sun.uniforms.uWet);
+  assert.equal(sun.fragmentShader.includes('uniform float uWet;'),wet);
   assert.equal(sun.fragmentShader.includes('texture2D(uShelter'),wet);
   return material.customProgramCacheKey();
 }

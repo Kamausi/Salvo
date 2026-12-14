@@ -1,0 +1,6 @@
+SALVO Old Town uses Plaster Stone Wall 02 by Charlotte Baglioni.
+CC0 1.0 Universal  https://polyhaven.com/license
+https://polyhaven.com/a/plaster_stone_wall_02
+
+The diffuse and OpenGL normal maps use the 4K JPG sources. Both were
+filtered to 2048 square for the close views from the bell tower stairs.

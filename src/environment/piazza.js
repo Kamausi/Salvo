@@ -11,7 +11,11 @@ function oasisWaterSkin(key,w,h,draw,roughness,metalness) {
 
 // Each blue-ground cartouche fills one full architectural bay. Draw the
 // winding stems first, then the glaze, firing variation and recessed joints.
-function vellaraMajolica(g,w,h){
+function vellaraMajolica(g,width,height){
+  // Paint the original bay proportions directly into the full atlas. Work
+  // in design units so the grout lines still coincide with the stonework.
+  const w=1024,h=256;
+  g.save();g.scale(width/w,height/h);
   const rand=rng32(72314),tau=2*Math.PI;
   const deep="#385658",lagoon="#437b80",cream="#f4d9b6",gold="#eab45c",amber="#b47834";
   g.fillStyle=deep;g.fillRect(0,0,w,h);
@@ -82,9 +86,31 @@ function vellaraMajolica(g,w,h){
   for(const [at,c] of [[0,"#241d12af"],[.14,"#241d1200"],[.8,"#241d1200"],[1,"#30261d5c"]])
     falloff.addColorStop(at,c);
   g.fillStyle=falloff;g.fillRect(0,0,w,h);
-  for(let i=0;i<2800;i++){
-    g.fillStyle=i%4?"#ccb18c8c":"#452f1cc4";
-    g.fillRect(rand()*w,rand()*h,1+rand()**3*6,.8+rand()*3);
+  g.restore();
+  // Pinholes in the glaze and small rusty salt blooms, concentrated
+  // toward the waterline. Avoid a regular stamp across the painted scroll.
+  for(let i=0;i<4800;i++){
+    const x=rand()*width,y=height*(1-rand()**1.5);
+    const r=.65+rand()**5*3.7;
+    g.fillStyle=i%4?"#d3b59175":"#40281293";
+    g.beginPath();g.ellipse(x,y,r,r*.64,rand()*3.14,0,tau);g.fill();
+    if(r>3){
+      g.fillStyle="#f8e8c572";g.beginPath();g.arc(x+r*.7,y+1,1.56,0,tau);g.fill();
+    }
+  }
+  // Glaze chips expose pale biscuit along a recessed grout edge. Each
+  // fracture stays inside its own tile rather than crossing the joint.
+  const step=width/32;
+  for(let y=0;y<height;y+=step)for(let x=0;x<width;x+=step){
+    const start=x+9+rand()*(step-18),depth=1+rand()**3*5;
+    g.fillStyle="#e2ceaa9b";g.beginPath();
+    g.moveTo(start-4,y+4);g.lineTo(start+3,y+4);g.lineTo(start+1,y+4+depth);g.fill();
+    if(depth<3)continue;
+    const dir=start<x+step*.5?1:-1;
+    g.beginPath();g.moveTo(start+1,y+4+depth);g.lineTo(start+dir*7,y+14);
+    g.lineTo(start+dir*4,y+21);g.lineTo(start+dir*12,y+25);
+    g.moveTo(start+dir*7,y+14);g.lineTo(start+dir*14,y+16);
+    g.strokeStyle="#291b18a0";g.lineWidth=.83;g.stroke();
   }
 }
 
@@ -92,7 +118,7 @@ function vellaraMajolica(g,w,h){
 // thin carbonate rims follow the pool line, patina below each tap and algae
 // rising irregularly up the foot. Leave the shared town material untouched.
 function vellaraFountainTiles(){
-  oasisWaterSkin("vellaraFrieze",1024,256,vellaraMajolica,.52,.01);
+  oasisWaterSkin("vellaraFrieze",2048,512,vellaraMajolica,.52,.01);
   const tile=MAT.vellaraFrieze;
   if(!tile.normalMap){
     const relief=reliefMaps(tile.map,.105,.51,.98);
@@ -116,13 +142,8 @@ function vellaraFountainTiles(){
       `);
     };
   }
-  // Cast fittings share the limestone scan at a much finer scale.
-  if(!MAT.vellaraBrass){
-    const bronze=std({map:MAT.vellaraStone.map,normalMap:MAT.vellaraStone.normalMap,
-      normalScale:new THREE.Vector2(.19,.19),roughness:.51,metalness:.48});
-    bronze.color.copy(MAT.vellaraStone.color);
-    MAT.vellaraBrass=bronze;SHARED_MATS.add(bronze);BK.vellaraBrass=new Batch();
-  }
+  // The cast rings and spouts use the same patinated metal as the clock.
+  vellaraAlloy("vellaraBrass");
   if(!MAT.vellaraTravertine){
     const scan=MAT.vellaraStone;
     const m=std({map:scan.map,normalMap:scan.normalMap,normalScale:new THREE.Vector2(.47,.47),roughness:.78});
@@ -527,31 +548,51 @@ const MarketProduce = (() => {
   function materials() {
     if(MAT.marketSkin)return;
     const skin=skinMaps(), r=rng32(28174);
-    const reed=canvasTex(256,64,g=>{
-      g.fillStyle='#cfb494';g.fillRect(0,0,256,64);
+    const reed=canvasTex(2048,512,(g,w,h)=>{
+      g.fillStyle='#cfb494';g.fillRect(0,0,w,h);
       for(let i=0;i<530;i++){
         g.fillStyle=i%3?'#663f2130':'#fff9d955';
-        g.fillRect(r()*306-50,r()*64,4+r()*104,.32+r()*.84);
+        g.fillRect(r()*2448-400,r()*h,32+r()*832,2.56+r()*6.72);
+      }
+      // Longitudinal split fibres continue across each turn of the weave.
+      // Use a separate seed so the market leaves retain their vein layout.
+      const fibre=rng32(37455);
+      for(let i=0;i<2200;i++){
+        const x=w*fibre(), y=h*fibre(), len=14+fibre()**2*308;
+        const bend=fibre()*5-2.5;
+        g.strokeStyle=i%3?'#582e1164':'#fff4bfa2';g.lineWidth=.6+fibre();
+        g.beginPath();
+        for(let u=x;u+len>0;u-=w){
+          g.moveTo(u,y);g.quadraticCurveTo(u+len*.37,y+bend,u+len,y);
+        }
+        g.stroke();
       }
     });
     const vein=reliefMaps(reed,.27);
     MAT.marketReed=std({map:reed,normalMap:vein.n,roughness:.82,side:THREE.DoubleSide});
-    const blade=canvasTex(128,256,g=>{
-      const tint=g.createLinearGradient(0,0,128,0);
+    const blade=canvasTex(512,1024,(g,w,h)=>{
+      const tint=g.createLinearGradient(0,0,w,0);
       for(const [u,c] of [[0,'#998f50'],[.16,'#b4bc79'],[.47,'#edf0b1'],
           [.50,'#fff6bd'],[.53,'#c0cb85'],[.8,'#adb67a'],[1,'#88894c']])tint.addColorStop(u,c);
-      g.fillStyle=tint;g.fillRect(0,0,128,256);
-      for(let v=58;v<278;v+=18){
+      g.fillStyle=tint;g.fillRect(0,0,w,h);
+      const branch=rng32(24761);
+      for(let v=232;v<1112;v+=72){
         for(const s of [-1,1]){
-          const y=v+r()*8;
-          g.beginPath();g.moveTo(64,y);
-          g.quadraticCurveTo(64+s*31,y-11,64+s*65,y-41-r()*9);
-          g.strokeStyle='#ffef9977';g.lineWidth=1.2;g.stroke();
+          const y=v+r()*32,rise=164+r()*36;
+          g.beginPath();g.moveTo(256,y);
+          g.quadraticCurveTo(256+s*124,y-44,256+s*260,y-rise);
+          g.strokeStyle='#ffef9977';g.lineWidth=4.8;g.stroke();
+          for(let j=1;j<10;j++){
+            const t=(j+.6*branch())*.1;
+            const X=256+s*t*(248+12*t),Y=y-t*(88*(1-t)+rise*t);
+            g.beginPath();g.moveTo(X,Y);g.lineTo(X+s*(7+branch()*21),Y-24-branch()*34);
+            g.strokeStyle='#f8ed925f';g.lineWidth=1.3;g.stroke();
+          }
         }
       }
-      for(let i=0;i<600;i++){
+      for(let i=0;i<3800;i++){
         g.fillStyle=i%4?'#4a401f34':'#ffffb25e';
-        g.fillRect(r()*128,r()*256,.5+r(),1.5+r()*2);
+        g.beginPath();g.ellipse(r()*w,r()*h,.45+r(),.8+r()*2,r()*1.2-.6,0,tau);g.fill();
       }
     });
     MAT.marketLeaf=std({map:blade,roughness:.46,side:THREE.DoubleSide});
@@ -950,15 +991,31 @@ function vellaraMarket(){
   const weave=reliefMaps(map,.27);
   MAT.vellaraCanvas=std({map,normalMap:weave.n,roughness:.97,side:THREE.DoubleSide});
   BK.vellaraCanvas=new Batch();SHARED_TEX.add(map);SHARED_TEX.add(weave.n);SHARED_MATS.add(MAT.vellaraCanvas);
-  oasisWaterSkin("vellaraPlacard",512,256,(g,w,h)=>{
+  oasisWaterSkin("vellaraPlacard",1024,512,(g,w,h)=>{
+    const wear=rng32(28263);
     for(let i=0;i<4;i++){
-      const x=i%2*256,y=(i>>1)*128;
-      g.fillStyle="#805036";g.fillRect(x,y,256,128);
-      g.fillStyle="#263a35";g.fillRect(x+7,y+7,242,114);
-      g.strokeStyle="#bfa876";g.lineWidth=2;g.strokeRect(x+13,y+13,230,102);
-      g.fillStyle="#fff0c5";g.textAlign="center";g.font="bold italic 44px serif";
-      g.fillText(["Limoni","Pere","Arance","Mele"][i],x+128,y+65,207);
-      g.font="bold 16px serif";g.fillText("M E R C A T O",x+128,y+95);
+      const x=i%2*w*.5,y=(i>>1)*h*.5;
+      g.save();g.translate(x,y);
+      g.fillStyle="#805036";g.fillRect(0,0,512,256);
+      g.fillStyle="#263a35";g.fillRect(14,14,484,228);
+      g.strokeStyle="#bfa876";g.lineWidth=4;g.strokeRect(26,26,460,204);
+      g.fillStyle="#fff0c5";g.textAlign="center";g.font="bold italic 88px serif";
+      g.fillText(["Limoni","Pere","Arance","Mele"][i],256,130,414);
+      g.font="bold 32px serif";g.fillText("M E R C A T O",256,190);
+      // Sun cracks run with the grain. Bare timber shows first where
+      // fingers lift the sign from its two iron pins.
+      for(let j=0;j<520;j++){
+        const length=3+91*wear()**3;
+        const u=wear()*(512-length),v=wear()*256;
+        const edge=Math.min(v,256-v);
+        g.fillStyle=edge<26?"#ce864a85":j%3?"#130f1228":"#fff0cd23";
+        g.fillRect(u,v,length,.4+wear()*(edge<26?2.2:.8));
+      }
+      for(const pin of [34,478]){
+        g.fillStyle="#191a17";g.beginPath();g.arc(pin,34,4.6,0,Math.PI*2);g.fill();
+        g.fillStyle="#94846b";g.beginPath();g.arc(pin-.6,33,3,0,Math.PI*2);g.fill();
+      }
+      g.restore();
     }
   },.79,0);
 }
@@ -1202,7 +1259,7 @@ function cart(b){
 // Garden loam under the four trees. Embed the granular relief in the existing
 // material pass and darken the inset at the stone edge and under the root ball.
 function piazzaEarth(b) {
-  freightMaterial("piazzaEarth",384,384,(ctx,w,h)=>{
+  freightMaterial("piazzaEarth",512,512,(ctx,w,h)=>{
     const r=rng32(732845);
     const pixels=ctx.createImageData(w,h);
     for(let i=0;i<w*h;i++){
@@ -1214,11 +1271,20 @@ function piazzaEarth(b) {
     }
     ctx.putImageData(pixels,0,0);
     const chips=["#2d2116","#866346","#20190f","#9d805f","#463a22","#321f0b","#675934"];
+    // Seat each stone in the loam with a dark socket. A short glint
+    // on the exposed lip separates the ochre gravel from leaf litter.
     for(let i=0;i<4100;i++){
       const x=w*(.021+.958*r()),y=h*(.021+.958*r());
+      const a=(1+5*r()**4)*w/384,d=(.45+1.34*r())*h/384,angle=r()*Math.PI;
+      ctx.beginPath();ctx.ellipse(x,y+.7,a+.9,d+.8,angle,0,Math.PI*2);
+      ctx.fillStyle="#27170e80";ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(x,y,1+5*r()**4,.45+1.34*r(),r()*Math.PI,0,Math.PI*2);
+      ctx.ellipse(x,y,a,d,angle,0,Math.PI*2);
       ctx.fillStyle=chips[i%chips.length];ctx.fill();
+      if(a>4){
+        ctx.beginPath();ctx.ellipse(x,y,a,d,angle,3.5-angle,5.5-angle);
+        ctx.strokeStyle="#ebce9b81";ctx.lineWidth=.8;ctx.stroke();
+      }
     }
   },.105,0,.985);
   box("piazzaEarth",b.w-.166,.058,b.d-.166,b.cx,b.h+.01,b.cz,"#e2d7c6",

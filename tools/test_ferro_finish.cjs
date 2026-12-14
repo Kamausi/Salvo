@@ -53,7 +53,8 @@ function shader(m,rain,collapse){
   assert.equal((sh.vertexShader.match(/attribute float bid;/g)||[]).length,+collapse);
   assert.equal((sh.fragmentShader.match(/varying float vDmg;/g)||[]).length,+collapse);
   assert.equal(sh.uniforms.uBoxState,collapse?BOX_STATE.u:undefined);
-  assert.equal(sh.uniforms.uWet,rain?WET:undefined);
+  assert.equal(sh.uniforms.uWet,WET);
+  assert.equal(sh.fragmentShader.includes('uniform float uWet;'),!!rain);
   assert.equal((sh.fragmentShader.match(/float wetK =/g)||[]).length,+rain);
   assert.equal((sh.fragmentShader.match(/vec3 pores=/g)||[]).length,1);
   return m.customProgramCacheKey();

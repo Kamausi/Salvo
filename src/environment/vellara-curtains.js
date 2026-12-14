@@ -2,29 +2,30 @@
 // hemstitch and eyelets, across each panel. UV.y=1 is the rod pocket.
 function vellaraVoile(){
   if(MAT.vellaraVoile)return MAT.vellaraVoile;
-  const w=128,h=512,pixels=new Uint8Array(w*h*4),seed=rng32(72503);
-  const warp=Float32Array.from({length:w},()=>seed()-.5);
+  const w=512,h=2048,pixels=new Uint8Array(w*h*4),yarn=vellaraLoom(w,h,72503);
+  // Keep the original seam spacing and eight eyelets across a panel. The
+  // needlework uses pattern coordinates, the open weave actual texels.
   for(let y=0;y<h;y++){
-    const weft=seed()-.5;
+    const v=(y+.5)*512/h;
     for(let x=0;x<w;x++){
-      const edge=Math.min(x,w-1-x);
-      const cross=((x+y)&1)?1:-1;
-      const slub=.52*warp[x]+.28*weft+.2*(seed()-.5);
-      const weave=slub+.19*cross;
-      const facing=edge<4||y<7||y>=h-16;
-      const seam=(edge===3&&y%6<4)||((y===6||y===h-15)&&x%6<4);
+      const u=(x+.5)*128/w,edge=Math.min(u,128-u);
+      const weave=yarn(x,y);
+      const facing=edge<4||v<7||v>=496;
+      const seam=(edge>3&&edge<4&&v%6<4)||
+        ((Math.abs(v-6.5)<.5||Math.abs(v-497.5)<.5)&&u%6<4);
       // Four-petal openwork just above the hem. A reinforced rim between
       // the cutwork and the sheer body still reads at oblique angles.
-      const a=Math.abs(x%16-7.5),b=Math.abs(y-21.5);
+      const a=Math.abs(u%16-8),b=Math.abs(v-22);
       const eye=Math.min(a*a/9+(b-4)**2/3,(a-5)**2/4+b*b/7);
-      const ladder=(y===11||y===32)&&x%4<2;
-      const thread=eye<2||y===10||y===12||y===31||y===33;
-      const c=236+weave*30-(facing?12:0)-(thread?27:0)+(seam?24:0);
+      const rung=Math.min(Math.abs(v-11.5),Math.abs(v-32.5));
+      const ladder=rung<.5&&u%4<2;
+      const thread=eye<2||(rung>.5&&rung<1.5);
+      const c=236+.81*weave-(facing?12:0)-(thread?27:0)+(seam?24:0);
       const k=(y*w+x)*4;
       pixels[k]=Math.min(255,c+9);
       pixels[k+1]=Math.min(255,c+4);
       pixels[k+2]=Math.min(255,c-(thread?21:3));
-      pixels[k+3]=eye<1||ladder?0:facing||thread?252:209+weave*54;
+      pixels[k+3]=eye<1||ladder?0:facing||thread?252:Math.min(250,209+weave*1.58);
     }
   }
   const map=new THREE.DataTexture(pixels,w,h,THREE.RGBAFormat);

@@ -1,31 +1,74 @@
-function vellaraAlloy(){
-  const alloy="vellaraClockwork";
-  // A shared tile of bruised gunmetal and lathe scratches. Material
-  // relief provides micro-normals and roughness as well as the colour.
-  freightMaterial(alloy,256,256,(g,w,h)=>{
-    const rand=rng32(1903),im=g.createImageData(w,h),d=im.data;
-    const grain=Float32Array.from({length:h},()=>rand()*15-8);
-    const stain=Float32Array.from({length:1024},()=>rand());
-    function cloud(x,y,n){
-      const a=x|0,b=y|0;
-      const row=j=>stain[(j&n)*32+(a&n)]*(1-x+a)+stain[(j&n)*32+((a+1)&n)]*(x-a);
-      return row(b)*(1-y+b)+row(b+1)*(y-b);
+// Vellara's turned brass. Keep the original 1903 seed and age fields but
+// generate at the same native tile size as Pier 07, down to individual cuts.
+function vellaraAlloyPixels(albedo=new Uint8ClampedArray(512*512*4)) {
+  const n=512, rand=rng32(1903), sat=v=>Math.max(0,Math.min(1,v));
+  const tool=new Float32Array(n*n);
+  const grain=Float32Array.from({length:256},()=>15*rand()-8);
+  const stain=Float32Array.from({length:1024},rand);
+  const salt=Float32Array.from({length:128*128},rand);
+  function field(data,pitch,size,x,y) {
+    const u=x*size/n,v=y*size/n,a=u|0,b=v|0;
+    const c=(a+1)&(size-1),lo=b*pitch,hi=((b+1)&(size-1))*pitch;
+    const dx=u-a,dy=v-b;
+    return (1-dy)*(data[lo+a]*(1-dx)+data[lo+c]*dx)+dy*(data[hi+a]*(1-dx)+data[hi+c]*dx);
+  }
+  // One narrow burr on the lip of each lathe cut. A few oblique marks
+  // cross the grain where the mechanism was handled and polished.
+  function mark(x,y,depth) {
+    const row=Math.floor(y),f=y-row;
+    tool[(row&511)*n+(x&511)]+=depth*(1-f);
+    tool[((row+1)&511)*n+(x&511)]+=depth*f;
+  }
+  for(let i=0;i<1800;i++) {
+    const x=rand()*n|0,y=rand()*n,hand=i%13===0;
+    const len=3+Math.floor(rand()**3*78),slope=(rand()-.5)*(hand ? .88 : .032);
+    const pressure=17+rand()*49;
+    for(let k=0;k<len;k++){
+      const t=k/len,v=y+slope*k,d=pressure*Math.min(1,6*t,6*(1-t));
+      mark(x+k,v,-d);
+      mark(x+k,v+1.1,d*.48);
     }
-    for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
-      const pits=rand(),age=.58*cloud(x/32,y/32,7)+.42*cloud(x/8,y/8,31);
-      const oxide=Math.max(0,age+.14*pits-.66);
-      const tone=231+grain[y]+38*(pits-.5)-64*(age-.5)-(pits<.024?58:0);
-      d[i]=tone-242*oxide;d[i+1]=tone-100*oxide;d[i+2]=tone+42*oxide;d[i+3]=255;
+  }
+  for(let y=0,i=0;y<n;y++) {
+    const row=grain[y>>1]+(rand()-.5)*7;
+    for(let x=0;x<n;x++,i+=4) {
+      const age=.58*field(stain,32,8,x,y)+.42*field(stain,32,32,x,y);
+      const crystal=field(salt,128,128,x,y),pits=rand();
+      const oxide=sat((age+.19*crystal+.08*pits-.69)*2.3);
+      const pit=pits<.008+.047*oxide ? 58 : 0;
+      const tone=231+row+31*(pits-.5)-64*(age-.5)-pit+tool[i>>2];
+      albedo[i]=tone-114*oxide;
+      albedo[i+1]=tone-46*oxide;
+      albedo[i+2]=tone+13*oxide;
+      albedo[i+3]=255;
     }
-    g.putImageData(im,0,0);
-    for(let i=0;i<1200;i++){
-      g.fillStyle=i%3?"#43241642":"#fff8d582";
-      g.fillRect(rand()*w,rand()*h,1+rand()**3*37,.25+rand()*.65);
+  }
+  // The clouds and tool marks wrap. Match the residual lathe grain over
+  // the same twelve-texel strip as Pier before differentiating the tile.
+  for(let axis=0;axis<2;axis++)for(let u=0;u<n;u++)for(let k=0;k<12;k++){
+    const a=4*(axis?u+n*k:u*n+k),b=4*(axis?u+n*(n-1-k):u*n+n-1-k);
+    for(let c=0;c<3;c++){
+      const delta=(albedo[b+c]-albedo[a+c])*.5*(1-k/12)**2;
+      albedo[a+c]+=delta;
+      albedo[b+c]-=delta;
     }
-  },.21,.51,.47,{roomLight:true});
-  MAT[alloy].envMap=MAT.metal.envMap||null;
-  MAT[alloy].envMapIntensity=.83;
-  return alloy;
+  }
+  return albedo;
+}
+
+function vellaraAlloyPaint(g,w,h) {
+  const im=g.createImageData(w,h);
+  vellaraAlloyPixels(im.data);
+  g.putImageData(im,0,0);
+  return im.data;
+}
+
+function vellaraAlloy(key="vellaraClockwork") {
+  if(typeof vellaraAlloySurface==="function") return vellaraAlloySurface(key);
+  // Isolated room exports have only the stock freight material helper.
+  // Retain the same full-resolution painter and use its standard relief.
+  freightMaterial(key,512,512,vellaraAlloyPaint,.21,.58,.47,{roomLight:true});
+  return key;
 }
 
 // The lamp mesh, the patch traced offline and the warm pool on the floor
@@ -128,17 +171,24 @@ function vellaraFlourSack(){
 function vellaraCrust(){
   if(!MAT.vellaraCrust){
     const r=rng32(9371);
-    const crust=canvasTex(256,256,(g,w,h)=>{
+    const crust=canvasTex(512,512,(g,w,h)=>{
       g.fillStyle="#e4a25e";g.fillRect(0,0,w,h);
       // Mottled flour patches, toasted blisters and the smaller pores.
       for(let i=0;i<135;i++){
-        const a=w*r(),b=h*r(),size=3+23*r();
+        const a=w*r(),b=h*r(),size=6+46*r();
         const patch=g.createRadialGradient(a,b,0,a,b,size);
         patch.addColorStop(0,i%3?"#ffecbf6d":"#7f351666");
         patch.addColorStop(1,"#f5d9a400");g.fillStyle=patch;
         g.fillRect(a-size,b-size,size*2,size*2);
       }
-      for(let i=0;i<5400;i++){
+      for(let i=0;i<1200;i++){
+        const x=w*r(),y=h*r(),radius=.85+3.6*r()**3;
+        g.beginPath();g.arc(x,y,radius,0,Math.PI*2);
+        g.fillStyle="#883b1864";g.fill();
+        g.beginPath();g.arc(x,y,radius,.5,2.7);
+        g.strokeStyle="#ffdf9ab0";g.stroke();
+      }
+      for(let i=0;i<18600;i++){
         g.fillStyle=i%4?"#fff5d36b":"#5a230f70";
         g.fillRect(w*r(),h*r(),.55+r(),.7+1.15*r());
       }

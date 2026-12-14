@@ -155,6 +155,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
       a.uv.setXY(i,(x+a.position.getX(i))/tile,(z+a.position.getZ(i))/tile);
     const light=sources(room,y+h*.5,items);
     if(mat==="entryTiles")light.trail=threshold(room,light.feet,items);
+    if(mat==="valeStone")mat=vellaraSurfaces.floor();
     litFace(mat,top,x,y+h*.5,z,col,light,shade);
   }
 

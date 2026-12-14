@@ -239,7 +239,7 @@ For the in-game check, run `python3 tools/test_environments.py --source --map ve
 
 The [balance pan and weight](../tools/studio/brass_scene.py) use SALVO’s [procedural brass material](../tools/studio/wear.py). Object-space tool marks, pits, tarnish and polished edges control color, relief, roughness and metalness. The [cooker](../tools/studio/brass.py) runs Blender Cycles on CPU and uses FFmpeg with libwebp. It preserves the bottom-left UV origin and packs each mesh in the same 16-bit format as the pitcher.
 
-The pan uses 512 × 256 maps and the weight uses 256 × 256. Only `diff` is sRGB. The OpenGL `nor_gl` map uses positive Y. The packed `arm` map stores neutral white in red, roughness in green and metalness in blue. Both data maps are lossless. The cooker decodes each WebP and compares all data channels to the bake. The [prop loader](../src/environment/props.js) enables vertical flipping for these textures.
+Cycles bakes the pan at 1024 × 512 and the weight at 512 × 512 from the original geometry and UVs. Only `diff` is sRGB. The OpenGL `nor_gl` map uses positive Y. The packed `arm` map stores neutral white in red, roughness in green and metalness in blue. Both data maps are lossless. The cooker decodes each WebP and compares all data channels to the bake. The [prop loader](../src/environment/props.js) enables vertical flipping for these textures.
 
 Run these checks from the repository root. The `check` commands need only Python and committed assets. The optional `--output` on `build` or `verify` retains editable scenes, raw maps and mesh data in a fresh directory. Use `build` only to replace assets after a deliberate recipe change.
 

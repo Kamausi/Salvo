@@ -24,7 +24,7 @@ const {face,vellaraCoatRail}=vm.runInNewContext([
   read('environment/vellara-overcoat.js'),
   '({face,vellaraCoatRail})'
 ].join('\n'),{THREE,BK,DUMMY:new THREE.Object3D(),vellaraDuck(){},
-  freightMaterial(k,w,h){assert.equal(k,'vellaraDuck');assert.equal(w,512);assert.equal(h,256);}
+  freightMaterial(k,w,h){assert.equal(k,'vellaraDuck');assert.equal(w,1024);assert.equal(h,512);}
 });
 
 const paints=new Set(),counts=new Set();

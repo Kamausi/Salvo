@@ -73,7 +73,7 @@ function vellaraSupper(f,u,floor,width,depth,height,seed){
   }
   runner.computeVertexNormals();
   // Woven linen uses the same cloth field as the luggage labels but excludes their print.
-  freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
+  freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
   const weave=runner.attributes.uv;
   for(let i=0;i<weave.count;i++)
     weave.setXY(i,weave.getX(i)*.85,.225+weave.getY(i)*.75);

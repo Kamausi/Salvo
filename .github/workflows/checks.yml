@@ -23,6 +23,7 @@ jobs:
           python-version: "3.12"
       # index.html and modes/sublevel-five/index.html must match src/.
       - run: python3 tools/environment_assets.py
+      - run: python3 tools/pier_materials.py --check
       - run: python3 tools/cook_props.py --check
       - run: python3 tools/studio/asset.py check
       - run: python3 tools/studio/rosette.py check
@@ -55,6 +56,9 @@ jobs:
       - run: node tools/test_vellara_tailor.cjs
       - run: node tools/test_arcade_pipes.cjs
       - run: node tools/test_vellara_clock.cjs
+      - run: node tools/test_vellara_alloy.cjs
+      - run: node tools/test_vellara_counter.cjs
+      - run: node tools/test_vellara_surfaces.cjs
       - run: node tools/test_vellara_galleries.cjs
       - run: node tools/test_reflection_precision.cjs
       - run: node tools/test_tower_probes.cjs

@@ -66,13 +66,21 @@ function vellaraKeyPress(f,u,y,seed){
   leaf(-.389,0,.019,.024,.051,.005,bronze,metal);
   leaf(-.39,.001,.022,.006,.019,.002,"#32211b","plain");
 
-  freightMaterial("vellaraKeyTags",256,256,g=>{
+  freightMaterial("vellaraKeyTags",512,512,g=>{
+    g.scale(2,2);
     g.fillStyle="#efcb89";g.fillRect(0,0,256,256);
+    const age=rng32(149);
+    for(let i=0;i<4300;i++){
+      g.fillStyle=i%4?"#84492c30":"#fff2b450";
+      g.fillRect(age()*256,age()*256,.35+age(),.6);
+    }
     g.lineWidth=2;g.strokeStyle="#946138";g.fillStyle="#3f2414";
     g.textAlign="center";g.font="bold 42px serif";
     for(let i=0;i<12;i++){
       const x=64*(i%4),v=84*Math.floor(i/4);
       g.strokeRect(x+6,v+6,52,72);
+      g.fillStyle="#835127";g.fillRect(x+30,v+10,4,3);
+      g.fillStyle="#3f2414";
       g.fillText(String(i+1),x+32,v+57,48);
     }
   },0,.18,.56);

@@ -81,6 +81,7 @@
   const ctx=patch.getContext('2d',{willReadFrequently:true});
   const colors=new Map();
   function pigment(m){
+    if(m===MAT.vellaraPavers&&!colors.has(m))colors.set(m,vellaraSurfaces.pavingMean());
     if(colors.has(m))return colors.get(m);
     const result=m.color.toArray();
     const tex=m.map;
@@ -116,7 +117,7 @@
     const albedo=pigment(m),emission=m.emissive.toArray().map(v=>v*m.emissiveIntensity);
     // The top and underside grids have small triangles by design. Keep
     // both, using known slab IDs to exclude small props in the same batch.
-    const grid=MAPID===0&&(m===MAT.vellaraBoards||m===MAT.valeStone||m===MAT.valeLime);
+    const grid=MAPID===0&&(m===MAT.vellaraBoards||m===MAT.vellaraPavers||m===MAT.valeStone||m===MAT.valeLime);
     const idx=g.index?.array;
     const count=idx?.length??position.count;
     for(let t=0;t<count;t+=3){

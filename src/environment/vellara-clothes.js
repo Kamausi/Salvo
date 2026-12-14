@@ -4,7 +4,7 @@ function vellaraGarment(f,floor,style,seed){
   const rand=rng32(seed),phase=2*Math.PI*rand(),mirror=rand()<.5?-1:1;
   const {sin,cos,PI,abs,max,min,exp}=Math,cotton="vellaraDuck";
   const clamp=x=>max(0,min(1,x)),bell=x=>exp(-x*x);
-  freightMaterial(cotton,512,256,vellaraDuck,.31,0,.91);
+  freightMaterial(cotton,1024,512,vellaraDuck,.31,0,.91);
   // Local, centimetre-spaced cloth heights. Each new piece settles onto
   // the previous pieces. The same field shades creases and overlaps.
   const stride=96,mid=stride/2,field=new Float32Array(stride*stride),layers=[];

@@ -6,12 +6,12 @@
   "notice": "DetailKit starter decal artwork\nSPDX-License-Identifier: CC0-1.0\n\nThe PNG artwork and associated texture maps in this directory were created\nprocedurally for DetailKit. The artwork is provided under Creative Commons\nCC0 1.0 Universal.\n\nhttps://creativecommons.org/publicdomain/zero/1.0/legalcode\n\nThe artwork includes an original bitmap alphabet drawn in the generator.\nNo external photographs, artwork, logo files, or font files are bundled in\nthis collection. The generation script is part of the GPL-licensed source\nrepository.",
   "cook": "node tools/studio/damp.cjs /path/to/DetailKit/extension/decals/starter",
   "asset": "damp.webp",
-  "width": 256,
-  "height": 1024,
+  "width": 512,
+  "height": 2048,
   "channels": [
     "tread",
     "moisture",
     "unused"
   ],
-  "linearSHA256": "ac59191b68a7750c89cdb14794eceb738eefb1c75518351432aac22cb5ed941d"
+  "linearSHA256": "71a01dd9a5cda193d6bcfe87c8a04a1252fcae6f854f993772ffd21c207c0e20"
 }

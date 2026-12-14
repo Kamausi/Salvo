@@ -1,8 +1,8 @@
 # Vellara plane trees
 
 The London plane leaf in `plane.png` is an original image-generated texture.
-The game embeds the packed 256 × 256 WebP once. The PNG remains in the art
-directory so packing the game does not require a generative service.
+The game embeds one 512 × 512 WebP packed from the 1254 × 1254 original.
+The PNG stays in the art directory so the build runs offline.
 
 Reproduce the texture from the repository root with ImageMagick and libwebp.
 

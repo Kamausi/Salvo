@@ -25,7 +25,7 @@ sys.path.insert(0, str(HERE.parent))
 from cook_props import HEADER, MAPS, check_mesh, pack_geometry, require
 
 ASSETS = ROOT/'src/assets/props/vellara'
-SIZES = {'pan': (512, 256), 'weight': (256, 256)}
+SIZES = {'pan': (1024, 512), 'weight': (512, 512)}
 SCRIPTS = (HERE/'brass_scene.py', HERE/'wear.py', HERE/'brass.py', HERE.parent/'cook_props.py')
 
 

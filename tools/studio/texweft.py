@@ -1,4 +1,4 @@
-"""Exchange 256 px Salvo ORM maps with TexWeft's published studio.handoff spec."""
+"""Exchange Salvo ORM maps in native 256 px tiles with TexWeft's published studio.handoff spec."""
 import argparse
 import hashlib
 import json
@@ -65,13 +65,13 @@ def receipt(material, report, manifest):
 
 
 def source_map(path):
-    if path.resolve() == WEIGHT:
+    if path.resolve() in (WEIGHT, WEIGHT.with_name("pan_arm.webp")):
         brass = load(WEIGHT.with_name("brass.json"))
-        model = next(p for p in brass["models"] if p["name"] == "weight")
+        model = next(p for p in brass["models"] if path.name in p["files"])
         check(sha(path) == model["files"][path.name]["sha256"], "Untracked brass cook")
     with Image.open(path) as image:
-        check(image.size == (256, 256) and image.mode == "RGB" and
-              image.format in ("WEBP", "PNG") and not image.is_animated, "Expected 256x256 RGB8 ORM")
+        check(image.size in ((256, 256), (512, 512), (1024, 512)) and image.mode == "RGB" and
+              image.format in ("WEBP", "PNG") and not image.is_animated, "Expected a 256x256, 512x512 or 1024x512 RGB8 ORM")
         if image.format == "PNG":
             with path.open("rb") as f:
                 check(f.read(25)[24] == 8, "16-bit input would lose precision")
@@ -79,18 +79,22 @@ def source_map(path):
 
 
 def planes(folder, material, orm):
-    folder.mkdir()
+    folder.mkdir(exist_ok=True)
     for suffix, plane in zip(ROLES.values(), orm.split()):
         plane.save(folder / f"{material}_{suffix}.png")
 
 
-def compare(orm, mask, folder):
+def read_mask(mask, size):
     # Keep unassociated alpha as data, including RGB at zero smoothness.
     with Image.open(mask) as t:
-        check(t.format == "TIFF" and t.mode == "RGBA" and t.size == orm.size and
+        check(t.format == "TIFF" and t.mode == "RGBA" and t.size == size and
               t.n_frames == 1 and t.tag_v2[258] == (8, 8, 8, 8) and
               t.tag_v2.get(338) == (2,), "Expected 8-bit TIFF with unassociated data alpha")
-        metal, ao, detail, smooth = t.split()
+        return t.copy()
+
+
+def compare(orm, mask, folder):
+    metal, ao, detail, smooth = read_mask(mask, orm.size).split()
     check(detail.getextrema() == (255, 255), "Incorrect detail mask")
     restored = Image.merge("RGB", (ao, ImageOps.invert(smooth), metal))
     check(restored.tobytes() == orm.tobytes(), "Channel mismatch against source ORM")
@@ -107,16 +111,7 @@ def compare(orm, mask, folder):
     return packed
 
 
-def exchange(source, folder, delivery=None, report=None):
-    spec = contract()
-    material = source.stem.removesuffix("_arm")
-    check(re.fullmatch(r"[a-zA-Z0-9_-]+", material), "Use an ASCII material identifier")
-    orm = source_map(source)
-    folder.mkdir()
-    inputs = folder / "inputs"
-    planes(inputs, material, orm)
-    (folder / SPEC.name).write_bytes(SPEC.read_bytes())
-    hashes = {p.name: sha(p) for p in sorted(inputs.iterdir())}
+def tile_mask(orm, material, spec, hashes, folder, delivery, report):
     if delivery:
         # All paths come from the CLI and known layout, never a report field.
         manifest = delivery / "manifest.json"
@@ -126,10 +121,10 @@ def exchange(source, folder, delivery=None, report=None):
             matches = [i for i in m["inputs"] if i["role"] == role]
             check(len(matches) == 1 and matches[0]["file"] == name and
                   matches[0]["sha256"] == hashes[name], "Wrong input for " + role)
-        check(len(m["inputs"]) == len(hashes), "Unexpected input")
+        check(len(m["inputs"]) == len(ROLES), "Unexpected input")
         mask = delivery / f"{material}_Mask.tif"
         check(sha(mask) == m["outputs"][0]["sha256"], "Delivered mask hash mismatch")
-        proof = {"kind": "artist delivery", "manifest": sha(manifest), "report": sha(report)}
+        return mask, sha(manifest)
     else:
         # Construct an independent reference from the published channel routes.
         channels = dict(zip(ROLES, orm.split()))
@@ -142,7 +137,47 @@ def exchange(source, folder, delivery=None, report=None):
             layers.append(ImageOps.invert(plane) if rule["Invert"] else plane)
         mask = folder / f"{material}_Mask.tif"
         Image.merge("RGBA", layers).save(mask)
-        proof = {"kind": "Salvo reference"}
+        return mask, None
+
+
+def exchange(source, folder, delivery=None, report=None):
+    spec = contract()
+    material = source.stem.removesuffix("_arm")
+    check(re.fullmatch(r"[a-zA-Z0-9_-]+", material), "Use an ASCII material identifier")
+    orm = source_map(source)
+    folder.mkdir()
+    inputs = folder / "inputs"
+    (folder / SPEC.name).write_bytes(SPEC.read_bytes())
+
+    # The published contract requires exactly 256 square. Keep its original
+    # bytes, splitting larger bakes into integer crops with no filtering.
+    size = spec["maxSize"]
+    tiled = orm.size != (size, size)
+    joined = Image.new("RGBA", orm.size)
+    hashes, records = {}, {}
+    for y in range(0, orm.height, size):
+        for x in range(0, orm.width, size):
+            name = f"{material}_x{x//size}_y{y//size}" if tiled else material
+            tile = orm.crop((x, y, x+size, y+size))
+            planes(inputs, name, tile)
+            for suffix in ROLES.values():
+                plane = inputs / f"{name}_{suffix}.png"
+                hashes[plane.name] = sha(plane)
+            directory = delivery / name if delivery and tiled else delivery
+            mask, receipt_hash = tile_mask(tile, name, spec, hashes, folder, directory, report)
+            joined.paste(read_mask(mask, tile.size), (x, y))
+            records[name] = {"x": x, "y": y, "mask": sha(mask)}
+            if delivery:
+                records[name]["manifest"] = receipt_hash
+    proof = {"kind": "artist delivery" if delivery else "Salvo reference"}
+    if delivery:
+        proof["report"] = sha(report)
+    if tiled:
+        proof["tiles"] = records
+        mask = folder / f"{material}_Mask.tif"
+        joined.save(mask)
+    elif delivery:
+        proof["manifest"] = receipt_hash
     packed = compare(orm, mask, folder)
     proof.update(spec=SPEC_SHA, source=sha(source), inputs=hashes, mask=sha(mask),
                  gltf=sha(packed), comparedPixels=orm.width * orm.height, maxChannelError=0)
@@ -154,7 +189,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, help="new output directory")
     parser.add_argument("--source", type=Path, default=WEIGHT, help="linear RGB8 ORM PNG or WebP")
-    parser.add_argument("--delivery", type=Path, help="artist's Maps/<material> directory")
+    parser.add_argument("--delivery", type=Path, help="artist's Maps directory, or Maps/<material> for a 256 px source")
     parser.add_argument("--report", type=Path, help="TexWeft QA report.json")
     args = parser.parse_args()
     if bool(args.delivery) != bool(args.report):

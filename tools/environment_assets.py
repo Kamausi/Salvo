@@ -29,7 +29,8 @@ def reproduce(cache, item, packed, target):
     # Lower the contrast of the original plaster so the limewash can take
     # vertex tints without the same cracks dominating every facade.
     wash = ["-fill", "#80715a", "-colorize", "61%"] if packed.name == "worn_cracked_plaster_diff.webp" else []
-    subprocess.run([binary, source, "-resize", "512x512", *wash, "-strip", "-quality", str(item.get("quality", 83)),
+    size = item.get("resolution", 512)
+    subprocess.run([binary, source, "-resize", f"{size}x{size}", *wash, "-strip", "-quality", str(item.get("quality", 83)),
                     "-define", "webp:method=6", target], check=True)
     if digest(target) != digest(packed):
         raise ValueError(f"Rebuild differs from {packed.name}. Check ImageMagick and libwebp versions.")

@@ -1,5 +1,26 @@
 // Wine Street shop interiors. Distances are metres in the same inward-facing
 // wall coordinates as vellaraRoomLayout. Every item inherits a structural ID.
+function vellaraGingham(g,w,h){
+  const yarn=vellaraLoom(w,h,94767),image=g.createImageData(w,h),pixels=image.data;
+  // The gingham is woven from two coloured yarns. At the half-tone checks
+  // the upper thread determines which colour catches the light.
+  for(let y=0,k=0;y<h;y++){
+    const redWeft=y%(h/4)<29*h/256;
+    for(let x=0;x<w;x++,k+=4){
+      const redWarp=x%(w/4)<29*w/256;
+      const warpOnTop=((x>>2)^(y>>2))&1;
+      const upperRed=warpOnTop?redWarp:redWeft;
+      const dye=redWarp===redWeft?Number(redWarp):(upperRed ? .86 : .55);
+      const fibre=yarn(x,y);
+      pixels[k]=235-72*dye+fibre;
+      pixels[k+1]=222-166*dye+fibre;
+      pixels[k+2]=192-144*dye+fibre;
+      pixels[k+3]=255;
+    }
+  }
+  g.putImageData(image,0,0);
+}
+
 const vellaraCellar=(()=>{
   const tau=2*Math.PI;
   const oak="#d9aa73",nut="#9a6445",edge="#f2cca0",gold="#edc484";
@@ -222,22 +243,7 @@ const vellaraCellar=(()=>{
 
   function linen(){
     if(!MAT.cellarLinen){
-      const r=rng32(94767);
-      const map=canvasTex(256,256,(g,w,h)=>{
-        g.fillStyle="#f0e4c7";g.fillRect(0,0,w,h);
-        g.fillStyle="#9e241fad";
-        for(let k=0;k<256;k+=64){
-          g.fillRect(k,0,29,h);g.fillRect(0,k,w,29);
-        }
-        for(let i=0;i<w;i+=2){
-          g.fillStyle=i%4?"#fffad633":"#33190824";
-          g.fillRect(i,0,1,h);g.fillRect(0,i,w,1);
-        }
-        for(let i=0;i<2400;i++){
-          g.fillStyle=i%3?"#ffefc644":"#6b341f33";
-          g.fillRect(w*r(),h*r(),.91,2+r()*5);
-        }
-      });
+      const map=canvasTex(512,512,vellaraGingham);
       const relief=reliefMaps(map,.27,.77,.94);
       MAT.cellarLinen=std({map,normalMap:relief.n,roughnessMap:relief.r,side:THREE.DoubleSide});
       SHARED_MATS.add(MAT.cellarLinen);

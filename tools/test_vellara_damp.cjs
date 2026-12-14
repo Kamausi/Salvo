@@ -10,6 +10,7 @@ assert.equal(meta.license,'CC0-1.0');
 const map=read('assets/props/vellara/'+meta.asset);
 assert.equal(map.toString('ascii',8,16),'WEBPVP8L');
 const dimensions=map.readUInt32LE(21);
+assert.deepEqual([meta.width,meta.height],[512,2048]);
 assert.equal((dimensions&16383)+1,meta.width);
 assert.equal(((dimensions>>>14)&16383)+1,meta.height);
 

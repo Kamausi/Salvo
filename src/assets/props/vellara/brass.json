@@ -13,16 +13,16 @@
   },
   "inputs": {
     "tools/studio/brass_scene.py": {
-      "bytes": 3744,
-      "sha256": "d6bc1b77eba8831f2afa05258596e69693252ede767026baf7e026c2e0aae80e"
+      "bytes": 3781,
+      "sha256": "4bae48b62b9dd652c6b656071ea7561dad2141d7b366a6d988506938b48f4f4d"
     },
     "tools/studio/wear.py": {
       "bytes": 6454,
       "sha256": "bc89b1cb6cb1c5da3a6e87e0b05b1099c7b9864945690dbea01933b13b02b21f"
     },
     "tools/studio/brass.py": {
-      "bytes": 7065,
-      "sha256": "cc5316406006177f048e5c0c1b9c4ac7ee2d111d36b89ce0174f6a5649cd6f3a"
+      "bytes": 7066,
+      "sha256": "68ca8d8c8edfcbe0c2b59ebc4e4c6661a069633c510ff1fd875369004e14a42b"
     },
     "tools/cook_props.py": {
       "bytes": 12387,
@@ -42,24 +42,24 @@
         0.05299999937415123,
         0.13300000131130219
       ],
-      "width": 512,
-      "height": 256,
+      "width": 1024,
+      "height": 512,
       "files": {
         "pan.bin": {
           "bytes": 30000,
           "sha256": "c03387ec5b02ffbb2022e94ea20a77a738a82911a25ec491d626937f857c6742"
         },
         "pan_diff.webp": {
-          "bytes": 33108,
-          "sha256": "d7488ecfc9bdcba78d839358d193a6f96e536a0f9bf02509339999e20054156e"
+          "bytes": 85528,
+          "sha256": "3bacf3df872a760c59fb9dc91e963257da1cdcffec764f301da85071b6175d84"
         },
         "pan_nor_gl.webp": {
-          "bytes": 40020,
-          "sha256": "a0430cdd89722c5cc7f951b7242c2b99b8faf5110df4b36f303662d012240671"
+          "bytes": 202058,
+          "sha256": "9f7f7ef5df065f01e6620a3a97f1e13bb207abac7b30b35d41fe4b299c1a8b3e"
         },
         "pan_arm.webp": {
-          "bytes": 111550,
-          "sha256": "a1c45e2b3b9264baf24fc2d8275ffa563cd89e09f65dcda7a835b892f2aed714"
+          "bytes": 359808,
+          "sha256": "0a1432f3cdf83f28b6a4806d03f679f2b469a4ee4c1bddfa2d86194830f6edcb"
         }
       }
     },
@@ -75,24 +75,24 @@
         0.10000000149011612,
         0.03500000014901161
       ],
-      "width": 256,
-      "height": 256,
+      "width": 512,
+      "height": 512,
       "files": {
         "weight.bin": {
           "bytes": 22272,
           "sha256": "be16cda2009dea38f7ef893a9ea1860cb0a4a46c9d8654a73f748a3f6b491650"
         },
         "weight_diff.webp": {
-          "bytes": 14148,
-          "sha256": "b114edc27c1874e262ed813c3e6fee35802d7f579d2630a4919487b553f2c5e9"
+          "bytes": 37526,
+          "sha256": "91ef17539fa80f1bd2942bf1f3e3e0e1e91fe7cb8b51b480c800f9e8b9f54c9d"
         },
         "weight_nor_gl.webp": {
-          "bytes": 29370,
-          "sha256": "226ce2837bbed647564b730f15ea2a3b9b9ecf445e92b6c13561ba50d92484c8"
+          "bytes": 122318,
+          "sha256": "8ce03c84a9087cd97d47ecc9abf5e82e0c0c3c4993a653c8a0ab2bb1f5c4ea47"
         },
         "weight_arm.webp": {
-          "bytes": 52052,
-          "sha256": "cd500616b79a835b56ea1bb744d059b98fe4f45f56ef44d950d765caf5d21327"
+          "bytes": 164930,
+          "sha256": "fbd0c82b57aa79c73af81b270b1780bffff92fc7bc3ac5c2b19aca57a90dd37a"
         }
       }
     }

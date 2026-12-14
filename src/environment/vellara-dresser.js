@@ -4,7 +4,7 @@ function vellaraDresser(f,u,top,seed){
   const pi=Math.PI,rand=rng32(15487*seed+31),mirror=seed%4<2?1:-1;
   const wash=seed%3!==1,shift=rand()*.034-.017,deck=.013;
   vellaraCounterMaterials();
-  freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
+  freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
   const brass="ewerBrass",cloth="vellaraDuck",glaze=vellaraBottleMaterial();
   const china="#ffeed4",gold="#ffe6af",navy="#213853";
   const faience="vellaraMajolica",paint=wash?navy:"#225851";

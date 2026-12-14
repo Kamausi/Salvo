@@ -493,7 +493,16 @@ function terminalOfficeJamb(fa,door,depth){
 
 function terminalCasementMaterials(){
   if(!MAT.ferroCasement){
-    const map=canvasTex(256,512,terminalGlaze);
+    const map=canvasTex(512,1024,(g,w,h)=>{
+      g.save();g.scale(2,2);terminalGlaze(g,w/2,h/2);g.restore();
+      // Drying droplets leave incomplete mineral rings near the glazing bar.
+      const random=rng32(1860);
+      for(let i=0;i<1700;i++){
+        const x=w*random(),y=h*(1-random()**2),a=random()*6.28;
+        g.beginPath();g.ellipse(x,y,.5+random()*2,1+random()*3,0,a,a+1+3*random());
+        g.strokeStyle=i%2?'#dfddc656':'#38342d3c';g.lineWidth=.75;g.stroke();
+      }
+    });
     map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
     SHARED_TEX.add(map);
     MAT.ferroCasement=std({map,emissiveMap:map,transparent:true,opacity:.265,
@@ -540,7 +549,8 @@ function terminalCasementMaterials(){
 // the same glass with their own rails, hardware and bay widths.
 function ferroCasement(f,u,y,w,h,out=-.061,tint="#d8d9d4"){
   if(!BK.ferroCasement)terminalCasementMaterials();
-  terminalPanel("ferroCasement",f,u,y,out,w,h,[0,0,256,512],tint);
+  const image=MAT.ferroCasement.map.image;
+  terminalPanel("ferroCasement",f,u,y,out,w,h,[0,0,image.width,image.height],tint);
 }
 
 function terminalOfficeLights(fa,cuts,depth,seed){

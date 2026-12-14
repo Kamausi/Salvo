@@ -131,6 +131,55 @@ python3 tools/tower_walk.py report "$work/towers"
 
 For a [diffuse-only comparison](../studio-stack.md#bounced-light-review), keep the camera, sun, weather, occupancy and exposure identical between lighting bakes. For an art comparison, run `tower_walk.py capture` with `--entry` pointing at the previous Classic HTML. Supply the two output directories to `tower_walk.py compare`. Static irradiance still represents the original structure after a collapse. The dry, solo walk does not simulate matches or destruction.
 
+### Pier 07 materials in Old Town
+
+Stand on the tower runner and look across the first stair return. The paving courses should continue under the fringe and stop at the edge of the landing. Turn toward the mechanism. The turned brass should catch narrow highlights while the stone, worn paint and dark timber keep their different surface finishes. Walk up to the wardrobe in the bedroom and inspect the cloth at the foot of the bed.
+
+| Previous landing | Pier 07 paving on the same landing |
+| --- | --- |
+| ![Rubble pattern repeated from the wall](frames/vellara-landing-before.webp) | ![Cut stone under the same rug](frames/vellara-landing-after.webp) |
+
+The baseline is [bffe07e](https://github.com/Kamausi/Salvo/commit/bffe07e9cd73ed2705432f939b4801d68a59d573). These two frames use the same 73° field of view, fixed exposure and simulated stair route. No reference photograph is drawn behind a window.
+
+**Source materials.** [The mirror tool](../../tools/pier_materials.py) repacks both 1254 × 1254 PNG sheets as lossless WebP. It checks every decoded RGBA byte and extracts the packing routine from [Pier 07](../../modes/pier-07/src/surfaces.mjs). Run it without flags after editing Pier’s inputs. Regeneration requires ImageMagick with WebP support. The normal offline check uses the [recorded hashes](../../src/assets/pier/sheets.json). Classic can rebuild from its own source directory.
+
+Both scenes crop the same three-pixel borders, blend a twelve-pixel seam, flip once and pack wrapped slopes, roughness and height. Each array has ten 512 × 512 runtime slices. Pier resamples nine 412 × 412 harbour crops and one 1248 × 1248 paving crop to that size. The two arrays total 20 MiB before mipmaps. The relief is estimated from luminance. Eleven Old Town materials use these layers. The top faces of stone landings use the paving directly. Plaster and timber retain their original finish under the fine grain.
+
+**At arm’s length.** Compare the wall at the right edge of the [clock mechanism](frames/vellara-walk-gearwork.webp) to the grout [under the runner](frames/vellara-walk-underfoot.webp). The wall uses [Charlotte Baglioni’s Plaster Stone Wall 02](https://polyhaven.com/a/plaster_stone_wall_02) under the fine layer. Both the diffuse and OpenGL normal maps were filtered from the original 4K scans to 2048 × 2048. The [manifest](../../src/assets/environment/campane/materials.json) pins the sources and conversion settings. Other districts retain their previous stone maps.
+
+**Lighting.** [The light exporter](../../tools/export_lighting.js) integrates the paving in linear light. Follow [Light transport](#light-transport) to rebuild the indirect contribution after changing large surfaces. The direct sun, shadow filter, weather film, reflections and exposure continue to respond while walking.
+
+**Review.** The camera can render at 3840 × 2160 independently of the material dimensions. To repeat the High rain audit, use an empty output folder. The first two cameras see the wet tile tracks and the last sees the piazza.
+
+```sh
+work=$(mktemp -d)
+python3 tools/pier_materials.py --check
+node tools/test_vellara_surfaces.cjs
+node tools/test_vellara_alloy.cjs
+node tools/test_vellara_counter.cjs
+python3 tools/test_environments.py index.html --map vellara --rain --portals --tier 3 \
+  --surface-audit --width 1280 --height 720 --out "$work/rain" \
+  --view -10 10.96 -10 .065 9.90 --view -8.5 .95 -8.5 .04 2.0 \
+  --view -1.25 -7.51 -.16 2.18 0
+python3 tools/pier_materials.py --review "$work/rain"
+python3 tools/test_environments.py index.html --maps vellara kestrel vellara \
+  --surface-audit --tier 1 --width 640 --height 360 --shots 1 --out "$work/return"
+python3 tools/pier_materials.py --round-trip "$work/return"
+```
+
+**Results in Chromium 156 on Mesa.** Both visits to Old Town use the same fountain camera. Three.js r187 can reuse one district’s compiled shader with another’s uniform table. The test checks that the painted walls and both Pier arrays return. Kestrel must have no active Pier layers.
+
+| Check | Result |
+| --- | --- |
+| High in rain, 1280 × 720 | 144 of 144 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
+| Low in dry weather, 640 × 360 | 143 of 143 meet it on both visits. The wet print mask only appears in rain. |
+| Active materials with Pier detail, in visit order | 11 in Old Town, 0 in Kestrel, 11 back in Old Town |
+| Base colour density | 324 of 769 room groups fall below 512 texels/m. Of those, 229 have a separate Pier detail layer. |
+
+The density result flags where to look next. In particular, inspect the runner fringe, pattern on the covers, framed prints and casements at arm’s length.
+
+The audit counts scene material textures and the active shader samplers. Each array counts once, using the dimensions of one layer. It excludes actors, shadow and render targets, post-processing and lighting data. Matching Three.js handles and texture revisions indicate upload. They cannot measure a device’s resident mip level. Room density uses base UV area over triangle area, grouped by material, room and floor. World-space detail rates are reported separately. Untextured surfaces and the largest stretches are listed in `environments.json`.
+
 ## Vellara Old Town district and collapse reviews
 
 Use [six target compositions](vellara-study.png) and the [four skyline and interior studies](vellara-horizon.png) for the [29 stops](vellara-views.json). The route covers 26 ground views and three upper landings. Stops 17–26 cover the two gates, both ends of Well Street, the east courtyard, tower rear, laundry alley and three shop interiors. Check the copper seams and towers from both the long view and the lamp corner. Compare the hanging fabric and bottle racks from the sewing table and wine shop. Compare the arcades from opposite directions. Look for shadow contact under the trees, fruit baskets at the stalls and reflected light on the shop counters. Check all three staircase stops from the [walkthrough](../vertical-access.md#vellara-old-town-on-foot). In the [collapse study](vellara-collapse.png), compare damaged plaster and the debris silhouette from both sides of Market Street.

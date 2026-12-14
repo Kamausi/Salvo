@@ -123,6 +123,16 @@ def check(entry, out, width):
         turn=capture('turn')
         assert abs(charts['rotation'][1]-turn['rotation'][1]-math.pi)<.003
         assert charts['eye']==turn['eye']
+        # Walk closer to the mechanism. Use the same input as an ordinary
+        # visitor so this catches floating props and blocked approaches.
+        page.keyboard.press('6')
+        page.keyboard.down('w')
+        for _ in range(4):
+            page.evaluate('stepWalk(false,200)')
+        page.keyboard.up('w')
+        close=capture('gearwork')
+        assert .7<clock['eye'][2]-close['eye'][2]<2.5
+        assert abs(close['eye'][1]-clock['eye'][1])<.03
         page.keyboard.press('5')
         bedroom=capture('bedroom')
         assert abs(bedroom['eye'][1]-4.34)<.001

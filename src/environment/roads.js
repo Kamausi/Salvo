@@ -148,7 +148,11 @@ function vellaraRose(g,w,h){
 
 // Street-side limestone kerbs with a recessed gutter, paired iron grates,
 // service bolts and green staining at the drain lips. Tile in the long axis.
-function vellaraGutter(g,w,h){
+function vellaraGutter(g,width,height){
+  // The placement grid is in old stone courses. Rasterize the paths and
+  // their weathering at native resolution, keeping the ironwork on the slots.
+  const w=128,h=512;
+  g.save();g.scale(width/w,height/h);
   const rand=rng32(9584);
   g.fillStyle="#5c5448";g.fillRect(0,0,w,h);
   for(let i=0;i<16;i++){
@@ -176,7 +180,18 @@ function vellaraGutter(g,w,h){
     for(const x of [51,74,98]){
       g.fillStyle="#515348";g.fillRect(x,y+3,3,68);
       g.fillStyle="#242825";g.fillRect(x,y+3,3,3);g.fillRect(x,y+68,3,3);
+      for(const dy of [4.5,69.5]){
+        g.beginPath();g.arc(x+1.5,y+dy,1.13,0,Math.PI*2);
+        g.fillStyle="#807a66";g.fill();
+        g.fillStyle="#403d35";g.fillRect(x+.7,y+dy-.27,1.6,.54);
+      }
     }
+  }
+  g.restore();
+  for(let i=0;i<46500;i++){
+    const x=rand()*width,y=rand()*height;
+    g.fillStyle=i%3?'#33291d4a':'#fff1c345';
+    g.fillRect(x,y,.55+1.4*rand(),.74+1.31*rand());
   }
 }
 
@@ -224,23 +239,25 @@ function vellaraRelief(map,rose){
         depth-=.25*worn;
       }
     }else{
-      const channel=x>=49&&x<=102;
-      const drain= y>=181&&y<255 ? y-181 : y>=257&&y<331 ? y-257 : -1;
+      const u=(x+.5)*128/w,v=(y+.5)*512/h;
+      const channel=u>=49&&u<102;
+      const drain=v>=181&&v<255?v-181:v>=257&&v<331?v-257:-1;
       if(channel&&drain>=0){
-        const slot=x>=53&&x<98&&drain>=6&&drain<68;
-        lip=slot&&drain%8>2?0:1;
+        const slot=u>=53&&u<98&&drain>=6&&drain<68;
+        const bar=[51,74,98].some(left=>u>=left&&u<left+3);
+        lip=slot&&!bar&&drain%8>=3?0:1;
         depth=lip*.99;
       }else if(channel){
-        const radial=(x-75.5)/26.5;
+        const radial=(u-75.5)/26.5;
         lip=radial*radial;
         depth=lip*1.98;
       }else{
-        lip=soft(Math.min(edge(y/32)*6,Math.abs(x-34),Math.abs(x-102),Math.abs(x-49)));
+        lip=soft(Math.min(edge(v/32)*6,Math.abs(u-34),Math.abs(u-102),Math.abs(u-49)));
         depth=.92*lip;
-        pigment=.92+.13*joints[Math.floor(y/32)];
+        pigment=.92+.13*joints[Math.floor(v/32)];
       }
     }
-    height[p]=depth+.057*grit;
+    height[p]=depth*(rose?1:2.35)+.057*grit;
     const gain=pigment*(.74+.26*lip);
     for(let j=0;j<3;j++)pixels[i+j]=Math.min(255,pixels[i+j]*gain);
     normal[i+3]=Math.round(255*(1-lip));
@@ -271,7 +288,7 @@ function vellaraRelief(map,rose){
 const vellaraStoneMats=new Map();
 function vellaraPaving(rose){
   if(vellaraStoneMats.has(rose))return vellaraStoneMats.get(rose);
-  const map=rose?canvasTex(1024,1024,vellaraRose):canvasTex(128,512,vellaraGutter);
+  const map=rose?canvasTex(1024,1024,vellaraRose):canvasTex(512,2048,vellaraGutter);
   map.wrapS=THREE.ClampToEdgeWrapping;
   if(rose)map.wrapT=THREE.ClampToEdgeWrapping;
   const relief=vellaraRelief(map,rose);

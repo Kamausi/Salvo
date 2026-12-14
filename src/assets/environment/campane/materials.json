@@ -1,0 +1,34 @@
+{
+  "license": "CC0 1.0",
+  "terms": "https://polyhaven.com/license",
+  "textures": [
+    {
+      "name": "plaster_stone_wall_02",
+      "channel": "Diffuse",
+      "credits": {
+        "Charlotte Baglioni": "All"
+      },
+      "source": "https://polyhaven.com/a/plaster_stone_wall_02",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/plaster_stone_wall_02/plaster_stone_wall_02_diff_4k.jpg",
+      "sourceSHA256": "620c9cffb138b4ae9217f0bcfa49146bbaba22ac595ca0833442a7eeadb47a41",
+      "file": "plaster_stone_wall_02_diff.webp",
+      "sha256": "3e0ffdaa5582ad1d03d1d240d23f05f8ebc74e7eb85777bd74ebfad33ba9dd09",
+      "resolution": 2048,
+      "quality": 90
+    },
+    {
+      "name": "plaster_stone_wall_02",
+      "channel": "nor_gl",
+      "credits": {
+        "Charlotte Baglioni": "All"
+      },
+      "source": "https://polyhaven.com/a/plaster_stone_wall_02",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/plaster_stone_wall_02/plaster_stone_wall_02_nor_gl_4k.jpg",
+      "sourceSHA256": "1f7830dd7830dfcc7d431d7bb6c89962f92ebe0df77ea86ea627dd57ae34acea",
+      "file": "plaster_stone_wall_02_nor_gl.webp",
+      "sha256": "332c2ff30073efa56d66b5b93e69eaf2421a13adeb88ddbb8de59c15ddca3700",
+      "resolution": 2048,
+      "quality": 90
+    }
+  ]
+}

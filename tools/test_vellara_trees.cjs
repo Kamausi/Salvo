@@ -25,6 +25,15 @@ for (let i = 0; i < boxes.length; i += 7) {
 assert.equal(trees.length, 4);
 assert.equal(clocks.length, 2);
 
+// Check the packed cutout itself. A large original in art/ cannot hide a
+// reduced client texture or a missing alpha channel.
+const cutout = read('assets/foliage/plane.webp');
+assert.equal(cutout.toString('ascii',12,16),'VP8X');
+assert(cutout[20]&16,'missing plane leaf alpha');
+const plane = new THREE.Texture({
+  width:1+cutout.readUIntLE(24,3),height:1+cutout.readUIntLE(27,3)
+});
+
 // Exercise the game generator and transforms. Only material painting needs a DOM.
 const game = read('game.js', 'utf8'), lines = game.split('\n');
 const BK = {};
@@ -75,4 +84,42 @@ for (const coords of trees) {
     `${label} lost crown density (${cards} sprays, ${area.toFixed(2)} m², spans ${[x,y,z]})`);
   assert(gap > 0 && Number.isFinite(gap), label + ' overlaps a clock by ' + (-gap).toFixed(2) + ' m');
 }
-console.log('Vellara: 4 full crowns, both clock sightlines clear.');
+
+// Run the actual material setup with inert canvas allocations. Alternate
+// between the shared grove and the square to check the cache in both orders.
+const MAT = {}, calls = [];
+const {bark,grain} = vm.runInNewContext([
+  lines.find(l=>l.startsWith('function rng32(')),
+  read('environment/riviera.js','utf8'),
+  read('environment/freight.js','utf8'),
+  'piazzaTreeSurfaces();rivieraBasilica(-62,44);',
+  '({grain:vellaraBarkGrain,bark(id){MAPID=id;groveLimb(new THREE.Vector3(),new THREE.Vector3(0,2,0),.25,.15,6);return piazzaDepth;}})'
+].join('\n'),{
+  ...context,BK:{},MAT,SHARED_MATS:new Set(),SHARED_TEX:new Set(),
+  box(){},put(){},seg(){},face(){},fbox(){},fput(){},gableRoof(){},facesOf(){return [];},
+  RELIEF_OF:new WeakMap(),
+  Batch:class {add(){calls.push(this);}},
+  canvasTex:(width,height)=>new THREE.Texture({width,height}),
+  reliefMaps:t=>({n:t.clone(),r:t.clone()}),std:o=>new THREE.MeshStandardMaterial(o),
+  loadSurfaceTexture:token=>{assert.equal(token,'@@SALVO_ASSET:assets/foliage/plane.webp@@');return plane;}
+});
+bark(4);const depth=bark(0);bark(6);bark(0);
+assert.equal(calls[0],calls[2]);assert.equal(calls[1],calls[3]);assert.notEqual(calls[0],calls[1]);
+assert.equal(depth.map,MAT.piazzaLeaf.map);
+assert.equal(depth.alphaTest,MAT.piazzaLeaf.alphaTest);
+for (const key of ['piazzaLeaf','piazzaBark','piazzaVine','vellaraCypress','patinatedCopper']) {
+  const {width,height}=MAT[key].map.image;
+  assert(Math.min(width,height)>=512,key+' undersized');
+}
+// Pass the same midtone through the two grain fields. Repeats must agree
+// exactly and each tree species needs a distinct distribution of fibres.
+function grainSample(cypress){
+  const data=new Uint8ClampedArray(128*256*4).fill(128);
+  grain({getImageData:()=>({data}),putImageData(){}},128,256,cypress);
+  assert(data.some(v=>v<115)&&data.some(v=>v>140),'missing grain detail');
+  return data;
+}
+const planeGrain=grainSample(false);
+assert.deepEqual(grainSample(false),planeGrain);
+assert.notDeepEqual(grainSample(true),planeGrain);
+console.log('Vellara: 4 full crowns, both clock sightlines clear, native foliage and shared depth cutout.');

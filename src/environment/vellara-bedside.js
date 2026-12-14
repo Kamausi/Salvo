@@ -1,3 +1,22 @@
+function vellaraAlarmDial(g,w,h) {
+  vellaraDialPaper(g,w,h,"#f0e2bc",0x9157);
+  g.fillStyle="#312925";g.font="bold 70px serif";g.textAlign="center";
+  for(let i=0;i<60;i++){
+    const r=i*Math.PI/30;
+    g.save();g.rotate(r);
+    const major=i%5===0;
+    g.fillRect(major?-2:-1,-234,major?4:2,major?22:12);
+    if(major)g.fillRect(-5,-209,10,2);
+    g.restore();
+    if(major)g.fillText(i/5||12,172*Math.sin(r),22-172*Math.cos(r));
+  }
+  g.strokeStyle="#856440";g.lineWidth=1.5;
+  for(const radius of [22,27,214]){
+    g.beginPath();g.arc(0,0,radius,0,2*Math.PI);g.stroke();
+  }
+  g.font="28px serif";g.fillText("VELLARA",0,82);
+}
+
 // Five variations of the pension’s night table. A room’s belongings
 // share the floor owner, independently of the bed and walls.
 function vellaraBedside(f,u,floor,seed){
@@ -50,16 +69,7 @@ function vellaraBedside(f,u,floor,seed){
   }
   add(seed&1?"ewerMarble":timber,surface,0,top,mid,"#ffedd0");
   // Clock face is painted once. Each pair of hands keeps a different time.
-  freightMaterial("vellaraAlarm",256,256,(g,w,h)=>{
-    g.fillStyle="#f0e2bc";g.fillRect(0,0,w,h);g.translate(w/2,h/2);
-    g.fillStyle="#312925";g.font="bold 35px serif";g.textAlign="center";
-    for(let i=0;i<60;i++){
-      const r=i*pi/30;
-      g.save();g.rotate(r);g.fillRect(-1,-117,2,i%5?6:11);g.restore();
-      if(i%5===0)g.fillText(i/5||12,86*Math.sin(r),11-86*Math.cos(r));
-    }
-    g.font="14px serif";g.fillText("VELLARA",0,41);
-  },0,0,.55);
+  freightMaterial("vellaraAlarm",512,512,vellaraAlarmDial,0,0,.55);
   const base=tea?shelf:stack?top+.105:top,cy=base+.103;
   const dialZ=tea?.238:cz;
   add("metal",new THREE.CylinderGeometry(.077,.077,.057,28),cx,cy,dialZ,enamel,{rx:pi/2});

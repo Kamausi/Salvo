@@ -178,7 +178,8 @@ function checkWriting({graffiti,sites,wash,outside,stone,compile,shared},walls,X
         const sh=compile(weather,mesh),frag=sh.fragmentShader;
         assert.equal(sh.vertexShader.includes('attribute vec3 graffito'),active);
         assert.equal(frag.includes('textureGrad(uWriting'),active);
-        assert.equal(!!sh.uniforms.uWriting,active);
+        assert.equal(frag.includes('uniform sampler2D uWriting'),active);
+        if(atlas)assert.equal(sh.uniforms.uWriting.value,atlas);
         assert(sh.uniforms.uSkyField.value.isTexture&&frag.includes('uniform sampler2D uSkyField'));
         assert(sh.vertexShader.includes('uBoxState')&&frag.includes('vDmg'));
         assert.equal(frag.includes('uShelter'),!!weather);

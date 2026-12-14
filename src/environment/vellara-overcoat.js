@@ -7,7 +7,7 @@ function vellaraCoatRail(f,u,floor,seed){
   const seam=blue?"#788492":"#908368",brass="#bc8d4f",bronze="#835530";
   const neck=-.199,hat=.276,drop=1.196+.063*rnd();
   // Same unprinted weave as the supper cloth. No new painter or draw layer.
-  freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
+  freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
   function put(m,g,color,x=0,y=0,z=0,o){
     fput(m,g,f,u+x,floor+y,z,color,o);
   }
