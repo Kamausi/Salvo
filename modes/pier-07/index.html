@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101519">
+<title>SALVO • Pier 07</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/pier.css">
+</head>
+<body>
+<canvas id="view" aria-label="Pier 07 game"></canvas><canvas id="hdr"></canvas><canvas id="hud"></canvas>
+<main id="menu">
+ <header><strong>SALVO</strong><span>VELLARA</span></header>
+ <section>
+  <div id="kicker">ADRIATIC COAST &nbsp; / &nbsp; SKIRMISH</div>
+  <h1 id="title">PIER 07</h1>
+  <p id="brief" role="status">Loading the waterfront…</p>
+  <div id="actions"><button id="go" disabled>Deploy</button><button id="benchmark" disabled>1080p test</button><button id="restart" hidden>Restart</button></div>
+ </section>
+ <footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Space</b> Jump</span><span><b>LMB</b> Fire</span><span><b>RMB</b> Aim</span><span><b>R</b> Reload</span><span><b>P</b> Pause</span></footer>
+</main>
+<script type="module" src="src/main.mjs"></script>
+</body>
+</html>

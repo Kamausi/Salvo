@@ -1,0 +1,72 @@
+# SALVO · Pier 07
+
+A short, local infantry skirmish on the Vellara waterfront. Clear a six-person patrol within 90 seconds. The workshop and warehouse both connect to the open quay. Cover breaks sight lines and gives health time to recover.
+
+![First frame of the recorded match](docs/stills/gameplay.jpg)
+
+## Play
+
+Run the following commands **from this directory** with Python 3.
+
+```sh
+python3 -m http.server 8931 --bind 127.0.0.1
+```
+
+Open [Pier 07](http://127.0.0.1:8931/) in a current desktop browser supporting WebGL 2 and choose **Deploy**. For a portable copy, run `python3 tools/standalone.py` and open `SALVO-Pier-07.html`. The bundle includes the renderer, models, textures, lighting, sound generation and worker. If a managed browser blocks local HTML, use the loopback server.
+
+| Action | Desktop | Gamepad during play |
+| --- | --- | --- |
+| Move, look | WASD, mouse or arrows | Left and right sticks |
+| Sprint, jump | Shift, Space | Left stick button, south face button |
+| Aim, fire | Right and left mouse buttons | Left and right triggers |
+| Reload | R | West face button |
+| Pause, resume | P or Escape, then Resume | Use keyboard or mouse |
+
+Without pointer lock, drag to look and click to fire. F also fires. The browser's reduced-motion preference reduces camera movement. The live match is local and uses a 120 Hz movement loop. The SALVO r128 shell and its 60 Hz WebAssembly game remain separate. There is no multiplayer, cloud save or progression in this slice.
+
+## Graphics and measurement
+
+The default uses the window's physical drawing-buffer dimensions. Append a query string to the game URL for a controlled run.
+
+| Option | Effect |
+| --- | --- |
+| `?low=1` | Use CSS pixel dimensions, lower reflection resolution and fewer AO and light-shaft samples |
+| `?w=3840&h=2160` | Request native UHD. Use a 16×9 viewport for accurate presentation |
+| `?bench=1080` or the **1080p test** button | Play the scripted 20-second input path at 1920×1080, then save measured frame intervals locally |
+| `?bench=4k` | Run the same test at 3840×2160 |
+| `?hdr=1` | Request optional WebGPU extended-range output on a supported HDR display in a secure context |
+
+Keep the tab in front. Frame intervals include scheduling and presentation cadence. A frame that misses its deadline is counted even when the simulation catches up. The result reports mean FPS and frame-time percentiles. Record the Mac model, GPU core count, refresh rate, browser version and power mode alongside the report. Run the same route three times after warm-up. A native resolution or encoded frame rate alone cannot establish a hardware performance result.
+
+The optional WebGPU output currently copies the linear scene using a synchronous readback and applies its own extended shoulder. It bypasses the WebGL post effects. Unsupported configurations retain SDR. All normal gameplay and the trailer use WebGL 2.
+
+## Build and verify
+
+The packed assets in this repository are sufficient for offline builds. See [the scene guide](docs/SCENE.md) for geometry, movement routes, light transport and shader conventions, and [the asset record](docs/ASSETS.md) for input provenance and checksums.
+
+```sh
+bash tools/check.sh
+python3 tools/standalone.py
+python3 tools/review.py SALVO-Pier-07-Review.html
+```
+
+Use Node 22 or later, Python 3.11 or later, Bash and a C++17 compiler. The checks require no network access. Rebuild the shipped lighting with `bash tools/lighting.sh 768 4`. This writes new lighting binaries and fresh timing metadata. Inspect changes before refreshing `assets.sha256`. No runtime path tracing is required.
+
+For optional browser tests and capture, install Python Playwright and a compatible local Chromium browser. Set `CHROMIUM` to the executable path if it is outside PATH. The browser test loads the bundled HTML with networking disabled using a local test response. It checks deployment, movement, firing, pause, resume, restart and viewport resize. Use `PIER_BENCH=1` to include the full presentation test.
+
+```sh
+python3 tests/browser.py
+python3 tools/stills.py
+python3 tools/capture.py capture/1080 --width 1920 --height 1080 --benchmark 120
+python3 tools/capture.py capture/movie --movie capture/Pier-07.mp4
+```
+
+The movie command also needs FFmpeg with libx264 and AAC. Allow at least 2 GB working space. On a Linux machine with Mesa and a running X display, `--mesa` selects a headed ANGLE GL session. The browser smoke test accepts `PIER_MESA=1` instead. The command-line benchmark adds a synchronized pixel readback for each measured frame. It excludes four warm-ups and excludes JPEG encoding. Compare like-for-like measurements.
+
+## What the trailer shows
+
+The recording runs the same movement, collision, patrol, damage, animation, HUD and rendering code as the interactive match. The input sequence in `tools/take.mjs` sends movement, look and action values at 60 Hz. It never assigns the player's position, score, health or outcomes. The recording clock samples 480 distinct 3840×2160 frames at 24 fps over 20 seconds. The camera follows the player at a nominal 1.65 metres. The capture harness leaves the gameplay view in place during the final half-second instead of opening the replay menu.
+
+The offline mix combines the recorded game events with an original score and shoreline sound bed. The video export takes as long as the GPU needs to render every frame. There is no upscaling, image interpolation, camera fly-through or pre-rendered background.
+
+Open [the visual comparison](docs/review.html) to compare the original concept, first lighting pass, revised entry, gameplay capture and eye-height views. The viewmodel uses a separate visual prop. The repeated operator and the simplified distant settlement are visible limits of this prototype.

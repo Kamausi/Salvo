@@ -1,0 +1,70 @@
+# Pier 07 scene and lighting guide
+
+Start with `src/world.mjs`. Its `world()` function builds a fresh static scene for the browser and the offline lighting exporter. Make structural changes here or in a generator called by this function. This keeps geometry, lightmap coordinates and collision in agreement.
+
+## Walk the layout
+
+Coordinates are right-handed, in metres. Y points up. Facing the water at negative Z, the workshop is on the left at negative X and the warehouse on the right at positive X. The player starts with feet at `[0.35, 0, 11.8]` and a nominal eye height of 1.65 m. The movement limits in `src/play.mjs` are X from −12 to 12 and Z from −18.8 to 12.7. Distant shoreline buildings are scenery.
+
+The following points are **(X, Z)**. Follow each line in order, turning at the listed corners. Each side route connects to the main lane.
+
+| Route | Walkthrough |
+| --- | --- |
+| Main lane | (0, 9) → (0, −17) |
+| Workshop | (0, 3.7) → (−7.25, 3.7) → (−7.25, −6) → (0, −6) |
+| Warehouse | (0, −0.4) → (7.75, −0.4) → (7.75, −11) → (0, −11) |
+| Second warehouse arch | (0, −6.65) → (7.75, −6.65), joining the warehouse route |
+
+The workshop has a 3 m opening between sliding doors at X = −3.6 and a side exit at Z = −4. The warehouse has two open arches at X = 4.5 and a side exit at Z = −9. For an eye-height review, check the door tracks from below, turn back toward the bright quay from each workshop bench, and look inland from the warehouse arches toward the boat in its cradle. Walk all five thresholds in both directions.
+
+## Where to edit
+
+| File under `src/` | Responsibility |
+| --- | --- |
+| `world.mjs` | Primitive builders, material registry, seeded generator calls, quay paving, drains, crates and atlas packing |
+| `architecture.mjs` | Both buildings, structural openings, fittings, practical lights, signs and interiors |
+| `green.mjs` | Plane tree, ivy, mooring ropes, poles and overhead services |
+| `harbor.mjs` | Shoreline, distant settlement, derrick, vessels and quay edge |
+| `debris-worker.mjs`, `scatter.mjs` | Independently seeded cosmetic leaf and stone scatter, outside the bake |
+| `surfaces.mjs` | Texture preparation, 12 m spatial batches, signs, lighting lookup, surface shaders, water and sky |
+| `engine.mjs` | Static world assembly, sunlight depth map, reflected camera and render passes |
+| `play.mjs` | Player collision, movement limits, view and session logic |
+
+Keep generator order stable. Each receives its own seeded random stream based on its index. Use the supplied `rng()` for variation. Adding a call advances the sequence for subsequent items in that generator.
+
+- Use `box(material, center, size, options)` for structural pieces. Supply full dimensions and XYZ Euler rotations in radians. Beam and tube endpoints are world positions. For custom triangles, wind vertices counterclockwise as seen from the lit side. The winding sets the bake normal.
+- Set `solid: true` on walls and blocking props. A rotated solid still produces an axis-aligned bounding box. Split walls around openings and keep lintels above head height. Thin trim can remain decorative.
+- Set `bake: true` on large architectural boxes. Eligible faces have both dimensions above 0.41 m. The packer excludes low undersides, reserves two texels per edge and lowers density if necessary. A change to one piece can move other charts. Unmapped triangles have lightmap UVs of `[-1, -1]`.
+- Keep material indices aligned with the shader in `surfaces.mjs`. The nine cells of `assets/harbor.png` run row by row from ochre through red. `assets/paving.png` supplies the tenth layer. The browser prepares 512 × 512 tiles and derives relief and roughness from brightness. The baker uses the material's representative linear RGB multiplied by its tint. If a texture changes substantially in brightness or hue, update `base` in `world.mjs` and rebake.
+
+## Rebuild lighting
+
+Run from the repository root with Node.js, Bash, a C++17 compiler with threads, and Python 3 for the transport tests. The baker writes little-endian floats. Set `CXX` to select the compiler.
+
+```sh
+python3 tests/bake.py
+bash tools/lighting.sh 768 4
+node tests/world.mjs
+node tests/take.mjs
+```
+
+The two shell arguments are samples per receiver and worker count. The script fixes the diffuse bounce limit at five. **It replaces all four lighting artifacts in `assets/`**, including when run at a reduced sample count. Rebuild at 768 before shipping. For a disposable test bake without changing those artifacts, run the two stages separately.
+
+```sh
+work=$(mktemp -d)
+node tools/scene.mjs "$work/scene.txt" "$work/scene.json"
+bash tools/bake.sh "$work/scene.txt" "$work/lightmap.bin" "$work/probes.bin" 16 5 4
+```
+
+1. `tools/scene.mjs` exports every mapped triangle plus triangles with at least one vertex satisfying both `abs(x) < 30` and `abs(z) < 32`. Distant scenery can therefore appear on screen without contributing indirect light. The exporter records a SHA-256 of the text input in `scene.json`.
+2. `tools/bake.sh` compiles `tools/bake.cpp` in a temporary directory. The tracer builds a four-way BVH, rasterizes chart receivers, and samples the sky, emissive geometry and bounced sunlight. The browser shades direct sunlight at the receiver using a filtered 2048 × 2048 depth map captured once at scene creation. If changing time of day, match the direction in `engine.mjs` and strength in `surfaces.mjs` to the settings in `tools/bake.cpp`.
+3. `lightmap.bin` stores a 384 × 384 lower-left-origin RGB irradiance atlas. `probes.bin` stores a 12 × 4 × 17 grid at 2 m spacing from `[-11, 0.5, -19]`, X varying fastest. Each probe stores four RGB coefficients in order C0, Cx, Cy, Cz. Both files are headerless float32. The shader uses the atlas on mapped faces, evaluates the directional grid on nearby unmapped surfaces, and uses a sky approximation farther away.
+4. `bake.json` records the actual work. The supplied scene has 81 charts, 83,615 mapped texels and 816 probes. At 768 samples this gives 64,843,008 primary paths. This count excludes subsequent bounce and visibility rays.
+
+## Verification and limits
+
+`tests/bake.py` checks small synthetic scenes for sky integration, chart padding, occlusion, bounce depth, probe order, repeatability across worker counts and truncated input rejection. `tests/world.mjs` checks reconstruction, triangle data, chart seams and gutters, collider bounds, the exported scene hash and bake counts. Its route checks sweep a continuous 0.80 m square with 1.86 m headroom along the four lines above. This leaves clearance around the runtime player's 0.29 m radius and 1.78 m height.
+
+`tests/take.mjs` runs the recorded route through the gameplay controller. It checks eye height, continuity, six clear sightlines through static geometry, and matching game events at 60 and 24 frames per second.
+
+The scene hash covers exporter input only. Changes to the tracer, sky or lighting constants require a fresh bake even when the hash stays the same. The offline checks cannot detect decorative geometry crossing a path, light leaks or exposure shifts. Recheck those at eye height after rebuilding.

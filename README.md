@@ -2,6 +2,12 @@
 
 SALVO is a browser first-person shooter. It runs as a single offline HTML file built on three.js r128, with a C++/WebAssembly match simulation running at a fixed 60 Hz. Current build: **revision 111, "Relay Assault"** (2026-11-15, replay build `m43ghh`). `manifest.json` fingerprints every file in the shipped package.
 
+## Pier 07 infantry skirmish
+
+[Pier 07](modes/pier-07/README.md) is a separate Three.js r185 waterfront map and offline infantry match. It includes an original lightmapped district, two traversable buildings, reproducible source assets, a C++ lighting tool and browser tests. The original Relay Assault package below remains available.
+
+Run `python3 -m http.server 8931 --bind 127.0.0.1` at the repository root, then open [the waterfront](http://127.0.0.1:8931/modes/pier-07/). To make the standalone file, run `python3 modes/pier-07/tools/standalone.py SALVO-Pier-07.html`.
+
 ## Play
 
 Open **`index.html`** in a current Chrome, Edge or Firefox. Use landscape on phones. No network connection is needed. If your browser blocks local files, run `python3 -m http.server 8080` in the repository folder and open `http://localhost:8080`.

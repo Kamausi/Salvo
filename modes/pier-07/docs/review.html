@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pier 07 • Art review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(92vw,1480px);background:#0e1417;color:#f7f3ee;font-family:Arial,sans-serif}
+header,nav,footer{display:flex;align-items:center;gap:1rem}header{margin:3vh 0 2vh;justify-content:space-between}
+header b{display:inline-block;transform:skew(-8deg);letter-spacing:-.05em;border-bottom:3px solid #ffc177;font-size:1.4rem}
+header span,small,button{font-size:.74rem;text-transform:uppercase;font-weight:bold;letter-spacing:.12em}
+h1{font-size:clamp(24px,3.4vw,56px);letter-spacing:-.055em;margin:0}nav{flex-wrap:wrap;margin:1rem 0 .7rem;gap:.2rem .9rem}
+button{background:none;color:#b3bec0;padding:.42rem .1rem;border:0;border-bottom:2px solid transparent;cursor:pointer;letter-spacing:.05em}
+button[aria-pressed=true],button:hover{color:#ffcc86;border-color:#ffcc86}
+figure{margin:0;aspect-ratio:16/9;background:#212627;position:relative;overflow:hidden}
+img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0}img{object-fit:cover}
+#reveal{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:white;box-shadow:0 0 8px #131a1e}
+#divider:after{content:'‹   ›';white-space:pre;background:white;color:#1d242b;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;font-weight:bold;line-height:40px;width:40px;text-align:center}
+figure input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid #ffcc86}
+figure small{position:absolute;bottom:3%;padding:.5rem .6rem;background:#0e1417dd;max-width:46%;font-size:clamp(9px,1vw,12px)}
+#left{left:1.6%}#right{right:1.6%}
+footer{justify-content:space-between;margin:1rem 0 3rem;align-items:baseline}p{margin:0;line-height:1.6;color:#ccd4d4;max-width:76ch}footer small{color:#ffcc86;white-space:nowrap}
+@media(max-width:780px){header span,footer small{display:none}nav{gap:.2rem .65rem}button{font-size:.65rem}p{font-size:.92rem}}
+</style></head>
+<body>
+<header><b>SALVO</b><span>Vellara &nbsp; / &nbsp; Environment review</span><h1>PIER 07</h1></header>
+<nav aria-label="Comparison"></nav>
+<figure style="--split:50%">
+<img id="base" alt=""><img id="reveal" alt=""><div id="divider"></div>
+<small id="left"></small><small id="right"></small>
+<input type="range" aria-label="Comparison divider" min="0" max="100" value="50" step="0.25">
+</figure>
+<footer><p aria-live="polite"></p><small>Drag to compare &nbsp; ↔</small></footer>
+<script>
+const views=[
+ ['Art target','../references/target.png','Generated concept','entry','WebGL • Spawn','The workshop number, lamp, ropes and foliage frame the lane. The game leaves more space beside the arch for movement. The distant waterfront still has simpler silhouettes and surface detail than the target.'],
+ ['Lighting','first-light','First render','lane','Revised lighting','Both views face the harbor from the same point in the lane. Lower haze restores the town and crane. Broken puddles reveal individual stone edges. The original test used a smaller drawing buffer.'],
+ ['Gameplay','entry','Environment','gameplay','Live match • Frame 1','The same camera at 1.65 metres before and after the squad deploys. The right image is the first native 3840 × 2160 frame from the gameplay recording.'],
+ ['Interiors','workshop','Workshop','warehouse','Warehouse','Two sightlines across the lane. A sliding workshop door and a vaulted warehouse entrance frame the opposite building. Both routes lead to the quay.'],
+ ['Return view','quay','Toward the water','inland','Looking inland','The crane, lighthouse and sails mark the quay. The workshop, overhead services and warehouse arches guide the return route.']
+];
+const get=id=>document.getElementById(id),nav=document.querySelector('nav'),slider=document.querySelector('input');
+function path(s){return s.endsWith('.png')?s:'stills/'+s+'.jpg'}
+views.forEach(([name,a,left,b,right,note],i)=>{
+ const button=document.createElement('button');button.textContent=name;
+ button.onclick=()=>{
+   for(const item of nav.children)item.setAttribute('aria-pressed',item===button);
+   get('base').src=path(b);get('reveal').src=path(a);
+   get('base').alt=get('right').textContent=right;get('reveal').alt=get('left').textContent=left;
+   document.querySelector('p').textContent=note;
+   slider.value=50;slider.oninput();
+ };
+ nav.append(button);
+});
+slider.oninput=()=>document.querySelector('figure').style.setProperty('--split',slider.value+'%');
+nav.children[0].click();
+</script>
+</body></html>

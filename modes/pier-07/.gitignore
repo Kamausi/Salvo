@@ -1,0 +1,6 @@
+/dist/
+/capture/
+__pycache__/
+*.pyc
+.DS_Store
+/SALVO-*.html

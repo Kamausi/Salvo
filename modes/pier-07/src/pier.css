@@ -1,0 +1,24 @@
+*{box-sizing:border-box;margin:0}
+body{background:#131b21;color:#f9f7ef;overflow:hidden;user-select:none;font-family:Arial,sans-serif}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+#hud,#hdr{pointer-events:none}
+main{padding:6vh 5.6vw;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,#061117cc,#09141c40 47%,transparent 78%),linear-gradient(transparent 66%,#08161ebe)}
+[hidden]{display:none!important}
+header,footer,button,#kicker{font-weight:700;display:flex;align-items:center;text-transform:uppercase;letter-spacing:.18em}
+header strong{font:1000 clamp(22px,2.3vw,40px) Arial;letter-spacing:-.065em;transform:skew(-8deg);border-bottom:3px solid #ffbd6c;line-height:1.07}
+header span{padding-left:1.7em;letter-spacing:.32em;font-size:12px}
+#kicker{color:#ffd28c;font-size:clamp(10px,1vw,16px)}
+h1{font-size:min(12vw,20vh);line-height:1.05;letter-spacing:-.07em;margin:1vh 0;font-weight:1000}
+p{font-size:clamp(15px,1.36vw,22px);line-height:1.45;max-width:26em;text-shadow:0 1px 8px #000}
+#actions{display:flex;gap:15px;margin-top:4.4vh}
+button{font-size:clamp(12px,1vw,17px);padding:1.15em 2.1em;cursor:pointer;border:0;background:#ffc575;color:#111b1f}
+button:disabled{opacity:.48;cursor:wait}
+#go:after{content:'➝';font-size:1.4em;margin-left:3em}
+#restart{background:#12232bd6;color:white}
+button:hover:not(:disabled),button:focus-visible{filter:brightness(1.23);outline:2px solid white;outline-offset:3px}
+footer{color:#dfdfdb;gap:min(2.3vw,32px);flex-wrap:wrap;letter-spacing:.05em;font-size:clamp(10px,.84vw,14px);text-shadow:0 1px 4px #000}
+footer b{color:white;border-bottom:1px solid #ffffff80;padding-bottom:.25em;margin-right:.4em}
+@media(max-height:480px){main{padding:4vh 5vw}footer{row-gap:9px}#actions{margin-top:2vh}h1{font-size:14vh}button{padding:.6em 1.4em}}
+#benchmark{background:#0b141aac;color:white;border:1px solid #fffa;font-size:clamp(10px,.86vw,14px);padding:1em 1.35em}
+#benchmark:hover{background:#13212b}
+@media(max-width:450px){#actions{gap:8px}button{padding:.8em 1em}#go:after{margin-left:.65em}#kicker{letter-spacing:.11em}}
