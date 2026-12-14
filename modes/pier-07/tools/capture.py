@@ -129,7 +129,7 @@ def run(args):
     subprocess.run(['ffmpeg','-y','-loglevel','warning','-framerate',str(args.fps),'-i',str(out/'%04d.jpg'),
                     '-i',str(out/'mix.wav'),'-vf','scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
                     '-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709',
-                    '-c:v','libx264','-crf','17','-threads','4','-preset','veryfast','-c:a','aac','-b:a','192k',
+                    '-c:v','libx264','-crf','21','-threads','4','-preset','fast','-c:a','aac','-b:a','192k',
                     '-movflags','+faststart','-t','20',str(args.movie)],check=True)
 
 

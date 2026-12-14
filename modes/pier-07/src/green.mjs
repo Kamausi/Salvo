@@ -16,10 +16,29 @@ export function green({ box, tube, tri, rng }) {
   const lin = (a,b,t) => add(a,add(b,a,-1),t);
   const up=[0,1,0], east=[1,0,0];
 
+  // Exfoliating plates occur only on the mature bole. Sample a jagged
+  // contour on the two actual triangles, then raise its dry edge.
+  function barkPlate(a,b,c,d,base,top){
+    const u=R(.31,.68),v=R(.26,.71),w=.92*Math.min(u,1-u),h=.9*Math.min(v,1-v);
+    const point=(s,t,lift)=>{
+      const pos=s>t?add(lin(a,b,s),add(c,b,-1),t):add(lin(a,d,t),add(c,d,-1),s);
+      return add(pos,unit(add(pos,lin(base,top,t),-1)),lift);
+    };
+    const mid=point(u,v,.0036),edge=[];
+    const color=pick(['#94876e','#c3b490','#b9ab85','#d5c79e','#998569','#ad9b74']);
+    for(let i=0;i<9;i++){
+      const angle=(i+random()*.48)*TAU/9,r=R(.62,1.04);
+      edge.push(point(u+w*r*cos(angle),v+h*r*sin(angle),R(.001,.0042)));
+    }
+    for(let j=0;j<9;j++)tri('plaster',mid,edge[j],edge[(j+1)%9],{color});
+  }
+
   // Parallel-transport the ring frame along the path to maintain a continuous
   // grain direction from the fork all the way to the stem.
-  function sweep(mat,path,width,color,n=5,turn=0) {
+  function sweep(mat,path,width,color,n=5,turn=0,plates=false) {
     let basis, prev, v=0;
+    // Keep bark weathering independent of the branch layout.
+    const layoutSeed=seed;
     for(let i=0;i<path.length;i++){
       const p=path[i],a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)];
       const t=unit(add(b,a,-1));
@@ -31,7 +50,8 @@ export function green({ box, tube, tri, rng }) {
       const ring=[];
       for(let j=0;j<n;j++){
         const theta=TAU*(j/n+u*turn);
-        const ridges=mat==='plaster'?1+.042*sin(3*theta+u*2.23)+.023*cos(7*theta+u*.88):1;
+        const ridges=mat==='plaster'?1+.042*sin(3*theta+u*2.23)+.023*cos(7*theta+u*.88):
+          mat==='cloth'&&turn?(j%2 ? .892 : 1.066):1;
         ring.push(add(add(p,basis,cos(theta)*r*ridges),radial,sin(theta)*r*ridges));
       }
       if(i){
@@ -43,9 +63,18 @@ export function green({ box, tube, tri, rng }) {
             // Pale patches on a plane tree: flaking plate relief follows
             // the ring, broadening and bending at the junctions.
             const uv=(a,b)=>[a+.041*sin(9*b+a*6.28)+.027*cos(12.56*a-5*b),.65*b+.073*sin(a*12.566+4*b)];
-            const finish=tone(c,1.07+.095*sin(j*.7+v1*2)*cos(v*3.75+j*.28));
+            const patch=sin(j*.7+v1*2)*cos(v*3.75+j*.28);
+            const finish=tone(c,1.102+.143*patch+.044*sin(5*j-9.15*v1));
             tri(mat,prev[j],prev[k],ring[k],{color:finish,uv:[uv(U,v),uv(W,v),uv(W,v1)]});
             tri(mat,prev[j],ring[k],ring[j],{color:finish,uv:[uv(U,v),uv(W,v1),uv(U,v1)]});
+            if(plates&&random()<.32)barkPlate(prev[j],prev[k],ring[k],ring[j],a,p);
+            continue;
+          }
+          if(turn>0){
+            // Bias the diagonal against the twist to avoid a pinched
+            // cross-section where the lay of the line reverses on screen.
+            tri(mat,prev[j],prev[k],ring[j],{color:c,uv:[[U,v],[W,v],[U,v1]]});
+            tri(mat,prev[k],ring[k],ring[j],{color:c,uv:[[W,v],[W,v1],[U,v1]]});
             continue;
           }
           tri(mat,prev[j],prev[k],ring[k],{color:c,uv:[[U,v],[W,v],[W,v1]]});
@@ -55,40 +84,42 @@ export function green({ box, tube, tri, rng }) {
       }
       prev=ring;
     }
+    seed=layoutSeed;
   }
   // Leaf-space UVs. A petiole always joins at (0,0), the main vein runs
   // along +V and two lateral veins reach out toward the lobe tips.
-  const planeRim=[
-    [0,0],[-.43,-.06],[-.32,.19],[-.72,.44],[-.285,.37],
-    [-.15,.735],[0,1.13],[.15,.735],[.285,.37],[.72,.44],[.32,.19],[.43,-.06]
-  ];
-  const ivyRim=[
-    [0,0],[-.18,-.085],[-.32,-.056],[-.48,.01],[-.33,.158],
-    [-.55,.225],[-.681,.444],[-.394,.435],[-.273,.54],[-.204,.776],
-    [0,1.139],[.19,.776],[.26,.54],[.41,.449],[.681,.444],[.566,.227],
-    [.33,.158],[.474,.01],[.32,-.056],[.18,-.085]
-  ];
-  // Distant narrow shoots retain the three major lobes without drawing
-  // the secondary notches. The same leaf UV frame works for both cuts.
-  const juvenile=ivyRim.filter((_,j)=>![2,5,8,12,15,18].includes(j));
-  const canopy=['#48551c','#38471b','#4d6420','#78831a','#6b7919','#494f15','#4c5b23','#535915'];
-  const ivy=['#25381f','#32471b','#283820','#394c26','#4d5a1f','#223621'];
+  // Lobes step away from the petiole in angular order about the vein fork.
+  // Larger leaves have a second pair of shoulders. Keep the main veins
+  // pointing at the same tips on the reduced silhouettes of new growth.
+  const mirror=half=>[...half,...half.slice(1,-1).reverse().map(([u,v])=>[-u,v])];
+  const planeRim=mirror([[0,0],[-.231,-.064],[-.525,-.111],[-.411,.145],
+    [-.69,.244],[-.64,.416],[-.764,.513],[-.347,.483],[-.316,.708],[-.208,.699],[0,1.09]]);
+  const ivyRim=mirror([[0,0],[-.156,-.127],[-.369,-.134],[-.522,-.057],
+    [-.448,.125],[-.567,.18],[-.674,.447],[-.385,.431],[-.282,.552],[-.217,.814],[0,1.096]]);
+  const planeBud=planeRim.filter((_,j)=>![1,4,5,9,11,15,16,19].includes(j));
+  const ivyBud=ivyRim.filter((_,j)=>![2,5,8,12,15,18].includes(j));
+  const sunTips=['#b99019','#998d15','#a59829'];
+  const canopy=['#414519','#354218','#556222','#85902c','#686e19','#53531d','#414c15','#565217'];
+  const ivy=['#22311c','#293d1a','#253628','#304026','#485320','#1d2f1e'];
   function leaf(p,axis,wide,size,color,vine=false){
     const dir=unit(axis),normal=unit(cross(wide,dir)),side=cross(dir,normal);
-    const bow=R(-.16,.106),roll=R(-.165,.165),curl=R(-.104,.146);
-    const width=R(.88,1.12);
+    const bow=R(-.17,.12),roll=R(-.25,.23),curl=R(-.14,.166);
+    const width=R(.84,1.08), bend=R(-.1,.1);
     function point(u,v,h){
-      const q=add(add(p,dir,size*v),side,size*u*width);
+      const q=add(add(p,dir,size*v),side,size*(u*width+bend*v*v));
       return add(q,normal,size*(h+bow*v*v+roll*u*v+curl*u*u));
     }
-    const mid=point(0,.32,vine?.066:.09),midUV=[0,.32];
-    const outline=vine?(p[1]<2.43&&p[2]>7.9?ivyRim:juvenile):planeRim;
-    const edge=outline.map(([u,v])=>point(u*R(.92,1.08),v*R(.945,1.05),R(-.022,.021)));
+    const mid=point(0,.32,vine ? .028 : .054),midUV=[0,.32];
+    const outline=vine ? (size>.145&&p[2]>7.9 ? ivyRim : ivyBud)
+                       : (size>.24 ? planeRim : planeBud);
+    const edge=outline.map(([u,v])=>point(u*R(.948,1.049),v*R(.963,1.04),R(-.011,.02)));
     edge[0]=p;
-    const light=tone(color,1.03);
+    // The lower surface gets progressively paler towards the tips.
+    const light=tone(color,vine?1.054:1.082),shade=tone(color,.937);
     for(let j=0;j<edge.length;j++){
       const k=(j+1)%edge.length;
-      tri('leaf',mid,edge[j],edge[k],{color:j<edge.length/2?color:light,
+      const v=(outline[k][1]+outline[j][1])*.5;
+      tri('leaf',mid,edge[j],edge[k],{color:v<.045?shade:v>.55?light:color,
         uv:[midUV,outline[j],outline[k]]});
     }
   }
@@ -117,28 +148,31 @@ export function green({ box, tube, tri, rng }) {
       const k=Math.min(profiles.length-2,Math.floor(i/steps)),u=i/steps-k;
       return (profiles[k]*(1-u)+profiles[k+1]*u)*(1+R(-.036,.033));
     });
-    sweep('plaster',path,width,bark,sides,root?.133:.07);
+    sweep('plaster',path,width,bark,sides,root ? .133 : .07,root);
     return path;
   }
 
   // New growth: tapered, drooping whips with staggered leaves. An alternating
   // long and short internode and golden-angle azimuth prevent flat fans.
   function spray(start,yaw,size,exposure){
-    const reach=R(.36,.78)*size,offset=R(-.31,.29);
+    const reach=R(.48,.92)*size,offset=R(-.31,.29);
     const bend=add(start,axis(yaw+offset,.53*reach,R(.015,.23)*size));
     const tip=add(bend,axis(yaw,(.47+R(-.11,.09))*reach,R(-.35,.065)*size));
     const path=arc([start,bend,tip],2);
     sweep('plain',path,[.009,.006,.005,.003,.0016],twig,3);
-    const count=Math.floor(R(7,11)),face=R(-.3,.35);
+    const count=Math.floor(R(8,12)),face=R(-.3,.35);
     const tint=pick(canopy);
+    // Sunned new shoots have lime to gold tips over older, darker wood.
+    const flush=random()<.46;
     for(let j=0;j<count;j++){
       const u=4*(j+R(.1,.84))/count,k=Math.floor(u);
       const pos=lin(path[k],path[k+1],u-k);
       const turn=yaw+face+j*2.4+R(-.26,.26),angle=turn+.39*sin(turn-yaw);
-      const tilt=R(-1.45,.19)-(k===3?.39:0);
+      const tilt=R(-1.51,.23)-(k===3?.49:0);
       const fin=axis(angle+PI/2,1,R(-.53,.45));
-      const length=R(.179,.251)*(k===3?.85:1)*Math.sqrt(size);
-      const c=tone(random()<.59?tint:pick(canopy),R(.84,1.11)*exposure);
+      const length=R(.191,.277)*(k===3?.85:1)*Math.sqrt(size);
+      const pigment=flush&&k>1 ? pick(sunTips) : random()<.59 ? tint : pick(canopy);
+      const c=tone(pigment,R(.86,1.16)*exposure);
       leaf(pos,axis(angle,1,tilt),fin,length,c);
     }
   }
@@ -223,6 +257,16 @@ export function green({ box, tube, tri, rng }) {
       spray(path[2],.74,.96,.85);
       spray(path[4],-.21,1.12,1.02);
     }
+    // The advancing edges of the crown arc over the lane and trail
+    // back under the bulk of the tree with the prevailing coastal wind.
+    for(const [base,yaw,len,offset] of [[front[6],-.41,.78,-.25],[front[5],-1.06,1.14,.29],
+      [front[4],-.64,.71,-.51],[front[2],-1.29,1.09,-.12],[leaders[1][0][5],-2.32,1.19,-.24],
+      [west[4],-2.87,.68,.04],[rear[2],2.09,1.03,.18]]){
+      const path=arc([base,add(base,axis(yaw-.23,len*.39,.19)),
+        add(base,axis(yaw,len*.74,offset*.35)),add(base,axis(yaw+.14,len,offset))],2);
+      sweep('plain',path,[.021,.014,.009,.008,.006,.004,.002],twig,4);
+      for(let i=2;i<=6;i+=2)spray(path[i],yaw+i*.74-3,.87,1.09);
+    }
     cut(bole[3],2.81,.228,.054);
     cut(bole[6],.84,.199,.093);
     cut(front[1],-2.61,.13,.052);
@@ -304,7 +348,8 @@ export function green({ box, tube, tri, rng }) {
       for(let j=0;j<=len;j++){
         const x=-3.6+reach+.031*cos(key+freq*j)+.38*Math.exp(-j*.29*fall);
         // Keep a clean gap above the mooring hooks.
-        const y=3.91-(mid>7.9&&mid<8.58?.068:.089)*j;
+        const drop=mid>7.9&&mid<8.58 ? .054 : .089;
+        const y=3.91-drop*j;
         const pos=[x,y,mid+wave*sin(key+freq*j)*Math.min(1,j*.35)];
         vine.push(pos);
       }
@@ -312,16 +357,18 @@ export function green({ box, tube, tri, rng }) {
       sweep('plain',vine,width,'#56442c',3);
       const green=pick(ivy);
       for(let j=2;j<vine.length;j++){
-        const r=R(.102,.151)*(1-.23*j/vine.length);
+        const r=R(.119,.176)*(1-.21*j/vine.length);
         const s=j%2?-1:1;
-        const fans=j<10?2:random()<.24?2:1;
+        const fans=j<10?2:random()<.52?2:1;
         for(let k=0;k<fans;k++){
           const sign=k?-s:s;
           const pos=lin(vine[j-1],vine[j],R(.24,.99));
-          const dir=[R(.24,.7),j===2?R(-.15,.45):R(-1.37,-.52),sign*R(.04,1.28)];
-          const hand=[R(-.51,.16),0,1];
-          const c=tone(random()<.75?green:pick(ivy),R(.84,1.08));
-          leaf(pos,dir,hand,r,c,true);
+          const dir=[R(.16,.51),j===2?R(-.15,.45):R(-1.48,-.64),sign*R(.04,1.31)];
+          const hand=[R(-.71,-.14),R(-.18,.23),1];
+          const c=tone(random()<.75?green:pick(ivy),R(.89,1.16));
+          const juvenile=(j-2)/(vine.length-2);
+          const tip=mid>7.9&&mid<8.78?1-.43*juvenile**1.6:1;
+          leaf(pos,dir,hand,r*tip,c,true);
         }
       }
     }
@@ -337,13 +384,13 @@ export function green({ box, tube, tri, rng }) {
       // Low shoots follow hairline faults, attached to the main climber.
       for(let h=1;h<=20;h++){
         const p=vine[Math.round(h*1.5)];
-        if(h>5&&random()<.56)continue;
+        if(h>5&&random()<.22)continue;
         const side=random()<.5?1:-1;
-        const shift=side*R(.147,.384),height=R(.021,.261);
+        const shift=side*R(.185,.423),height=R(.034,.311);
         const stem=arc([p,add(p,[.039,height*.25,shift*.5]),add(p,[.045,height,shift])],2);
         sweep('plain',stem,[.004,.003,.0025,.002,.0016],'#634328',3);
-        for(let n=1;n<=4;n++)leaf(stem[n],[R(.28,.67),R(-.93,.4),side*R(.24,1.08)],
-          [-.32,0,1],R(.087,.146),pick(ivy),true);
+        for(let n=1;n<=4;n++)leaf(stem[n],[R(.13,.55),R(-1.17,-.23),side*R(.21,.84)],
+          [R(-.61,.11),.08,1],R(.108,.183),pick(ivy),true);
       }
     }
     for(let i=0;i<7;i++)grass([-3.467,.001,9.44+R(-.67,.52)],R(.082,.206));
@@ -353,7 +400,7 @@ export function green({ box, tube, tri, rng }) {
   // Keep the ground climber layout independent of the canopy.
   seed=gardenSeed^0x3fb1596b;
   runners();
-  wallIvy(9.19,2.83,15);
+  wallIvy(9.407,3.39,17);
   wallIvy(6.134,1.04,7);
   wallIvy(-3.12,1.92,4);
 
@@ -373,7 +420,28 @@ export function green({ box, tube, tri, rng }) {
     }
     sweep('plain',points,.005,'#544a2d',3);
   }
+  // Grass roots in the joints at the ends of the door tracks and at
+  // the warehouse plinth. Keep the thresholds themselves clear.
+  seed=gardenSeed^0x68e31da4;
+  for(const [x,z,w,h] of [[-3.497,8.41,.38,.17],[-3.285,5.57,.26,.124],
+    [-3.339,1.43,.21,.109],[-3.446,-.37,.44,.164],[-3.451,-1.52,.26,.14],
+    [4.34,2.85,.26,.116],[4.303,7.04,.2,.17],[4.349,9.25,.34,.128]]){
+    for(let i=0;i<6;i++)grass([x+R(-.014,.017),.001,z+R(-w,w)],R(.36,1.16)*h);
+  }
   const iron='#49433e';
+  // Three-strand hawser. Re-space the samples by arc length before
+  // winding the strands so the lay stays constant even over a hook.
+  function hawser(points,r){
+    const step=.025,out=[points[0]];
+    let length=0;
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],d=Math.hypot(...add(b,a,-1));
+      while(out.length*step<length+d)out.push(lin(a,b,(out.length*step-length)/d));
+      length+=d;
+    }
+    out.push(points.at(-1));
+    sweep('cloth',out,r,['#cdbaa2','#fee9c9','#cab499','#fff2db','#ceb798','#f8e6c4'],6,length/.211);
+  }
   function mooringRope(z,y,loops,r,fall){
     const hook=[-3.385,y,z];
     box('rust',[-3.564,y-.034,z],[.063,.234,.14],{color:'#9d8068'});
@@ -382,18 +450,27 @@ export function green({ box, tube, tri, rng }) {
     const line=[];
     // The inner loops collect against the wall, the outer bights hang
     // longer. The open tail clears the wall-mounted electrical box.
-    const samples=26;
+    const samples=40;
     for(let i=0;i<=loops*samples;i++){
-      const j=i/samples,t=TAU*j,depth=fall*(.94+.116*sin(t/loops)+.094*j/loops);
+      const j=i/samples,t=TAU*j,depth=fall*(.935+.089*sin(t/loops)+.095*j/loops);
       const h=.5*(1-cos(t));
-      line.push([-3.54+j*.041+.014*sin(t*2+.9)*h,
-        y+.045-Math.pow(h,.9)*depth,z+sin(t)*r*(.81+.76*h)+.026*sin(t/loops)]);
+      line.push([-3.538+j*.046+.016*sin(t*2+.9)*h,
+        y+.045-Math.pow(h,.928)*depth,z+sin(t)*r*(.94+.42*h)+.013*sin(t/loops)]);
     }
     const tail=line.at(-1);
-    const loose=arc([tail,add(tail,[.026,-.07,.097]),add(tail,[.06,-.23,.182]),
-      add(tail,[.031,-.49,.202]),add(tail,[.002,-fall-.091,.164])],3);
+    const loose=arc([tail,add(tail,[.047,-.09,.086]),add(tail,[.066,-.28,.157]),
+      add(tail,[.049,-.49,.158]),add(tail,[.018,-fall-.156,.129])],4);
     line.push(...loose.slice(1));
-    sweep('cloth',line,.021,['#fee2bf','#dcc79e','#af9d83','#d9ba91','#f9d1a2','#edc790'],6,loops*2);
+    hawser(line,.025);
+    // A couple of round turns bind the bottom of the taller bight.
+    if(loops>3){
+      const tie=[];
+      for(let i=0;i<=44;i++){
+        const t=i*TAU/22;
+        tie.push([-3.453+.122*cos(t),y-.67*fall-.061*i/44+.023*cos(t+.79),z+.198*sin(t)]);
+      }
+      hawser(tie,.019);
+    }
     const tip=line.at(-1);
     tube('cloth',tip,lin(tip,line.at(-2),.63),.023,{sides:7,color:'#828881'});
     for(let i=0;i<6;i++){
@@ -402,8 +479,8 @@ export function green({ box, tube, tri, rng }) {
         add(tip,axis(a+.64,.016,-.036-.009*sin(a)))],[.008,.007,.004],'#edcaab',3);
     }
   }
-  mooringRope(7.93,1.426,4,.156,.706);
-  mooringRope(8.49,1.394,3,.119,.57);
+  mooringRope(7.931,1.426,4,.136,.807);
+  mooringRope(8.424,1.394,3,.128,.717);
 
   // Pole, wrap bands, porcelain spools, attachment plates and tensioned leads.
   const pole=[-3.021,0,-3.69],at=y=>add(pole,[0,y,0]);

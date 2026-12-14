@@ -23,10 +23,11 @@ The workshop has a 3 m opening between sliding doors at X = −3.6 and a side ex
 | --- | --- |
 | `world.mjs` | Primitive builders, material registry, seeded generator calls, quay paving, drains and atlas packing |
 | `cargo.mjs`, `inland.mjs` | Freight crates, return walls, clock and dispatch yard |
-| `architecture.mjs`, `workshop.mjs` | Both buildings, structural openings, fittings, practical lights, signs and interiors |
-| `green.mjs` | Plane tree, ivy, mooring ropes, poles and overhead services |
-| `harbor.mjs`, `shoreline.mjs` | Shoreline, distant settlement, derrick, vessels and quay edge |
-| `debris-worker.mjs`, `scatter.mjs` | Independently seeded cosmetic leaf and stone scatter, outside the bake |
+| `architecture.mjs`, `workshop.mjs` | Riveted sliding doors, steel rollers, wall brackets, fitted arch shutters, practical lights and work bays |
+| `green.mjs` | Five-lobed leaves and buds, ivy, three-strand mooring rope, poles and overhead services |
+| `harbor.mjs`, `shoreline.mjs`, `derrick.mjs` | Terraced coast, hillside towns, harbor crane, trawler and sailboats |
+| `debris-worker.mjs`, `scatter.mjs` | Independently seeded fallen foliage and stone scatter, outside the bake |
+| `enamel.mjs` | Painted wayfinding plates, border wear and oxidation seeded by sign text |
 | `surfaces.mjs`, `daylight.mjs` | Texture preparation, signs, lighting lookup, surface shaders, cloud deck and aerial perspective |
 | `batches.mjs` | 12 m spatial cells near the pier, 46 m cells on the coast, angle-weighted terrain normals |
 | `exposure.mjs` | Weather protection under roofs and local occlusion around obstacles |
@@ -51,11 +52,12 @@ The street and harbor use different mirrored cameras. The horizontal pavement pa
 
 ## Rebuild lighting
 
-Run from the repository root with Node.js, Bash, a C++17 compiler with threads, and Python 3 for the transport tests. The baker writes little-endian floats. Set `CXX` to select the compiler.
+Run from the repository root with Node.js, Bash, a C++17 compiler with threads, and Python 3 for the transport tests. The baker writes little-endian floats. Set `CXX` to select the compiler. `LIGHTING_TMPDIR` can place large geometry exports on a separate volume. The compiled tracer runs from the usual executable temporary directory.
 
 ```sh
 python3 tests/bake.py
 bash tools/lighting.sh 768 4
+sha256sum assets/* vendor/* references/* > assets.sha256
 node tests/world.mjs
 node tests/take.mjs
 ```
@@ -71,7 +73,7 @@ bash tools/bake.sh "$work/scene.txt" "$work/lightmap.bin" "$work/probes.bin" 16 
 1. `tools/scene.mjs` exports every mapped triangle plus triangles with at least one vertex satisfying both `abs(x) < 30` and `abs(z) < 32`. Distant scenery can therefore appear on screen without contributing indirect light. The exporter records a SHA-256 of the text input in `scene.json`.
 2. `tools/bake.sh` compiles `tools/bake.cpp` in a temporary directory. The tracer builds a four-way BVH, rasterizes chart receivers, and samples the sky, emissive geometry and bounced sunlight. The browser shades direct sunlight at the receiver using a filtered 2048 × 2048 depth map updated each frame to include the patrols. If changing time of day, match the direction in `engine.mjs` and strength in `surfaces.mjs` to the settings in `tools/bake.cpp`.
 3. `lightmap.bin` stores a 384 × 384 lower-left-origin RGB irradiance atlas. `probes.bin` stores a 12 × 4 × 17 grid at 2 m spacing from `[-11, 0.5, -19]`, X varying fastest. Each probe stores four RGB coefficients in order C0, Cx, Cy, Cz. Both files are headerless float32. The shader uses the atlas on mapped faces, evaluates the directional grid on nearby unmapped surfaces, and uses a sky approximation farther away.
-4. `bake.json` records the actual work. The supplied scene has 81 charts, 83,615 mapped texels and 816 probes. At 768 samples this gives 64,843,008 primary paths. This count excludes subsequent bounce and visibility rays.
+4. `bake.json` records the actual work. The static scene contains 309,610 triangles. Of those, 186,418 participate in the bake. The atlas has 81 charts, 83,615 mapped texels and 816 probes. At 768 samples this gives 64,843,008 primary paths. This count excludes subsequent bounce and visibility rays.
 
 ## Verification and limits
 

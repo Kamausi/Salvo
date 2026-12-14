@@ -1,5 +1,6 @@
 // Vellara • Pier 07. All distances in metres. The coast is an actual bowl
 // of triangles around the walkable quay. No camera-facing scenery.
+import {derrick} from './derrick.mjs';
 import {shoreline} from './shoreline.mjs';
 
 export function harbor({ box, beam, tube, tri, sign, rng }) {
@@ -29,62 +30,8 @@ export function harbor({ box, beam, tube, tri, sign, rng }) {
   const detail=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
   shoreline({tri,box,beam,rng:detail});
 
-  // Articulated dock derrick. The small A-frame behind the cab and the
-  // two traveling cables share the actual lattice endpoints.
-  const cx=2.85,cz=-17.35;
-  const at=(u,v,l)=>[cx+u,v,cz+l];
-  box('stone',at(0,.128,0),[2.62,.256,2.55],{solid:true});
-  for(const sx of [-1,1])for(const sz of [-1,1]){
-    const foot=at(sx,.29,sz),head=at(sx*.6,2.33,sz*.55);
-    block(foot,[.41,.11,.41],soot);
-    box('rust',at(sx,.46,sz),[.27,.54,.27],{solid:true});
-    beam('rust',foot,head,.205);
-    chord(foot,at(-sx*.6,2.27,sz*.55),.065);
-    chord(foot,at(sx*.6,2.27,-sz*.55),.065);
-    chord(at(sx*.81,1.26,sz*.81),at(-sx*.81,1.26,sz*.81),.08);
-    block(at(sx*.34,.32+sz*.03,sz*1.13),[.36,.105,.06],'#ffae3b');
-  }
-  block(at(0,2.34,0),[1.91,.2,1.72],soot);
-  rod(at(0,2.38,0),at(0,2.68,0),.75,oxide,14);
-  block(at(0,2.68,0),[2.5,.14,1.92],metal);
-  for(const z of [-.85,.85]){
-    for(const x of [-1.19,0,1.19])chord(at(x,2.72,z),at(x,3.19,z),.029);
-    for(const h of [2.97,3.19])chord(at(-1.19,h,z),at(1.19,h,z),.026);
-  }
-  box('rust',at(.78,3.07,-.05),[.85,.72,1.33]);
-  for(let i=0;i<4;i++)block(at(.82,2.93+i*.104,.63),[.49,.045,.04],soot);
-  block(at(-.09,3.26,.35),[.96,1.09,.92],'#a5683d');
-  for(let i=0;i<3;i++)box('glass',at(-.39+.303*i,3.46,.814),[.268,.515,.018]);
-  box('glass',at(-.577,3.46,.35),[.018,.515,.72]);
-  box('metal',at(-.09,3.84,.35),[1.19,.091,1.09]);
-  for(const z of [-.76,.2]){
-    chord(at(.89,2.81,z),at(.57,4.37,z),.094);
-    chord(at(-.65,2.81,z),at(.57,4.37,z),.066);
-  }
-  rod(at(.57,4.37,-.83),at(.57,4.37,.24),.093,soot);
-  const boom=(f,edge,side)=>{
-    const r=(.18+.16*sin(PI*f))*(1-.57*f);
-    return at(-.68-f*2.52+edge*r*.76,2.92+3.21*f+edge*r*.59,-.26-f*.54+side*r);
-  };
-  for(const s of [-1,1]){
-    for(const e of [-1,1])chord(boom(0,e,s),boom(.5,e,s),.048,oxide);
-    for(const e of [-1,1])chord(boom(.5,e,s),boom(1,e,s),.042,oxide);
-    for(let i=0;i<10;i++){
-      const e=i%2?-1:1;
-      chord(boom(i/10,e,s),boom((i+1)/10,-e,s),.03,metal);
-      chord(boom(i/10,s,e),boom((i+1)/10,s,-e),.027,metal);
-    }
-    chord(at(.57,4.37,-.26+s*.47),boom(1,1,s),.017,soot);
-  }
-  const end=boom(1,0,0);
-  const pt=(dx,dy,dz=0)=>[end[0]+dx,end[1]+dy,end[2]+dz];
-  rod(pt(0,0,-.22),pt(0,0,.22),.145,oxide);
-  for(const e of [-1,1])chord(pt(.12*e,0),pt(.04*e,-2.34),.016,soot);
-  block(pt(0,-2.34),[.17,.27,.13],'#e89732');
-  for(let i=0;i<7;i++){
-    const hook=k=>pt(.08*cos(2.27+k*.68),-.08*sin(2.27+k*.68)-2.59);
-    chord(hook(i),hook(i+1),.037,soot);
-  }
+  derrick({box,beam,tube,tri,sign});
+
   // A shared loft gives the fishing boats and yachts a curved sheer, topside
   // flare and a continuous set of hull UVs. Deck hardware is measured from
   // the same stations as the cap rail, so ropes stay attached at each end.
@@ -93,7 +40,7 @@ export function harbor({ box, beam, tube, tri, sign, rng }) {
     const sizes=d=>d.map(v=>scale*v);
     const part=(m,u,v,w,d,c)=>box(m,p(u,v,w),sizes(d),{color:c,rot:[0,yaw,0]});
     const b=(...args)=>part('plain',...args);
-    const rail=(a,b,r,c=metal)=>tube('plain',p(...a),p(...b),r*scale,{color:c,sides:6});
+    const rail=(a,b,r,c=metal,sides=6)=>tube('plain',p(...a),p(...b),r*scale,{color:c,sides});
     const stations=moored?20:10;
     function edge(t,s,f=1,out=0){
       const u=t*6.42-3;
@@ -105,7 +52,8 @@ export function harbor({ box, beam, tube, tri, sign, rng }) {
       [0,.29,'red','#cda991'],[.29,.316,'plain','#5a3022'],[.316,.344,'plain','#d7ad73'],
       [.344,.898,'teal','#b0d0d9'],[.898,.939,'plain','#2d2921'],[.939,.982,'plaster','#edd8b8'],
       [.982,1,'wood','#d7bfa3']
-    ]:[[0,.33,'plain',oxide],[.33,.88,'plain',paint],[.88,1,'plain',ivory]];
+    ]:[[0,.33,'plain',oxide],[.33,.806,'plain',paint],[.806,.845,'plain','#a68b58'],
+       [.845,.909,'plain',paint],[.909,1,'plain',ivory]];
     for(let i=0;i<stations;i++){
       const t=i/stations,n=(i+1)/stations;
       for(const s of [1,-1]){
@@ -137,13 +85,17 @@ export function harbor({ box, beam, tube, tri, sign, rng }) {
       chord(m,p(-2.96,.71),.017*scale,metal);
       chord(p(.41,1.62),p(-2.94,1.91),.064*scale,ivory);
       if(!bare){
+        const band=paint===oxide?'#719394':paint===ivory?'#98866a':'#d78857';
         for(const [u,v,c] of [[-2.87,1.97,'#f5edd7'],[2.96,1.16,'#ffe4c2']]){
           const foot=u>0?.6:.29,base=u>0?1.23:1.69;
           const h=(r,t)=>p(foot+(u-foot)*r*(1-t),base+(v-base)*r*(1-t)+5.74*t,
             sin(r*PI)*(.61+.17*sin(5*t))*(1-t));
+          chord(h(0,1),m,.026*scale,ivory);
+          chord(h(0,0),p(.41,base),.031*scale,metal);
+          chord(h(1,0),u>0?p(3.25,.93):p(-2.94,1.91),.023*scale,metal);
           for(let i=0;i<7;i++)for(let j=0;j<7;j++){
             const a=h(i/7,j/7),b=h((i+1)/7,j/7),d=h(i/7,(j+1)/7),e=h((i+1)/7,(j+1)/7);
-            const cloth=color(j===1&&u<0?'#d78857':c);
+            const cloth=color(j===1&&u<0?band:c);
             tri('plain',a,b,d,cloth);
             if(j<6)tri('plain',b,e,d,cloth);
           }
@@ -152,6 +104,7 @@ export function harbor({ box, beam, tube, tri, sign, rng }) {
         }
       }
       for(const s of [-1,1]){
+        chord(p(-2.48,1.87),edge(.165,s),.021*scale,metal);
         for(let i=0;i<3;i++)b(-1+i*.68,.91,s*.73,[.52,.19,.04],soot);
         chord(m,p(.44,.7,s*.93),.012*scale,metal);
         chord(p(.41,5),p(.41,5,s*.62),.022*scale,ivory);
@@ -193,8 +146,8 @@ export function harbor({ box, beam, tube, tri, sign, rng }) {
     rail([.19,1.949],[.19,3.26],.032);
     rail([.19,2.08],[.19,2.92],.044,ivory);
     rail([.19,2.73,-.59],[.19,2.73,.59],.027);
-    rail([.19,3.21],[.16,3.78],.009);
-    rail([-.56,1.932],[-.88,3.06],.013);
+    rail([.19,3.21],[.16,3.78],moored?.009:.019);
+    rail([-.56,1.932],[-.88,3.06],moored?.013:.025);
     b(.19,3.213,0,[.146,.103,.14],'#f4cf89');
     for(const s of [-1,1]){
       chord(p(.19,2.72,s*.58),p(.19,2.23),.025*scale,metal);
@@ -210,7 +163,32 @@ export function harbor({ box, beam, tube, tri, sign, rng }) {
       }
     }
     if(!moored){
-      for(let i=0;i<3;i++)b(-2.42+i*.46,.86,.14,[.431,.4,.69],i%2?'#d88742':'#367e84');
+      // The offshore boat is hauling nets. Raked stern gantry with stays,
+      // net drum, two guide rollers and a suspended orange marker buoy.
+      const enamel='#ae6236', oldBrass='#be8e52';
+      for(const s of [-1,1]){
+        const head=p(-2.914,2.46,s*.683);
+        chord(edge(.062,s),head,.095*scale,enamel);
+        chord(edge(.256,s),p(-2.81,1.99,s*.732),.059*scale,oldBrass);
+        chord(p(-2.891,2.366,s*.69),p(.19,2.723,s*.567),.026*scale,metal);
+        b(-2.007,.958,s*.55,[.22,.61,.1],enamel);
+        rail([-2.007,1.094,s*.432],[-2.007,1.094,s*.488],.382,oldBrass);
+        rail([-2.914,2.46,s*.442],[-2.914,2.46,s*.536],.136,metal);
+        for(const t of [.175,.306,.728,.828]){
+          const a=edge(t,s),c=edge(t,s,.83,.143),d=edge(t,s,.495,.164);
+          chord(a,c,.027*scale,soot);
+          rod(c,d,.096*scale,t<.25?enamel:ivory,6);
+        }
+      }
+      rail([-2.914,2.46,-.783],[-2.914,2.46,.783],.063,metal);
+      rail([-2.007,1.094,-.647],[-2.007,1.094,.647],.074,soot);
+      rail([-2.007,1.094,-.424],[-2.007,1.094,.424],.314,'#32696a');
+      rail([-2.914,2.46],[-2.89,1.932],.022);
+      rail([-2.89,1.925],[-2.89,1.679],.128,'#ec631f');
+      rail([-2.89,1.968],[-2.89,1.64],.075,oldBrass);
+      rail([.713,1.936],[.713,2.173],.068,metal);
+      rail([.713,2.148],[.713,2.26],.269,ivory,12);
+      for(let i=0;i<2;i++)b(-1.291,.785+.221*i,.163,[.42,.213,.76],i?'#d88742':'#367e84');
       return;
     }
     // Salt-stained aft deck. Nested fish trays with molded ridges and slots.

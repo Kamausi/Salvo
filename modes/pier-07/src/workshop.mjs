@@ -563,5 +563,77 @@ export function boatyard({box,beam,tube,tri,sign,rng},lights){
     rod('metal',[x,y,a],[x,y,b],.025,iron);
     for(const c of turns)box('rust',[x,y,c],[.216,.082,.078]);
   }
+  // The boatwright's high transom and small spare-parts cabinet face the
+  // open lane. Neither intrudes into the quay exit or its head clearance.
+  function quayStores(){
+    const W=wall(-7.25,-3.64,0,1),{block:b,pipe,line,face}=W;
+    b('wood',0,3.387,.039,2.445,.741,.091);
+    // Frosted lights. Warped panes scatter the daylight differently,
+    // especially the opening ones over the handles.
+    for(let i=0;i<8;i++)for(let j=0;j<2;j++){
+      const u=.29*(i-3.5),k=((i*7+j*13)%11)*.052;
+      const intensity=.083+k*.174;
+      b('glass',u,3.244+j*.294,.088,.284,.296,.015,
+        {emit:[intensity,intensity*.88,intensity*.637],rot:[.038*k,0,0]});
+    }
+    for(const h of [3.086,3.387,3.695])b('metal',0,h,.113,2.384,.027,.045,soot);
+    for(let j=0;j<=8;j++){
+      b('metal',(j-4)*.29,3.391,.116,j%4 ? .021 : .045,.633,.046,soot);
+    }
+    for(const u of [-1.19,1.19])b('wood',u,3.4,.129,.071,.762,.107,ash);
+    for(const u of [-.61,.61]){
+      b('rust',u,3.072,.144,.099,.082,.052);
+      pipe('metal',[u,3.097,.177],[u,3.003,.221],.011,iron);
+    }
+    // Only the central tray stands open. A gauge, two chisels, tins of
+    // marine finish and a strip of spare oak all have their own supports.
+    b('wood',2.224,1.66,.044,1.579,1.476,.092,ash);
+    for(const u of [1.47,2.981])b('wood',u,1.655,.128,.073,1.539,.25);
+    for(const h of [.911,1.437,1.919,2.401]){
+      b('wood',2.224,h,.131,1.653,.05,.263);
+      b('teal',2.224,h+.031,.247,1.597,.067,.039,cream);
+    }
+    // Strip light under the parts shelf, with a rolled front lip.
+    b('metal',2.24,1.894,.227,.936,.04,.208,iron);
+    b('metal',2.24,1.879,.33,.956,.066,.022,soot);
+    box('plain',lights[6].slice(0,3),[.837,.027,.051],glow(6));
+    for(const u of [1.684,2.764]){
+      line('metal',[u,.717,.073],[u,.886,.226],.023,iron);
+    }
+    for(let i=0;i<3;i++){
+      const u=1.156+i*.425;
+      b('wood',u+.613,2.138,.147,.381,.316,.18,{color:i===1?'#a4957a':'#d1c4ad'});
+      b('metal',u+.613,2.168,.248,.125,.062,.024);
+      b('plain',u+.613,2.168,.263,.097,.039,.006,cream);
+      b('rust',u+.613,2.076,.269,.088,.031,.037);
+    }
+    for(let i=0;i<4;i++){
+      const u=1.583+.193*i;
+      can(W,u,.944,.147,.084,.204+.047*(i%2),['#586f67','#b35e37','#928365','#c3c3af'][i]);
+    }
+    for(let i=0;i<4;i++)b('wood',2.606,.957+i*.046,.147,.559,.039,.154,ash);
+    pipe('plain',[1.85,1.692,.094],[1.85,1.692,.101],.17,cream,18);
+    pipe('rust',[1.85,1.692,.079],[1.85,1.692,.097],.187,iron,18);
+    line('plain',[1.85,1.692,.109],[1.77,1.786,.109],.011,soot);
+    for(let j=0;j<9;j++){
+      const a=j*.534-.59;
+      const tick=r=>[1.85+Math.cos(a)*r,1.692+Math.sin(a)*r,.11];
+      line('plain',tick(.121),tick(.152),.008,soot);
+    }
+    const pegs=[2.143,2.396,2.688];
+    for(const [i,u] of pegs.entries()){
+      b('metal',u,1.699,.145,.066,.323,.054,iron);
+      b('wood',u,1.77,.154,.083,.163,.079,i===2?ash:cream);
+    }
+    b('teal',2.427,1.654,.213,.727,.066,.042);
+    // A bent hardwood template hangs over the drawer rack.
+    const outline=(t,h)=>[1.413+1.623*t,2.581+h+.169*sin(PI*t),.047];
+    for(let j=0;j<12;j++){
+      const u=j/12,v=(j+1)/12;
+      face('wood',outline(u,0),outline(v,0),outline(v,.057),outline(u,.057),ash);
+    }
+    for(const u of [1.663,2.789])b('rust',u,2.68,.048,.017,.022,.08);
+  }
+  quayStores();
   launch();hoist();
 }

@@ -18,9 +18,9 @@ vec3 air(vec3 rgb,vec3 viewDir,float dist,float y){
   float origin=max(cameraPosition.y,0.);
   float dy=(max(y,0.)-origin)*.056;
   float height=abs(dy)<.001?1.-dy*.5:(1.-exp(-dy))/dy;
-  float optical=dist*(.00087+.00123*exp(-origin*.056)*height);
+  float optical=dist*(.00072+.00054*exp(-origin*.056)*height);
   float scatter=1.-exp(-optical);
-  vec3 fog=mix(vec3(.235,.397,.633),vec3(.86,.774,.612),pow(max(0.,dot(viewDir,sunDir)),4.));
+  vec3 fog=mix(vec3(.193,.315,.535),vec3(.756,.627,.474),pow(max(0.,dot(viewDir,sunDir)),5.2));
   return mix(rgb,fog,scatter*.94);
 }
 `;

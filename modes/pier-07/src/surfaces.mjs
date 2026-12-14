@@ -1,3 +1,4 @@
+import {enamel} from './enamel.mjs';
 import {atmosphere,cloudLayer} from './daylight.mjs';
 import {seaSurface} from './water.mjs';
 import {benchLights} from './architecture.mjs';
@@ -89,6 +90,9 @@ precision highp sampler2DArray;
 precision highp sampler3D;
 uniform sampler2DArray pictures,profiles;
 uniform sampler2D baked,sunDepth,mirrorImage,weather;
+#ifdef ENAMEL
+uniform sampler2D paint;
+#endif
 uniform vec4 pavementBounds;
 uniform sampler3D grid;
 uniform mat4 sunClip,mirrorClip;
@@ -140,6 +144,11 @@ void main(){
   float dist=length(v);v/=dist;
   vec3 base=C;
   float rough=.75,metal=0.,height=.5;
+  #ifdef ENAMEL
+    base=texture(paint,V).rgb;
+    rough=.46+.17*noise2(49.*V);
+    metal=.13;
+  #endif
   if(type<10){
     vec3 uv=vec3(V,float(type));
     vec3 tex=texture(pictures,uv).rgb;
@@ -161,26 +170,51 @@ void main(){
     }
   }
   if(type==15){
-    vec3 slope=normalize(N);
-    vec2 natural=vec2(.94*P.x+.31*P.z,P.y-.25*P.z);
-    vec2 strata=vec2(natural.x+.12*P.y,P.y*1.4+P.x*.13+P.z*.05);
-    float lay=noise2(natural*.121);
-    float ridge=noise2(natural*vec2(.37,.17)+lay);
-    float rock=texture(pictures,vec3(strata*.084,2.)).g;
-    float stone=texture(pictures,vec3((strata.yx+13.)*.36,2.)).g;
-    float cleft=clamp(.5*rock+.48*stone+.31*ridge,0.,1.25);
-    vec3 cliffs=mix(vec3(.098,.115,.132),vec3(.425,.407,.355),cleft);
-    float cover=smoothstep(.55,.91,slope.y+.17*(lay-.57)+.19*(ridge-.45));
-    vec3 scrub=mix(vec3(.028,.041,.019),vec3(.18,.22,.11),smoothstep(.22,.89,lay));
-    float forest=noise2(P.xz*.8)*.59+noise2(P.xz*2.)*.41;
-    vec3 mountain=mix(cliffs,scrub*(.34+forest*1.23),cover);
-    base=mix(C,mountain,smoothstep(.2,4.2,P.y));
-    float ledges=noise2(strata*vec2(.57,1.1)+lay*1.7);
-    float ridgeGrain=clamp((stone+ledges)*.88,.27,1.34);
-    float lowland=1.-smoothstep(4.,28.,P.y);
-    base*=.5+.62*ridgeGrain;
-    base=mix(base,base*vec3(.47,.69,.34),lowland*smoothstep(.29,.79,forest));
-    n=normalize(slope+vec3((stone-.5)*.35,0.,(ledges-.5)*.26));
+    if(V.x<0.){
+      // Olive rows and cypresses share smooth terrain normals. Negative U
+      // marks foliage with more ambient occlusion toward the trunk.
+      float twig=noise2(P.xy*vec2(3.3,2.)+P.z*1.65);
+      float tuft=noise2(P.xy*vec2(1.6,.82)+P.z*.97+twig*.22);
+      base=C*(.26+tuft*.83+twig*.61)*(-V.x+.12)*(.68+.32*V.y);
+      n=normalize(.48*n+vec3(.52*(twig-.5),.29+.48*(tuft-.5),.23));
+    }else{
+      // Continuous bedding planes run across adjacent crags. The transition
+      // to scrub follows both slope and fissures in the limestone.
+      vec3 slope=normalize(N);
+      vec2 bed=vec2(.95*P.x+.29*P.z,P.y+.131*P.x-.22*P.z);
+      vec2 seam=vec2(.63*P.x+.72*P.z,P.y-.33*P.x+.42*P.z);
+      float drift=noise2(bed*.048);
+      float fold=noise2(vec2(bed.x*.18,seam.y*.087)+3.1*drift);
+      vec2 broken=bed+vec2(1.17*fold,2.1*fold+8.*drift);
+      float ribs=noise2(broken*vec2(.49,.122));
+      float chips=noise2(seam*.82+3.1*ribs);
+      float fault=smoothstep(.025,.29,abs(2.*ribs-1.)+.17*(chips-.5));
+      float face=texture(pictures,vec3((broken+1.7*chips)*vec2(.086,.192),1.)).g;
+      float flakes=texture(pictures,vec3((seam+3.*ribs)*.32,1.)).g;
+      float chalk=smoothstep(.39,.75,face*.21+flakes*.17+chips*.34+.29*fold);
+      vec3 rock=mix(vec3(.068,.072,.082),vec3(.56,.476,.398),chalk)*(.35+.65*fault);
+      float grass=noise2(P.xz*.21+fold);
+      float bush=noise2(P.xz*1.68);
+      float fertile=smoothstep(.37,.83,slope.y+.24*(fold-.5)+.47*(chips-.5));
+      fertile=max(fertile,(1.-smoothstep(14.,29.,P.y))*.91);
+      float grove=smoothstep(.16,.74,grass+.42*(bush-.5));
+      vec3 scrub=mix(vec3(.205,.161,.082),vec3(.042,.061,.026),grove);
+      scrub*=.36+.81*bush+.56*noise2(P.xz*.49);
+      base=mix(C,mix(rock,scrub,fertile),smoothstep(.42,2.3,P.y));
+      // Differentiate the same weathering field in the projected surface
+      // basis for sub-triangle shading. The signed determinant handles
+      // mirrored views of the distant coast in the water.
+      float relief=mix(.34*fault+.16*chalk+.17*chips,.1*bush+.18*grass,fertile);
+      vec3 dpdx=dFdx(P),dpdy=dFdy(P);
+      vec3 r1=cross(dpdy,slope),r2=cross(slope,dpdx);
+      float det=dot(dpdx,r1);
+      vec3 bump=dFdx(relief)*r1+dFdy(relief)*r2;
+      n=normalize(max(abs(det),.000001)*slope-sign(det)*bump);
+      // V contains the terrain horizon survey where the shadow atlas ends.
+      float lit=smoothstep(.0,.4,dot(n,sunDir));
+      base*=mix(V.x,.28*V.x+.72*V.y,lit);
+      base+=vec3(.04,.068,.106)*smoothstep(31.,68.,P.y);
+    }
     rough=.92;
   }
   if(type==11){base*=vec3(.029,.06,.072);metal=.35;rough=.18;}
@@ -205,10 +239,22 @@ void main(){
   vec3 gi=indirect(n);
   if(type==12){
     vec2 leaf=vec2(abs(V.x),V.y);
-    float vein=min(leaf.x,min(abs(.645*leaf.x-leaf.y),abs(.07*leaf.x-leaf.y)));
-    float channel=1.-smoothstep(.001,.014+fwidth(vein)*.36,vein);
+    // Petiole at the origin, five tapering palmate ribs. Project onto
+    // the closest rib to grow paired veinlets towards the margin.
+    vec2 rib=vec2(0.,1.);
+    if (leaf.y<1.86*leaf.x) rib=leaf.y>.291*leaf.x ? vec2(.831,.556) : vec2(.987,-.160);
+    vec2 q=vec2(dot(leaf,rib),abs(dot(leaf,vec2(-rib.y,rib.x))));
+    float pixel=max(.0005,length(fwidth(V)));
+    float span=mix(.015,.002,smoothstep(0.,1.02,q.x));
+    float primary=1.-smoothstep(span*.17,span+.57*pixel,q.y);
+    float branches=q.x*7.75-q.y*(4.38+q.y*4.8)+.053*sin(q.x*28.);
+    float twig=abs(fract(branches+.5)-.5);
+    float minor=(1.-smoothstep(.005,.047+pixel*2.6,twig))
+      *(1.-smoothstep(.012,.069,pixel))*(1.-smoothstep(.057,.29,q.y));
+    float channel=max(primary*(span/(span+pixel)),.51*minor);
     float pores=noise2(V*35.);
-    base*=vec3(.83,.95,.70)*(.78+.37*pores+.41*channel);
+    base*=vec3(.83,.95,.70)*(.78+.37*pores+.43*channel);
+    rough=clamp(rough+.06*(pores-.5)+.07*channel,.24,.98);
     float through=max(0.,dot(-n,sunDir));
     gi+=vec3(.63,.76,.24)*through*(1.-.45*channel);
     gi+=vec3(.5,.62,.1)*pow(max(0.,dot(-v,sunDir)),5.)*through;
@@ -240,7 +286,15 @@ void main(){
   vec3 rgb=base*(1.-metal*.72)*illumination*.31831+min(spec,vec3(5.))*incoming*ndl+E;
   if(type==11){
     vec3 refl=reflect(-v,n);
-    rgb+=sky(refl)*(.085+.39*pow(1.-nv,4.))*(.65+.35*noise2(P.xz+P.yy));
+    // The upper panes look across a narrow lane. Below the eaves their
+    // reflection is mainly warm masonry. Local probes contain its tint.
+    float grit=noise2((P.xz+P.yy)*vec2(13.,1.48));
+    float above=smoothstep(-.1,.36,refl.y+.026*(grit-.5));
+    vec3 vista=sky(refl);
+    vista=mix(vista,vec3(dot(vista,vec3(.2126,.7152,.0722))),.48);
+    vec3 reflected=mix(gi*vec3(.652,.551,.463),vista,above);
+    float glassF=.041+.75*pow(clamp(1.-nv,0.,1.),5.);
+    rgb+=reflected*glassF*(.75+.19*noise2(P.xz+P.yy)+.06*grit);
   }
   if((type==9||type==14)&&reflecting==0){
     vec4 sc=mirrorClip*vec4(P.x,.0,P.z,1.);
@@ -259,13 +313,26 @@ export function makeWorld(scene,data,U){
   U.weather=uniform(weather);U.pavementBounds=uniform(new T.Vector4(...pavementBounds));
   const surface=new T.ShaderMaterial({uniforms:{...U,...lightUniforms},vertexShader:vert,fragmentShader:frag,glslVersion:T.GLSL3,side:T.DoubleSide});
   const batches=batchScene(scene,data.tris,surface);
-  for(const {text,center,size,yaw,bg,fg} of data.signs){
-    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=Math.ceil(640*size[1]/size[0]);
-    const c=canvas.getContext('2d'),w=canvas.width,z=canvas.height;
-    c.fillStyle=bg||'#33434a';c.fillRect(0,0,w,z);c.strokeStyle=fg||'#f0d9a6';c.lineWidth=4;c.strokeRect(9,9,w-18,z-18);
-    c.font='900 '+Math.floor(z*.71)+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=c.strokeStyle;c.fillText(text,w*.5,z*.54,w*.89);
-    const tx=new T.CanvasTexture(canvas);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;
-    const sign=new T.Mesh(new T.PlaneGeometry(...size),new T.MeshStandardMaterial({map:tx,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));
+  // Feed signs through the same shadow, probe, sunlight and fog code as
+  // masonry. Unshadowed labels used to stand out on shaded doors.
+  for(const plate of data.signs){
+    const {center,size,yaw}=plate;
+    const tx=new T.CanvasTexture(enamel(plate));tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;
+    const painted=new T.ShaderMaterial({
+      uniforms:{...U,...lightUniforms,paint:{value:tx}},defines:{ENAMEL:1},glslVersion:T.GLSL3,
+      side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,fragmentShader:frag,
+      vertexShader:`
+        out vec3 P,N,C,E;
+        out vec2 V,L;
+        flat out int type;
+        void main(){
+          P=(modelMatrix*vec4(position,1.)).xyz;
+          N=normalize(mat3(modelMatrix)*normal);
+          V=uv;L=vec2(-1.);type=16;C=vec3(1.);E=vec3(0.);
+          gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+        }`
+    });
+    const sign=new T.Mesh(new T.PlaneGeometry(...size),painted);
     sign.position.fromArray(center);sign.rotation.y=yaw;scene.add(sign);
   }
   return batches;
