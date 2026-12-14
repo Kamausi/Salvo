@@ -39,6 +39,23 @@ The collection step writes eight WebPs and [capture metadata](captures.json). On
 
 For a second-build review, run the default three cameras per map against both HTML files with the same viewport and quality. Then run `python3 tools/compare_environments.py BASELINE CURRENT --out /tmp/compare.html`. The viewer checks native camera alignment, filenames and image hashes before producing the wipe comparison.
 
+### Comparing one district
+
+Capture the same camera route from the previous and current game. For example, run these commands with your two Classic HTML files in the repository root.
+
+```sh
+for version in previous current; do
+  python3 tools/test_environments.py "$version.html" --maps vellara --tier 3 \
+    --width 1280 --height 720 --fov 63 --out "/tmp/rooms-$version" \
+    --view 21.96 28.13 17.97 .98 23.22 --view 8.5 -1.22 11.64 .99 0 \
+    --landing 12 1 -23.63 3.53 -26
+done
+python3 tools/compare_environments.py /tmp/rooms-previous /tmp/rooms-current \
+  --walk --labels 'Water jars' 'East Arcade' 'Upstairs' --out /tmp/rooms.html
+```
+
+The viewer follows the baseline order. Each original camera must have a matching filename, position, eye height, target, lens, viewport, weather and render settings. Extra views in the current run stay out of the comparison. Omit `--labels` to derive titles from filenames. Drag the divider or use the Before and After buttons. Capture details lists the hashes and camera coordinates. The default seven-map review still requires three views on each map.
+
 ## Material sources and limits
 
 The primary art is procedural geometry and shader work in [src/environment](../../src/environment). The stone, timber, ground and wall scans come from Poly Haven, licensed CC0. See [common](../../src/assets/environment/common/CREDITS.txt), [coastal](../../src/assets/environment/riviera/CREDITS.txt) and [desert](../../src/assets/environment/oasis/CREDITS.txt) credits. Their manifests contain the source URLs and hashes. To verify the cook, save each original JPEG under its URL basename and run `python3 tools/environment_assets.py --originals /path/to/originals`.

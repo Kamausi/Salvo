@@ -35,6 +35,7 @@ jobs:
       - run: python3 tools/map_review.py --check
       - run: python3 -m unittest discover -s tools -p test_map_review.py
       - run: python3 -m unittest discover -s tools -p test_household_review.py
+      - run: python3 -m unittest discover -s tools -p test_compare_environments.py
       - run: python3 tools/bundle.py --check
       - uses: actions/setup-node@v4
         with:

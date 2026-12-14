@@ -30,7 +30,9 @@ These are in-engine views from the player camera with the HUD and actors hidden.
 
 ### Build and compatibility
 
-Classic runs a 60 Hz C++/WebAssembly simulation with Three.js r128. Its release baseline is revision 111, Relay Assault (2026-11-15, replay build `m43ghh`). The repository adds cloud saves, environment work and a separate Three.js r185 waterfront scene. [manifest.json](manifest.json) describes the imported release. Use `python3 tools/bundle.py --check` to verify the current browser build.
+**Which version of Three.js runs each map?** Old Town and the other six Classic maps share r128. Sublevel Five embeds a second copy of r128. Pier 07 loads r185 separately. The r187 plant generator exports geometry at build time. Updating that generator leaves the game's rendering code unchanged. The [compatibility review](docs/studio-stack.md#renderer-compatibility) covers the remaining work for color conversion, shaders and dynamic geometry. Use the [single-district comparison](docs/visual-targets/README.md#comparing-one-district) to check a candidate at identical camera positions.
+
+Classic runs a 60 Hz C++/WebAssembly simulation. Its release baseline is revision 111, Relay Assault (2026-11-15, replay build `m43ghh`). The repository adds cloud saves, environment work and the waterfront scene. [manifest.json](manifest.json) describes the imported release. Use `python3 tools/bundle.py --check` to verify the current browser build.
 
 ## Walkable districts
 

@@ -2,6 +2,7 @@
 """Build an offline A/B viewer from two complete test_environments.py runs.
 
 python3 tools/compare_environments.py baseline current --out environments.html
+python3 tools/compare_environments.py old-rooms new-rooms --walk --out rooms.html
 
 Uses Python's standard library and ImageMagick convert. Captures are encoded at
 their original pixel dimensions without cropping, grading or compositing.
@@ -37,18 +38,19 @@ def index(records, key, size, context):
     return table
 
 
-def report(directory):
+def report(directory, walk=False):
     manifest = directory / 'environments.json'
     data = json.loads(manifest.read_text(encoding='utf-8'))
     require(data['failures'] == [], f'{manifest} reports capture failures')
     require(digest(data['sha256']), f'{manifest} needs a valid build hash')
     require(type(data['tier']) is int and data['tier'] in (1, 2, 3), f'Invalid tier in {manifest}')
-    maps = index(data.pop('maps'), 'id', 7, manifest)
-    require(set(maps) == set(range(7)), f'{manifest} needs Classic maps 0–6')
+    maps = index(data.pop('maps'), 'id', 1 if walk else 7, manifest)
+    require(all(type(i) is int and i in range(7) for i in maps), f'Invalid Classic map in {manifest}')
     for i, area in maps.items():
         context = f'{manifest}, map {i}'
         require(type(area['weather']) is int and area['weather'] in (0, 1), f'Invalid weather in {context}')
-        views = index(area['views'], 'path', 3, context)
+        require(area['views'], f'No views in {context}')
+        views = index(area['views'], 'path', len(area['views']) if walk else 3, context)
         for label, view in views.items():
             require(re.fullmatch(fr'{i}-[a-z0-9]+-[a-z0-9-]+\.png', label),
                     f'Invalid capture name in {context}')
@@ -81,27 +83,34 @@ def compress(convert, path, record):
     return 'data:image/webp;base64,' + b64(result.stdout)
 
 
-def match(before, after):
-    first, left = report(before)
-    last, right = report(after)
+def match(before, after, walk=False):
+    first, left = report(before, walk)
+    last, right = report(after, walk)
     require(first['tier'] == last['tier'], 'Mismatched graphics tiers')
+    require(left.keys() == right.keys(), 'Mismatched districts')
     pairs = []
-    for i in range(7):
+    for i in sorted(left):
         a, b = left[i], right[i]
         for key in ('name', 'weather'):
             require(a[key] == b[key], f'Map {i} has different {key} values')
-        require(a['views'].keys() == b['views'].keys(), f'Map {i} has different locations')
+        # A new walk may add details. Every baseline camera must still match.
+        require(a['views'].keys() <= b['views'].keys(), f'Map {i} has different locations')
         for path, old in a['views'].items():
             new = b['views'][path]
             for key in ('feet', 'eye', 'target', 'fov', 'width', 'height', 'post', 'vehicles'):
                 require(old[key] == new[key], f'{path} has different {key} values')
             pairs.append(dict(id=i, name=a['name'], weather=a['weather'], path=path,
                               old=old, new=new))
-    return dict(builds=[first, last], quality=QUALITY, pairs=pairs)
+    return dict(builds=[first, last], quality=QUALITY, pairs=pairs, walk=walk)
 
 
-def build(before, after, destination):
-    package = match(before, after)
+def build(before, after, destination, walk=False, labels=None):
+    package = match(before, after, walk)
+    if labels is not None:
+        require(walk and len(labels) == len(package['pairs']), 'Supply one label per baseline view with --walk')
+        for pair, label in zip(package['pairs'], labels):
+            require(label.strip(), 'View labels cannot be empty')
+            pair['label'] = label
     convert = shutil.which('convert')
     require(convert, 'ImageMagick convert is required')
     for pair in package['pairs']:
@@ -128,10 +137,12 @@ def main():
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--walk', action='store_true', help='Compare every baseline view of one district')
+    parser.add_argument('--labels', nargs='+', help='Names for the baseline cameras in walk order')
     args = parser.parse_args()
     try:
         require(args.out.suffix.lower() == '.html', '--out must be an HTML file')
-        build(args.before, args.after, args.out)
+        build(args.before, args.after, args.out, args.walk, args.labels)
     except (OSError, KeyError, TypeError, ValueError, struct.error, subprocess.TimeoutExpired) as exc:
         parser.error(str(exc))
 
@@ -213,6 +224,12 @@ nav{display:flex;flex-direction:column}
 #maps button[aria-pressed=true] span{color:var(--accent)}
 #maps span{font-size:clamp(14px,1.04vw,18px)}
 #maps small{display:block;color:#adb0a6;font-size:10px;margin-bottom:3px}
+.walk nav{min-height:0}
+.walk #maps{grid-template-rows:none;grid-auto-rows:max-content;overflow:auto;scrollbar-width:thin}
+.walk #maps button{min-width:0}
+.walk #maps span{overflow-wrap:anywhere}
+.walk #locations{color:var(--accent);font-size:14px}
+@media(min-width:981px){.walk #maps{height:0;flex:1 1 0}}
 footer{height:57px;font-size:12px;line-height:1.5}
 footer kbd{font:11px Mono,monospace;padding:2px 6px;background:#1c201a;border:1px solid #454940;color:#dde1d7}
 aside{padding-top:18px}
@@ -311,12 +328,12 @@ strong{color:var(--accent);font-weight:normal}
     </div>
   </article>
   <nav aria-label="Map selection">
-    <div class="row between rail-head micro dim"><span>Maps</span><span id="map-index"></span></div>
+    <div class="row between rail-head micro dim"><span id="rail-title">Maps</span><span id="map-index"></span></div>
     <div id="maps"></div>
   </nav>
 </main>
 <footer class="row between dim">
-  <div class="keys">Drag to compare &nbsp; · &nbsp; <kbd>←</kbd> <kbd>→</kbd> Views &nbsp; <kbd>1</kbd> – <kbd>7</kbd> Maps</div>
+  <div class="keys">Drag to compare &nbsp; · &nbsp; <kbd>←</kbd> <kbd>→</kbd> Views <span id="map-keys">&nbsp; <kbd>1</kbd> – <kbd>7</kbd> Maps</span></div>
   <span id="summary" class="micro"></span>
 </footer>
 </div>
@@ -335,7 +352,7 @@ const review=@@REPORT@@;
 const el=id=>document.getElementById(id);
 const pairs=review.pairs, stage=el('stage'), slider=el('slider'), dialog=el('capture');
 const pad=n=>String(n).padStart(2,'0');
-const label=pair=>pair.path.slice(0,-4).split('-').slice(2).map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+const label=pair=>pair.label||pair.path.slice(0,-4).split('-').slice(2).filter(Boolean).map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
 const modes=Array.from(el('mode').children);
 let active=0, split=50, generation=0;
@@ -369,14 +386,22 @@ slider.onkeydown=event=>{
     event.stopPropagation();event.preventDefault();compare(value);
   }
 };
-const maps=Array.from({length:7},(_,i)=>{
-  const pair=pairs[i*3],button=document.createElement('button'),thumb=new Image();
+const walk=review.walk;
+if(walk){
+  document.body.classList.add('walk');
+  el('rail-title').textContent='Camera stops';
+  el('map-keys').hidden=true;
+  el('maps').parentElement.setAttribute('aria-label','Camera selection');
+}
+const maps=Array.from({length:walk?pairs.length:7},(_,i)=>{
+  const start=walk?i:i*3;
+  const pair=pairs[start],button=document.createElement('button'),thumb=new Image();
   const number=document.createElement('small'),name=document.createElement('span');
   thumb.alt='';thumb.src=pair.new.src;number.textContent=pad(i+1);number.className='micro';
-  name.append(number,pair.name);button.append(thumb,name);el('maps').append(button);
-  button.onclick=()=>show(3*i);return button;
+  name.append(number,walk?label(pair):pair.name);button.append(thumb,name);el('maps').append(button);
+  button.onclick=()=>show(start);return button;
 });
-const locations=Array.from({length:3},(_,i)=>{
+const locations=Array.from({length:walk?0:3},(_,i)=>{
   const button=document.createElement('button'),n=document.createElement('span');
   n.textContent=pad(i+1);button.append(n,' ');
   button.onclick=()=>show(3*Math.floor(active/3)+i);
@@ -387,10 +412,18 @@ async function show(index){
   const id=++generation,pair=pairs[active],view=pair.new;
   el('place').textContent=pair.name;
   el('position').textContent=pad(active+1)+' / '+pairs.length;
-  el('map-index').textContent=pad(pair.id+1)+' / 07';
+  const selected=walk?active:pair.id;
+  el('map-index').textContent=pad(selected+1)+' / '+pad(maps.length);
+  if(walk){
+    el('locations').textContent=label(pair);
+    const rail=el('maps'),button=maps[active];
+    const viewBox=rail.getBoundingClientRect(),item=button.getBoundingClientRect();
+    if(item.bottom>viewBox.bottom)rail.scrollTop+=item.bottom-viewBox.bottom;
+    if(item.top<viewBox.top)rail.scrollTop-=viewBox.top-item.top;
+  }
   el('summary').textContent=[view.width+' × '+view.height,view.fov+'° FOV',
     'Tier '+review.builds[0].tier,pair.weather?'Rain':'Dry'].join('  ·  ');
-  maps.forEach((b,i)=>pressed(b,i===pair.id));
+  maps.forEach((b,i)=>pressed(b,i===selected));
   locations.forEach((b,i)=>{
     b.lastChild.textContent=label(pairs[3*pair.id+i]);
     pressed(b,i===active%3);
@@ -448,7 +481,7 @@ document.onkeydown=event=>{
   const key=event.key.toLowerCase();
   if(key==='arrowleft'||key==='[')show(active-1);
   else if(key==='arrowright'||key===']')show(active+1);
-  else if(/^[1-7]$/.test(key))show(3*(Number(key)-1));
+  else if(!walk&&/^[1-7]$/.test(key))show(3*(Number(key)-1));
   else if(key==='b')compare(100);
   else if(key==='a')compare(0);
   else if(key==='s')compare(50);
