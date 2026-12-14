@@ -22,7 +22,7 @@ function texture(key){
 const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   game.split('\n').find(line=>line.startsWith('function rng32(')),
-  ...['floorplan','owners','room-finish','vellara-keepsakes','vellara-household','vellara-damage',
+  ...['floorplan','owners','room-finish','vellara-gallery','vellara-keepsakes','vellara-household','vellara-damage',
       'vellara-overcoat','vellara-limewash','vellara-notices','vellara-baggage','vellara-wallpaper','vellara-landing','vellara-keys'].map(env),
   // Run the shelf allocator but omit unrelated shelf contents, rafters and work lights.
   env('vellara-furnishings').replace('return function vellaraFurnishings(',
@@ -30,6 +30,7 @@ const kit=vm.runInNewContext([
   `const MAPID=0,LAMPS=[],MAT={},SHARED_MATS=new Set();
    const std=m=>m,loadSurfaceTexture=texture;
    function oasisWaterSkin(){} function mixHex(){} function freightMaterial(){}
+   vellaraTowerWash=()=>{};function vellaraBellBoard(){} function vellaraTides(){} function vellaraCoil(){}
    function vellaraWallWear(){} function vellaraWainscot(){} function vellaraRoomDoor(){}
    function vellaraRoomWindow(){} function vellaraRoomStairs(){} function vellaraRosette(){}
    function vellaraPatterns(){} function vellaraDresser(){}

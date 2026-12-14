@@ -55,6 +55,7 @@ jobs:
       - run: node tools/test_vellara_tailor.cjs
       - run: node tools/test_arcade_pipes.cjs
       - run: node tools/test_vellara_clock.cjs
+      - run: node tools/test_vellara_galleries.cjs
       - run: node tools/test_vellara_glaze.cjs
       - run: node tools/test_vellara_damp.cjs
       - run: node tools/test_vellara_orchard.cjs

@@ -371,3 +371,31 @@ python3 tools/test_environments.py index.html --map vellara --tier 3 --portals -
 Run `node tools/test_vellara_bays.cjs` for the Wine Street threshold. Look along the skirting on the upper floor of both houses. A metal strip once visible behind the boots belonged to a shop sign mounted between the annex and house. The exterior signs should be visible from the street, clear of both interiors.
 
 The two lamp profiles share the same light positions. Check `test_vellara_switch.cjs` for wall support and `test_vellara_dresser.cjs` for bedside contact. The key cupboards and print clusters use a free span of one wall panel. The oak cap and both stiles use the original parapet. The boots, empty frames and planters follow the supporting floor and shade the boards where they touch. Run `node tools/test_vellara_keepsakes.cjs` and `node tools/test_vellara_packing.cjs` to check the batched geometry, supports and clearance.
+
+### Bell tower galleries
+
+Compare the [four concept views](vellara-campane.webp) to the clockworks, stair turns and rear walls in both towers. Start at the square, climb the first flight and look back past the window. The west board lists an earlier mass. Upstairs the chart and pressure dial trade places between towers. Look for the changes of depth between the roller, the logbooks, the loose paper and the exposed stone.
+
+| Landing | West | East |
+| --- | --- | --- |
+| First | ![Handbell and amended hours in the west tower](frames/vellara-bells.webp) | ![Pulley over the eastern curfew order](frames/vellara-east-bells.webp) |
+| Second | ![Tide tables and weather dial](frames/vellara-tide.webp) | ![Spare line next to the logbooks](frames/vellara-east-tide.webp) |
+
+These are reduced copies of four 3840 × 2160 game captures from the Campane build. For the wide comparison, use a new directory. The two walks cover four approaches per floor at 67°. The inspection views below use a closer approach at 54°.
+
+```sh
+work=$(mktemp -d)
+git show 1020973:index.html > "$work/base.html"
+python3 tools/upper_review.py capture "$work/before" --entry "$work/base.html" --towers
+python3 tools/upper_review.py capture "$work/after" --entry index.html --towers
+python3 tools/upper_review.py compare "$work/before" "$work/after" --towers --out "$work/galleries.html"
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals --breakables \
+  --width 3840 --height 2160 --fov 54 \
+  --room 24 1 -.86 18.69 -.99 19.75 -1.19 4.99 21.75 \
+  --room 24 2 -.86 18.69 -.99 20.06 -.87 7.99 21.75 \
+  --room 25 1 .86 -18.69 .99 -19.75 1.19 4.99 -21.75 \
+  --room 25 2 .86 -18.69 .99 -20.06 .87 7.99 -21.75 \
+  --out "$work/details"
+```
+
+Run `node tools/test_vellara_galleries.cjs` for the print runs, plaster cuts, wall support, clearances and repeat placement in both modes. Run `node tools/test_vellara_clock.cjs` for the widths of the stair approaches, clock profiles and lancet openings. All fittings use the existing breakable rear panel. The Italian notices, tide tables and chart were drawn in code for the fictional town.

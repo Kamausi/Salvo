@@ -16,7 +16,9 @@ The [bedding and clothing comparison](visual-targets/README.md#bedding-and-cloth
 
 [Look back toward the stairs](visual-targets/README.md#looking-back-toward-the-stairs) from the same 18 rooms. Check the worn handrail against the lead-in to the stairs, the light switch against its conduit and the soles of the boots against the floor. Compare the clear walking space in the two Wine Street houses. The annex signs previously crossed the wall beneath the boots and discarded frame.
 
-The 14 bedside tables now have five arrangements. Look for the lamp, folded letter, spectacles and cup across the different houses. The two light shades still alternate predictably and several stair walls have large bare areas. Keep visual review open for these, the tower galleries and the transition back to daylight. The scenery uses the real player camera with the viewmodel and actors hidden.
+The 14 bedside tables now have five arrangements. Look for the lamp, folded letter, spectacles and cup across the different houses. The two light shades still alternate predictably and several stair walls have large bare areas. Keep visual review open for these and the transition back to daylight. The scenery uses the real player camera with the viewmodel and actors hidden.
+
+In [both tower galleries](visual-targets/README.md#bell-tower-galleries), compare the view toward the bell board with the view back toward the clock. The red stamp, keys and bell should be legible even in the shaded eastern tower. Upstairs, inspect the cord and page edges against the wall at an angle. Check for a dark band as you pass the last window and turn toward the chart. The east schedule is still dimmer than the west one.
 
 ### Paper on stone
 

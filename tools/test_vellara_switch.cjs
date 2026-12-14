@@ -9,11 +9,12 @@ const part=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
 const env=n=>read('environment/'+n+'.js').toString();
 const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
-  ...['floorplan','owners','vellara-keepsakes','room-finish','vellara-damage'].map(env),
+  ...['floorplan','owners','vellara-keepsakes','room-finish','vellara-gallery','vellara-damage'].map(env),
   env('vellara-furnishings').split('  return function vellaraFurnishings(')[0]+'return {wallSpace};})();',
   `const MAPID=0,LAMPS=[],MAT={},SHARED_MATS=new Set();
    const std=m=>m,loadSurfaceTexture=()=>({});
    function oasisWaterSkin(){} function mixHex(){}
+   vellaraTowerWash=()=>{};function vellaraBellBoard(){} function vellaraTides(){} function vellaraCoil(){}
    function vellaraWallWear(){} function vellaraWainscot(){} function vellaraRoomDoor(){}
    function vellaraRoomWindow(){} function vellaraRoomStairs(){} function vellaraRosette(){}
    const lampMeshes=new WeakMap(),fittings=new WeakMap();

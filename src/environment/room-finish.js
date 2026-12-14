@@ -576,6 +576,9 @@ function vellaraRoomGallery(storey,trade,room){
   const wall=runs.find(r=>r!==guide?.run && r.w>1.15 && frameHeight(r)>.63);
   if(!wall)return;
   const {f,u}=wall;
+  // Tower galleries have a narrow strip of finished floor at the end
+  // of the runner. Keep the fittings on one panel and out of the well.
+  if(level&&room?.levels.length===3&&trade===7&&vellaraTowerBay(room,storey,wall))return;
   const height=frameHeight(wall);
   if(level&&room&&vellaraAlbum(room,storey,wall,middle,height))return;
   const width=height*.8;

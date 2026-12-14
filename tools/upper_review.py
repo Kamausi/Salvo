@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Walk Old Town's 22 landings or 18 bedrooms, or compare two walks offline.
+"""Walk Old Town's upper floors or compare two walks offline.
 
 python3 tools/upper_review.py capture before --entry index.html
 python3 tools/upper_review.py capture after --source
@@ -7,6 +7,7 @@ python3 tools/upper_review.py compare before after --out upper.html
 
 Use --bedrooms on all three commands to look toward the beds.
 Use --reverse on all three to look back toward the stairs from beside each bed.
+Use --towers on all three for four angles at each of the four bell tower galleries.
 """
 import argparse
 import hashlib
@@ -63,6 +64,18 @@ REVERSE = {
     20: (-10.31, -9.69, -9.94, -13.87, -10.82, 3.82, -9.91, -9.9396, -13.8660),
     22: (-6.98, -26.11, -9.10, -26.25, -6.90, 3.93, -27.98, -9.1068, -26.2512),
 }
+# West tower. Turn XZ, walk XZ, aim X/height above deck/Z, measured feet
+# XZ on levels 1 and 2. The same walk ends slightly differently upstairs.
+TOWERS = (
+    ('Clockworks', (-1.10, 18.69, -.93, 20.97), (-.91, 1.47, 18.29),
+     ((-.93988, 20.93650), (-.94247, 20.92818))),
+    ('Rear wall', (-.86, 18.69, -.99, 19.04), (-1.18, 1.56, 21.69),
+     ((-.96681, 19.08328), (-.96855, 19.08472))),
+    ('Window', (.59, 18.70, .71, 18.75), (-1.87, 1.54, 20.00),
+     ((.65803, 18.72447), (.68709, 18.74219))),
+    ('Clock detail', (-1.11, 18.69, -.78, 20.21), (-1.02, 1.68, 18.30),
+     ((-.81117, 20.16056), (-.80970, 20.16298))),
+)
 WIDTH, HEIGHT, FOV = 1280, 720, 64
 SIDES = ((0, 'West', 1), (1, 'East', -1))
 
@@ -99,38 +112,56 @@ def bedroom_views(routes=BEDROOMS, label='Bedroom'):
     return views
 
 
+def tower_views():
+    views = {}
+    # test_environments numbers --room marks across the entire walk, including
+    # repeated visits to a given tower and floor from a different approach.
+    for angle, turns, (tx, dy, tz), stops in TOWERS:
+        for east, side, sign in SIDES:
+            for level, (x, z) in enumerate(stops, 1):
+                y = level * 3.2
+                path = f'0-vellara-room-{24+east}-{level}-{len(views)+1}.png'
+                label = f'{side} Bell Tower · Floor {level} · {angle}'
+                views[path] = Mark(24+east, level, label, (sign*x, y, sign*z),
+                                   (sign*tx, round(y+dy, 2), sign*tz), tuple(sign*v for v in turns))
+    return views
+
+
+TOWER_VIEWS = tower_views()
 BEDROOM_VIEWS = bedroom_views()
 REVERSE_VIEWS = bedroom_views(REVERSE, 'View to stairs')
 
 
-def survey(bedrooms, reverse):
-    viewer.require(not (bedrooms and reverse), 'Choose either --bedrooms or --reverse')
+def survey(bedrooms, reverse, towers):
+    viewer.require(sum((bedrooms, reverse, towers)) <= 1, 'Choose either --bedrooms or --reverse or --towers')
+    if towers:
+        return TOWER_VIEWS, '16 tower views', 67
     if reverse:
-        return REVERSE_VIEWS, '18 reverse views'
+        return REVERSE_VIEWS, '18 reverse views', FOV
     if bedrooms:
-        return BEDROOM_VIEWS, '18 bedrooms'
-    return VIEWS, '22 landings'
+        return BEDROOM_VIEWS, '18 bedrooms', FOV
+    return VIEWS, '22 landings', FOV
 
 
-def command(out, entry=None, *, bedrooms=False, reverse=False):
+def command(out, entry=None, *, bedrooms=False, reverse=False, towers=False):
+    views, _, fov = survey(bedrooms, reverse, towers)
     args = [sys.executable, viewer.ROOT/'tools/test_environments.py', entry or '--source',
             '--out', out, '--map', 'vellara', '--tier', '3', '--portals',
-            '--width', str(WIDTH), '--height', str(HEIGHT), '--fov', str(FOV)]
-    views, _ = survey(bedrooms, reverse)
+            '--width', str(WIDTH), '--height', str(HEIGHT), '--fov', str(fov)]
     for m in views.values():
         args.extend(['--room' if m.waypoints else '--landing', str(m.building), str(m.level),
                      *(f"{v or 0:.2f}" for v in m.waypoints + m.target)])
     return args
 
 
-def validate(directory, *, bedrooms=False, reverse=False):
+def validate(directory, *, bedrooms=False, reverse=False, towers=False):
     report, maps = viewer.report(directory, walk=True)
     area = maps.get(0)
     viewer.require(area and area['name'] == 'Vellara' and area['weather'] == 0 and
                    report['tier'] == 3 and area.get('gi') and area.get('portals') == 70,
                    f'Expected dry High Vellara with GI and 70 clear portals in {directory}')
     views = area['views']
-    expected, route = survey(bedrooms, reverse)
+    expected, route, fov = survey(bedrooms, reverse, towers)
     viewer.require(views.keys() == expected.keys(), f'Expected all {route} in {directory}')
     for path, view in views.items():
         m = expected[path]
@@ -138,7 +169,7 @@ def validate(directory, *, bedrooms=False, reverse=False):
         viewer.require(math.dist(m.feet, view['feet']) <= .002 and
                        math.dist((x, y+1.62, z), view['eye']) <= .002 and
                        tuple(view['target']) == m.target and
-                       (view['width'], view['height'], view['fov']) == (WIDTH, HEIGHT, FOV),
+                       (view['width'], view['height'], view['fov']) == (WIDTH, HEIGHT, fov),
                        f'Unexpected standing camera at {path}')
         viewer.require(view['post'] and view['drawCalls'] > 0 and view['renderedTriangles'] > 0 and
                        0 <= view['blackSquare'] < 5 and viewer.digest(view['sha256']),
@@ -147,24 +178,26 @@ def validate(directory, *, bedrooms=False, reverse=False):
     return views
 
 
-def capture(directory, entry, *, bedrooms=False, reverse=False):
+def capture(directory, entry, *, bedrooms=False, reverse=False, towers=False):
     if directory.exists() and any(directory.iterdir()):
         raise ValueError(f'Choose an empty capture directory to protect previous walks, got {directory}')
-    subprocess.run(command(directory, entry, bedrooms=bedrooms, reverse=reverse), check=True)
-    for path, view in validate(directory, bedrooms=bedrooms, reverse=reverse).items():
+    options = dict(bedrooms=bedrooms, reverse=reverse, towers=towers)
+    subprocess.run(command(directory, entry, **options), check=True)
+    for path, view in validate(directory, **options).items():
         raw = (directory/path).read_bytes()
         viewer.require(hashlib.sha256(raw).hexdigest() == view['sha256'] and
                        raw.startswith(b'\x89PNG\r\n\x1a\n\0\0\0\rIHDR') and
                        struct.unpack('>II', raw[16:24]) == (WIDTH, HEIGHT), f'Invalid PNG at {path}')
 
 
-def compare(before, after, out, *, bedrooms=False, reverse=False):
+def compare(before, after, out, *, bedrooms=False, reverse=False, towers=False):
     viewer.require(out.suffix.lower() == '.html', 'Provide an HTML output file')
-    baseline = validate(before, bedrooms=bedrooms, reverse=reverse)
-    validate(after, bedrooms=bedrooms, reverse=reverse)
+    options = dict(bedrooms=bedrooms, reverse=reverse, towers=towers)
+    baseline = validate(before, **options)
+    validate(after, **options)
     # The viewer pairs by path and preserves the baseline report order.
     # It checks both PNG digests and requires identical camera poses.
-    expected, _ = survey(bedrooms, reverse)
+    expected, _, _ = survey(**options)
     viewer.build(before, after, out, walk=True, labels=[expected[path].label for path in baseline])
 
 
@@ -184,8 +217,9 @@ def main():
         route = action.add_mutually_exclusive_group()
         route.add_argument('--bedrooms', action='store_true', help='Walk upstairs to face the beds')
         route.add_argument('--reverse', action='store_true', help='Walk beside each bed and look back at the stairs')
+        route.add_argument('--towers', action='store_true', help='Inspect both bell towers from four angles per floor')
     args = parser.parse_args()
-    options = dict(bedrooms=args.bedrooms, reverse=args.reverse)
+    options = dict(bedrooms=args.bedrooms, reverse=args.reverse, towers=args.towers)
     try:
         if args.action == 'capture':
             capture(args.directory, None if args.source else args.entry, **options)

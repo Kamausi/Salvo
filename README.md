@@ -26,6 +26,10 @@ On your way down, look for the [boots beneath the coat](docs/visual-targets/fram
 
 These are in-engine views at standing height with the HUD and characters hidden. [Walk the bedrooms and compare builds](docs/visual-targets/README.md#old-town-bedrooms) · [Check the floor plan and replay versions](docs/vertical-access.md#vellara-old-town-on-foot)
 
+### The bell towers
+
+On the first landing, look for a red wool pull and a [handbell beside the amended curfew](docs/visual-targets/frames/vellara-bells.webp). Climb another flight to see the [weather station](docs/visual-targets/frames/vellara-east-tide.webp). A keeper has filed seven logs and left a tide table under string. Turn back toward the window to see how the clock fits beside the winding stair. [Compare all 16 tower views](docs/visual-targets/README.md#bell-tower-galleries).
+
 ### Street writing in Vellara
 
 Follow the fruit stalls to **Pane e pace**, then look beside the bakery on Little Square. The two 1917 loan posters in Old Town are reproductions of prints by Enrico Lionne and Achille Lucien Mauzan. Their ink fades toward the sunlit edges. Look closely at the torn paper on the bell tower to see the mortar joints continue through both sheets.

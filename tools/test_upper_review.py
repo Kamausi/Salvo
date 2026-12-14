@@ -16,12 +16,12 @@ class UpperReview(unittest.TestCase):
         self.folder = Path(tmp.name)
         self.use_views(upper.VIEWS)
 
-    def use_views(self, marks):
+    def use_views(self, marks, fov=64):
         views = []
         for n, (name, m) in enumerate(marks.items()):
             x, y, z = m.feet
             views.append(dict(path=name, feet=m.feet, eye=[x, y+1.62, z], target=m.target,
-                              width=1280, height=720, fov=64, sha256=f'{n:064x}', post=True,
+                              width=1280, height=720, fov=fov, sha256=f'{n:064x}', post=True,
                               drawCalls=400, renderedTriangles=5000, blackSquare=0))
         self.area = dict(id=0, name='Vellara', gi=True, portals=70, weather=0, views=views)
 
@@ -125,6 +125,48 @@ class UpperReview(unittest.TestCase):
             upper.validate(self.folder, reverse=True)
         with self.assertRaisesRegex(ValueError, 'either --bedrooms or --reverse'):
             upper.command(self.folder, bedrooms=True, reverse=True)
+
+    def test_tower_approaches_keep_global_room_numbers(self):
+        cmd = upper.command(self.folder, towers=True)
+        self.assertEqual(cmd[cmd.index('--fov')+1], '67')
+        self.assertNotIn('--landing', cmd)
+        routes = [list(map(float, cmd[i+1:i+10])) for i, arg in enumerate(cmd) if arg == '--room']
+        stations = [(24, 1), (24, 2), (25, 1), (25, 2)] * 4
+        self.assertEqual([tuple(r[:2]) for r in routes], stations)
+        self.assertEqual(list(upper.TOWER_VIEWS),
+                         [f'0-vellara-room-{b}-{level}-{i}.png' for i, (b, level) in enumerate(stations, 1)])
+        self.assertEqual(routes[0], [24, 1, -1.1, 18.69, -.93, 20.97, -.91, 4.67, 18.29])
+        self.assertEqual(routes[-1], [25, 2, 1.11, -18.69, .78, -20.21, 1.02, 8.08, -18.3])
+        for route, m in zip(routes, upper.TOWER_VIEWS.values()):
+            self.assertEqual(route, [m.building, m.level, *m.waypoints, *m.target])
+            x, y, z = m.feet
+            self.assertEqual(y, m.level * 3.2)
+            self.assertLess(math.dist((x, z), m.waypoints[-2:]), .06)
+        for flag in ('bedrooms', 'reverse'):
+            with self.assertRaises(ValueError):
+                upper.command(self.folder, towers=True, **{flag: True})
+
+    def test_tower_comparison_requires_all_four_angles_and_lens(self):
+        self.use_views(upper.TOWER_VIEWS, fov=67)
+        self.area['views'].reverse()
+        self.write()
+        with patch.object(upper.viewer, 'build') as build:
+            upper.compare(self.folder, self.folder, self.folder/'review.html', towers=True)
+        labels = build.call_args.kwargs['labels']
+        self.assertEqual(len(set(labels)), 16)
+        self.assertEqual(labels[0], 'East Bell Tower · Floor 2 · Clock detail')
+        self.assertEqual(labels[-1], 'West Bell Tower · Floor 1 · Clockworks')
+        first = self.area['views'][0]
+        for change in [dict(fov=64), dict(target=self.area['views'][4]['target']),
+                       dict(feet=[.78, 6.4, -20.21], eye=[.78, 8.02, -20.21])]:
+            self.area['views'][0] = dict(first, **change)
+            self.write()
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'Unexpected standing camera'):
+                upper.validate(self.folder, towers=True)
+        self.area['views'].pop(0)
+        self.write()
+        with self.assertRaisesRegex(ValueError, '16 tower views'):
+            upper.validate(self.folder, towers=True)
 
     def test_viewer_labels_track_reordered_baseline(self):
         self.area['views'].reverse()

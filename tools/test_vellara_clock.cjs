@@ -10,6 +10,7 @@ const game=read('game.js');
 const jsLine=s=>game.split('\n').find(line=>line.startsWith(s));
 const MAT={metal:{}};
 function freightMaterial(key,w,h,draw,relief,metalness,roughness){
+  if(key==='vellaraBellPaper'||key==='vellaraTidePaper')return; // Atlas checks live in test_vellara_galleries.
   if(MAT[key])return;
   assert(relief>0&&metalness>.4&&roughness<.5);
   const canvas={createImageData:()=>({data:new Uint8ClampedArray(w*h*4)}),
@@ -84,7 +85,8 @@ for(const [level,w] of [[0,1.252],[1,1.237],[2,1.463],[2,1.74]]){
 const {rooms,inspect,lancets}=vm.runInNewContext([
   jsLine('function rng32('),jsLine('const fpoint ='),jsLine('function face(id,'),jsLine('const hash3 ='),
   game.slice(game.indexOf('function facesOf('),game.indexOf('function fbox(')),
-  ...['floorplan','owners','vellara-patterns','room-finish','vellara-furnishings','landmarks'].map(n=>read('environment/'+n+'.js')),
+  ...['floorplan','owners','vellara-patterns','room-finish','vellara-gallery','vellara-keepsakes','vellara-bellboard',
+      'vellara-tides','vellara-coil','vellara-furnishings','landmarks'].map(n=>read('environment/'+n+'.js')),
   `let CUR_BID=0,collect=null;
    function fput(m,g,f,x,y,z,c,o){
      if(collect&&f.id!=='lintel')collect(CUR_BID,g,f,x,y,z,o);
@@ -95,7 +97,7 @@ const {rooms,inspect,lancets}=vm.runInNewContext([
    function inspect(room,visit){
      ferroAssembly(room,()=>{
        for(const floor of vellaraRoomLayout(room)){
-         vellaraRoomGallery(floor,7);
+         vellaraRoomGallery(floor,7,room);
          collect=(...args)=>visit(floor,...args);
          vellaraFurnishings(room,{door:'#765432'},[floor]);
          collect=null;
