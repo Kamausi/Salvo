@@ -1,5 +1,17 @@
+import {boatyard} from './workshop.mjs';
 // SALVO • Vellara. Distances in metres. +Z is inland, -Z is the quay.
 // The same pieces feed rasterisation, the light transport scene and the collision builder.
+// World position, linear RGB, intensity and radius in metres. The geometry
+// below and the local lighting pass use the same six fixture positions.
+export const benchLights=[
+  [-10.10,1.76,3.834,  1,.735,.47, 2.5,2.72],
+  [ 10.10,1.76,9.764,  1,.755,.54, 2.5,2.72],
+  [ -7.30,2.38,11.94,  1,.68,.38,  2.1,2.56],
+  [  6.71,2.88,4.452,  1,.79,.55,  7.9,4.61],
+  [-10.10,1.76,10.05,  1,.69,.39,  1.3,2.20],
+  [ 10.10,1.76,-2.776, 1,.82,.65,  1.5,2.32]
+];
+
 export function architecture({ box, beam, tube, sign, tri, rng }) {
   const PI = Math.PI, X = PI / 2;
   const extent = { solid: true, bake: true };
@@ -43,7 +55,17 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
     }
     for(let j=1;j<6;j++)part('metal',x,y,z+w*(j/6-.5),.07,h,.035,iron);
     for(let k=1;k<=3;k++)part('metal',x,y+h*(k*.25-.5),z,.061,.035,w,iron);
-    part('stone',x,y-h/2-.065,z,.47,.086,w+.24);
+    const face=x<0?1:-1, edge=x+.168*face;
+    part('stone',x,y-h/2-.065,z,.51,.086,w+.24);
+    part('stone',edge+.071*face,y-h/2-.118,z,.032,.026,w+.18,{color:'#988270'});
+    // Returned steel angle, raised central stiles and two opening catches.
+    for(const k of [-1,1]){
+      part('metal',edge,y,z+k*(w/2+.023),.056,h+.065,.049,{color:'#ae9684'});
+      part('metal',edge,y+k*(h/2-.018),z,.055,.048,w+.07);
+      part('metal',x+.049*face,y,z+k*w/6,.058,h,.021);
+      part('rust',x+.063*face,y+h*.25,z+k*w/6,.045,.082,.09);
+      rod('metal',[x+.09*face,y+h*.25,z+k*w/6],[x+.121*face,y+h*.25-.095,z+k*w/6],.012,iron);
+    }
   }
   function windowWall(m,x,start,end,openings,lo,hi,height) {
     side(m,x,start,end,0,lo);
@@ -72,10 +94,10 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
   }
   function jamb(x,y,z,w,h){
     for(const k of [-1,1]) {
-      part('wood',x,y+h/2,z+k*(w/2+.064),.43,h,.128,timber);
-      part('metal',x,y+.19,z+k*(w/2+.064),.45,.38,.141,iron);
+      part('wood',x,y+h/2,z+k*(w/2+.053),.43,h,.128,timber);
+      part('metal',x,y+.19,z+k*(w/2+.053),.45,.38,.141,iron);
     }
-    part('wood',x,y+h+.089,z,.44,.175,w+.46,timber);
+    part('wood',x,y+h+.074,z,.44,.175,w+.46,timber);
   }
   function workshop(){
     const front=-3.6, x=front-.18;
@@ -141,6 +163,23 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
       const edge=z-s*.726;
       for(const y of [1.21,1.49])rod('metal',[-3.394,y,edge],[-3.242,y,edge],.018);
       rod('metal',[-3.242,1.19,edge],[-3.242,1.51,edge],.022);
+    }
+    // Inside face of the sliding leaves. The partly open panels carry
+    // recessed pulls on both sides and a bolted wooden kick rail.
+    for(const s of [-1,1]){
+      const z=3.7+1.865*s;
+      const u=z-s*.727;
+      for(const y of [.23,2.71])part('teal',-3.541,y,z,.065,.11,1.59);
+      part('teal',-3.536,1.491,u,.059,2.802,.087);
+      for(const y of [1.14,1.458]){
+        part('rust',-3.574,y,u,.024,.091,.057);
+        rod('metal',[-3.582,y,u],[-3.654,y,u],.012);
+      }
+      rod('metal',[-3.654,1.127,u],[-3.654,1.471,u],.017);
+      for(const y of [.378,1.857,2.587]){
+        part('metal',-4.006,y,3.7+s*1.549,.031,.069,.113);
+        rod('rust',[-4.035,y,3.7+s*1.549],[-4.01,y,3.7+s*1.549],.018);
+      }
     }
     // Galvanised canopy, separate corrugations, fascia and gussets.
     part('metal',-2.927,3.4,3.7,1.46,.062,5.08,{rot:[0,0,-.153]});
@@ -215,7 +254,25 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
       const ht=portal?y:1.651;
       part('stone',x+.04,y-ht/2,z+k*(radius+depth*.5),.1,ht,depth);
     }
-    if(portal)return;
+    if(portal){
+      // The inner arris catches the vertical light from the street.
+      for(const k of [-1,1]){
+        const u=z+k*(radius+.082);
+        part('stone',4.889,y/2,u,.089,y,.153);
+        part('stone',4.732,.169,u,.467,.301,.201,{color:'#9f9481'});
+        part('metal',4.94,.337,u,.038,.036,.162);
+      }
+      for(let i=0;i<N;i++){
+        const a=i*PI/N,b=(i+1)*PI/N;
+        const lo=point(a+.002,0,4.909),hi=point(b-.002,0,4.909);
+        const left=point(a+.002,.149,4.909),right=point(b-.002,.149,4.909);
+        const seam={color:i%3===0?'#aba596':'#cfc4ae'};
+        panel('stone',lo,hi,right,left,seam);
+        panel('stone',lo,point(a+.002,0,4.858),point(b-.002,0,4.858),hi,iron);
+        panel('stone',left,right,point(b-.002,.149,4.85),point(a+.002,.149,4.85));
+      }
+      return;
+    }
     part('glass',4.478,y-.825,z,.023,1.65,w);
     part('stone',4.442,y-1.695,z,.248,.109,w+.36);
     for(let t=-2;t<=2;t++)part('metal',4.431,y-.826,z+t*w*.219,.055,1.65,.038,iron);
@@ -288,8 +345,8 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
         cross('plaster',zi,4.86,6.45,0,7.24);
         cross('plaster',zi,9.05,10.64,0,7.24);
         cross('plaster',zi,6.45,9.05,2.93,7.24);
-        for(const k of [-1,1])part('teal',7.75+k*1.365,1.46,zi,.126,2.92,.43);
-        part('wood',7.75,2.995,zi,2.981,.13,.458);
+        for(const k of [-1,1])part('teal',7.75+k*1.357,1.46,zi,.139,2.92,.43);
+        part('wood',7.75,2.988,zi,2.981,.144,.458);
         sign('RIMESSA',[7.75,3.665,z-.019],[2.69,.591],PI,{bg:'#283c40',fg:'#f8e8c5'});
         for(const x of [5.91,7.75,9.59]){
           part('glass',x,5.648,z-.023,1.356,1.714,.046);
@@ -320,41 +377,10 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
       rod('plain',[7.75,5.34,z],[7.75,5.43,z],.153,warm);
     }
   }
-  function bench(x,z,s,work){
-    const w=work?3.54:2.67;
-    part('wood',x,.83,z,.838,.15,w,{solid:true});
-    part('wood',x,.374,z,.683,.748,w-.274,{solid:true});
-    for(const k of [-1,0,1])for(const y of [.261,.607]){
-      const u=z+k*(w-.265)/3;
-      part(k===1?'teal':'wood',x+s*.345,y,u,.04,.311,(w-.331)/3);
-      part('metal',x+s*.386,y+.042,u,.06,.033,.201,iron);
-    }
-    for(const k of [-1,1]){
-      part('metal',x-s*.324,1.383,z+k*(w*.5-.088),.093,2.766,.054,iron);
-      part('wood',x,1.87+k*.377,z,.594,.098,w);
-      for(let j=0;j<8;j++){
-        const height=.206+rng()*.296,u=z-w*.43+j*w*.121;
-        const y=1.919+k*.377, tint=['#6b948b','#c95e38','#ebbb71','#ded9c5','#54646b'][j%5];
-        if(j%2){
-          part('wood',x,y+height*.5,u,.424,height,w*.104);
-          part('plain',x+s*.215,y+height*.52,u,.015,.063,.128,{color:'#e8dabb'});
-        }else{
-          rod('plain',[x,y,u],[x,y+height,u],.124,{sides:8,color:tint});
-          rod('metal',[x,y+height,u],[x,y+height+.028,u],.129,iron);
-        }
-      }
-    }
-    part('metal',x,.975,z+.69,.351,.142,.632,iron);
-    rod('rust',[x,1.02,z+.69],[x,1.267,z+.69],.154);
-    part('metal',x,1.231,z+.69,.25,.085,.418);
-  }
   function interiors(){
     part('stone',-7.3,.002,4.5,6.714,.014,16.31,{bake:true});
     part('stone',7.75,.002,2,5.86,.014,21.31,{bake:true});
-    bench(-10.14,3.834,1,true);
-    bench(-10.14,10.05,1,false);
-    bench(10.153,-2.776,-1,false);
-    bench(10.153,9.764,-1,true);
+    boatyard({box,beam,tube,tri,sign,rng},benchLights);
     for(const z of [-1.63,3.764,9.08]){
       rod('metal',[-7.26,4.47,z],[-7.26,3.156,z],.016);
       rod('rust',[-7.26,3.089,z],[-7.26,3.199,z],.234);
@@ -368,30 +394,6 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
         beam('wood',[x-.448,.11,z+s*.582],[x+.448,1.076,z+s*.582],.096,timber);
       }
     }
-    // A ribbed hull in a keel cradle, mid-restoration in the boat shed.
-    const keel=(u,h,s)=>[8.871+s*(.168+.608*h)*Math.pow(1-Math.pow(Math.abs(u),2.4),.65),
-                          .447+.741*h+.344*u*u,5.31+u*2.643];
-    for(let i=0;i<12;i++){
-      const a=i/6-1,b=(i+1)/6-1;
-      for(const s of [-1,1]){
-        for(let j=0;j<3;j++){
-          const h=j/3,k=(j+1)/3;
-          const ring=[keel(a,h,s),keel(a,k,s),keel(b,k,s),keel(b,h,s)];
-          panel(j===2?'teal':'wood',...(s>0?ring:ring.reverse()));
-          panel('wood',...ring.reverse(),timber);
-        }
-        beam('wood',keel(a,1,s),keel(b,1,s),.077);
-        if(i>0)beam('wood',keel(a,.06,s),keel(a,1,s),.049,timber);
-      }
-      if(i>0&&i%3===0)beam('wood',keel(a,.83,-1),keel(a,.83,1),.151);
-    }
-    part('wood',8.871,.427,5.31,.271,.194,4.37,{solid:true});
-    for(const z of [3.673,6.947]){
-      part('wood',8.871,.131,z,1.692,.228,.275,{solid:true});
-      for(const s of [-1,1])beam('wood',[8.871,.153,z],[8.871+s*.721,1.06,z],.116,timber);
-    }
-    sign('OFFICINA',[-7.3,2.453,12.619],[2.178,.491],PI,{bg:'#16393e',fg:'#f0dfb9'});
-    sign('VELA  •  08',[7.75,2.702,12.618],[2.68,.592],PI,{bg:'#743320',fg:'#eedeb7'});
   }
   workshop(); warehouse(); interiors();
 }

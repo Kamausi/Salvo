@@ -85,7 +85,15 @@ def run(args):
         }""")
         assert (info['width'],info['height']) == (args.width,args.height)
         print(info,flush=True)
-        if args.benchmark:
+        if args.frame is not None:
+            target = args.frame
+            server.frame = out / f'{target:04d}.jpg'
+            # Evaluate every preceding simulation input via take(). Earlier
+            # render history is intentionally cold in single-frame mode.
+            page.evaluate("""async ([i,fps])=>{
+                play(i/fps);salvo.post.reset();salvo.frame(1/fps);await save();
+            }""", [target,args.fps])
+        elif args.benchmark:
             samples = []
             for i in range(args.benchmark + 4):
                 ms = page.evaluate('(t)=>measure(t,1/60)',i/60)
@@ -115,7 +123,7 @@ def run(args):
         server.shutdown()
     if errors:
         raise RuntimeError(errors)
-    if args.benchmark or not args.movie:
+    if args.frame is not None or args.benchmark or not args.movie:
         return
     subprocess.run(['node',str(ROOT/'tools/soundtrack.mjs'),str(out/'events.json'),str(out/'mix.wav')],check=True)
     subprocess.run(['ffmpeg','-y','-loglevel','warning','-framerate',str(args.fps),'-i',str(out/'%04d.jpg'),
@@ -132,6 +140,13 @@ if __name__=='__main__':
     cli.add_argument('--width',type=int,default=3840)
     cli.add_argument('--height',type=int,default=2160)
     cli.add_argument('--fps',type=int,default=24)
-    cli.add_argument('--benchmark',type=int,help='Number of synchronized samples instead of video')
-    cli.add_argument('--movie',type=Path)
-    run(cli.parse_args())
+    group=cli.add_mutually_exclusive_group()
+    group.add_argument('--frame',type=int,help='Read back one frame of the input path with fresh temporal history')
+    group.add_argument('--benchmark',type=int,help='Number of synchronized samples instead of video')
+    group.add_argument('--movie',type=Path)
+    args=cli.parse_args()
+    if min(args.fps,args.width,args.height)<1 or (args.benchmark is not None and args.benchmark<1):
+        cli.error('Dimensions, frame rate and sample count must be positive')
+    if args.frame is not None and not 0<=args.frame<20*args.fps:
+        cli.error('Frame must be within the 20-second take')
+    run(args)

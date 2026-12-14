@@ -25,11 +25,11 @@ const vec3 LUMA = vec3(.2126,.7152,.0722);
 const gather = prelude + `
 layout(location=0) out vec4 visibility;
 layout(location=1) out vec4 bloom;
-uniform sampler2D zBuffer, sceneColor, lastVisibility;
+uniform sampler2D zBuffer, sceneColor;
 uniform vec2 rangeZ, px, reducedPx;
 uniform vec4 lens;
 uniform vec3 sun;
-uniform mat4 currentToPrevious, viewToSun;
+uniform mat4 viewToSun;
 uniform sampler2D sunDepth;
 uniform bool shadows;
 #ifdef ECONOMY
@@ -38,13 +38,18 @@ const int rays=4;
 const int rays=8;
 #endif
 uniform vec4 altitude;
-uniform float phase, keep;
+uniform float phase;
 float depth(vec2 p) {
     float d = textureLod(zBuffer,p,0.).r;
     return rangeZ.x / (1. - d*(1. - rangeZ.x / rangeZ.y));
 }
 vec3 ray(vec2 p) { return vec3((p*2.-1.+lens.zw)/lens.xy,-1.); }
-vec3 positionAt(vec2 p) { return ray(p) * depth(p); }
+// Depth is nearest filtered. Reconstruct at the actual texel centre so
+// adjacent samples on a sloped floor remain coplanar as the lens moves.
+vec3 positionAt(vec2 p) {
+    vec2 centre=(floor(p/px+.001)+.5)*px;
+    return ray(centre) * depth(centre);
+}
 vec3 tangentAt(vec2 stepUV, vec3 P) {
     vec3 a = positionAt(uv+stepUV)-P;
     vec3 b = P-positionAt(uv-stepUV);
@@ -112,20 +117,11 @@ float shafts(vec3 P, float rnd) {
 }
 
 void main(){
-    float d=depth(uv);
-    vec3 P=ray(uv)*d;
+    vec3 P=positionAt(uv);
+    float d=-P.z;
     float rnd=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))) + phase);
     vec2 effect=vec2(contact(P,rnd),shafts(P,rnd));
-    vec4 projected=currentToPrevious*vec4(P,1.);
-    vec2 prevUV=.5+.5*projected.xy/max(projected.w,.001);
-    float zScale=1./log2(rangeZ.y/rangeZ.x);
-    if(keep>.0 && projected.w>0. && max(abs(prevUV.x-.5),abs(prevUV.y-.5))<.499) {
-        vec3 old=textureLod(lastVisibility,prevUV,0.).xyz;
-        float err=abs(old.z-log2(max(projected.w,rangeZ.x)/rangeZ.x)*zScale);
-        float trust=(1.-smoothstep(.001,.006,err))*keep;
-        effect=mix(effect,clamp(old.xy,effect-vec2(.22,.12),effect+vec2(.22,.12)),trust);
-    }
-    visibility=vec4(effect,log2(d/rangeZ.x)*zScale,1.);
+    visibility=vec4(effect,log2(d/rangeZ.x)/log2(rangeZ.y/rangeZ.x),1.);
 
     vec2 k=reducedPx*.25;
     vec3 rgb=(textureLod(sceneColor,uv+k,0.).rgb+textureLod(sceneColor,uv-k,0.).rgb+
@@ -136,13 +132,65 @@ void main(){
     bloom=vec4(rgb*smoothstep(.65,1.9,l),clamp((log2(max(l,.00390625))+8.)*.1,0.,1.));
 }`;
 
+// A wall stays at the same depth when a moving object no longer occludes
+// its light. Depth rejection alone would keep that object's outline. Clip
+// reprojected visibility to the current neighborhood's depth-aware moments.
+const temporal = prelude + `
+out vec4 result;
+uniform sampler2D current, previous;
+uniform vec4 lens;
+uniform vec2 rangeZ, reducedPx, px;
+uniform mat4 currentToPrevious;
+uniform float keep;
+void main(){
+    vec3 centre=textureLod(current,uv,0.).xyz;
+    vec2 first=centre.xy*4., second=first*centre.xy;
+    float weight=4.;
+    float stops=log2(rangeZ.y/rangeZ.x);
+    const vec2 taps[8]=vec2[8](vec2(1,0),vec2(0,1),vec2(-1,0),vec2(0,-1),
+        vec2(1,1),vec2(-1,1),vec2(-1,-1),vec2(1,-1));
+#ifdef ECONOMY
+    const int samples=4;
+#else
+    const int samples=8;
+#endif
+    for(int i=0;i<samples;i++) {
+        vec3 tap=textureLod(current,uv+taps[i]*reducedPx,0.).xyz;
+        float dz=abs(tap.z-centre.z)*stops;
+        float w=(i<4?2.:1.)*(1.-smoothstep(.012,.056,dz));
+        first+=tap.xy*w;
+        second+=tap.xy*tap.xy*w;
+        weight+=w;
+    }
+    vec2 mean=first/weight;
+    vec2 effect=mean;
+    vec2 centreUV=(floor(uv/px+.001)+.5)*px;
+    vec3 ray=vec3((centreUV*2.-1.+lens.zw)/lens.xy,-1.);
+    vec3 P=ray*(rangeZ.x*exp2(centre.z*stops));
+    vec4 projected=currentToPrevious*vec4(P,1.);
+    vec2 prevUV=.5+.5*projected.xy/max(projected.w,.001)+(uv-centreUV);
+    if (keep>0. && projected.w>0. && max(abs(prevUV.x-.5),abs(prevUV.y-.5))<.499) {
+        vec3 old=textureLod(previous,prevUV,0.).xyz;
+        float err=abs(old.z*stops-log2(max(projected.w,rangeZ.x)/rangeZ.x));
+        // Repeated subpixel resampling softens contact edges under motion.
+        // Shorten history while turning or zooming across a surface.
+        float travel=length((prevUV-uv)/reducedPx);
+        float trust=keep*(1.-smoothstep(.009,.042,err))*
+                    (1.-.55*smoothstep(.35,4.,travel));
+        vec2 sigma=sqrt(max(vec2(0.),second/weight-mean*mean));
+        vec2 bound=min(sigma*1.4+vec2(.005,.002),vec2(.16,.08));
+        effect=mix(effect,clamp(old.xy,mean-bound,mean+bound),trust);
+    }
+    result=vec4(effect,centre.z,1.);
+}`;
+
 const meter = prelude + `
 out vec4 result;
 uniform sampler2D pyramid, previous;
-uniform float dt, keep;
+uniform float dt, keep, centreLod;
 void main(){
     float frame=textureLod(pyramid,vec2(.5),14.).a;
-    float centre=textureLod(pyramid,vec2(.5),7.).a;
+    float centre=textureLod(pyramid,vec2(.5),centreLod).a;
     float stops=mix(frame,centre,.38)*10.-8.;
     float desired=clamp(exp2(( -2.1-stops)*.31),.78,1.52);
     float start=textureLod(previous,vec2(.5),0.).r*2.;
@@ -207,13 +255,13 @@ export function makePost(renderer,camera,{low=false}={}){
     const type=hdr?THREE.HalfFloatType:THREE.UnsignedByteType;
     const screen=new THREE.WebGLRenderTarget(1,1,{type,
         depthTexture:new THREE.DepthTexture(1,1,THREE.UnsignedIntType)});
+    const raw=new THREE.WebGLRenderTarget(1,1,{type,count:2,depthBuffer:false});
+    const pyramid=raw.textures[1];
+    pyramid.generateMipmaps=true;
+    pyramid.minFilter=THREE.LinearMipmapLinearFilter;
     const history=[],meters=[];
     for(let i=0;i<2;i++){
-        const target=new THREE.WebGLRenderTarget(1,1,{type,count:2,depthBuffer:false});
-        const pyramid=target.textures[1];
-        pyramid.generateMipmaps=true;
-        pyramid.minFilter=THREE.LinearMipmapLinearFilter;
-        history.push(target);
+        history.push(new THREE.WebGLRenderTarget(1,1,{type,depthBuffer:false}));
         meters.push(new THREE.WebGLRenderTarget(1,1,{type,depthBuffer:false}));
     }
     const geom=new THREE.BufferGeometry();
@@ -225,25 +273,32 @@ export function makePost(renderer,camera,{low=false}={}){
             glslVersion:THREE.GLSL3,defines:low?{ECONOMY:1}:{},depthWrite:false,depthTest:false,toneMapped:false,blending:THREE.NoBlending});
     }
     const sizes=new THREE.Vector2(), rangeZ=new THREE.Vector2();
-    const precalc=pass(gather,{zBuffer:screen.depthTexture,sceneColor:screen.texture,lastVisibility:null,
+    const precalc=pass(gather,{zBuffer:screen.depthTexture,sceneColor:screen.texture,
         rangeZ,px:new THREE.Vector2(),reducedPx:new THREE.Vector2(),lens:new THREE.Vector4(),
         sunDepth:null,shadows:false,viewToSun:new THREE.Matrix4(),
-        sun:new THREE.Vector3(),currentToPrevious:new THREE.Matrix4(),altitude:new THREE.Vector4(),phase:0,keep:0});
-    const exposure=pass(meter,{pyramid:null,previous:null,dt:0,keep:0});
+        sun:new THREE.Vector3(),altitude:new THREE.Vector4(),phase:0});
+    const resolve=pass(temporal,{current:raw.texture,previous:null,rangeZ,
+        px:precalc.uniforms.px.value,lens:precalc.uniforms.lens.value,reducedPx:precalc.uniforms.reducedPx.value,
+        currentToPrevious:new THREE.Matrix4(),keep:0});
+    const exposure=pass(meter,{pyramid,previous:null,dt:0,keep:0,centreLod:0});
     const grade=pass(finish,{sceneColor:screen.texture,zBuffer:screen.depthTexture,rangeZ,
-        visibility:null,pyramid:null,exposure:null,gain:1,distortion:.006});
+        visibility:null,pyramid,exposure:null,gain:1,distortion:.006});
     const triangle=new THREE.Mesh(geom,precalc);
     triangle.frustumCulled=false;
     const prevVP=new THREE.Matrix4();
-    const prior = new THREE.Vector3();
+    const eye=new THREE.Vector3(),priorEye=new THREE.Vector3();
+    const axis=new THREE.Vector3(),priorAxis=new THREE.Vector3();
     let tick=0,slot=0;
-    function reset(){tick=slot=0;}
+    function reset(){tick=slot=0;prevVP.identity();}
     function resize(w,h){
         w=Math.max(1,w|0); h=Math.max(1,h|0);
         screen.setSize(w,h);
         const scale=low?Math.max(3,w/600,h/384):Math.max(2,w/960,h/640);
         const x=Math.ceil(w/scale),y=Math.ceil(h/scale);
+        raw.setSize(x,y);
         for(const rt of history)rt.setSize(x,y);
+        // Meter a central patch of constant angular extent across resolutions.
+        exposure.uniforms.centreLod.value=Math.max(0,Math.log2(Math.min(x,y)*.25));
         precalc.uniforms.px.value.set(1/w,1/h);
         precalc.uniforms.reducedPx.value.set(1/x,1/y);
         reset();
@@ -259,9 +314,15 @@ export function makePost(renderer,camera,{low=false}={}){
             renderer.setRenderTarget(screen);
             if(!renderer.autoClear)renderer.clear();
             renderer.render(scene,camera);
-            const u=precalc.uniforms, m=exposure.uniforms, g=grade.uniforms;
+            const u=precalc.uniforms, v=resolve.uniforms, m=exposure.uniforms, g=grade.uniforms;
             const proj=camera.projectionMatrix.elements;
             const world=camera.matrixWorld.elements;
+            eye.setFromMatrixPosition(camera.matrixWorld);
+            axis.setFromMatrixColumn(camera.matrixWorld,2).normalize();
+            // Cuts invalidate exposure too. Normal walking and gradual FOV
+            // changes while aiming retain history through the old projection.
+            if(tick && (priorEye.distanceToSquared(eye)>4 || axis.dot(priorAxis)<.5 ||
+                rangeZ.x!==camera.near || rangeZ.y!==camera.far))reset();
             const past=1-slot;
             const step=Math.min(.15,Math.max(0,dt||0));
             rangeZ.set(camera.near,camera.far);
@@ -271,29 +332,28 @@ export function makePost(renderer,camera,{low=false}={}){
             u.shadows.value=!!(sunWorld.shadow?.map && sunWorld.shadow.matrix);
             u.sunDepth.value=sunWorld.shadow?.map||null;
             if(u.shadows.value)u.viewToSun.value.multiplyMatrices(sunWorld.shadow.matrix,camera.matrixWorld);
-            u.currentToPrevious.value.multiplyMatrices(prevVP,camera.matrixWorld);
-            u.lastVisibility.value=history[past].texture;
-            u.keep.value=tick===0||prior.distanceToSquared(camera.position)>4?0:Math.min(.88,Math.exp(-step*7));
             u.phase.value=(tick*.61803398875)%1;
-            draw(precalc,history[slot]);
+            draw(precalc,raw);
+            v.currentToPrevious.value.multiplyMatrices(prevVP,camera.matrixWorld);
+            v.previous.value=history[past].texture;
+            v.keep.value=tick===0?0:Math.min(.88,Math.exp(-step*7));
+            draw(resolve,history[slot]);
             m.previous.value=meters[past].texture;
-            m.pyramid.value=history[slot].textures[1];
             m.keep.value=tick>0?1:0;
             m.dt.value=step;
             draw(exposure,meters[slot]);
             g.gain.value=renderer.toneMappingExposure;
             g.visibility.value=history[slot].texture;
-            g.pyramid.value=m.pyramid.value;
             g.exposure.value=meters[slot].texture;
             draw(grade,dest);
             prevVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-            prior.copy(camera.position);
+            priorEye.copy(eye);priorAxis.copy(axis);
             slot=past;
             tick++;
         }finally{renderer.setRenderTarget(dest);}
     }
     function dispose(){
-        for(const item of [geom,precalc,exposure,grade,screen,...history,...meters])item.dispose();
+        for(const item of [geom,precalc,resolve,exposure,grade,screen,raw,...history,...meters])item.dispose();
     }
     renderer.getDrawingBufferSize(sizes);
     resize(sizes.x,sizes.y);

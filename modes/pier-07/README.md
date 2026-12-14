@@ -57,7 +57,9 @@ For optional browser tests and capture, install Python Playwright and a compatib
 
 ```sh
 python3 tests/browser.py
+python3 tests/post.py
 python3 tools/stills.py
+python3 tools/capture.py capture/entry --frame 0
 python3 tools/capture.py capture/1080 --width 1920 --height 1080 --benchmark 120
 python3 tools/capture.py capture/movie --movie capture/Pier-07.mp4
 ```

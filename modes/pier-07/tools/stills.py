@@ -1,9 +1,14 @@
 """Capture clean eye-height views from the game for the environment comparison."""
 import argparse
 import base64
+from math import atan2, hypot
 from functools import partial
 import threading
 from capture import ROOT, open_browser, Server, ThreadingHTTPServer, sync_playwright
+
+def eye(x,z,tx,ty,tz):
+    return (x,z,atan2(x-tx,z-tz),atan2(ty-1.65,hypot(x-tx,z-tz)))
+
 
 # x, z, yaw, pitch in the same world space as the live controller.
 views = {
@@ -11,6 +16,10 @@ views = {
     'lane': (0,9,.185,.013),
     'workshop': (-6.8,4,-1.81,.05),
     'warehouse': (7.5,-1,1.92,.05),
+    'bench': eye(-8.77,4.51,-10.14,1.26,3.78),
+    'plans': eye(-7.53,8.4,-6.7,1.7,12.62),
+    'boat': eye(6.21,1.28,8.35,1.42,5.05),
+    'slip': eye(7.2,-6.92,8.7,1.95,1.2),
     'quay': (-.8,-12.5,-.14,.10),
     'inland': (1,-6,3.14,.04),
 }

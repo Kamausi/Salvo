@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
+import {tide} from './water.mjs';
 import {world} from './world.mjs';
 import {scatter} from './scatter.mjs';
 import {surfaceData,makeEnvironment,makeWorld} from './surfaces.mjs';
@@ -38,39 +39,56 @@ export async function engine({canvas,w,h,low=false,capture=false,hdrCanvas}){
   const surfaces=surfaceData(),data=world();
   data.tris.push(...await scatter(data.colliders));
   const U={...await surfaces,sunDir:{value:sun},clockTime:{value:0},sunDepth:{value:null},
+    waterMirror:{value:null},waterClip:{value:new T.Matrix4()},
     sunClip:{value:null},mirrorImage:{value:null},mirrorClip:{value:new T.Matrix4()},reflecting:{value:0}};
   const batches=makeWorld(scene,data,U);
   sun.shadow=sunlight(renderer,scene,sun);
   U.sunDepth.value=sun.shadow.map;U.sunClip.value=sun.shadow.matrix;
-  makeEnvironment(scene,U);
+  const sea=makeEnvironment(scene,U,data.tris);
   const post=makePost(renderer,camera,{low});
   const hdr=hdrCanvas&&post.hdr?await (await import('./hdr.mjs')).createHDR(hdrCanvas,w,h):null;
   const reflected=new T.PerspectiveCamera(),dir=new T.Vector3();
   const span=low?320:640;
   const mirror=new T.WebGLRenderTarget(span,Math.round(span*h/w),{type:post.hdr?T.HalfFloatType:T.UnsignedByteType});
+  const waterMirror=mirror.clone();
+  const mat=new T.Matrix4(),waterFrustum=new T.Frustum();
+  const waterBounds=new T.Box3(new T.Vector3(-95,tide-.17,-152),new T.Vector3(95,tide+.17,-18.7));
   function resize(width,height){
     w=width;h=height;
     camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
-    mirror.setSize(span,Math.round(span*h/w));post.resize(w,h);hdr?.resize(w,h);
+    mirror.setSize(span,Math.round(span*h/w));waterMirror.setSize(mirror.width,mirror.height);post.resize(w,h);hdr?.resize(w,h);
+  }
+  function planar(target,height,plane,matrix){
+    reflected.copy(camera,false);
+    reflected.layers.set(plane===1?0:3);
+    reflected.position.y=2*height-camera.position.y;
+    reflected.up.copy(camera.up).applyQuaternion(camera.quaternion);
+    reflected.up.y*=-1;
+    camera.getWorldDirection(dir);dir.y*=-1;
+    reflected.lookAt(dir.add(reflected.position));
+    reflected.updateMatrixWorld(true);
+    matrix.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
+    U.reflecting.value=plane;
+    renderer.setRenderTarget(target);
+    renderer.render(scene,reflected);
   }
   renderer.info.autoReset=false;
   function render(dt){
     renderer.info.reset();
     U.clockTime.value+=dt;
     sun.shadow.update();
-    reflected.copy(camera,false);
-    reflected.layers.set(0);
-    reflected.position.y*=-1;
-    reflected.up.copy(camera.up).applyQuaternion(camera.quaternion);
-    reflected.up.y*=-1;
-    camera.getWorldDirection(dir);dir.y*=-1;
-    reflected.lookAt(dir.add(reflected.position));reflected.updateMatrixWorld(true);
-    U.mirrorClip.value.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
-    U.reflecting.value=1;U.mirrorImage.value=null;
-    renderer.setRenderTarget(mirror);
-    try{renderer.render(scene,reflected)}
-    finally{
-      renderer.setRenderTarget(null);U.reflecting.value=0;U.mirrorImage.value=mirror.texture;
+    camera.updateMatrixWorld(true);
+    waterFrustum.setFromProjectionMatrix(mat.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const seaVisible=waterFrustum.intersectsBox(waterBounds);
+    U.mirrorImage.value=null;U.waterMirror.value=null;
+    sea.visible=false;
+    try{
+      planar(mirror,0,1,U.mirrorClip.value);
+      if(seaVisible)planar(waterMirror,tide,2,U.waterClip.value);
+    }finally{
+      renderer.setRenderTarget(null);
+      U.reflecting.value=0;U.mirrorImage.value=mirror.texture;
+      U.waterMirror.value=waterMirror.texture;sea.visible=seaVisible;
     }
     post.render(scene,dt,sun);
     hdr?.present(renderer,post.hdrTarget);

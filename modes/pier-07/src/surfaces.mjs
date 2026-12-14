@@ -1,6 +1,11 @@
+import {atmosphere,cloudLayer} from './daylight.mjs';
+import {seaSurface} from './water.mjs';
+import {benchLights} from './architecture.mjs';
+import {batchScene} from './batches.mjs';
 import {resource} from './resources.mjs';
 import * as T from '../vendor/three.module.min.js';
-import {atlasSize} from './world.mjs';
+import {weatherField,pavementBounds} from './exposure.mjs';
+import {atlasSize,materials} from './world.mjs';
 const fetchAsset=url=>fetch(resource(url)).then(r=>{if(!r.ok)throw Error('Missing '+url);return r.arrayBuffer()});
 const image=src=>new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=fail;i.src=resource(src);});
 const uniform=value=>({value});
@@ -58,6 +63,7 @@ export async function surfaceData(){
 }
 
 const vert=`
+uniform float clockTime;
 in vec2 bakedUV;
 in vec3 tint, glow;
 in float surface;
@@ -66,46 +72,54 @@ out vec2 V,L;
 flat out int type;
 void main(){
   P=position;N=normal;C=tint;V=uv;E=glow;L=bakedUV;type=int(surface+.5);
+  if(type==12){
+    float flutter=sin(1.71*clockTime+position.x*.91+position.z*1.13);
+    float wave=sin(4.77*clockTime+position.y*15.+position.x*1.3);
+    float tip=smoothstep(.0,.42,V.y)*smoothstep(.3,3.9,P.y);
+    P+=vec3(.016*flutter+.004*wave,.007*wave,.011*flutter)*tip;
+  }
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
-const atmosphere=`
-uniform vec3 sunDir;
-uniform float clockTime;
-float h(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float noise2(vec2 x){vec2 p=floor(x),u=fract(x);u=u*u*(3.-2.*u);
- return mix(mix(h(p),h(p+vec2(1,0)),u.x),mix(h(p+vec2(0,1)),h(p+1.),u.x),u.y);}
-vec3 sky(vec3 d){
-  float a=max(0.,dot(d,sunDir)),m=max(.001,d.y);
-  vec3 gradient=mix(vec3(1.05,1.39,1.82),vec3(.044,.246,.69),pow(m,.29));
-  return gradient+vec3(1.,.789,.52)*(.56*pow(a,7.)+1.15*pow(a,52.)+3.7*pow(a,480.)+8.*smoothstep(.9997,.99998,a));
-}
-vec3 air(vec3 rgb,vec3 viewDir,float dist,float y){
-  float optical=dist*(.00128+.00118*exp(-max(y,0.)*.12));
-  float scatter=1.-exp(-optical);
-  vec3 fog=mix(vec3(.25,.46,.77),vec3(.75,.74,.66),pow(max(0.,dot(viewDir,sunDir)),4.));
-  return mix(rgb,fog,scatter*.94);
-}`;
+const lightUniforms={
+  benchPosition:{value:benchLights.map(([x,y,z,,,,,radius])=>new T.Vector4(x,y,z,radius))},
+  benchColor:{value:benchLights.map(([,,,r,g,b,strength])=>new T.Vector3(r,g,b).multiplyScalar(strength))}
+};
 const frag=`
 precision highp sampler2DArray;
 precision highp sampler3D;
 uniform sampler2DArray pictures,profiles;
-uniform sampler2D baked,sunDepth,mirrorImage;
+uniform sampler2D baked,sunDepth,mirrorImage,weather;
+uniform vec4 pavementBounds;
 uniform sampler3D grid;
 uniform mat4 sunClip,mirrorClip;
 uniform int reflecting;
+uniform vec4 benchPosition[${benchLights.length}];
+uniform vec3 benchColor[${benchLights.length}];
 in vec3 P,N,C,E;
 in vec2 V,L;
 flat in int type;
 out vec4 finalColor;
 ${atmosphere}
+// Separable quadratic B-spline. Center the weights on the fractional
+// shadow texel so diagonal edges remain stable under camera movement.
+vec3 weights(float x){
+  return vec3(.5*(.5-x)*(.5-x),.75-x*x,.5*(.5+x)*(.5+x));
+}
 float shadowAt(vec3 p,vec3 n){
-  vec3 t=(sunClip*vec4(p+n*.013,1.)).xyz;
-  if(min(t.x,t.y)<0.||max(t.x,t.y)>1.)return 1.;
-  vec2 texel=vec2(1./2048.);
-  float shadow=0.,z=t.z-.00018;
-  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
-    shadow+=step(z,texture(sunDepth,t.xy+vec2(i,j)*texel*.85).r)*float((2-abs(i))*(2-abs(j)));
-  return shadow/16.;
+  vec2 extent=vec2(textureSize(sunDepth,0));
+  float slope=1.-abs(dot(n,sunDir));
+  vec3 t=(sunClip*vec4(p+n*(.009+.029*slope),1.)).xyz;
+  vec2 texel=t.xy*extent;
+  ivec2 pixel=ivec2(floor(texel));
+  if(min(pixel.x,pixel.y)<1 || any(greaterThanEqual(pixel,ivec2(extent)-1)))return 1.;
+  vec2 f=fract(texel)-.5;
+  vec3 wx=weights(f.x),wy=weights(f.y);
+  float visibility=0.,z=t.z-.000061;
+  for(int i=0;i<3;i++)for(int j=0;j<3;j++){
+    float blocker=texelFetch(sunDepth,pixel+ivec2(i-1,j-1),0).r;
+    visibility+=step(z,blocker)*wx[i]*wy[j];
+  }
+  return visibility;
 }
 vec3 indirect(vec3 n){
   if(L.x>0.)return texture(baked,L).rgb;
@@ -120,8 +134,8 @@ vec3 lamp(vec3 p,vec3 n,vec3 loc){
   return vec3(1.,.515,.155)*max(0.,dot(n,normalize(d)))*2.6*max(0.,1.-r*.096)/(.24+r);
 }
 void main(){
-  if(reflecting!=0&&P.y<.035)discard;
-  vec3 n=gl_FrontFacing?N:-N;
+  if((reflecting==1&&P.y<.035)||(reflecting==2&&P.y<-.621))discard;
+  vec3 n=normalize(gl_FrontFacing?N:-N);
   vec3 v=cameraPosition-P;
   float dist=length(v);v/=dist;
   vec3 base=C;
@@ -146,35 +160,58 @@ void main(){
       rough*=1.-damp*.23;
     }
   }
-  if(type==10&&length(P.xz)>88.&&P.y>5.5&&abs(N.y)>.03){
-    vec2 cliff=vec2(P.x+.47*P.z,P.y);
-    float stratum=texture(pictures,vec3(cliff*.086,2.)).r;
-    float mottling=noise2(cliff*vec2(.53,.95));
-    float strata=noise2(cliff*vec2(.105,.38)+P.y*.044);
-    float limestone=.2+.62*stratum+.33*mottling+.33*strata;
-    float lay=dot(n,sunDir)*.5+.5;
-    float scrub=smoothstep(.24,.75,noise2(cliff*.19)+.28*stratum-.016*P.y);
-    vec3 limestoneColor=mix(vec3(.08,.097,.11),vec3(.37,.33,.27),smoothstep(.55,1.3,limestone));
-    base=mix(limestoneColor,vec3(.043,.071,.025)*limestone,scrub)*(.59+.38*lay);
-    n=normalize(mix(n,vec3(.24,.76,.5),.79));
+  if(type==15){
+    vec3 slope=normalize(N);
+    vec2 natural=vec2(.94*P.x+.31*P.z,P.y-.25*P.z);
+    vec2 strata=vec2(natural.x+.12*P.y,P.y*1.4+P.x*.13+P.z*.05);
+    float lay=noise2(natural*.121);
+    float ridge=noise2(natural*vec2(.37,.17)+lay);
+    float rock=texture(pictures,vec3(strata*.084,2.)).g;
+    float stone=texture(pictures,vec3((strata.yx+13.)*.36,2.)).g;
+    float cleft=clamp(.5*rock+.48*stone+.31*ridge,0.,1.25);
+    vec3 cliffs=mix(vec3(.098,.115,.132),vec3(.425,.407,.355),cleft);
+    float cover=smoothstep(.55,.91,slope.y+.17*(lay-.57)+.19*(ridge-.45));
+    vec3 scrub=mix(vec3(.028,.041,.019),vec3(.18,.22,.11),smoothstep(.22,.89,lay));
+    float forest=noise2(P.xz*.8)*.59+noise2(P.xz*2.)*.41;
+    vec3 mountain=mix(cliffs,scrub*(.34+forest*1.23),cover);
+    base=mix(C,mountain,smoothstep(.2,4.2,P.y));
+    float ledges=noise2(strata*vec2(.57,1.1)+lay*1.7);
+    float ridgeGrain=clamp((stone+ledges)*.88,.27,1.34);
+    float lowland=1.-smoothstep(4.,28.,P.y);
+    base*=.5+.62*ridgeGrain;
+    base=mix(base,base*vec3(.47,.69,.34),lowland*smoothstep(.29,.79,forest));
+    n=normalize(slope+vec3((stone-.5)*.35,0.,(ledges-.5)*.26));
+    rough=.92;
   }
   if(type==11){base*=vec3(.029,.06,.072);metal=.35;rough=.18;}
   if(type==13)base*=vec3(.75,.57,.34);
   if(type==14){if(h(floor(P.xz*55.))<.22)discard;base*=vec3(.86,.52,.095);}
   float wet=0.;
+  vec2 ground=vec2(1.);
   if(type==9||type==14){
+    ground=texture(weather,(P.xz-pavementBounds.xy)/pavementBounds.zw).rg;
     float field=noise2(P.xz*.78)*.73+noise2(P.xz*2.27)*.22+noise2(P.xz*9.)*.1;
-    wet=smoothstep(.49,.69,field+.41*(.49-height)+.13*(noise2(P.xz*21.)-.5));
+    wet=ground.r*smoothstep(.44,.655,field+.41*(.49-height)+.13*(noise2(P.xz*21.)-.5));
     rough=mix(.52,.061,wet);
-    base*=mix(1.16,.57,wet);
+    base*=mix(1.16,.57,wet)*mix(.61,1.,ground.g);
+    base=mix(base,base*vec3(.52,.645,.37),ground.r*(1.-ground.g));
+    // Rough mineral dust remains in the dry seams inside the sheds.
+    base*=mix(vec3(1.19,1.12,1.04),vec3(1.),ground.r);
     n=normalize(mix(n,vec3(0,1,0),wet*.69));
   }
   float ndl=max(0.,dot(n,sunDir)),nv=max(.001,dot(n,v));
-  float visibility=shadowAt(P,N*sign(dot(N,sunDir)));
+  float visibility=type==15?1.:shadowAt(P,N*sign(dot(N,sunDir)));
   vec3 incoming=vec3(3.6,2.95,2.2)*visibility;
   vec3 gi=indirect(n);
   if(type==12){
-    gi+=vec3(.38,.48,.19)*max(0.,dot(-n,sunDir));
+    vec2 leaf=vec2(abs(V.x),V.y);
+    float vein=min(leaf.x,min(abs(.645*leaf.x-leaf.y),abs(.07*leaf.x-leaf.y)));
+    float channel=1.-smoothstep(.001,.014+fwidth(vein)*.36,vein);
+    float pores=noise2(V*35.);
+    base*=vec3(.83,.95,.70)*(.78+.37*pores+.41*channel);
+    float through=max(0.,dot(-n,sunDir));
+    gi+=vec3(.63,.76,.24)*through*(1.-.45*channel);
+    gi+=vec3(.5,.62,.1)*pow(max(0.,dot(-v,sunDir)),5.)*through;
     incoming+=vec3(.96,.89,.66)*visibility;
     ndl=.21+abs(dot(n,sunDir))*.92;
   }
@@ -182,6 +219,15 @@ void main(){
   if(type==0 || type==4) illumination+=vec3(.29,.20,.115);
   if(type==0)base*=vec3(.83,.72,.82);
   if(dist<27.)illumination+=lamp(P,n,vec3(-3.25,3.04,6.83))+lamp(P,n,vec3(4.1,3.38,1.65));
+  if(abs(P.x)>4. && P.y<5. && P.z>-6.){
+    for(int i=0;i<${benchLights.length};i++){
+      vec3 d=benchPosition[i].xyz-P;
+      float range=benchPosition[i].w;
+      float s=dot(d,d);
+      illumination+=benchColor[i]*(max(0.,dot(n,d))*inversesqrt(max(.01,s)))
+        *max(0.,1.-s/(range*range))/(.24+s);
+    }
+  }
   vec3 H=normalize(v+sunDir);
   float nh=max(dot(n,H),0.);
   float r2=max(.005,pow(rough,4.));
@@ -200,33 +246,19 @@ void main(){
     vec4 sc=mirrorClip*vec4(P.x,.0,P.z,1.);
     vec2 q=sc.xy/sc.w*.5+.5+n.xz*(.056+.015*wet);
     vec3 mirror=texture(mirrorImage,clamp(q,.001,.999)).rgb;
-    float f=(.048+.74*pow(1.-nv,4.))*(wet*.85+.06);
+    float f=(.056+.82*pow(1.-nv,4.))*(wet*.93+.037*ground.r);
     rgb=mix(rgb,mirror,f);
   }
   finalColor=vec4(air(rgb,-v,dist,P.y),1.);
 }`;
 
 export function makeWorld(scene,data,U){
-  const surface=new T.ShaderMaterial({uniforms:U,vertexShader:vert,fragmentShader:frag,glslVersion:T.GLSL3,side:T.DoubleSide});
-  const chunks=new Map();
-  for(const t of data.tris){
-    const p=t.pos[0],key=Math.floor(p[0]/12)+','+Math.floor(p[2]/12);
-    if(!chunks.has(key))chunks.set(key,[]);
-    chunks.get(key).push(t);
-  }
-  for(const [key,faces] of chunks){
-    const g=new T.BufferGeometry();
-    for(const [name,source,dim,perVertex] of [['position','pos',3,true],['normal','n',3],['uv','uv',2,true],['bakedUV','lm',2,true],['tint','color',3],['glow','emit',3],['surface','i',1]]){
-      const arr=new Float32Array(faces.length*3*dim);
-      let j=0;
-      for(const t of faces)for(let k=0;k<3;k++){
-        if(dim===1)arr[j++]=t[source];else{const a=perVertex?t[source][k]:t[source];for(let c=0;c<dim;c++)arr[j++]=a[c];}
-      }
-      g.setAttribute(name,new T.BufferAttribute(arr,dim));
-    }
-    g.computeBoundingSphere();
-    const mesh=new T.Mesh(g,surface);mesh.name='cell '+key;mesh.layers.enable(2);scene.add(mesh);
-  }
+  const mask=weatherField(data,materials.indexOf('roof'));
+  const weather=new T.DataTexture(mask.data,mask.width,mask.height,T.RGFormat);
+  weather.minFilter=weather.magFilter=T.LinearFilter;weather.needsUpdate=true;
+  U.weather=uniform(weather);U.pavementBounds=uniform(new T.Vector4(...pavementBounds));
+  const surface=new T.ShaderMaterial({uniforms:{...U,...lightUniforms},vertexShader:vert,fragmentShader:frag,glslVersion:T.GLSL3,side:T.DoubleSide});
+  const batches=batchScene(scene,data.tris,surface);
   for(const {text,center,size,yaw,bg,fg} of data.signs){
     const canvas=document.createElement('canvas');canvas.width=640;canvas.height=Math.ceil(640*size[1]/size[0]);
     const c=canvas.getContext('2d'),w=canvas.width,z=canvas.height;
@@ -236,42 +268,18 @@ export function makeWorld(scene,data,U){
     const sign=new T.Mesh(new T.PlaneGeometry(...size),new T.MeshStandardMaterial({map:tx,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3}));
     sign.position.fromArray(center);sign.rotation.y=yaw;scene.add(sign);
   }
-  return {chunks:chunks.size};
+  return batches;
 }
 
-export function makeEnvironment(scene,U){
+export function makeEnvironment(scene,U,triangles){
   const dome=new T.Mesh(new T.SphereGeometry(395,48,24),new T.ShaderMaterial({
     uniforms:U,side:T.BackSide,depthWrite:false,glslVersion:T.GLSL3,
     vertexShader:`out vec3 ray; void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
     fragmentShader:`in vec3 ray;out vec4 color;
     ${atmosphere}
-    void main(){
-      vec3 d=normalize(ray);
-      vec3 c=sky(d);
-      vec2 p=d.xz/(max(.012,d.y)+.048)*2.4+clockTime*.003;
-      float q=noise2(p)*.55+noise2(p*2.41)*.23+noise2(p*6.73)*.14+noise2(p*14.81)*.08;
-      float f=smoothstep(.51,.72,q)*smoothstep(.01,.1,d.y)*(1.-smoothstep(.22,.54,d.y));
-      color=vec4(mix(c,vec3(2.12,2.08,2.)*(1.35-q*.62),f*.90),1.);
-    }`}));
+    ${cloudLayer}
+    void main(){color=vec4(daylight(normalize(ray)),1.);}`}));
   dome.renderOrder=50;dome.frustumCulled=false;scene.add(dome);
-  const sea=new T.Mesh(new T.PlaneGeometry(324,174,240,110),new T.ShaderMaterial({
-    glslVersion:T.GLSL3,uniforms:U,
-    vertexShader:`uniform float clockTime;out vec3 q;void main(){
-      q=(modelMatrix*vec4(position,1.)).xyz;
-      q.y+=sin(q.z*1.44+.3*q.x+clockTime*1.45)*.049+.028*sin(q.x*2.94+clockTime*2.);
-      gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
-    }`,
-    fragmentShader:`in vec3 q;out vec4 color;
-    ${atmosphere}
-    void main(){
-      vec3 v=normalize(cameraPosition-q);
-      float a=noise2(q.xz*vec2(1.,8.)+.5*clockTime)+noise2(q.xz*vec2(4.,15.)-.7*clockTime)*.5;
-      vec3 n=normalize(vec3(.14*sin(q.x*2.94+clockTime*2.),1.,(a-.75)*.52));
-      vec3 r=reflect(-v,n);
-      float fres=.045+.44*pow(1.-max(0.,dot(n,v)),4.);
-      vec3 rgb=mix(vec3(.009,.206,.285)*(.65+a*.32),sky(r)*.54,fres);
-      rgb+=vec3(3.,2.35,1.5)*pow(max(0.,dot(sunDir,r)),123.);
-      color=vec4(air(rgb,-v,length(cameraPosition-q),0.),1.);
-    }`}));
-  sea.position.set(0,-.62,-105.85);sea.rotation.x=-Math.PI/2;scene.add(sea);
+  dome.layers.enable(3);
+  return seaSurface(scene,U,atmosphere,triangles);
 }

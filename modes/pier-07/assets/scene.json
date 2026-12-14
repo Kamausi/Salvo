@@ -1,9 +1,9 @@
 {
-  "sha256": "152d3f4017ccdbcf73ab226cb9495b53f28ff1ddc4a89dc4f6f02a6b76c12157",
-  "triangles": 89694,
-  "bakeTriangles": 72240,
+  "sha256": "86ec5a5793d77bb672ea7c8bd43bfba41e4630af03aa76a7665f22bf2da9c53d",
+  "triangles": 220273,
+  "bakeTriangles": 133969,
   "charts": 81,
   "density": 4.75,
   "atlasSize": 384,
-  "colliders": 80
+  "colliders": 92
 }

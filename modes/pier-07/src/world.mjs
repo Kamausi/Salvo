@@ -1,5 +1,7 @@
 // Metres, right handed, Y up. All static geometry is constructed here for both backends.
 import {architecture} from './architecture.mjs';
+import {inland} from './inland.mjs';
+import {cargo} from './cargo.mjs';
 import {green} from './green.mjs';
 import {harbor} from './harbor.mjs';
 import {Vector3, Euler, Color} from '../vendor/three.module.min.js';
@@ -24,6 +26,7 @@ export function world(){
     const color=tint(o.color||'#ffffff'),scale=o.tile||1/meters[i];
     const pos=[a,b,c], uv=o.uv||pos.map(([x,y,z])=>Math.abs(n[1])>.68?[x*scale,-z*scale]:[(Math.abs(n[0])>.7?-z:x)*scale,y*scale]);
     const face={pos,n,color,uv,i,emit:o.emit||[0,0,0],lm:[[-1,-1],[-1,-1],[-1,-1]]};
+    if(o.terrain)face.terrain=true;
     if(chart)chart.links.push([face,coords]);
     tris.push(face);
   }
@@ -89,7 +92,7 @@ export function world(){
 }
 export function diffuse(t){return t.color.map((c,k)=>c*base[t.i][k]);}
 
-function quayside({box,tube,beam,sign,rng}){
+function quayside({box,tri,tube,beam,sign,rng}){
   box('paving',[0,-.43,-2.5],[28,.86,33],{bake:true});
   // Low stone waterfront lip with individual curb slabs.
   for(let x=-13;x<14;x++)box('stone',[x+.5,.012,-18.78],[.982,.095,.41],{color:'#d6cfb9'});
@@ -102,38 +105,9 @@ function quayside({box,tube,beam,sign,rng}){
     for(let j=0;j<12;j++)box('metal',[x-.33+.06*j,.017,z],[.029,.021,.48],{color:'#83756d'});
     for(const dz of [-.233,.233])box('metal',[x,.018,z+dz],[.77,.028,.027],{color:'#918478'});
   }
-  function crate(x,z,y,w,angle){
-    const add=(mat,u,h,d,a,b,c,color,solid=false)=>box(mat,[x+u*Math.cos(angle)+d*Math.sin(angle),y+h,z+d*Math.cos(angle)-u*Math.sin(angle)],[a,b,c],{color,rot:[0,angle,0],solid});
-    add('wood',0,w*.45,0,w,w*.9,w,'#b7a98f',true);
-    for(const s of [-1,1]){
-      for(const h of [.065,w*.9-.065]){
-        add('wood',0,h,s*w*.51,w,.104,.048,'#ffe4bd');
-        add('wood',s*w*.51,h,0,.048,.104,w,'#ffe4bd');
-      }
-      for(const t of [-1,1])add('wood',s*(w*.5-.043),w*.45,t*w*.505,.088,w*.90,.067,'#fff2dc');
-      for(const u of [-w*.31,w*.31])add('metal',u,w*.45,s*(w*.5+.042),.03,w*.90,.012,'#7e756b');
-    }
-    add('plain',.015,w*.51,w*.504,.26,.12,.014,'#d8c6a6');
-  }
   for(const [x,z,w] of [[-3.03,7.22,.89],[-2.97,-2.54,.95],[-2.92,-3.46,.67],[3.78,-3.7,.8],[3.78,-4.66,.87],[-6.4,-14.5,.99],[6.8,-15.4,.94],[7.7,-15.48,.68],[-2.8,11.8,.97],[-9.88,-7.6,.86]]){
-    crate(x,z,0,w,rng()*.25-.125);
-    if(rng()>.55&&z<0)crate(x,z,w*.9,w*.8,-.17);
+    cargo(box,beam,x,z,0,w,rng()*.25-.125);
+    if(rng()>.55&&z<0)cargo(box,beam,x,z,w*.9,w*.8,-.17);
   }
-  // A closing workshop wall facing the inland route, and return walls.
-  box('plaster',[0,3.7,13.58],[27,7.4,.6],{bake:true,solid:true});
-  for(let i=-2;i<=2;i++) {
-    box('teal',[i*5.2,1.68,13.25],[4.32,3.35,.1]);
-    box('rust',[i*5.2,3.47,13.05],[4.7,.13,.64]);
-    for(let j=-2;j<=2;j++)box('glass',[i*5.2+j*.76,5.07,13.22],[.69,1.6,.09]);
-    for(const d of [-1,1])box('stone',[i*5.2+2.27*d,2.85,13.18],[.21,5.7,.26]);
-  }
-  sign('MAGAZZINI   •   07',[0,3.98,13.12],[4.1,.69],Math.PI,{bg:'#244743',fg:'#f2e0b9'});
-  for(const s of [-1,1]){
-    box('stone',[s*12.92,.71,-2.5],[.31,1.42,33],{solid:true,bake:true});
-    for(let j=0;j<9;j++){
-      const h=4+rng()*8;
-      box(j%3?'plaster':'ochre',[s*(17+rng()*5),h/2,13.4-j*3.5],[6,h,3.6],{color:'#cabfb0'});
-      for(let r=0;r<2;r++)box('teal',[s*13.91,2.7+r*2.8,14-j*3.5],[.09,1.49,.81]);
-    }
-  }
+  inland({box,tri,tube,beam,sign,rng});
 }
