@@ -20,7 +20,18 @@ const SalvoScatter=(()=>{
       const i=4*(y*n+x),u=x/63.5-1,v=y/63.5-1;
       const noise=.12*Math.sin(18*u+3*Math.sin(6*v))+.14*Math.cos(11*v-7*u);
       const grit=rand(),r=Math.max(0,1-u*u-v*v);
-      if(kind==="oxide"||kind==="cement"){
+      if(kind==="clay"){
+        // Fired clay, with lime adhering to the gutters and fine kiln
+        // streaks running the length of the tile. No metallic flecks.
+        const pores=grit>.965?.62:1;
+        const lime=Math.abs(v)+noise+.21*grit>1.1;
+        const streak=Math.sin(v*97+3*noise+u*.85);
+        const k=Math.min(255,193+noise*92+grit*48+streak*9)*pores;
+        data[i]=k;
+        data[i+1]=lime?255:k*.94;
+        data[i+2]=lime?247:k*.9;
+        data[i+3]=255;
+      }else if(kind==="oxide"||kind==="cement"){
         const oxide=kind==="oxide";
         const seams=Math.abs(Math.sin(15.708*v));
         const worn=grit+noise>1||Math.abs(u)>.96&&grit>.59;
@@ -50,18 +61,46 @@ const SalvoScatter=(()=>{
   function shard(kind){
     const xyz=[],rgb=[],uv=[];
     const rand=stream(179);
-    function tri(a,b,c,k){
+    function tri(a,b,c,k,g=1,bv=1){
       for(const v of [a,b,c]){
         xyz.push(...v);
         const shade=k*(.65+.35*v[1]);
-        rgb.push(shade,shade,shade);
+        rgb.push(shade,shade*g,shade*bv);
         uv.push(v[0]+.5,v[2]+.5);
       }
     }
-    function quad(a,b,c,d,k){
-      tri(a,b,c,k);tri(a,c,d,k);
+    function quad(a,b,c,d,k,g,bv){
+      tri(a,b,c,k,g,bv);tri(a,c,d,k,g,bv);
     }
-    if(kind==="sheet"){
+    if(kind==="coppo"||kind==="channel"||kind==="lath"){
+      // The roof sheds both convex and concave sections. Carry the clay
+      // shell across to its underside for a visible pale broken edge.
+      // Laths use the same sections but split along the grain at the ends.
+      const wood=kind==="lath",up=kind==="coppo",n=wood?6:8;
+      let last;
+      for(let j=0;j<=n;j++){
+        const t=j/n,z=t-.5;
+        const cut=wood?(j%2?.32:.04)*rand():Math.abs(t-.38)*.18;
+        const left=-.5+(j===0?0:cut+.086*rand());
+        const right=.5-(j===n?0:cut+.11*rand()+(wood?0:Math.max(0,.22-Math.abs(t-.69))));
+        const crest=Math.sqrt(Math.max(0,1-4*z*z));
+        const arc=wood?0:up?crest:1-crest;
+        const y=arc*.68,thick=wood?.32+.2*rand():.15+.035*rand();
+        const ridge=wood?.27+rand()*.2:.102;
+        const a=[left,y,z],b=[right,y+ridge,z*(wood?1:.79)];
+        const c=[right,b[1]+thick,b[2]],d=[left,y+thick,z];
+        if(last){
+          const [la,lb,lc,ld]=last;
+          const k=wood?.97+rand()*.54:up?1.17:1.04;
+          quad(ld,d,c,lc,k);
+          quad(la,lb,b,a,.72);
+          quad(la,a,d,ld,1.43,1.32,1.5);
+          quad(lb,lc,c,b,1.65,1.42,1.71);
+        }else quad(a,d,c,b,1.14);
+        if(j===n)quad(a,b,c,d,1.32);
+        last=[a,b,c,d];
+      }
+    }else if(kind==="sheet"){
       // Five pressed ribs interrupted by a diagonal fold. The two torn ends
       // buckle independently and one edge curls back to catch the light.
       const rows=[];
@@ -81,24 +120,26 @@ const SalvoScatter=(()=>{
         const hem=([x,y,z])=>[x+.022,y+.31,z];
         quad(a[0],b[0],hem(b[0]),hem(a[0]),1.86);
       }
-    }else if(kind==="plinth"){
+    }else if(kind==="plinth"||kind==="limestone"){
       // A section of broken precast sill. Chamfered top and bottom edges,
       // an irregular diagonal break and exposed aggregate on the open ends.
       let start,last;
-      const profile=[[0,-.4],[.72,-.5],[.97,-.33],[1,.31],[.55,.49],[0,.41]];
+      const lime=kind==="limestone";
+      const profile=lime?[[0,-.39],[.46,-.33],[.61,-.5],[1,-.39],[.99,.28],[.53,.5],[0,.4]]:
+        [[0,-.4],[.72,-.5],[.97,-.33],[1,.31],[.55,.49],[0,.41]];
       for(let j=0;j<5;j++){
         const section=profile.map(([y,z])=>{
-          const x=j===0?-.5+.14*rand():j===4?.44-.12*z-.09*rand():j*.25-.5;
+          const x=j===0?-.5+(lime?.27:.14)*rand():j===4?.44-.12*z-.09*rand():j*.25-.5;
           return [x,y*(.96-.36*(x+.5)+.04*rand()),z*(1-rand()*.16)];
         });
-        if(last)for(let k=0;k<5;k++){
-          quad(last[k],last[k+1],section[k+1],section[k],[.8,1.43,1.06,1.19,.71][k]);
+        if(last)for(let k=0;k<profile.length-1;k++){
+          quad(last[k],last[k+1],section[k+1],section[k],[.8,1.43,1.06,1.19,.71,.86][k]);
         }
         if(!j)start=section;
         last=section;
       }
-      for(let j=0;j<6;j++){
-        const next=(j+1)%6;
+      for(let j=0;j<profile.length;j++){
+        const next=(j+1)%profile.length;
         tri([-.5,.39,.1],start[next],start[j],1.19-.53*rand());
         tri([.5,.31,.07],last[j],last[next],1.38-.76*rand());
       }
@@ -130,10 +171,11 @@ const SalvoScatter=(()=>{
     return g;
   }
 
-  function create(scene){
-    const oxide=coating("oxide"),cement=coating("cement");
-    const steel=new THREE.MeshStandardMaterial({map:oxide,bumpMap:oxide,bumpScale:.0025,
-      metalness:.18,roughness:.59,vertexColors:true,side:THREE.DoubleSide});
+  function create(scene,map){
+    const town=map===0;
+    const finish=coating(town?"clay":"oxide"),cement=coating("cement");
+    const skin=new THREE.MeshStandardMaterial({map:finish,bumpMap:finish,bumpScale:.0025,
+      metalness:town?0:.18,roughness:town?.86:.59,vertexColors:true,side:THREE.DoubleSide});
     const chalk=new THREE.MeshStandardMaterial({map:cement,bumpMap:cement,bumpScale:.004,
       vertexColors:true,roughness:.89,side:THREE.DoubleSide});
     const matte=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide});
@@ -152,10 +194,16 @@ const SalvoScatter=(()=>{
       scene.add(mesh);
       return mesh;
     }
-    const sheet=pool("sheet",shard("sheet"),steel,3);
-    const trim=pool("trim",shard("trim"),steel,3);
-    const plinth=pool("plinth",shard("plinth"),chalk,2);
-    const wood=pool("sliver",shard("sliver"),matte,4);
+    // Exchange the models in the existing five draws. The two districts
+    // never retain one another's solid geometry or material maps.
+    function solid(yardName,townName,mat,n){
+      const name=town?townName:yardName;
+      return pool(name,shard(name),mat,n);
+    }
+    const sheet=solid("sheet","coppo",skin,3);
+    const trim=solid("trim","channel",skin,3);
+    const plinth=solid("plinth","limestone",chalk,2);
+    const wood=solid("sliver","lath",matte,4);
     const stone=pool("aggregate",shard("stone"),matte,36);
     function mark(name,n,opacity){
       return pool(name,plane,new THREE.MeshBasicMaterial({
@@ -200,42 +248,74 @@ const SalvoScatter=(()=>{
       const dx=Math.cos(angle)*size,dz=Math.sin(angle)*size;
       const metal=kind==="metal",timber=kind==="wood";
       // A dense impact area trails off in the same direction as the grit.
-      place(stain,cx,cz,yaw,size*1.88,1,size*1.15,metal?0xad825d:0xc3b59d);
+      place(stain,cx,cz,yaw,size*1.88,1,size*1.15,town?0xc2845f:metal?0xad825d:0xc3b59d);
       place(stain,cx+dx*.46,cz+dz*.46,-angle,size*1.44,1,size*.52,0xdfc39c);
       if(rand()<.58)place(stain,cx-dx*.32,cz-dz*.32,yaw+.57,size*1.21,1,size*.54,0x9e886e);
       function offcut(mesh,x,z,a,len,depth,height,col){
         place(mesh,x,z,a,len,height,depth,col,.69+rand()*.44);
         place(contact,x,z,a,len*1.64,1,depth*1.68+height*.92,0x17110e);
       }
-      if(metal){
-        const n=rand()<.5?3:2;
-        for(let i=0;i<n;i++){
-          const shift=[0,.34,-.32][i],len=size*(i?.43+rand()*.46:.87+rand()*.57);
-          const paint=i===1?pick([0xafa99d,0x818a91,0xb25029]):pick([0xbb5d35,0xbf724b,0x984226,0xa25f3d]);
-          offcut(sheet,cx+shift*dx,cz+shift*dz,yaw+i*(.62+rand()*1.25),
-            len,len*(.29+rand()*.37),Math.min(.079,len*.13),paint);
+      if(town){
+        // In the piazza mixed masonry brings the roof courses down with
+        // it. Pitch the larger fragments along the fall line, clustering
+        // the smaller channels alongside their broken convex neighbours.
+        const clay=[0xb35832,0x993e26,0xca693b,0x9e4528,0xd7804c,0x843b27];
+        const lead=(rand()-.5)*.85,across=.13+rand()*.18;
+        const pairs=timber?Math.floor(rand()*2):1+Math.floor(rand()*3);
+        for(let i=0;i<pairs;i++){
+          const t=lead+(i-1)*.18,side=(rand()-.5)*.5;
+          const x=cx+dx*t-dz*side,z=cz+dz*t+dx*side;
+          const len=Math.min(size*.8,.23+rand()*.24);
+          const depth=Math.min(.215,len*(.43+rand()*.29));
+          offcut(sheet,x,z,yaw+(rand()-.5)*1.61,len,depth,
+            Math.min(.079,depth*.48),pick(clay));
+          offcut(trim,x+dz*across,z-dx*across,yaw+(rand()-.5)*3.2,
+            len*(.4+.43*rand()),depth*.77,Math.min(.057,depth*.3),pick(clay));
         }
-      }
-      if(!timber&&(!metal||rand()<.38)){
-        const n=metal?1:2;
-        for(let j=0;j<n;j++){
-          const offset=j?-.33:.16,len=size*(.42+rand()*.55);
-          offcut(plinth,cx+dx*offset,cz+dz*offset,yaw+(rand()-.5)*1.64,len,
-            Math.min(.37,len*(.21+.26*rand())),Math.min(.079,len*.19),pick([0xbeb6a6,0xd6c7b6,0xada393]));
+        const blocks=timber?0:rand()<.63?1:2;
+        for(let i=0;i<blocks;i++){
+          const t=i?-.28:.07,len=Math.min(.81,size*(.19+.42*rand()));
+          offcut(plinth,cx+dx*t,cz+dz*t,yaw+(rand()-.5)*2.3,len,
+            Math.min(.271,len*.61),Math.min(.079,len*.21),pick([0xe4cfaa,0xd7bb92,0xbda37b]));
         }
-      }
-      if(timber){
-        for(let i=0;i<4;i++){
-          const len=size*(.19+.47*rand());
-          offcut(wood,cx+dx*i*.105,cz+dz*i*.105,yaw+(rand()-.5)*1.21,len,
-            len*(.09+.19*rand()),Math.min(.049,len*.08),pick([0xc49662,0x846044,0x704730]));
+        const laths=timber?4:1+Math.floor(2*rand());
+        for(let i=0;i<laths;i++){
+          const t=.27*rand()-.19,side=.41*(rand()-.5),len=size*(.25+rand()*.52);
+          const depth=Math.min(.116,len*(.068+rand()*.09));
+          offcut(wood,cx+dx*t-dz*side,cz+dz*t+dx*side,yaw+(rand()-.5)*2,
+            len,depth,Math.min(.069,depth*.54),pick([0x73442a,0x8d5734,0x544033,0xb38353]));
         }
       }else{
-        const n=metal?2+Math.floor(rand()*2):rand()<.62?1:0;
-        for(let i=0;i<n;i++){
-          const r=[.37,-.43,.16][i],len=size*(.43+rand()*.81);
-          offcut(trim,cx+dx*r,cz+dz*r,yaw+(rand()-.5)*2.32,len,.059+rand()*.12,
-            Math.min(.079,len*.107),pick([0xd5d3ca,0xaaa496,0x727c81,0xad603d]));
+        if(metal){
+          const n=rand()<.5?3:2;
+          for(let i=0;i<n;i++){
+            const shift=[0,.34,-.32][i],len=size*(i?.43+rand()*.46:.87+rand()*.57);
+            const paint=i===1?pick([0xafa99d,0x818a91,0xb25029]):pick([0xbb5d35,0xbf724b,0x984226,0xa25f3d]);
+            offcut(sheet,cx+shift*dx,cz+shift*dz,yaw+i*(.62+rand()*1.25),
+              len,len*(.29+rand()*.37),Math.min(.079,len*.13),paint);
+          }
+        }
+        if(!timber&&(!metal||rand()<.38)){
+          const n=metal?1:2;
+          for(let j=0;j<n;j++){
+            const offset=j?-.33:.16,len=size*(.42+rand()*.55);
+            offcut(plinth,cx+dx*offset,cz+dz*offset,yaw+(rand()-.5)*1.64,len,
+              Math.min(.37,len*(.21+.26*rand())),Math.min(.079,len*.19),pick([0xbeb6a6,0xd6c7b6,0xada393]));
+          }
+        }
+        if(timber){
+          for(let i=0;i<4;i++){
+            const len=size*(.19+.47*rand());
+            offcut(wood,cx+dx*i*.105,cz+dz*i*.105,yaw+(rand()-.5)*1.21,len,
+              len*(.09+.19*rand()),Math.min(.049,len*.08),pick([0xc49662,0x846044,0x704730]));
+          }
+        }else{
+          const n=metal?2+Math.floor(rand()*2):rand()<.62?1:0;
+          for(let i=0;i<n;i++){
+            const r=[.37,-.43,.16][i],len=size*(.43+rand()*.81);
+            offcut(trim,cx+dx*r,cz+dz*r,yaw+(rand()-.5)*2.32,len,.059+rand()*.12,
+              Math.min(.079,len*.107),pick([0xd5d3ca,0xaaa496,0x727c81,0xad603d]));
+          }
         }
       }
       const n=(timber?9:metal?17:25)+Math.floor(rand()*12);
@@ -244,7 +324,8 @@ const SalvoScatter=(()=>{
         const radius=(.17+t*.94)*size;
         const x=cx+Math.cos(a)*radius,z=cz+Math.sin(a)*radius;
         const len=(.031+.248*rand()**2)*(1-.58*t)*Math.min(1,size*1.45);
-        const col=pick([0xb5a790,0xd4c3b1,0x847766,0x706354,0xaca598,0xdfccb5]);
+        const col=town?pick([0xe0c49a,0x9d4926,0xceaf88,0xa48866,0xc66b42,0xf0dcbc,0x85634f]):
+          pick([0xb5a790,0xd4c3b1,0x847766,0x706354,0xaca598,0xdfccb5]);
         const depth=len*(.45+.51*rand()),height=Math.min(.075,len*(.26+.49*rand()));
         offcut(stone,x,z,a,len,depth,height,col);
       }

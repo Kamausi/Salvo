@@ -3,7 +3,7 @@
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const assert=require("node:assert/strict"),THREE=require("../src/vendor/three-r128.js");
 const read=file=>fs.readFileSync(path.join(__dirname,"../src/environment",file+".js"));
-const {create}=vm.runInNewContext(read("fracture-skin")+"\nSalvoFractureSkin",{THREE});
+const {create}=vm.runInNewContext(read("fracture-skin")+"\nSalvoFractureSkin",{THREE,Math});
 const group=new THREE.Group(),opaque=new THREE.MeshStandardMaterial(),trim=opaque.clone();
 const panel={i:47,x0:-2,x1:2,y0:0,h:2,z0:-.1,z1:.1};
 function skin(id,z,material,indexed){
@@ -134,3 +134,87 @@ assert.deepEqual(folded,foldedWall("+x",123));
 assert.notDeepEqual(folded,foldedWall("+x",129));
 foldedWall("-z",29);
 console.log("Seeded cladding folds, normal response, reverse faces, lightmap UVs and release continuity passed.");
+
+// Old Town cuts use the bearing wall and seam coordinates, not the random
+// state of a moving piece. Check both orientations, a four-way intersection,
+// two independently released halves, and closed sections viewed edge-on.
+function plaster(face,id=81){
+  const horizontal=face.endsWith("z"),axis=horizontal?"x":"z",depth=horizontal?"z":"x";
+  const width=3.625,height=2.5,thickness=.1875,mid=-4.375,across=9.125;
+  const wall={i:id,role:"wall",face,y0:1,h:1+height,
+    [axis+"0"]:mid-width/2,[axis+"1"]:mid+width/2,
+    [depth+"0"]:across-thickness/2,[depth+"1"]:across+thickness/2};
+  // A dense enough indexed run to exercise on-demand range culling.
+  const g=new THREE.BoxGeometry(wall.x1-wall.x0,height,wall.z1-wall.z0,12,7,4)
+    .translate((wall.x0+wall.x1)/2,1+height/2,(wall.z0+wall.z1)/2);
+  const {position:p,uv}=g.attributes;
+  const paint=new Float32Array(3*p.count);
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    uv.setXY(i,x*.4+z*.09,y*.2);
+    paint.set([.31+.02*x,.12*y,.29+.02*z],3*i);
+  }
+  const uv2=uv.clone();
+  for(let i=0;i<uv.count;i++)uv2.setXY(i,.21+.37*uv.getX(i),.45+.63*uv.getY(i));
+  g.setAttribute("color",new THREE.BufferAttribute(paint,3));
+  g.setAttribute("bid",new THREE.BufferAttribute(new Float32Array(p.count).fill(id+1),1));
+  g.setAttribute("uv2",uv2);
+  const scene=new THREE.Group();
+  scene.add(new THREE.Mesh(g,opaque));
+  const split=create(scene,0),original=p.array.slice(),corners=new Map(),line=[];
+  let area=0,volume=0;
+  for(let a=0;a<2;a++)for(let j=0;j<2;j++){
+    const body={...wall,[axis+"0"]:mid+(a-1)*width/2,[axis+"1"]:mid+a*width/2,
+      y0:1+j*height/2,h:1+(j+1)*height/2};
+    const m=split(wall,body,a+491*j);
+    assert.equal(m.userData.stoneCore,true);
+    assert.equal(m.scale.lengthSq(),3,"must not shrink before separation");
+    assert.equal(m.material[0],opaque);
+    const {position:q,uv:t,uv2:light,color,normal,bid}=m.geometry.attributes;
+    const seam=m.geometry.groups.at(-1).start;
+    const repeat=split(wall,body,59843);
+    assert.deepEqual(q.array,repeat.geometry.attributes.position.array);
+    repeat.geometry.dispose();
+    assert(q.count<5000,"excessive subdivision");
+    const v=i=>new THREE.Vector3().fromBufferAttribute(q,i).add(m.position);
+    const flux=new THREE.Vector3();
+    for(let i=0;i<q.count;i+=3){
+      const pa=v(i),pb=v(i+1),pc=v(i+2);
+      const n=new THREE.Vector3().crossVectors(pb.sub(pa),pc.sub(pa));
+      assert(n.lengthSq()>1e-20,"zero-area triangle at clipping knot");
+      flux.add(n);
+      volume+=pa.dot(n)/6;
+      if(i<seam)area+=.5*n.length();
+      for(let k=i;k<i+3;k++){
+        const pt=v(k),norm=new THREE.Vector3().fromBufferAttribute(normal,k);
+        assert.equal(bid.getX(k),0);
+        close(norm.length(),1);
+        if(i<seam){
+          close(t.getX(k),pt.x*.4+pt.z*.09);close(t.getY(k),pt.y*.2);
+          close(light.getX(k),.21+.37*t.getX(k));close(light.getY(k),.45+.63*t.getY(k));
+          close(color.getX(k),.31+.02*pt.x);close(color.getY(k),.12*pt.y);
+          close(color.getZ(k),.29+.02*pt.z);
+        }else{
+          assert(n.dot(norm)>=-1e-8,"inside-out fresh stone face");
+          const key=pt.toArray().map(x=>Math.round(x*10000)).join('/');
+          if(!corners.has(key))corners.set(key,new Set());
+          corners.get(key).add(a*2+j);
+          if(Math.abs(norm[axis])>.72)line.push(pt[axis]-mid);
+        }
+      }
+    }
+    close(flux.length(),0);
+    m.geometry.dispose();
+  }
+  for(const cells of corners.values())assert(cells.size>=2,"unmatched stone return");
+  const span=Math.max(...line)-Math.min(...line);
+  assert(span>.11&&span<.38,"straight or unbounded plaster break");
+  close(area,2*(width*height+width*thickness+height*thickness));
+  close(volume,width*height*thickness);
+  assert.deepEqual(p.array,original);
+  g.dispose();
+  return line;
+}
+assert.notDeepEqual(plaster("+x"),plaster("+x",83));
+plaster("-z");
+console.log("Vellara wall seams interlock across both axes, close the exposed core and preserve paint, UVs and volume.");

@@ -1,4 +1,4 @@
-// Static CC0 props from tools/cook_props.py. Decode only for the district
+// Ferro CC0 props and original Blender assets. Decode only for the district
 // currently being assembled. Geometry then lives in the usual world batches.
 const propSources=new Map();
 const ferroLibrary={
@@ -29,8 +29,8 @@ const ferroLibrary={
 };
 
 function readPropGeometry(encoded){
-  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-  const view=new DataView(bytes.buffer);
+  const bytes=typeof encoded==="string"?Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)):encoded;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   const n=view.getUint32(0,true),tri=view.getUint32(4,true);
   if(!n || n>65535 || !tri || tri%3 || 32+16*n+2*tri!==bytes.length)
     throw Error("Invalid prop geometry header");
@@ -51,22 +51,47 @@ function readPropGeometry(encoded){
   return g;
 }
 
-function ferroProp(id,f,u,y,out){
-  const [mesh,albedo,normal,orm]=ferroLibrary[id],key="dock_"+id;
+// The Blender recipes preserve bottom-up UVs and OpenGL normal maps. The
+// original glTF models have top-left UVs, including the tangent Y sign.
+const balanceLibrary={
+  pan:[
+    "@@SALVO_ASSET:assets/props/vellara/pan.bin@@",
+    "@@SALVO_ASSET:assets/props/vellara/pan_diff.webp@@",
+    "@@SALVO_ASSET:assets/props/vellara/pan_nor_gl.webp@@",
+    "@@SALVO_ASSET:assets/props/vellara/pan_arm.webp@@"
+  ],
+  weight:[
+    "@@SALVO_ASSET:assets/props/vellara/weight.bin@@",
+    "@@SALVO_ASSET:assets/props/vellara/weight_diff.webp@@",
+    "@@SALVO_ASSET:assets/props/vellara/weight_nor_gl.webp@@",
+    "@@SALVO_ASSET:assets/props/vellara/weight_arm.webp@@"
+  ]
+};
+function placeProp(key,assets,f,u,y,out,flipY,metalness=1){
+  const [mesh,albedo,normal,orm]=assets;
   if(!MAT[key]){
     const map=loadSurfaceTexture(albedo),normalMap=loadSurfaceTexture(normal,true);
     const packed=loadSurfaceTexture(orm,true);
-    // glTF UVs retain top-left texture origins. Only albedo is sRGB.
-    for(const tex of [map,normalMap,packed])tex.flipY=false;
+    for(const tex of [map,normalMap,packed]){
+      tex.flipY=flipY;
+      if(flipY)tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+    }
     const m=std({map,normalMap,roughnessMap:packed,metalnessMap:packed,
-      roughness:1,metalness:id==="old_tyre"?0:1,aoMap:packed,aoMapIntensity:.86,
-      normalScale:new THREE.Vector2(1,-1),side:THREE.DoubleSide});
+      roughness:1,metalness,aoMap:packed,aoMapIntensity:.86,
+      normalScale:new THREE.Vector2(1,flipY?1:-1),side:THREE.DoubleSide});
+    if(assets===balanceLibrary.pan||assets===balanceLibrary.weight)shopFinish(m,1.48);
     MAT[key]=m;
     SHARED_MATS.add(m);
   }
   if(!BK[key])BK[key]=new Batch();
-  if(!propSources.has(id))propSources.set(id,readPropGeometry(mesh));
-  fput(key,propSources.get(id),f,u,y,out,"#ffffff");
+  if(!propSources.has(key))propSources.set(key,readPropGeometry(mesh));
+  fput(key,propSources.get(key),f,u,y,out,"#ffffff");
+}
+function ferroProp(id,f,u,y,out){
+  placeProp("dock_"+id,ferroLibrary[id],f,u,y,out,false,id==="old_tyre"?0:1);
+}
+function balanceProp(id,f,u,y,out){
+  placeProp("balance_"+id,balanceLibrary[id],f,u,y,out,true);
 }
 function clearPropSources(){
   for(const g of propSources.values())g.dispose();
@@ -108,4 +133,107 @@ function ferroDockGear(f,u){
     fbox("metal",f,u+du,1.824,.261,.047,.103,.041,p.edge);
   }
   if(ring)yardLamp(f,u,2.46);
+}
+
+// Hand-thrown water pitchers from the Well Street shop. The wheel,
+// thumb-pulled lip, hollow interior and strap handle use the Blender mesh.
+// The glaze follows the wheel profile across the seam. Paint in texture
+// space with an independent seed so dressing never advances the street RNG.
+function vellaraMaiolica(g,w,h){
+  const r=rng32(0x52a911),wrap=w*.79;
+  const cream=g.createLinearGradient(0,0,0,h);
+  for(const [at,col] of [[0,"#b8a17e"],[.09,"#ffeac3"],[.53,"#f4e3c2"],[.82,"#dbc49b"],[1,"#844025"]])
+    cream.addColorStop(at,col);
+  g.fillStyle=cream;g.fillRect(0,0,w,h);
+  const cobalt="#164d72",mid="#357f83",yellow="#e4aa30";
+  for(const [at,size,ink] of [[0,7,cobalt],[10,2,mid],[26,5,yellow],[41,8,cobalt],
+      [120,3,mid],[135,4,cobalt],[209,4,cobalt],[218,2,mid],[237,6,"#af703a"]]){
+    g.fillStyle=ink;
+    for(let x=0;x<w;x++){
+      const t=2*Math.PI*x/wrap;
+      g.fillRect(x,at+1.11*Math.sin(t*4)+.42*Math.sin(17*t),1,size+r());
+    }
+  }
+  g.save();g.beginPath();g.rect(0,0,wrap,h);g.clip();
+  for(let i=0;i<10;i++){
+    g.save();
+    g.translate((i+.5)*wrap/10,171+3*r());
+    g.scale(.83,.92);g.rotate(r()*.34-.17);
+    for(let j=0;j<6;j++){
+      g.rotate(Math.PI/3);
+      g.beginPath();g.ellipse(0,-13,5+r()*2,9+r()*2,.09,0,Math.PI*2);
+      g.fillStyle=j%2?mid:cobalt;g.fill();
+    }
+    g.beginPath();g.arc(0,0,7,0,Math.PI*2);g.fillStyle=yellow;g.fill();
+    g.restore();
+    g.save();g.translate((i+.5)*wrap/10,74);g.rotate(i%2?.61:-.61);
+    g.fillStyle=i%2?mid:cobalt;g.beginPath();
+    g.moveTo(0,-21);g.quadraticCurveTo(-19,0,0,21);g.quadraticCurveTo(21,0,0,-21);g.fill();
+    g.strokeStyle="#efdfa8";g.lineWidth=1.8;g.beginPath();g.moveTo(0,-13);g.lineTo(0,15);g.stroke();
+    g.restore();
+  }
+  g.restore();
+  g.fillStyle=cobalt;g.fillRect(w*.806,0,w*.194,h);
+  const im=g.getImageData(0,0,w,h);
+  for(let y=0;y<h;y++){
+    const band=2*Math.sin(y*.82)+r()*2;
+    for(let x=0;x<w;x++){
+      const k=4*(x+y*w),v=band+(r()+r()-1)*11-(r()<.005?31:0);
+      for(let c=0;c<3;c++)im.data[k+c]+=v;
+    }
+  }
+  g.putImageData(im,0,0);
+}
+
+// Expand only the Foil chart seams. A face must still reference exactly
+// the same source vertices, in the same order, as the painted original.
+function splitLightUV(source,encoded){
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+  if(bytes.length<8)throw Error("Invalid UV atlas dimensions");
+  const v=new DataView(bytes.buffer),count=v.getUint32(0,true),length=v.getUint32(4,true);
+  if(!count||count>65535||length!==source.index.count||bytes.length!==8+count*6+length*2)
+    throw Error("Invalid UV atlas dimensions");
+  const result=new THREE.BufferGeometry(),uv2=new Float32Array(count*2),indices=new Uint16Array(length);
+  const lookup=new Uint16Array(count);
+  for(let i=0;i<count;i++){
+    const off=8+i*6;
+    lookup[i]=v.getUint16(off,true);
+    if(lookup[i]>=source.attributes.position.count)throw Error("UV atlas vertex out of bounds");
+    uv2[2*i]=v.getUint16(off+2,true)/65535;
+    uv2[2*i+1]=v.getUint16(off+4,true)/65535;
+  }
+  for(let i=0;i<length;i++){
+    indices[i]=v.getUint16(8+6*count+2*i,true);
+    if(lookup[indices[i]]!==source.index.getX(i))throw Error("UV atlas topology changed");
+  }
+  for(const [key,attr] of Object.entries(source.attributes)){
+    const dst=new THREE.BufferAttribute(new Float32Array(count*attr.itemSize),attr.itemSize);
+    for(let i=0;i<count;i++)dst.copyAt(i,attr,lookup[i]);
+    result.setAttribute(key,dst);
+  }
+  result.setIndex(new THREE.BufferAttribute(indices,1));
+  result.setAttribute("uv2",new THREE.BufferAttribute(uv2,2));
+  return result;
+}
+
+function vellaraEwer(f,u,y,out){
+  const key="vellaraEwer";
+  if(!MAT[key]){
+    const map=canvasTex(512,256,vellaraMaiolica);
+    const relief=reliefMaps(map,.055,.25,.68);
+    map.wrapT=relief.n.wrapT=relief.r.wrapT=THREE.ClampToEdgeWrapping;
+    for(const t of [map,relief.n,relief.r])SHARED_TEX.add(t);
+    const aoMap=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/ewer_ao.webp@@",true);
+    aoMap.wrapS=aoMap.wrapT=THREE.ClampToEdgeWrapping;
+    MAT[key]=std({map,normalMap:relief.n,roughnessMap:relief.r,roughness:.82,aoMap,aoMapIntensity:.72});
+    shopFinish(MAT[key],.46);
+    SHARED_MATS.add(MAT[key]);
+  }
+  if(!BK[key])BK[key]=new Batch();
+  if(!propSources.has(key)){
+    const g=readPropGeometry("@@SALVO_ASSET:assets/props/vellara/ewer.bin@@");
+    propSources.set(key,splitLightUV(g,"@@SALVO_ASSET:assets/props/vellara/ewer.uv2@@"));
+    g.dispose();
+  }
+  fput(key,propSources.get(key),f,u,y,out,"#ffffff",{ry:-.29});
 }

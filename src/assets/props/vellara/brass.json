@@ -1,0 +1,100 @@
+{
+  "format": "SALVO static mesh 1",
+  "units": "metres",
+  "uvOrigin": "bottom-left",
+  "channels": {
+    "diff": "sRGB",
+    "nor_gl": "tangent +Y",
+    "arm": [
+      "white",
+      "roughness",
+      "metalness"
+    ]
+  },
+  "inputs": {
+    "tools/studio/brass_scene.py": {
+      "bytes": 3744,
+      "sha256": "d6bc1b77eba8831f2afa05258596e69693252ede767026baf7e026c2e0aae80e"
+    },
+    "tools/studio/wear.py": {
+      "bytes": 6454,
+      "sha256": "bc89b1cb6cb1c5da3a6e87e0b05b1099c7b9864945690dbea01933b13b02b21f"
+    },
+    "tools/studio/brass.py": {
+      "bytes": 7065,
+      "sha256": "cc5316406006177f048e5c0c1b9c4ac7ee2d111d36b89ce0174f6a5649cd6f3a"
+    },
+    "tools/cook_props.py": {
+      "bytes": 12387,
+      "sha256": "735eba1ac7afbb770adafa3304b2c056345d01b8309ef5ec1ada9b0f37511761"
+    }
+  },
+  "models": [
+    {
+      "name": "pan",
+      "vertices": 1105,
+      "indices": 6144,
+      "bounds": [
+        -0.13300000131130219,
+        0.0,
+        -0.13300000131130219,
+        0.13300000131130219,
+        0.05299999937415123,
+        0.13300000131130219
+      ],
+      "width": 512,
+      "height": 256,
+      "files": {
+        "pan.bin": {
+          "bytes": 30000,
+          "sha256": "c03387ec5b02ffbb2022e94ea20a77a738a82911a25ec491d626937f857c6742"
+        },
+        "pan_diff.webp": {
+          "bytes": 33108,
+          "sha256": "d7488ecfc9bdcba78d839358d193a6f96e536a0f9bf02509339999e20054156e"
+        },
+        "pan_nor_gl.webp": {
+          "bytes": 40020,
+          "sha256": "a0430cdd89722c5cc7f951b7242c2b99b8faf5110df4b36f303662d012240671"
+        },
+        "pan_arm.webp": {
+          "bytes": 111550,
+          "sha256": "a1c45e2b3b9264baf24fc2d8275ffa563cd89e09f65dcda7a835b892f2aed714"
+        }
+      }
+    },
+    {
+      "name": "weight",
+      "vertices": 820,
+      "indices": 4560,
+      "bounds": [
+        -0.03500000014901161,
+        0.0,
+        -0.03500000014901161,
+        0.03500000014901161,
+        0.10000000149011612,
+        0.03500000014901161
+      ],
+      "width": 256,
+      "height": 256,
+      "files": {
+        "weight.bin": {
+          "bytes": 22272,
+          "sha256": "be16cda2009dea38f7ef893a9ea1860cb0a4a46c9d8654a73f748a3f6b491650"
+        },
+        "weight_diff.webp": {
+          "bytes": 14148,
+          "sha256": "b114edc27c1874e262ed813c3e6fee35802d7f579d2630a4919487b553f2c5e9"
+        },
+        "weight_nor_gl.webp": {
+          "bytes": 29370,
+          "sha256": "226ce2837bbed647564b730f15ea2a3b9b9ecf445e92b6c13561ba50d92484c8"
+        },
+        "weight_arm.webp": {
+          "bytes": 52052,
+          "sha256": "cd500616b79a835b56ea1bb744d059b98fe4f45f56ef44d950d765caf5d21327"
+        }
+      }
+    }
+  ]
+}

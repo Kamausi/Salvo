@@ -223,6 +223,8 @@ function checkMap(map, expectedLevels, expectedDoors, fracture) {
 
 // Both wine annexes are single-storey. Each clock tower has two upper levels.
 checkMap(1, id => id<=7 ? 2 : id<=9 ? 3 : 1, 16); // earlier replays
-const maps = [checkMap(0, id => id===6 || id===7 ? 1 : id>=24 ? 3 : 2, 42),
+const townLevels=id => id===6 || id===7 ? 1 : id>=24 ? 3 : 2;
+checkMap(0,townLevels,42); // earlier replays
+const maps = [checkMap(0,townLevels,42,2),
   checkMap(1, id => id<=7 ? 2 : id<=9 ? 3 : 1, 16, 1)];
 if (process.argv[2]) fs.writeFileSync(process.argv[2],JSON.stringify({simulation:hash(wasm),maps},null,2)+'\n');

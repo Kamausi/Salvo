@@ -276,7 +276,7 @@ function vellaraRoomWindow(f,d,trim){
     const edge=width*.5+.081;
     const w=Math.min(.26,f.W*.5-s*u-edge-.04);
     if(w<.15||h<.68)continue;
-    const linen=new THREE.PlaneGeometry(w,h,16,4);
+    const linen=new THREE.PlaneGeometry(w,h,16,8);
     const {position:p,uv}=linen.attributes;
     const gain=new Float32Array(p.count);
     for(let i=0;i<p.count;i++){
@@ -286,11 +286,18 @@ function vellaraRoomWindow(f,d,trim){
       p.setXYZ(i,p.getX(i)*(1-.76*tie),p.getY(i)+.009*fold+.026*b,.012*fold*(1-.71*tie));
       gain[i]=.875+.17*fold-.15*tie;
     }
+    const center=u+s*(edge+w*.5),[x,z]=fpoint(f,center,.032);
+    linen.rotateY(f.yaw).translate(x,bottom+.5*h,z);
     linen.computeVertexNormals();linen.userData.hearthLight=gain;
-    const center=u+s*(edge+w*.5);
-    fput("fabric",linen,f,center,bottom+.5*h,.032,"#e6d2ac");
-    fbox("metal",f,center,bottom+.25*h,.041,w*.32,.035,.012,"#986b3a");
-    fbox("metal",f,center,top+.022,.023,w+.027,.028,.042,"#665440");
+    const bid=FerroOwners.at(x,top+.022,z);
+    vellaraLinen();
+    // Row 6 of 8 is the brass tie. Both it and the header stay fixed.
+    SalvoCloth.pattern(linen,{material:MAT.vellaraLinen,color:"#f3dfba",
+      wind:.48,seed:17*x+9*z+top,tieRow:6,partIds:bid?[bid-1]:[]});
+    FerroOwners.withId(bid,()=>{
+      fbox("metal",f,center,bottom+.25*h,.041,w*.32,.035,.012,"#986b3a");
+      fbox("metal",f,center,top+.022,.023,w+.027,.028,.042,"#665440");
+    });
   }
 }
 
@@ -317,12 +324,33 @@ function vellaraRoomDoor(f,d,limit,trim){
   vellaraRoomPanel(f,x,y,side ? .029 : .057,4*size,size,label);
 }
 
+// A continuous moulding crosses piers, lintels and sometimes an entire
+// doorway. Split at the actual structural joints. A single bounds lookup
+// can otherwise attach several metres of trim to the wall at right angles.
+// The face tangent flips between the inside and outside of the same wall.
+function vellaraWallStrip(room,f,y,left,right,draw){
+  if(!room?.roof||room.map!==0)return draw(left,right);
+  const b=room.box,onX=!!f.nx,sign=onX?f.tz:f.tx;
+  const mid=onX?b.cz:b.cx;
+  const start=onX?b.z0:b.x0+room.thickness;
+  const end=onX?b.z1:b.x1-room.thickness;
+  for(const p of room.parts){
+    if(p.role!=="wall"||p.face!==f.id||y<p.y0||y>=p.h)continue;
+    const lo=onX?p.z0:p.x0,hi=onX?p.z1:p.x1;
+    // Preserve the small returns around the corners of an outside face.
+    const a=lo<=start+.00001?-Infinity:lo-mid;
+    const z=hi>=end-.00001?Infinity:hi-mid;
+    const l=Math.max(left,sign>0?a:-z),r=Math.min(right,sign>0?z:-a);
+    if(r-l>.00001)FerroOwners.withId(p.i+1,()=>draw(l,r));
+  }
+}
+
 // Lower limewash, scuffed stone plinth and timber chair rail. A continuous
 // UV phase across breaks makes this read as one painted wall. Soft occlusion
 // below the ledge and along the skirting is local to this floor.
-function vellaraWainscot({f,runs},{floor,top,rail},color,trim){
+function vellaraWainscot(room,{f,runs},{floor,top,rail},color,trim){
   const plinth=.143;
-  for(const [a,z] of runs(floor,floor+rail+.034,.119)){
+  function lower(a,z){
     const x=(a+z)*.5,w=z-a;
     const paint=new THREE.PlaneGeometry(w,rail-plinth,1,4);
     const {uv}=paint.attributes;
@@ -333,14 +361,19 @@ function vellaraWainscot({f,runs},{floor,top,rail},color,trim){
     fbox("wood",f,x,floor+rail,.012,w,.066,.024,trim,{tu:1.77});
     fbox("metal",f,x,floor+rail+.022,.025,w,.013,.012,"#b58b55");
   }
-  for(const [a,z] of runs(top-.126,top,.16)){
+  function upper(a,z){
     const x=(a+z)*.5;
     fbox("plaster",f,x,top-.055,.015,z-a,.109,.03,trim,{tu:1.6});
     fbox("wood",f,x,top-.114,.021,z-a,.024,.041,"#dbc8af",{tu:1.33});
   }
+  for(const [a,z] of runs(floor,floor+rail+.034,.119))
+    vellaraWallStrip(room,f,floor+rail*.5,a,z,lower);
+  for(const [a,z] of runs(top-.126,top,.16))
+    vellaraWallStrip(room,f,top-.063,a,z,upper);
 }
 
 function vellaraRoomGallery(storey,trade){
+  storey.dressing=[];
   const {floor,level,runs,lamps,landing}=storey;
   // An arrow only belongs on the approach, never halfway up a stair.
   // Project the landing onto the inner tangent, then choose the nearest
@@ -363,6 +396,7 @@ function vellaraRoomGallery(storey,trade){
   if(guide){
     const {run:{f},u,right}=guide;
     fbox("metal",f,u,floor+1.51,.014,.91,.245,.028,"#ae824e");
+    storey.dressing.push({f,u,w:.91});
     vellaraRoomPanel(f,u,floor+1.51,.031,.884,.221,16+Math.min(3,level)*2+Number(right));
   }
   const middle=floor+1.526;
@@ -380,6 +414,7 @@ function vellaraRoomGallery(storey,trade){
   fbox("wood",f,u,middle,.017,width+.122,height+.122,.034,"#865c3f",{tu:1.17});
   fbox("metal",f,u,middle,.035,width+.079,height+.079,.008,"#be9046");
   fbox("plain",f,u,middle,.039,width+.053,height+.053,.006,"#e9d7b1");
+  storey.dressing.push({f,u,w:width+.122});
   vellaraRoomPanel(f,u,middle,.045,width,height,level?(trade+level*3)%8:trade,true);
 }
 
@@ -450,11 +485,12 @@ function vellaraRoomFinish(room,S){
   const trade=district<0?4:district;
   const paint=VELLARA_PRINTS[trade][5];
   const trim=mixHex(S.trim,"#d8c19f",.45);
-  for(const storey of vellaraRoomLayout(room)){
+  const layout=vellaraRoomLayout(room);
+  for(const storey of layout){
     const {top,sides,lamps,level}=storey;
     const color=mixHex(paint,S.wall,level ? .37 : .12);
     for(const side of sides){
-      vellaraWainscot(side,storey,color,trim);
+      vellaraWainscot(room,side,storey,color,trim);
       for(const d of side.bays){
         if(d.door)vellaraRoomDoor(side.f,d,top,trim);
         else vellaraRoomWindow(side.f,d,trim);
@@ -464,4 +500,5 @@ function vellaraRoomFinish(room,S){
     for(const lamp of lamps)vellaraOpalLamp(lamp);
     vellaraRoomGallery(storey,trade);
   }
+  return layout;
 }

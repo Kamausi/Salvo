@@ -61,6 +61,17 @@ TARGETS = {
     'varn': (53, -7.6, 56.6, -.5, .53, 46.99),
 }
 
+# One uninterrupted collapse per district. Reuse the same marks at every
+# phase, with simulation-derived eye heights. Each tuple ends in vertical FOV.
+COLLAPSE_VIEWS = {
+    'ferro': [('', [-14.7,-23.3,-22.1,2.25,-26.4], 56),
+              ('side-', [-16.9,-28.65,-21.9,1.74,-26.75], 63),
+              ('reverse-', [-28.6,-23.12,-23.9,1.82,-26.35], 66)],
+    'vellara': [('', [0,16.15,-8.6,2.81,12.55], 62),
+                ('side-', [-3.1,21.6,-9.85,2.66,14.4], 64),
+                ('reverse-', [-17.1,4.68,-10.7,2.85,10.96], 67)],
+}
+
 # Stop only the continuous match loop. Leave boot and asynchronous asset
 # decoding active. Production scripts in the HTML are never rewritten.
 SETUP = """tier=>{
@@ -364,8 +375,9 @@ def main():
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
     parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
     parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances')
-    parser.add_argument('--collapse',action='store_true',help='Script a support failure and record gravity, impact, cover and reset in Ferro')
+    parser.add_argument('--collapse',action='store_true',help='Record a local support failure, impact, cover and reset in Ferro or Vellara')
     parser.add_argument('--breakables', action='store_true', help='Audit damage stages and reset')
+    parser.add_argument('--shop-probe', action='store_true', help='Capture the Vellara counter reflection in linear RGBE')
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
@@ -390,8 +402,13 @@ def main():
         parser.error('Use --targets or --view separately')
     if args.coverage and (args.targets or args.view or args.export_light or len(args.maps)!=1):
         parser.error('Use --coverage with one --map and no other camera or export options')
-    if args.collapse and (args.maps!=['ferro'] or args.view or args.coverage or args.export_light or args.landing):
-        parser.error('Use --collapse with only --map ferro and no custom views')
+    if args.collapse and (len(args.maps)!=1 or args.maps[0] not in COLLAPSE_VIEWS or args.view
+                          or args.coverage or args.export_light or args.landing or args.targets):
+        parser.error('Use --collapse with --map ferro or --map vellara and no other camera options')
+    if args.shop_probe and (args.maps!=['vellara'] or args.rain or args.tier!=3 or
+                            args.export_light or args.collapse or args.view or args.landing or
+                            args.targets or args.coverage or args.portals or args.breakables or args.bloom_check):
+        parser.error('Use --shop-probe with --map vellara --tier 3 and no camera options')
     if args.export_light and (args.rain or args.tier!=3):
         parser.error('Export the static clear-sky geometry with --tier 3 and no --rain')
     if args.source:
@@ -452,6 +469,16 @@ def main():
                     page.wait_for_function("typeof environmentTexturesReady!=='function'||environmentTexturesReady()",polling=50)
                     print(key,record['geometries'],'geometries',record['triangles'],'triangles',flush=True)
                     record['views'] = []
+                    if args.shop_probe:
+                        script = (ROOT/'tools/export_shop_probe.js').read_text()
+                        capture = page.evaluate('('+script+')')
+                        raw = base64.b64decode(capture.pop('data'), validate=True)
+                        if len(raw)!=128*64*4:
+                            raise ValueError('Unexpected shop probe resolution')
+                        record['shopProbe'] = dict(**capture, sha256=sha256(raw).hexdigest())
+                        (args.out/'well-street.rgbe').write_bytes(raw)
+                        output.write_text(json.dumps(report, indent=2)+'\n')
+                        continue
                     if args.export_light:
                         script = (ROOT / 'tools/export_lighting.js').read_text()
                         data = page.evaluate('(' + script + ')')
@@ -478,13 +505,10 @@ def main():
                         plan.append((f'landing-{building:g}-{level:g}-{n}',[building,level,tx,ty,tz],lens))
                     if args.collapse:
                         scenario = (ROOT / 'tools/check_collapse.js').read_text()
-                        # One uninterrupted run, all cameras on the same physics tick.
-                        angles = [('',[-14.7,-23.3,-22.1,2.25,-26.4],56),
-                                  ('side-',[-16.9,-28.65,-21.9,1.74,-26.75],63),
-                                  ('reverse-',[-28.6,-23.12,-23.9,1.82,-26.35],66)]
+                        marks = {}
                         plan = [(prefix+phase,coords,fov)
                                 for phase in ['intact','release','fall','impact','settled','reset']
-                                for prefix,coords,fov in angles]
+                                for prefix,coords,fov in COLLAPSE_VIEWS[key]]
                     for label,coords,lens in plan:
                         try:
                             landing = coords[:2] if label.startswith('landing-') else None
@@ -495,6 +519,11 @@ def main():
                             pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)
                             image.write_bytes(pixels)
                             record['views'].append(dict(path=image.name,sha256=sha256(pixels).hexdigest(),**data))
+                            if args.collapse:
+                                angle = label.rpartition('-')[0]
+                                mark = (data['feet'], data['eye'], data['target'], data['fov'])
+                                if mark != marks.setdefault(angle, mark):
+                                    failure(f'{image.name} camera moved during collapse')
                             # Calibrated for the eight outdoor Old Town cameras only.
                             # Keep the PNG and stats on a failure for diagnosis.
                             if key=='vellara' and not args.view and not args.rain and data['blackSquare']>=5:

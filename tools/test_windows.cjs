@@ -11,7 +11,7 @@ const round = v => +v.toFixed(3);
 function reset(map) {
   x.sim_set_map(map); x.sim_set_mode(0); x.sim_spectate(0); x.sim_set_rules(0);
   x.sim_init(1123, 0, 1, 1, 30);
-  return plans.install(x, {map, fracture:map===1?1:undefined, floorplan:plans.revision});
+  return plans.install(x, {map, fracture:plans.fractureVersion(map), floorplan:plans.revision});
 }
 
 // Project the native boxes into facade coordinates. d points out of the room,
@@ -131,6 +131,15 @@ function probe(room, frame, hole, line, reverse, blocked) {
 
 function checkMap(map, doors, windows) {
   const {rooms}=reset(map);
+  for(const room of rooms.values())for(const part of room.parts){
+    if(part.role!=="cabinet")continue;
+    for(const w of room.windows){
+      if(part.face!==w.face || part.h<=w.bottom || part.y0>=w.top)continue;
+      const along=part.face.endsWith("x")?"z":"x";
+      assert(part[along+"0"]>=w[along+"1"]||part[along+"1"]<=w[along+"0"],
+        room.name+" cabinet obstructs a window");
+    }
+  }
   const walls=[...rooms.values()].flatMap(r=>r.parts.filter(p=>p.role==='wall'));
   const result={map,doors:0,windows:0,trials:0,fixtures:[]};
   for(const room of rooms.values()) for(const group of ['doors','windows']) {

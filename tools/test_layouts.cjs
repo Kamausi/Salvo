@@ -117,7 +117,7 @@ function checkRooms(map, ref, original, layout, table, active) {
     if(room.roofs) {
       expected[id*7+1]=-60;
       expected[id*7+4]=-59;
-      assert.equal(room.roofs.length,4);
+      assert.equal(room.roofs.length,map===0?1:4);
       const area=room.roofs.reduce((a,p)=>a+(p.x1-p.x0)*(p.z1-p.z0),0);
       assert.ok(Math.abs(area-b.w*b.d)<.0001,name+' lost roof coverage');
     }else expected[id*7+1]=hi-.16;
@@ -151,7 +151,7 @@ function checkMap(ref, map) {
       worlds.push(before);
       spawnSlots+=x.sim_ent_count();
       flags+=x.sim_flag_count();
-      const layout = plans.install(x,{map,fracture:map===1?1:undefined,floorplan:active ? plans.revision : undefined});
+      const layout = plans.install(x,{map,fracture:plans.fractureVersion(map),floorplan:active ? plans.revision : undefined});
       const after = snapshot(x,count);
       assert.equal(x.sim_half(),ref.half,'World boundary changed');
       const table = new Float32Array(x.memory.buffer,x.sim_boxes(),x.sim_box_count()*7);

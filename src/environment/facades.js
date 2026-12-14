@@ -67,6 +67,12 @@ function valePalette(b,S,x,z){
   const trim=['#5d725b','#485851','#788773','#475651','#485348'];
   const doors=['#77978a','#799688','#9b8061','#867461','#667968'];
   S.wall=mixHex(S.wall,S.tower?'#eee5d1':paint[Math.floor(5*r)],.61);
+  if(!village&&!S.tower&&Number.isInteger(b.i)){
+    // Alternate washed ochre, clay and pale shell along the narrow streets.
+    // The two sides of the piazza catch quite different amounts of sun.
+    const lime=['#cf8767','#e9bb89','#bf795a','#edcfaa','#d2936d','#e5b795'];
+    S.wall=mixHex(S.wall,lime[(b.i*5+Math.floor(r*3))%lime.length],.48);
+  }
   S.shutter=mixHex(S.shutter,trim[Math.floor(5*r)],village?.83:.68);
   S.door=mixHex(S.door,doors[Math.floor(5*hash3(x,z,r,284))],village?.91:.68);
   S.plinth=mixHex(S.plinth,'#c3b396',.78);
@@ -91,13 +97,15 @@ function rivieraShell(b,S,w,h,d,x,z,room){
     const W=p.x1-p.x0,H=p.h-p.y0,D=p.z1-p.z0;
     const g=new THREE.BoxGeometry(W,H,D,Math.ceil(W/tile),Math.ceil(H/.44),Math.ceil(D/tile));
     const X=(p.x0+p.x1)*.5,Y=(p.y0+p.h)*.5,Z=(p.z0+p.z1)*.5;
-    rivieraPigment(g,X,Y,Z,x,z,h,repeat,lights,p.face);
-    put(stone?"valeStone":"valeLime",g,X,Y,Z,S.wall);
+    rivieraPigment(g,X,Y,Z,x,z,h,repeat,lights,p.face,MAPID===0?room:null);
+    FerroOwners.withId(p.i+1,()=>put(stone?"valeStone":"valeLime",g,X,Y,Z,S.wall));
   }
 }
-function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face){
+function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room){
   const {position:v,normal:n,uv}=g.attributes;
   const gain=new Float32Array(v.count*3);
+  const holes=room&&face?[...room.doors,...room.windows].filter(d=>d.face===face):null;
+  const edge=holes?(face.endsWith("x")?room.box.d:room.box.w)*.5:0;
   for(let i=0;i<v.count;i++){
     const X=v.getX(i)+cx,Y=v.getY(i)+cy,Z=v.getZ(i)+cz;
     const nx=n.getX(i),nz=n.getZ(i);
@@ -112,6 +120,21 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face){
     gain[3*i]=ao*(bias-drip-damp);
     gain[3*i+1]=ao*(bias-drip*.96-damp*1.05);
     gain[3*i+2]=ao*(bias-drip*.88-damp*1.16);
+    if(holes && (face.endsWith("x")?nx:nz)*(face[0]==="+"?1:-1)>0){
+      // Local shadow under eaves, along the stone reveals and at the feet
+      // of the downpipes. Leave the interior wall and lit jambs unchanged.
+      const u=nz*(X-x)-nx*(Z-z);
+      const end=Math.max(0,edge-Math.abs(u));
+      const runoff=Math.exp(-Math.abs(end-.19)*5.6)*(.09+.11*rain);
+      let shade=0;
+      for(const d of holes){
+        const du=Math.max(0,Math.abs(d.u-u)-d.width*.5);
+        const dy=Math.max(0,(d.bottom||0)-Y,Y-(d.top||d.height));
+        shade=Math.max(shade,.23*Math.exp(-5.8*(du+dy)));
+      }
+      const light=Math.max(.48,1-shade-runoff-.19*Math.exp(-Math.abs(Y-.62)*5.4));
+      gain[3*i]*=light;gain[3*i+1]*=light;gain[3*i+2]*=light;
+    }
     if(face && (face.endsWith("x")?nx:nz)*(face[0]==="+"?1:-1)<0) {
       for(const lamp of lights){
         const d2=(X-lamp.x)**2+(Y-lamp.y)**2+(Z-lamp.z)**2;
@@ -497,6 +520,143 @@ function shopAt(f,u,sp,S) {
   if(f.awning)rivieraShade(f,u,3.385,w+.16,id);
 }
 
+// The old stone footing is visible where the lowest coat of lime has
+// spalled away. Carry the plinth's local UVs across its irregular upper
+// edge. Each strip stops at a real jamb and belongs to one piece of wall.
+function vellaraPlinth(f,b,S) {
+  const room=floorplan.rooms.get(b.i);
+  if(!room)return;
+  const doors=f.openings.filter(d=>d.height);
+  for(const p of room.parts){
+    if(p.role!=="wall"||p.face!==f.id||p.y0>.01)continue;
+    const center=f.tx*((p.x0+p.x1)*.5-f.cx)+f.tz*((p.z0+p.z1)*.5-f.cz);
+    const half=(f.nx?p.z1-p.z0:p.x1-p.x0)*.5;
+    const a=center-half, end=center+half;
+    if(half<.14||!exposed(...fpoint(f,center,.13)))continue;
+    const rand=rng32(7817*p.i+193*b.i+f.nz);
+    const left=doors.find(d=>d.u<center),right=doors.find(d=>d.u>center);
+    const mid=((left?left.u+left.width*.5:-f.W*.5-.032)+(right?right.u-right.width*.5:f.W*.5+.032))*.5;
+    FerroOwners.withId(p.i+1,()=>{
+      // Worn limestone toe, darker at the cobbles, with shallow broken
+      // arrises. Build just the exposed section of the profile.
+      const pos=[],tex=[],light=[],indices=[];
+      const n=Math.ceil(half*2/.77),pitch=half*2/n;
+      for(let i=0;i<n;i++){
+        const lo=a+pitch*i+.004,hi=lo+pitch-.008;
+        const top=.113+.027*rand(),d=.073+.013*rand();
+        const tone=.91+.16*rand();
+        const profile=[[.003,d-.009,.29],[.019,d,.43],[top,d-.002,.62],
+          [top+.016,d-.015,.83],[top+.018,.039,.70]];
+        let last;
+        for(const [y,out,gain] of profile){
+          const j=light.length;
+          for(const u of [lo,hi]){
+            pos.push(u,y,out);tex.push((u-mid)/1.27,y/1.27);light.push(tone*gain);
+          }
+          if(last!==undefined)indices.push(last,last+1,j,j,last+1,j+1);
+          last=j;
+        }
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+      g.setAttribute("uv",new THREE.Float32BufferAttribute(tex,2));
+      g.setIndex(indices);g.computeVertexNormals();g.userData.hearthLight=light;
+      fput("valeLime",g,f,0,0,0,mixHex(S.stone,"#7a654c",.33));
+      townVerge.joint(f,p,center,half);
+      if(half<.54 || rand()<.28)return;
+      const width=Math.min(half*1.37,.72+1.34*rand());
+      const u0=a+.16+rand()*(2*half-width-.32),peak=.09+.36*rand();
+      const patch=[],uv=[],shading=[],tris=[];
+      for(let k=0;k<=27;k++){
+        const t=k/27,u=u0+width*t,falloff=Math.sin(t*Math.PI);
+        const y=.603+peak*Math.sqrt(falloff)*(.68+.22*Math.cos(t*11)+.38*rand());
+        const j=shading.length;
+        for(const [v,out,tint] of [[.592,.008,.84],[y,.008,.88+.15*rand()],[y+.017,.002,.44]]){
+          patch.push(u,v,out);uv.push((u-mid)/2.48,(v-.302)/2.48);shading.push(tint);
+        }
+        if(k)for(let l=j;l<=j+1;l++)tris.push(l-3,l,l-2,l-2,l,l+1);
+      }
+      const scar=new THREE.BufferGeometry();
+      scar.setAttribute("position",new THREE.Float32BufferAttribute(patch,3));
+      scar.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+      scar.setIndex(tris);scar.computeVertexNormals();scar.userData.hearthLight=shading;
+      fput("valeStone",scar,f,0,0,0,S.plinth);
+    });
+  }
+}
+
+// A shop shutter folded flat against the street wall. The paired doors
+// open outwards, leaving the full native opening clear even at the hinge.
+function vellaraFoldedDoor(f,side,jamb,width,h,paint,age){
+  const u=jamb+side*(width*.5+.025),edge=width*.5-.044;
+  const wear=mixHex(paint,"#c8b695",.19+.13*age), iron="#42382b";
+  const plank=(dx,y,out,w,height,d,color)=>fbox("valeTimber",f,u+dx,y,out,w,height,d,color,{stretch:true});
+  plank(0,h*.5,.14,width,h-.062,.053,mixHex(paint,"#281f16",.5));
+  for(const s of [-1,1])
+    plank(s*edge,h*.5,.166,.087,h-.074,.033,paint);
+  for(const y of [.143,.812,h-.097])plank(0,y,.166,width-.158,y===.143?.202:.115,.034,paint);
+  for(const [lo,hi] of [[.249,.748],[.878,h-.163]]){
+    const w=width-.211;
+    for(const s of [-1,1]){
+      plank(s*(w*.5+.009),(lo+hi)*.5,.169,.018,hi-lo,.021,wear);
+      plank(0,s<0?lo+.009:hi-.009,.169,w,.018,.021,s<0?wear:paint);
+      plank(s*w*.251,(lo+hi)*.5,.165,w*.49,hi-lo-.041,.015,paint);
+    }
+  }
+  for(const y of [.36,h-.37]){
+    const hook=jamb+side*.069;
+    fput("metal",new THREE.CylinderGeometry(.018,.018,.133,7),f,hook,y,.188,iron);
+    fbox("metal",f,hook+side*.082,y,.187,.175,.039,.014,iron);
+    for(const x of [.049,.143])fput("metal",new THREE.CylinderGeometry(.01,.01,.008,6),
+      f,hook+side*x,y,.197,"#ae895b",{rx:Math.PI*.5});
+  }
+  fbox("metal",f,u, .072,.186,width-.038,.055,.009,"#93734a");
+  const x=u+side*edge;
+  fbox("metal",f,x,1.074,.186,.053,.155,.015,iron);
+  fput("metal",new THREE.SphereGeometry(.024,7,5),f,x,1.11,.207,"#b38b4f");
+  fput("metal",new THREE.TorusGeometry(.032,.006,4,12),f,x,1.084,.218,"#987241");
+}
+
+function vellaraEntries(f,b,S){
+  const n=Math.max(1,Math.floor(f.W/2.5)),spacing=f.W/n;
+  const wear=hash3(f.cx,f.nz,f.cz,b.i);
+  const paint=mixHex(S.door,["#416355","#6b8176","#85513c","#586669"][b.i%4],.67);
+  for(const d of f.openings){
+    if(!d.height)continue;
+    for(const side of [-1,1]){
+      const jamb=d.u+side*d.width*.5;
+      let span=f.W*.5-side*jamb-.48;
+      // Reproduce the bay grid used by house(). A sealed display, window,
+      // lamp or drain in a neighbouring bay takes precedence over the leaf.
+      for(let i=0;i<n;i++){
+        const dist=side*((i+.5)*spacing-f.W*.5-jamb);
+        if(dist>=1.02)span=Math.min(span,dist-Math.max(1.092,spacing*.5-.16));
+      }
+      if(f.vineRoot!==undefined && (f.vineRoot-jamb)*side>-.12)
+        span=Math.min(span,(f.vineRoot-jamb)*side-.203);
+      if(span<.41)continue;
+      const w=d.width*.5-.013,leaf=span>w+.064?w:d.width*.25-.011;
+      const [x,z]=fpoint(f,jamb+side*.24,.14);
+      if(!exposed(x,z))continue;
+      const owner=FerroOwners.at(x,1.24,z);
+      FerroOwners.withId(owner,()=>{
+        if(span>leaf+.064 && leaf>.4 && exposed(...fpoint(f,jamb+side*leaf,.19))){
+          vellaraFoldedDoor(f,side,jamb,leaf,d.height,paint,wear);
+        }else{
+          // Narrow service entrances have only a hooded letter slot and
+          // enamel house number on the masonry beside the portal.
+          const u=jamb+side*.329;
+          fbox("metal",f,u,1.224,.047,.235,.291,.094,paint);
+          fbox("metal",f,u,1.379,.069,.261,.027,.146,"#75583b",{rx:.12});
+          fbox("plain",f,u,1.311,.096,.198,.031,.008,"#211a14");
+          fbox("metal",f,u,1.315,.109,.213,.032,.012,"#a78049",{rx:.46});
+          rivieraNumber(f,u,1.205,.098);
+        }
+      });
+    }
+  }
+}
+
 // Assign a trade to each street address. Other shop bays keep the seeded
 // assortment. Don't add a canopy directly through an upper balcony.
 function rivieraFront(f,b,S) {
@@ -516,14 +676,23 @@ function rivieraFront(f,b,S) {
   }
   if(street)valeGarden(f,b);
   if(street&&MAPID===0)vellaraStreet(f,b,S);
+  if(MAPID===0&&f.openings){
+    vellaraPlinth(f,b,S);
+    vellaraEntries(f,b,S);
+  }
   if(street&&MAPID===4){parishService(f,b);parishFooting(f,817*b.i+7*f.nx+f.nz);}
   if (!street && f.W<4.5) return;
   const trim=mixHex(S.trim,S.wall,.48);
-  fbox("valeLime",f,0,b.h-.232,.055,f.W,.109,.117,trim,{tu:1.5});
+  const room=MAPID===0&&f.openings?floorplan.rooms.get(b.i):null;
+  vellaraWallStrip(room,f,b.h-.232,-f.W/2,f.W/2,(l,r)=>{
+    fbox("valeLime",f,(l+r)*.5,b.h-.232,.055,r-l,.109,.117,trim,{tu:1.5});
+  });
   // A two-course string moulding follows the original ground-floor ceiling.
   if (MAPID===0 && b.h>=5 && b.h<6.7) {
-    fbox("valeLime",f,0,3.131,.033,f.W,.126,.072,S.band,{tu:3});
-    fbox("valeLime",f,0,3.21,.057,f.W,.049,.119,S.stone,{tu:1.5});
+    vellaraWallStrip(room,f,3.16,-f.W/2,f.W/2,(l,r)=>{
+      fbox("valeLime",f,(l+r)*.5,3.131,.033,r-l,.126,.072,S.band,{tu:3});
+      fbox("valeLime",f,(l+r)*.5,3.21,.057,r-l,.049,.119,S.stone,{tu:1.5});
+    });
   }
   // Loft windows for the half storeys missed by the 3.1 m floor cadence.
   // Their layout does not advance the map's dressing random stream.
@@ -1015,6 +1184,7 @@ function valeGarden(f,b){
   }
   const back=bay ? .28 :Math.min(.85,Math.max(0,f.W*.5-.54+dir*anchor));
   const x0=anchor-dir*back,end=dir*(f.W*.5-.433);
+  if(MAPID===0)f.vineRoot=anchor;
   function limb(x,y,u,v,z,w){
     fbox("valeTimber",f,(x+u)*.5,(y+v)*.5,z,Math.hypot(u-x,v-y)+.018,w,w,
          "#745e47",{rz:Math.atan2(v-y,u-x),tu:.69});

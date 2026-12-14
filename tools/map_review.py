@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 
+from collapse_review import PHASES, TICK_RATE
 from visual_review import ROOT, DOCS, KEYS, PIER, digest, encode
 
 CATEGORIES = {
@@ -17,6 +18,7 @@ CATEGORIES = {
 }
 STATES = ('present', 'partial', 'open', 'unsupported', 'na')
 LOCATIONS = (*KEYS, 'pier', 'transfer')
+STRUCTURAL_DISTRICTS = ('vellara', 'ferro')
 
 
 def check_sources(catalog):
@@ -47,6 +49,38 @@ def check_sources(catalog):
 
 def unpack(s):
     return re.sub(r'\[([^]]+)\]\([^)]+\)', r'\1', s).replace('**', '').strip()
+
+
+def collapse_evidence(key, build, asset):
+    """Check the two published stills against the full district sequence."""
+    path = DOCS/(key+'-collapse.json')
+    if not path.is_file():
+        raise ValueError('Missing structural review for '+key)
+    case = json.loads(path.read_text())
+    if case['key'] != key or case['target'] != digest((DOCS/(key+'-collapse.png')).read_bytes()):
+        raise ValueError('Stale breakaway target '+key)
+    if case['build'] != build:
+        raise ValueError('Record the collapse and district walk from the same build for '+key)
+    # The viewer labels its samples by position. Reject swapped phases and
+    # images from a different district even when both tests use the same build.
+    if case['hz'] != TICK_RATE or tuple(p['phase'] for p in case['phases']) != PHASES:
+        raise ValueError('Invalid collapse timeline for '+key)
+    cameras = case['cameras']
+    if set(cameras) != {'Main','Side','Reverse'}:
+        raise ValueError('Missing collapse cameras for '+key)
+    for angle, series in cameras.items():
+        prefix = '' if angle == 'Main' else angle.lower()+'-'
+        if tuple(series) != PHASES or any(
+                frame['path'] != f'{KEYS.index(key)}-{key}-{prefix}{phase}.png'
+                for phase, frame in series.items()):
+            raise ValueError(f'Invalid {angle} collapse frames for {key}')
+    result = dict(phases=case['phases'], build=build)
+    for phase in ('fall','settled'):
+        shot = DOCS/'frames'/f'{key}-{phase}.webp'
+        if digest(shot.read_bytes()) != cameras['Main'][phase]['webp']:
+            raise ValueError('Changed gameplay still '+shot.name)
+        result[phase] = asset(shot)
+    return result
 
 
 def data(standalone):
@@ -89,25 +123,8 @@ def data(standalone):
                          quadrant=index if index < 4 else index-4, evidence=unpack(evidence),
                          walk=unpack(walk), damage=unpack(damage),
                          engine={'pier':'pier','transfer':'sublevel'}.get(key,'classic'))
-        path = DOCS/(key+'-collapse.json')
-        if path.is_file():
-            from collapse_review import PHASES
-            case = json.loads(path.read_text())
-            if case['key'] != key or case['target'] != digest((DOCS/(key+'-collapse.png')).read_bytes()):
-                raise ValueError('Stale breakaway target '+key)
-            cameras = case['cameras']
-            if set(cameras) != {'Main','Side','Reverse'} or any(list(c) != list(PHASES) for c in cameras.values()):
-                raise ValueError('Missing collapse phases '+key)
-            if case['build'] != ledger['views'][key]['source']:
-                raise ValueError('Record the collapse and district walk from the same build')
-            main = cameras['Main']
-            for phase in ('fall','settled'):
-                shot = DOCS/'frames'/f'{key}-{phase}.webp'
-                if digest(shot.read_bytes()) != main[phase]['webp']:
-                    raise ValueError('Changed gameplay still '+shot.name)
-                maps[key][phase] = asset(shot)
-            maps[key]['phases'] = case['phases']
-            maps[key]['build'] = case['build']
+        if key in STRUCTURAL_DISTRICTS or (key in KEYS and (DOCS/(key+'-collapse.json')).is_file()):
+            maps[key].update(collapse_evidence(key, ledger['views'][key]['source'], asset))
     if set(maps) != set(LOCATIONS):
         raise ValueError('The review register must cover every district and standalone scene')
     return dict(maps=maps, gates=gates, categories=catalog['categories'], images=images,

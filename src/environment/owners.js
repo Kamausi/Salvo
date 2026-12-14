@@ -1,4 +1,4 @@
-// Fallback for Ferro accessories authored in world/face coordinates.
+// Fallback for structural accessories authored in world/face coordinates.
 // Explicit part ownership in the caller takes priority. Resolve at batch
 // construction, never re-parent trim to a neighbour after a collapse.
 const FerroOwners = (() => {
@@ -22,7 +22,7 @@ const FerroOwners = (() => {
 
   function begin(room) {
     current=null;
-    if (!room || (room.map!==undefined && room.map!==1)) return;
+    if (!room) return;
     current=cache.get(room);
     if (!current) {
       current=prepare(room);

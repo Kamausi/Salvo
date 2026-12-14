@@ -98,10 +98,25 @@ def mesh(name, raw):
         a, b, c = indices[i:i + 3]
         require(tiles[a] == tiles[b] == tiles[c], f'{name}: UV seam through triangle {i//3}')
 
+    return pack_geometry(positions, normals, uv, indices, tiles)
+
+
+def pack_geometry(positions, normals, uv, indices, tiles=None):
+    """Quantize either licensed glTF or authored Blender coordinates."""
+    count = len(positions)
+    require(0 < count <= 65535 and len(normals) == len(uv) == count, 'Invalid vertex streams')
+    require(indices and len(indices) % 3 == 0 and min(indices) >= 0 and max(indices) < count,
+            'Invalid triangle indices')
+    require(all(len(v) == 3 and all(map(math.isfinite, v)) for v in positions), 'Invalid positions')
+    require(all(len(n) == 3 and abs(math.hypot(*n) - 1) < .0001 for n in normals), 'Invalid normals')
+    if tiles is None:
+        tiles = [(0, 0)] * count
+    require(len(tiles) == count and all(0 <= u-s <= 1 and 0 <= v-t <= 1
+                                       for (u, v), (s, t) in zip(uv, tiles)), 'Invalid UVs')
     axes = list(zip(*positions))
     low = [min(axis) for axis in axes]
     size = [max(axis) - lo for axis, lo in zip(axes, low)]
-    require(all(d > 0 and math.isfinite(d) for d in size), f'{name}: invalid dimensions')
+    require(all(d > 0 and math.isfinite(d) for d in size), 'Invalid dimensions')
     x, y, z = size
     packed = bytearray(HEADER.pack(count, len(indices), -x/2, 0, -z/2, x/2, y, z/2))
     for p in positions:

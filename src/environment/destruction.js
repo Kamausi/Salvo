@@ -1,4 +1,4 @@
-// Local replay contract fracture=1. Native movement, damage, navigation and
+// Local structural replay. Native movement, damage, navigation and
 // score remain authoritative. No physics mutation runs in a render callback.
 const SalvoDestruction = (() => {
   const identity={x:0,y:0,z:0,w:1};
@@ -6,7 +6,7 @@ const SalvoDestruction = (() => {
   const clamp=(x,l,r)=>Math.min(Math.max(x,l),r);
   const nearest=(b,p)=>({x:clamp(p.x,b.x0,b.x1),y:clamp(p.y,b.y0,b.h),z:clamp(p.z,b.z0,b.z1)});
   const inside=(b,x,z,r)=>x>=b.x0-r&&x<=b.x1+r&&z>=b.z0-r&&z<=b.z1+r;
-  const materials={glass:"glass", dispatch:"wood",pallet:"wood",records:"metal",rail:"metal",
+  const materials={cabinet:"wood",glass:"glass", dispatch:"wood",pallet:"wood",records:"metal",rail:"metal",
     cart:"metal",rack:"metal",switchgear:"metal",service:"metal"};
   const material=b=>b.material||materials[b.role]||"concrete";
   function create(R,X,scene,plan,seed,hooks={}) {
@@ -18,7 +18,7 @@ const SalvoDestruction = (() => {
     const parts=new Map(), fixed=new Map(), handles=new Map(), piles=new Map();
     const buildings=[], spawns=[], deaths=new Set(), removed=new Set();
     const chips=SalvoFragments.create(R,world,scene);
-    const wreckage=SalvoWreckage.create(scene);
+    const wreckage=SalvoWreckage.create(scene,X.sim_map_id());
     const crush=SalvoCrush.create(X,i=>deaths.add(i));
     const count=X.sim_ent_count();
     let tick=0, disposed=false, changed=false, breaks=0, detached=0, panes=0, impacts=0;
@@ -127,7 +127,7 @@ const SalvoDestruction = (() => {
     const rubble=SalvoRubble.create(R,world,scene,{
       cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind){
         impacts++;fracture(b,p,key,kind);
-        hooks.dust?.burst(p,key,true);
+        hooks.dust?.burst(p,key,true,kind);
         // Only a substantial landing can crush the props it lands on.
         if((b.x1-b.x0)*(b.z1-b.z0)>.5 && b.y0>.24){
           for(const target of parts.values()){
@@ -171,7 +171,7 @@ const SalvoDestruction = (() => {
         const p=parts.get(i), kind=material(p), key=hash(i), hit=points.get(i)||centre(p);
         rubble.spawn(p,hit,key,kind);
         fracture(p,hit,key,kind);
-        hooks.dust?.burst(hit,key,false);
+        hooks.dust?.burst(hit,key,false,kind);
         if((p.role==="roof"||p.role==="floor"||p.role==="landing")&&p.y0>y+1.7&&
            inside(p,x,z,.24)&&(!overhead||p.y0<overhead.y0))overhead=p;
       }
@@ -235,7 +235,7 @@ const SalvoDestruction = (() => {
     }
     function afterTick(first){
       const pending=new Set(),points=new Map(),glazing=new Map(),shocks=[];
-      if(first===X.sim_event_count()&&!secondary.size&&!changed)return;
+      if(first<512&&first===X.sim_event_count()&&!secondary.size&&!changed)return;
       for(const id of secondary){
         const hp=X.sim_box_hp(id);
         if(hp>0)X.sim_sc_box_damage(id,hp);
@@ -277,7 +277,10 @@ const SalvoDestruction = (() => {
         fracture(p,centre(p),hash(i),material(p));changed=true;
       }
       breakParts(pending,points);
-      for(const {point,r} of shocks)rubble.shock(point,r);
+      for(const {point,r} of shocks){
+        rubble.shock(point,r);
+        hooks.impulse?.(point,r);
+      }
       if(changed){hooks.layout?.(removed,piles);changed=false;}
     }
     function dispose(){

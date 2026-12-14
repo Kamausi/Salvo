@@ -1,0 +1,199 @@
+{
+  "format": "SALVO plants 1",
+  "layout": "LE u32 vertices, u32 indices, f32 minXYZ maxXYZ, u16 XYZ[], i16 normals[], u16 UV[], u16 indices[], u8 RGB transmission[]. No padding.",
+  "units": "metres",
+  "axes": "Root at origin, +Y up, +Z out of wall",
+  "doubleSided": true,
+  "colorSpace": "linear-srgb",
+  "quantization": "XYZ relative to bounds, normals SNORM16, UV UNORM16, RGB and transmission UNORM8 with saturation",
+  "source": {
+    "repository": "https://github.com/maxliebscher/WeedsJS",
+    "commit": "5c34b7bf8db015abe195578842bc20dd0d61504c",
+    "version": "0.15.0",
+    "entry": "src/geometry.js#getPlantData",
+    "license": "MIT",
+    "notice": "licenses/WeedsJS.txt",
+    "licenseSha256": "1f9f5b286bacdc6659b609b4af4983afcff98b513f3ec628e03a54fda3daec19",
+    "treeSha256": "60b3468e6ce8fe3afc95665a758e4b3b75c2b30cde78e5032d826450621773bc",
+    "three": {
+      "version": "0.187.0",
+      "url": "https://registry.npmjs.org/three/-/three-0.187.0.tgz",
+      "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+      "treeSha256": "ffda6abf3a7a665aa4638cff01da13278edbed56f9c09a132c3c5d128f5be0e4"
+    }
+  },
+  "recipeSha256": "03d8764aaad073bde9fb41633513837ac33e87e35bb98d62a588535c9e441367",
+  "bytes": 166718,
+  "sha256": "67e83dd3888bd8e63ce8c22c7c0e0162bb2b60d1de2e9f464b397c3172c19e21",
+  "models": [
+    {
+      "name": "daisy",
+      "placement": "ground",
+      "options": {
+        "seed": 1123,
+        "variant": 0,
+        "lod": "mid"
+      },
+      "saturatedComponents": {
+        "rgb": 171
+      },
+      "offset": 0,
+      "vertices": 328,
+      "indices": 891,
+      "bounds": [
+        -0.029857385903596878,
+        -0.00014397597988136113,
+        -0.030233217403292656,
+        0.037572573870420456,
+        0.06596419960260391,
+        0.0330900214612484
+      ],
+      "bytes": 8374,
+      "sha256": "1721991c7878f9eb45955b805dbaf9e0f579f0dc28ffd656fc7c137675743c3c"
+    },
+    {
+      "name": "ivy",
+      "placement": "wall",
+      "options": {
+        "seed": 1123,
+        "variant": 0,
+        "lod": "mid"
+      },
+      "saturatedComponents": {
+        "uv": 214
+      },
+      "offset": 8374,
+      "vertices": 2762,
+      "indices": 8187,
+      "bounds": [
+        -0.33203041553497314,
+        -0.0016198516823351383,
+        0.004062845837324858,
+        0.43082132935523987,
+        2.1527416706085205,
+        0.17816972732543945
+      ],
+      "bytes": 71646,
+      "sha256": "c1b0509b5fe7b7aaf65d1be429d0e5ca3aa8f36dcdb88433e21a6e9e4e025923"
+    },
+    {
+      "name": "plantain",
+      "placement": "ground",
+      "options": {
+        "seed": 1123,
+        "variant": 0,
+        "lod": "mid"
+      },
+      "saturatedComponents": {},
+      "offset": 80020,
+      "vertices": 240,
+      "indices": 936,
+      "bounds": [
+        -0.06768923997879028,
+        -0.00021539919544011354,
+        -0.0684906616806984,
+        0.08571277558803558,
+        0.11303474009037018,
+        0.07546334713697433
+      ],
+      "bytes": 6704,
+      "sha256": "dbb03a6d34fae86d7894967fe792caf759a66f57b8bbbcffc138bde4dd1ad43d"
+    },
+    {
+      "name": "sage",
+      "placement": "ground",
+      "options": {
+        "seed": 1123,
+        "variant": 0,
+        "lod": "near"
+      },
+      "saturatedComponents": {
+        "uv": 270
+      },
+      "offset": 86724,
+      "vertices": 1368,
+      "indices": 2970,
+      "bounds": [
+        -0.26312825083732605,
+        -0.002830185927450657,
+        -0.33801954984664917,
+        0.2579675018787384,
+        0.6600000262260437,
+        0.296938955783844
+      ],
+      "bytes": 33332,
+      "sha256": "480f3fd5ed9929211729fbc5a97004cae5340dd675683c2d1a6a68ce28823c32"
+    },
+    {
+      "name": "stonecrop",
+      "placement": "wall",
+      "options": {
+        "seed": 1123,
+        "variant": 0,
+        "lod": "mid"
+      },
+      "saturatedComponents": {
+        "rgb": 62
+      },
+      "offset": 120056,
+      "vertices": 765,
+      "indices": 2736,
+      "bounds": [
+        -0.0748932808637619,
+        -0.0036373066250234842,
+        0,
+        0.07510956376791,
+        0.092211052775383,
+        0.07138235867023468
+      ],
+      "bytes": 20804,
+      "sha256": "a51885f6b444443ab5e3e8d9c8e076994327cc99194076bbc2376bfa19fbe8cc"
+    },
+    {
+      "name": "wallFern",
+      "placement": "wall",
+      "options": {
+        "seed": 1123,
+        "variant": 0,
+        "lod": "mid"
+      },
+      "saturatedComponents": {},
+      "offset": 140860,
+      "vertices": 605,
+      "indices": 1716,
+      "bounds": [
+        -0.12153217196464539,
+        -0.0031176914926618338,
+        0,
+        0.1342257708311081,
+        0.14895644783973694,
+        0.0705423429608345
+      ],
+      "bytes": 15564,
+      "sha256": "1209d4ba51539603f9ff7709218772e5c16c67e8dfe1541611b0c88cc2223ef7"
+    },
+    {
+      "name": "whiteClover",
+      "placement": "ground",
+      "options": {
+        "seed": 1123,
+        "variant": 0,
+        "lod": "mid"
+      },
+      "saturatedComponents": {},
+      "offset": 156424,
+      "vertices": 391,
+      "indices": 1221,
+      "bounds": [
+        -0.08054612576961517,
+        -0.0008168640779331326,
+        -0.06487416476011276,
+        0.051811572164297104,
+        0.07301986217498779,
+        0.06660772860050201
+      ],
+      "bytes": 10294,
+      "sha256": "9ac263ea32036746d745b0609fa1f3312b0624b9cf1a92ee17c1504757e04036"
+    }
+  ]
+}

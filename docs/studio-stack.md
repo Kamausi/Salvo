@@ -1,0 +1,164 @@
+# SALVO studio tools
+
+**Vellara Old Town.** Keep Three.js and Rapier in the game, MCP for Blender in the art tools and Playwright in tests. Both standalone HTML builds must run a local match offline without authoring tools.
+
+## Three selected projects
+
+| Upstream | Role and evidence | How to verify |
+| --- | --- | --- |
+| 1. [Three.js](https://github.com/mrdoob/three.js) | [Classic](../src/index.html) embeds [r128](../src/vendor/three-r128.js). [Pier 07](../modes/pier-07/src/engine.mjs) imports [r185](../modes/pier-07/vendor/three.module.min.js) separately. Keeping both pins preserves each renderer’s shader hooks and loaders. | Check both `REVISION` exports, [test offline launch](../tools/test_pier_launch.py) and [compare eye-height views](map-reviews.md). |
+| 2. [Rapier JS](https://github.com/dimforge/rapier.js) | The original repository is archived. [dimforge/rapier](https://github.com/dimforge/rapier) now supplies [`@dimforge/rapier3d-compat` 0.21.0](../licenses/Rapier-PROVENANCE.json). Rapier drives [local debris](../src/environment/destruction.js). The native simulation owns movement, damage and solid cover. | [Verify the bundle and license](../tools/vendor_rapier.py). [Test all 22 Old Town buildings](../tools/test_vellara_collapse.cjs) for support loss, glass, cover and local replay consistency. |
+| 3. [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) | Optional prop authoring. [Studio dependencies](../tools/studio/pyproject.toml) pin `mcp-for-blender` 2.5.3 and `mcp` 1.29.0. Use an isolated Blender 4.3.2 instance. The [scene driver](../tools/studio/scene.py) clears the scene and runs Python. | Check versions against the [lockfile](../tools/studio/uv.lock). Compare the [Vellara pitcher](../tools/studio/ewer.py) mesh and UVs from direct and MCP runs, then inspect it at player height. |
+
+## Other projects reviewed
+
+| Upstream | Decision for this pass |
+| --- | --- |
+| 4. [Codex](https://github.com/openai/codex) | Keep using the existing development session. A second CLI installation adds no asset or runtime capability. |
+| 5. [OpenAI plugins](https://github.com/openai/plugins) | Defer. Local authoring needs one Blender connection. No additional integration is required. |
+| 6. [OpenAI skills](https://github.com/openai/skills) | Skip the deprecated catalog. Use the repository’s [capture and comparison procedure](visual-targets/README.md). |
+| 7. [React Three Fiber](https://github.com/pmndrs/react-three-fiber) | Defer. [Classic](../src/game.js) already owns the scene lifecycle and frame loop. Adding a React renderer would change both. |
+| 8. [Drei](https://github.com/pmndrs/drei) | Defer the Fiber helpers. [Room construction](../src/environment/stairs.js) already shares placement data with the native layout. |
+| 9. [PlayCanvas](https://github.com/playcanvas/engine) | Skip a second engine and asset loader. Preserve offline packaging and the current material pipeline. |
+| 10. [Babylon.js](https://github.com/BabylonJS/Babylon.js) | Skip a renderer migration. The existing lightmaps, shadow hooks and geometry batches depend on Three.js. |
+| 11. [Godot](https://github.com/godotengine/godot) | Defer. Its scene and web export workflow would require a separate port of the playable map. |
+| 12. [Phaser](https://github.com/phaserjs/phaser) | Skip. Old Town needs 3D interiors and surface detail. A 2D game loop would duplicate input and scene management. |
+| 13. [PixiJS](https://github.com/pixijs/pixijs) | Defer. The current HTML and canvas HUD already overlays gameplay without a second renderer. |
+| 14. [Postprocessing](https://github.com/pmndrs/postprocessing) | Defer. Compare [Classic effects](../RENDER-EFFECTS.md) and [Pier’s post stack](../modes/pier-07/src/post.mjs) before adding another compositor or render targets. |
+| 15. [UIKit](https://github.com/pmndrs/uikit) | Skip a 3D UI layer. The [front end](../src/styles/front-end.css) uses HTML and CSS. In-world signs belong to the environment. |
+| 16. [Colyseus](https://github.com/colyseus/colyseus) | Defer. The existing host controls online collision and replay compatibility. Adding a room server would not synchronize local structural changes. |
+| 17. [Tone.js](https://github.com/Tonejs/Tone.js) | Defer. [World audio](../WORLD-AUDIO.md) already handles environmental voices and mixing. No sequencer change is needed. |
+| 18. [ZzFX](https://github.com/KilledByAPixel/ZzFX) | Skip a second synthesizer. Review glass and debris cues through the [existing acoustic scene](../ACOUSTIC-SCENE.md). |
+| 19. [Playwright](https://github.com/microsoft/playwright) | Keep the existing Python integration for [map captures and portal checks](../tools/test_environments.py). No duplicate Node runner or player dependency. |
+| 20. [Zustand](https://github.com/pmndrs/zustand) | Defer. Introducing another state store would duplicate match and replay state without addressing environment quality. |
+
+Revisit a deferred project when a reproducible map or workflow problem needs it. Compare the same route before and after, including the offline build, and record visual and timing evidence separately.
+
+## Reproduce the Well Street pitcher
+
+The [SALVO studio skill](../.agents/skills/salvo-studio/SKILL.md) ties the authoring steps to in-game review. The [original Blender recipe](../tools/studio/ewer.py) builds a turned body, open rim, spout and loop handle. The exporter converts Blender Z-up to game Y-up and preserves smooth shading across the UV seam. The [game](../src/environment/props.js) applies the painted ceramic finish at load time. The editable Blender file contains the geometry and UVs.
+
+From the repository root, check the committed mesh offline with Python and Node. Building from source requires Blender 4.3.2 on PATH or a BLENDER executable path.
+
+```sh
+python3 tools/studio/asset.py check
+node tools/test_studio.cjs
+python3 tools/studio/asset.py verify
+```
+
+To compare the same recipe over MCP, install the pinned optional authoring dependencies using uv and a Python 3.11 to 3.13 interpreter. Only the sync needs package access. The second command requires a display. On a headless Linux machine with Xvfb, prefix it with `xvfb-run -a`.
+
+```sh
+uv sync --project tools/studio --locked --no-build
+uv run --project tools/studio --no-sync python tools/studio/asset.py verify --mcp
+```
+
+Both verification paths must match the [mesh manifest](../src/assets/props/vellara/ewer.json) byte for byte. Add `--blend /tmp/ewer.blend` to either verification command to keep a new editable copy. Choose an unused path. After intentionally editing the recipe, rebuild the mesh with `asset.py build`, regenerate its [secondary UVs and occlusion](#foil-and-pitcher-occlusion) and repeat both comparisons.
+
+Blender runs a disposable factory scene. The [bridge](../tools/studio/bridge.py) starts an isolated stdio MCP client and a local add-on on a temporary loopback port. The scene allows one execution of the checked-in recipe per run. Review recipe changes before use. The port closes with Blender. No global add-on or Codex settings change.
+
+For the in-game check, run `python3 tools/test_environments.py --source --map vellara --tier 3 --portals --view -22.18 -28.01 -23.625 1.30 -28.86 --out /tmp/well-street`. Review the shelf, contact shadows and ceramic glaze at player height. The portal audit also checks that both pitchers sit on their own counters and disappear with their supporting parts.
+
+## Market brass
+
+The [balance pan and weight](../tools/studio/brass_scene.py) use SALVO’s [procedural brass material](../tools/studio/wear.py). Object-space tool marks, pits, tarnish and polished edges control color, relief, roughness and metalness. The [cooker](../tools/studio/brass.py) runs Blender Cycles on CPU and uses FFmpeg with libwebp. It preserves the bottom-left UV origin and packs each mesh in the same 16-bit format as the pitcher.
+
+The pan uses 512 × 256 maps and the weight uses 256 × 256. Only `diff` is sRGB. The OpenGL `nor_gl` map uses positive Y. The packed `arm` map stores neutral white in red, roughness in green and metalness in blue. Both data maps are lossless. The cooker decodes each WebP and compares all data channels to the bake. The [prop loader](../src/environment/props.js) enables vertical flipping for these textures.
+
+Run these checks from the repository root. The `check` commands need only Python and committed assets. The optional `--output` on `build` or `verify` retains editable scenes, raw maps and mesh data in a fresh directory. Use `build` only to replace assets after a deliberate recipe change.
+
+```sh
+python3 tools/studio/brass.py check
+python3 tools/studio/occlusion.py check
+python3 -m unittest tools.studio.test_uv_quality
+work=$(mktemp -d)
+python3 tools/studio/brass.py verify --output "$work/brass"
+```
+
+Compare the [brass manifest](../src/assets/props/vellara/brass.json) with the mesh and texture hashes. Inspect the rim, contact shadow and scale against the counter from both sides in play.
+
+**Patinel review.** The SHA-256 of [v1.0.0](https://github.com/egenbearo1986/patinel-shader/releases/tag/v1.0.0) archive `patinel-shader.zip` matched the published digest `d2a14944c952605ac6c7ae66f3eed0b7e32f319af7d581a6e96da24b50b26315`. Its manifest identified `mcp_for_blender_pro`. Review stopped at archive inspection. The team installed no add-on from this archive and used none of its code.
+
+## Foil and pitcher occlusion
+
+The painted pitcher reuses texture space. Baking ambient occlusion (AO) into those coordinates would give different surfaces the same shading. Keep the painted **Glaze** UVs and add **Foil** as a second, non-overlapping atlas for AO. The [importer](../tools/studio/unwrap.py) checks the original triangle order and positions. The [runtime](../src/environment/props.js) splits vertices only at chart boundaries and copies original positions, normals and paint coordinates.
+
+Build the pinned [Foil CLI](https://github.com/codepawl/foil/tree/0ab1d816331d7870a829746404ef6e0852ccd86e) outside the game checkout. This first step needs Git, Rust, Cargo and access to the sources. Subsequent trials and bakes run locally. Use Blender 4.3.2 and FFmpeg for the bake.
+
+```sh
+work=$(mktemp -d)
+git clone https://github.com/codepawl/foil.git "$work/foil"
+git -C "$work/foil" checkout --detach 0ab1d816331d7870a829746404ef6e0852ccd86e
+cargo build --locked --release -p foil-cli --manifest-path "$work/foil/Cargo.toml" --target-dir "$work/target"
+foil="$work/target/release/foil"
+for prop in weight pan ewer
+do
+  python3 tools/studio/unwrap.py "src/assets/props/vellara/$prop.bin" --foil "$foil" --out "$work/$prop"
+done
+python3 tools/studio/occlusion.py verify --foil "$foil" --output "$work/occlusion"
+```
+
+Each trial writes `review.json`. These results compare normalized UV coordinates before 16-bit packing on a 512 × 512 trial atlas. [Stretch](../tools/studio/uv_quality.py) is the area-weighted 95th percentile of the ratio of largest to smallest linear scale. A value of 1 indicates isotropic scaling. This metric excludes the pan’s rectangular texture aspect ratio.
+
+| Prop | Overlapping pairs, original → Foil | Stretch, original → Foil | Tile use, original → Foil | Seam length, original → Foil |
+| --- | ---: | ---: | ---: | ---: |
+| Weight | 0 → 0 | 2.86 → 1.45 | 90.3% → 52.3% | 0.17 → 1.40 m |
+| Pan | 0 → 0 | 8.80 → 1.35 | 90.3% → 26.1% | 0.29 → 2.47 m |
+| Pitcher | 4,160 → 0 | 5.35 → 1.33 | 96.0% → 38.3% | 0.88 → 3.59 m |
+
+The brass assets keep their existing UVs because they already have zero overlaps, shorter seams and higher tile use. The pitcher gets the additional atlas. For a changed pitcher, run `python3 tools/studio/occlusion.py build --foil "$foil"` before verification.
+
+The [cooker](../tools/studio/occlusion.py) checks for overlaps, inverted faces, collapsed faces and out-of-bounds coordinates again after quantization. It uses a four-pixel packing margin. The [Cycles bake](../tools/studio/occlusion_scene.py) uses 64 CPU samples, three pixels of edge extension and only the pitcher for occlusion. In Blender, undo the primary V flip once and keep Foil bottom-up. The game embeds `ewer.uv2` and the lossless non-color `ewer_ao.webp`. Keep the [verification report](../src/assets/props/vellara/ewer_ao.json) alongside these files in the repository.
+
+## Well Street reflection
+
+The brass and ceramic finishes share one static [room capture](../src/assets/props/vellara/well-street.rgbe). The [capture script](../tools/export_shop_probe.js) renders six linear views above the counter in building 12, hiding materials that consume the probe to prevent feedback. It packs a 128 × 64 RGBE panorama. Classic filters it for rough reflections and keeps it separate from the changing sky. It cannot track moving props or a collapsing room.
+
+After editing the room or lighting, use the [browser capture setup](visual-targets/README.md) on WebGL 2 with floating-point color buffers.
+
+```sh
+probe=$(mktemp -d)
+python3 tools/test_environments.py --source --map vellara --tier 3 --shop-probe --out "$probe"
+```
+
+Check `shopProbe` in `environments.json`, including the eye coordinates and SHA-256. Review the room and highlight placement before replacing `src/assets/props/vellara/well-street.rgbe` with the new 32,768-byte file. Rebundle and repeat the Well Street view.
+
+## Old Town plants
+
+The [plant cooker](../tools/studio/weeds.mjs) calls `getPlantData` from [WeedsJS 0.15.0](https://github.com/maxliebscher/WeedsJS/tree/5c34b7bf8db015abe195578842bc20dd0d61504c). Keep the [MIT notice](../licenses/WeedsJS.txt) with the generated assets. The cooker stages hash-checked source files and Three.js r187 in a temporary directory before importing either package. Classic still runs r128 and Pier 07 still runs r185. Neither game loads WeedsJS.
+
+Run `node tools/studio/weeds.mjs --check` offline from the repository root with Node alone. This checks the recipe, notice and binary against [plants.json](../src/assets/props/vellara/plants.json), including bounds, normals, indices and collapsed triangles.
+
+For a byte-for-byte rebuild, set `WEEDS_DIR` to the existing pinned checkout and `THREE_187_DIR` to the extracted [three@0.187.0](https://registry.npmjs.org/three/-/three-0.187.0.tgz) package directory containing `package.json` and `build/`. Both inputs stay outside the game. Verification runs offline and leaves the shipped files untouched.
+
+```sh
+test "$(git -C "$WEEDS_DIR" rev-parse HEAD)" = "5c34b7bf8db015abe195578842bc20dd0d61504c" &&
+  node tools/studio/weeds.mjs --verify "$WEEDS_DIR" "$THREE_187_DIR"
+```
+
+After an intentional recipe change, run `node tools/studio/weeds.mjs --cook "$WEEDS_DIR" "$THREE_187_DIR"` to replace `plants.bin`, `plants.json` and the notice. Repeat both checks before bundling.
+
+**What ships.** The 166,718-byte pack contains seven templates totaling 6,459 vertices and 6,219 triangles. Seed 1123 and variant 0 give one fixed detail level per species, near for sage and mid for the rest. Each record stores bounds in metres, 16-bit positions, normals, UVs and indices, plus 8-bit linear RGB and transmission. The root is at the origin with +Y up and +Z facing out from walls. Packing clamps some daisy and stonecrop colors and some ivy and sage UVs. Inspect changes to the manifest’s component counts before accepting new templates.
+
+**In game.** [Piazza planters](../src/environment/piazza.js) place 14 sage, plantain, white clover and daisy plants per tree bed. [Façades](../src/environment/facades.js) place ivy, stonecrop and wall ferns on exposed joints clear of openings. [The decoder](../src/environment/verge.js) darkens roots and reuses the UV channel for transmission and wind amplitude. The double-sided material approximates backlighting and shares leaf motion with the shadow pass. These plants add no collision. Check wall contact from all four directions, clear entrances, moving shadows and plant removal and return after support loss and reset.
+
+## Renderer compatibility
+
+The plant generator uses Three.js r187 in an isolated directory. Only its compact geometry and vertex data enter Classic. This avoids loading a second renderer during a match.
+
+Run the shader checks on both embedded Classic engines before changing a vendored dependency. To inspect a candidate, point the second command at a local copy of its ES module.
+
+```sh
+node tools/check_three.mjs
+node tools/check_three.mjs "$THREE_DIR/build/three.module.js"
+```
+
+The command returns a failure for known incompatibilities. It checks selected shader and API assumptions, so a pass still needs rendered comparisons. See the [Three.js migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide).
+
+| Document | Tested | Result |
+| --- | --- | --- |
+| Classic | Current r128, offline r187 API comparison | The renderer uses legacy encoding flags, packed RGBE skies, a packed shadow sampler for airlight, older multisample targets and the original dynamic buffer update range. Verify the [surface hooks](../src/environment/facades.js), [leaf shader](../src/environment/verge.js), debris buffers and wet pavement in both lighting states. |
+| Sublevel Five | Current r128, offline r187 API comparison | The [floor shader](../src/modes/sublevel-five/environment.js) checks the revision and injects the light mask into a call whose name and arguments have changed. Recheck ceiling reflections and light leaks in all four rooms with power off and on. |
+| Pier 07 | Shipped r185, isolated r187 browser trial | The offline match, controller recovery, history reset and post-processing checks passed. A 960 × 540 comparison at the harbor lane camera matched pixel for pixel in Chromium with Mesa. This single view does not establish parity across the district or measure hardware performance. |
+
+The r187 renderer needs WebGL 2. Classic and Sublevel Five embed scripts in standalone documents. Updating them involves packaging matching renderer and loader code and revisiting their WebGL 1 fallbacks. Keep the renderer revision with every new capture and performance record.

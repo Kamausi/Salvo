@@ -9,18 +9,28 @@ Classic runs a 60 Hz C++/WebAssembly simulation with Three.js r128. Its release 
 | Local map | Where to go | What works |
 | --- | --- | --- |
 | [Ferro Yard](docs/visual-targets/frames/ferro.webp) | Follow the dispatch clock or the raised loading shutters. | 8 buildings, 16 entrances, 8 upper floors and 60 transparent window openings. The two dispatch blocks have three levels. The loading curtains respond to wind and player contact. |
-| [Vellara Old Town](docs/visual-targets/frames/vellara.webp) | Turn into the wine shops or climb the two bell towers beside the square. | 22 buildings, 42 street entrances and 22 upper floors. The arcade, fountain and tree canopy remain in their original positions. |
+| [Vellara Old Town](docs/visual-targets/frames/vellara.webp) | Turn into the wine shops or climb the two bell towers beside the square. | 22 buildings, 42 entrances, 22 upper floors and 22 breakable panes. Follow the shop signs through the arcade to the market. Laundry and curtains respond to wind, movement and lost supports. |
 | [Vellara Pier 07](modes/pier-07/README.md) | Choose the waterfront from the main hub. | Separate offline match with two walkable buildings. |
 
 Look for stair chevrons on the minimap. The HUD names the building and floor. Classic stores a layout revision with local replays. Online matches retain the dedicated host’s collision layout. The other five Classic districts have baseline layout checks and await their interior passes. See [building access and coverage](docs/vertical-access.md) for the full scope.
 
 ![Ferro Yard at player height, looking across the apron toward the dispatch clock](docs/visual-targets/frames/ferro.webp)
 
-## Ferro Yard collapse test
+## Structural damage in Old Town and Ferro Yard
 
-Start a **new local match** on Ferro Yard. In the dock workshops, wall panels, roof sections, windows and fittings can break independently. When a bay loses support, the pieces fall under gravity. A falling section can crush furniture or kill an exposed player. An intact floor above the player can stop it. Watch for **Ceiling falling · Move**.
+Start a **new local match** on either map. Try the grocer beside the Vellara market or a Ferro dock workshop. Wall panels, roof sections, windows and fittings can break independently. When a bay loses support, the pieces fall under gravity. A falling section can crush furniture or kill an exposed player. An intact floor above the player can stop it. Watch for **Ceiling falling · Move**.
 
-Settled piles change movement and sightlines until cleared. Small fragments and dust are cosmetic. Restarting the match restores the district. The [access guide](docs/vertical-access.md) describes the eight building layouts and replay rules. This first implementation is local to Ferro. Previous recordings, the dedicated server and the other districts retain their existing physics.
+Settled piles change movement and sightlines until cleared. Small fragments and dust are cosmetic. Restarting the match restores the district. The [access guide](docs/vertical-access.md) describes both districts and their replay rules. Previous recordings, the dedicated server and the other districts retain their existing physics.
+
+## Vellara Old Town
+
+![An eye-height view of Vellara Old Town](docs/visual-targets/frames/vellara.webp)
+
+Visit the four tree beds by the fountain and the ivy along the limestone walls. Seven [WeedsJS](https://github.com/maxliebscher/WeedsJS) species share a mesh library. Plants sway in the sun and cast moving shadows. On Well Street, the brass balance and painted pitcher share a reflection captured in the shop. The pitcher uses separate UVs for its painted glaze and baked shadow detail. Look for the print on the Wine Street stairs and the clockwork above the square.
+
+The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, unwrap lighting UVs with Foil, bake materials in Blender, and verify them offline. The [SALVO studio skill](.agents/skills/salvo-studio/SKILL.md) covers the optional local Blender bridge. The Blender tools and the Three.js r187 plant generator run during authoring only. Players need no add-ons or downloads.
+
+Compare **16 player views** against the [six-part Old Town study](docs/visual-targets/vellara-study.png). Check the [collapse reference](docs/visual-targets/vellara-collapse.png) separately against 18 in-engine frames. See the [camera list](docs/visual-targets/vellara-views.json) and [reproduction commands](docs/map-reviews.md).
 
 ## Compare maps with Pier 07
 
@@ -36,6 +46,13 @@ Run the following in the repository root with Python 3 and Node.js 22. These che
 python3 tools/bundle.py --check
 python3 tools/environment_assets.py
 python3 tools/cook_props.py --check
+python3 tools/studio/asset.py check
+python3 tools/studio/brass.py check
+python3 tools/studio/occlusion.py check
+python3 -m unittest tools.studio.test_uv_quality
+node tools/studio/weeds.mjs --check
+node tools/test_studio.cjs
+node tools/test_verge.cjs
 python3 tools/bake_environments.py
 python3 tools/test_environment_lighting.py
 node tools/test_layouts.cjs
@@ -43,6 +60,10 @@ node tools/test_storeys.cjs
 node tools/test_windows.cjs
 node tools/test_cloth.cjs
 node tools/test_vellara_trees.cjs
+node tools/test_vellara_cloth.cjs
+node tools/test_shelter.cjs
+node tools/test_dust.cjs
+node tools/test_vellara_collapse.cjs
 python3 tools/vendor_rapier.py
 node tools/test_support.cjs
 node tools/test_collapse.cjs
@@ -204,6 +225,7 @@ SALVO uses third-party code and assets:
 - Poly Haven models and surface scans (CC0 1.0). See [Ferro models](src/assets/props/ferro/CREDITS.txt), [timber and concrete](src/assets/environment/common/CREDITS.txt), [Riviera](src/assets/environment/riviera/CREDITS.txt) and [desert](src/assets/environment/oasis/CREDITS.txt).
 - Rapier 3D 0.21.0 (Apache-2.0). See [offline physics build and provenance](licenses/Rapier-PROVENANCE.json).
 - three.js and GLTFLoader (MIT)
+- [WeedsJS](licenses/WeedsJS.txt) (MIT), used to produce [seven plant meshes](src/assets/props/vellara/plants.json)
 - meshoptimizer (MIT)
 - Riposte foley and the Claude-of-Duty light pool (both MIT; see `licenses/`)
 - Big Shoulders Display, Chivo and JetBrains Mono (SIL OFL)

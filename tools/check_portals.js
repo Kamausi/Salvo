@@ -38,7 +38,41 @@
       }
     }
   });
-  if(MAPID===1)for(const v of volumes)if(v.window&&!v.glazed)problems.add('Missing glass '+v.label);
+  if(MAPID===1||floorplan.destructible)for(const v of volumes)if(v.window&&!v.glazed)problems.add('Missing glass '+v.label);
+  // Read the packed model's final world positions, not its input transform.
+  // The matched Well Street counters must carry both vessels with them.
+  if(MAPID===0&&floorplan.destructible){
+    const jug=worldGroup.children.find(m=>m.material===MAT.vellaraEwer);
+    if(!jug?.geometry.attributes.bid||!jug.material.normalMap||!jug.material.roughnessMap||
+        !jug.material.aoMap||!jug.geometry.attributes.uv2||
+        jug.geometry.attributes.uv2===jug.geometry.attributes.uv||
+        jug.material.envMap?.mapping!==THREE.CubeUVReflectionMapping)
+      throw Error("Missing Well Street glaze or structural owner");
+    for(const mat of [MAT.balance_weight,MAT.balance_pan]){
+      const brass=worldGroup.children.find(m=>m.material===mat);
+      if(!brass?.geometry.attributes.bid||!mat.map||!mat.normalMap||!mat.aoMap||
+          mat.roughnessMap!==mat.metalnessMap||mat.aoMap!==mat.metalnessMap||
+          mat.envMap!==jug.material.envMap||!mat.map.flipY)
+        throw Error("Missing brass balance material, probe or owner");
+    }
+    const {position:p,bid}=jug.geometry.attributes,visits=new Map();
+    for(const id of [12,13]){
+      const room=floorplan.rooms.get(id);
+      const q=room.parts.find(p=>p.role==="cabinet"&&p.y0===room.box.y0);
+      visits.set(q.i+1,{q,y0:Infinity,top:-Infinity,n:0});
+    }
+    for(let i=0;i<p.count;i++){
+      const group=visits.get(bid.getX(i)),x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      if(!group)throw Error("Pitcher assigned to the wrong surface");
+      const {q}=group;
+      if(x<q.x0||x>q.x1||z<q.z0||z>q.z1)throw Error("Pitcher overhang");
+      group.y0=Math.min(group.y0,y);group.top=Math.max(group.top,y);group.n++;
+    }
+    for(const {n,y0,top,q} of visits.values()){
+      if(!n||Math.abs(y0-q.h-.018)>.0001||Math.abs(top-y0-.278)>.0001)
+        throw Error("Pitcher scale or contact failed on "+q.i);
+    }
+  }
   if(problems.size)throw Error('Occluded apertures '+Array.from(problems).join(', '));
   return volumes.length;
 }

@@ -80,6 +80,7 @@ const SalvoRubble = (() => {
             continue;
           }
           s.skin.rotation.set(angle*tilt,angle*.143,angle*tilt*.68);
+          if(s.skin.userData.stoneCore)continue;
           matrix.makeRotationFromEuler(s.skin.rotation);
           matrix.scale(scale.set(s.sign*s.w*.934,s.height*.925,s.sign*s.d*.934));
         }else matrix.makeScale(s.sign*s.w,s.height,s.sign*s.d);

@@ -1,0 +1,39 @@
+{
+  "foil": "0ab1d816331d7870a829746404ef6e0852ccd86e",
+  "resolution": 512,
+  "marginPx": 4,
+  "uvOrigin": "bottom-left",
+  "sha256": {
+    "ewer.bin": "1db8c25c3c20ac61550f258fe93b5b9c158673057cf33f300342d4601cf7d452",
+    "ewer.uv2": "c2cdade7753c4f26e627010806c68f8ee0e8db4128993ab6c7c99d9004ed875b",
+    "ewer_ao.webp": "2b7142dcc926c86b89ff1cf4c3fead9e80d5fca50e06e931b01622d16ac655d8"
+  },
+  "recipes": {
+    "occlusion.py": "4315fb4073a7ffd9b0247971c768e295124597927eb6d37a34a0e37ac74219cb",
+    "occlusion_scene.py": "84988135868561ed3ed5e5b88152d5d3775dee03275cce4585781b79e75747b2",
+    "unwrap.py": "a0949ffbdcddb0306b22b7746abdd2a38ec912be155f1cb13b389926540099dd",
+    "uv_quality.py": "531d2ff145daa0ffc935e02a081425b706da715b92134ddae25652a4dc3e1e6a"
+  },
+  "atlas": {
+    "triangles": 4076,
+    "outOfBoundsVertices": 0,
+    "outOfBoundsFaces": 0,
+    "degenerateUVFaces": 0,
+    "degenerate3DFaces": 0,
+    "invertedFaces": 0,
+    "surfaceAreaM2": 0.284969,
+    "uvArea": 0.383396,
+    "stretchMean": 1.130388,
+    "stretchP95": 1.326953,
+    "stretchMax": 2.261426,
+    "overlapPairs": 0,
+    "overlappingFaces": 0,
+    "utilization": 0.383396,
+    "seamLengthM": 3.589153,
+    "smoothSeamLengthM": 2.742623,
+    "creasedSeamLengthM": 0.84653,
+    "creaseAngleDegrees": 45,
+    "boundaryLengthM": 0.170833,
+    "nonManifoldEdges": 0
+  }
+}

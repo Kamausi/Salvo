@@ -8,8 +8,8 @@ const source=fs.readFileSync(path.join(__dirname,'../src/environment/scatter.js'
 const lib=vm.runInNewContext(source+'\nSalvoScatter',{THREE});
 const b={x0:-.8,x1:.8,y0:0,h:1.2,z0:-.15,z1:.15};
 const yaw=new THREE.Matrix4(),v=new THREE.Vector3();
-function play(start,end,material=null){
-  const scene=new THREE.Scene(),fx=lib.create(scene),cap=fx.stats().capacity;
+function play(start,end,material=null,map){
+  const scene=new THREE.Scene(),fx=lib.create(scene,map),cap=fx.stats().capacity;
   assert.equal(cap,80);
   assert.equal(scene.children.length,7);
   const storage=scene.children.map(m=>[m.instanceMatrix,m.instanceColor]);
@@ -30,7 +30,7 @@ function play(start,end,material=null){
   }
   assert.equal(fx.stats().landed,end-start);
   const hash=createHash('sha256'),resources=new Set();
-  let pieces=0,marks=0;
+  let pieces=0,marks=0,maxTriangles=0,maxPieces=0;
   for(const [i,m] of scene.children.entries()){
     assert(m.isInstancedMesh);
     assert.equal(storage[i][0],m.instanceMatrix);
@@ -46,7 +46,11 @@ function play(start,end,material=null){
       marks+=m.count;
       assert(!m.material.depthWrite);
       assert(m.material.map.image.data[3]===0);
-    }else pieces+=m.count;
+    }else{
+      pieces+=m.count;
+      maxPieces+=m.instanceMatrix.count;
+      maxTriangles+=m.instanceMatrix.count*m.geometry.attributes.position.count/3;
+    }
     const {position,normal}=m.geometry.attributes;
     assert(position.array.every(Number.isFinite)&&normal.array.every(Number.isFinite));
     for(let j=0;j<m.count;j++){
@@ -62,11 +66,31 @@ function play(start,end,material=null){
   }
   assert.equal(fx.stats().pieces,pieces);
   assert.equal(fx.stats().marks,marks);
+  assert.equal(maxPieces,48*cap);
+  assert(maxTriangles<=1478*cap,'District exceeds the Ferro triangle budget');
   const batch=name=>scene.getObjectByName("Ground breakup / "+name);
   assert.equal(batch("contact").count,pieces);
   assert(marks>=pieces+2*fx.stats().active && pieces>=13*fx.stats().active);
-  if(material==='concrete')assert.equal(batch("plinth").count,2*fx.stats().active);
-  if(material==='metal')assert(batch("sheet").count>=2*fx.stats().active);
+  if(map===0){
+    assert(!batch("sheet")&&!batch("trim")&&!batch("plinth"));
+    const tile=batch("coppo"),channel=batch("channel");
+    assert.equal(tile.count,channel.count);
+    assert.equal(tile.material.metalness,0);
+    for(let i=0;i<tile.count;i++){
+      const tint=tile.instanceColor;
+      assert(tint.getX(i)>2*tint.getY(i)&&tint.getY(i)>tint.getZ(i));
+    }
+    assert(batch("lath").count>=fx.stats().active);
+    if(material==='wood')assert.equal(batch("lath").count,4*fx.stats().active);
+    if(material==='concrete'){
+      assert(tile.count>=fx.stats().active);
+      assert(batch("limestone").count>=fx.stats().active);
+    }
+  }else{
+    assert(!batch("coppo"));
+    if(material==='concrete')assert.equal(batch("plinth").count,2*fx.stats().active);
+    if(material==='metal')assert(batch("sheet").count>=2*fx.stats().active);
+  }
   for(const r of resources)r.addEventListener('dispose',()=>assert(resources.delete(r)));
   fx.dispose();fx.dispose();
   assert.equal(resources.size,0);
@@ -81,4 +105,8 @@ assert.equal(play(0,300),play(220,300));
 assert.equal(play(0,56),play(0,56));
 const concrete=play(0,150,'concrete'),metal=play(0,150,'metal'),wood=play(0,150,'wood');
 assert.equal(new Set([concrete,metal,wood]).size,3);
-console.log('Scatter passed 300 impacts, 80-site replacement, replay, contact, height and cleanup.');
+assert.equal(play(0,150,'metal',1),metal);
+assert.equal(play(0,300,null,0),play(220,300,null,0));
+assert.notEqual(play(0,150,'concrete',0),concrete);
+assert.notEqual(play(0,150,'wood',0),wood);
+console.log('Ferro and Vellara scatter passed 300 impacts, 80-site replacement, replay, budgets, contact, height and cleanup.');

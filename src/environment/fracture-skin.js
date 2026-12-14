@@ -130,7 +130,162 @@ const SalvoFractureSkin=(()=>{
     return {tessellate,bake};
   }
 
-  function create(group){
+  // A break in lime plaster crosses the stone courses in short, angular
+  // runs. Both cells must derive exactly the same path, even though their
+  // individual debris seeds differ. Never use a fragment's RNG for this.
+  function masonry(p,b,planes){
+    const depth=p.face?.endsWith("x")?0:p.face?.endsWith("z")?2:
+      (p.x1-p.x0<p.z1-p.z0?0:2);
+    const side=2-depth,low=[p.x0,p.y0,p.z0],high=[p.x1,p.h,p.z1];
+    const seams=[],start=[b.x0,b.y0,b.z0],end=[b.x1,b.h,b.z1];
+    for(const [axis,,,,sign] of planes){
+      if(axis===depth)return null;
+      const tangent=axis===1?side:1;
+      const at=Math.round((sign>0?start:end)[axis]*1e6)/1e6;
+      const length=high[tangent]-low[tangent];
+      const n=Math.min(64,Math.max(4,Math.ceil(length/.145))),step=length/n;
+      const reach=Math.min(.185,(at-low[axis])*.32,(high[axis]-at)*.32);
+      let seed=Math.imul(p.i+1,1597334677)^Math.round(at*1e5)^Math.imul(axis+1,3812015801);
+      function rand(){
+        seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+        return (seed>>>0)/4294967296;
+      }
+      const points=[],cuts=[];
+      let coarse=0,bend=0;
+      for(let j=0;j<=n;j++){
+        if(j%3===0)coarse=(rand()-.5)*1.17;
+        const target=reach*(coarse+(rand()-.5)*.82);
+        // A slope below one keeps intersecting courses single-valued.
+        const next=j?bend+Math.max(-.94*step,Math.min(.94*step,target-bend)):target;
+        if(j){
+          const slope=(bend-next)/step;
+          cuts.push([axis,tangent,slope,at+next+slope*(low[tangent]+j*step),sign]);
+        }
+        points.push(at+next);
+        bend=next;
+      }
+      // Keep the end displacement constant through projecting trim.
+      cuts.unshift([axis,tangent,0,points[0],sign]);
+      cuts.push([axis,tangent,0,points[n],sign]);
+      seams.push({axis,tangent,sign,points,cuts,step,n,
+        min:Math.min(...points),max:Math.max(...points)});
+    }
+
+    // Most of a shelf's fine detail belongs to one or two cells. Build a
+    // coarse range index only the first time that particular wall breaks.
+    function candidates(runs){
+      const selected=[],stride=768;
+      for(const run of runs){
+        if(run.end-run.start<=stride){selected.push(run);continue;}
+        if(!run.blocks){
+          run.blocks=[];
+          const src=run.g.attributes.position.array,index=run.g.index?.array;
+          for(let i=run.start;i<run.end;i+=stride){
+            const end=Math.min(run.end,i+stride);
+            const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+            for(let j=i;j<end;j++){
+              const k=3*(index?index[j]:j);
+              for(let a=0;a<3;a++){
+                lo[a]=Math.min(lo[a],src[k+a]);
+                hi[a]=Math.max(hi[a],src[k+a]);
+              }
+            }
+            run.blocks.push({start:i,end,g:run.g,material:run.material,lo,hi});
+          }
+        }
+        for(const block of run.blocks){
+          if(seams.some(s=>s.sign>0?block.hi[s.axis]<s.min:block.lo[s.axis]>s.max))continue;
+          selected.push(block);
+        }
+      }
+      return selected;
+    }
+
+    // Never unpack shelf contents or trim into clipping polygons unless
+    // they actually cross a cut. Classify compact triangles against just
+    // their local segment of the crack where possible.
+    function classify(pos,i,j,k){
+      let result=1;
+      for(let l=0;l<seams.length;l++){
+        const {axis,tangent,sign,min,max,cuts,n,step}=seams[l];
+        const a=pos[i+axis],b=pos[j+axis],c=pos[k+axis];
+        const lower=Math.min(a,b,c),upper=Math.max(a,b,c);
+        if(sign>0?upper<min:lower>max)return -1;
+        if(sign>0?lower>=max:upper<=min)continue;
+        const u=pos[i+tangent],v=pos[j+tangent],w=pos[k+tangent];
+        const at=Math.floor((Math.min(u,v,w)-low[tangent])/step);
+        if(at>=0&&at<n&&Math.max(u,v,w)<=low[tangent]+(at+1)*step){
+          const plane=cuts[at+1],slope=plane[2],offset=plane[3];
+          const x=(a+u*slope-offset)*sign,y=(b+v*slope-offset)*sign,z=(c+w*slope-offset)*sign;
+          if(Math.max(x,y,z)<0)return -1;
+          if(Math.min(x,y,z)>=0)continue;
+        }
+        result=0;
+      }
+      return result;
+    }
+
+    // Split only triangles reaching the narrow fracture band. Each
+    // clipped strip is convex, so all interpolated UVs and paint survive.
+    function clip(poly,skip){
+      let parts=[poly];
+      for(const seam of seams){
+        if(skip===seam)continue;
+        const {axis,tangent,sign,min,max,cuts,n,step}=seam;
+        const out=[];
+        for(const part of parts){
+          let a=Infinity,b=-Infinity,u=Infinity,v=-Infinity;
+          for(const pt of part){
+            a=Math.min(a,pt[axis]);b=Math.max(b,pt[axis]);
+            u=Math.min(u,pt[tangent]);v=Math.max(v,pt[tangent]);
+          }
+          if(sign>0?b<min:a>max)continue;
+          if(sign>0?a>=max:b<=min){out.push(part);continue;}
+          const start=low[tangent];
+          const first=Math.min(n,Math.max(-1,Math.floor((u-start)/step)));
+          const last=Math.min(n,Math.max(-1,Math.floor((v-start)/step)));
+          for(let j=first;j<=last;j++){
+            let strip=part;
+            if(j>first)strip=split(strip,[tangent,axis,0,start+j*step,1]);
+            if(j<last&&strip.length>=3)strip=split(strip,[tangent,axis,0,start+(j+1)*step,-1]);
+            if(strip.length<3)continue;
+            strip=split(strip,cuts[j+1]);
+            if(strip.length>=3)out.push(strip);
+          }
+        }
+        parts=out;
+        if(!parts.length)break;
+      }
+      return parts;
+    }
+    // Close freshly exposed stone from exterior to interior. Use the same
+    // polylines at both faces and clip the returns at crossing fractures.
+    function close(emit){
+      for(const seam of seams){
+        const {axis,tangent,sign,points,step,n,cuts}=seam;
+        const first=Math.max(0,Math.floor((start[tangent]-.19-low[tangent])/step));
+        const last=Math.min(n,Math.ceil((end[tangent]+.19-low[tangent])/step));
+        for(let j=first;j<last;j++){
+          const slope=cuts[j+1][2],dir=-sign/Math.hypot(1,slope);
+          const tone=.68+.24*Math.sin(points[j]*47+j*3.714);
+          function corner(i,d){
+            const t=low[tangent]+i*step;
+            const v=[0,0,0,0,0,0,t*1.24,d*1.24,.64*tone,.5*tone,.35*tone,t*1.24,d*1.24];
+            v[axis]=points[i];v[tangent]=t;v[depth]=d;
+            v[axis+3]=dir;v[tangent+3]=dir*slope;
+            return v;
+          }
+          const a=low[depth],b=high[depth];
+          const quad=[corner(j,a),corner(j+1,a),corner(j+1,b),corner(j,b)];
+          if(((tangent+1)%3===depth)===(sign>0))quad.reverse();
+          for(const part of clip(quad,seam))emit(part);
+        }
+      }
+    }
+    return {candidates,clip,classify,close,depth,low:low[depth],high:high[depth]};
+  }
+
+  function create(group,mapId){
     const owners=new Map();
     // Batch coordinates are world metres. Loose sprites and pinned cloth
     // have separate owners and are never copied into a breaking slab.
@@ -165,6 +320,8 @@ const SalvoFractureSkin=(()=>{
         if(b[hi]<p[hi]-.00001)planes.push([axis,tangent,slope,b[hi]+bias,-1]);
       }
       const sheet=metal&&foldedSheet(p,b,origin,seed,planes),ranges=[];
+      const stone=mapId===0&&!metal&&p.role==="wall"&&planes.length&&masonry(p,b,planes);
+      let outside=null,inside=null;
       const g=new THREE.BufferGeometry(),mats=[],xyz=[],normal=[],uv=[],uv2=[],color=[];
       function push(v){
         xyz.push(v[0]-origin[0],v[1]-origin[1],v[2]-origin[2]);
@@ -172,7 +329,19 @@ const SalvoFractureSkin=(()=>{
         uv.push(v[6],v[7]);color.push(v[8],v[9],v[10]);
         uv2.push(v[11],v[12]);
       }
-      for(const run of runs){
+      function emit(part){
+        for(let j=2;j<part.length;j++){
+          const a=part[0],b=part[j-1],c=part[j];
+          if(stone){
+            // A clipping knot can coincide with an original wall vertex.
+            const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2];
+            const u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];
+            if((y*w-z*v)**2+(z*u-x*w)**2+(x*v-y*u)**2<1e-20)continue;
+          }
+          push(a);push(b);push(c);
+        }
+      }
+      for(const run of stone?stone.candidates(runs):runs){
         // Signs, trim and rigid light fittings inherit the body transform,
         // but are never subdivided or curled with the sheet behind them.
         const flex=sheet&&run.material.userData.ferroSkin===true;
@@ -185,15 +354,35 @@ const SalvoFractureSkin=(()=>{
         };
         const start=xyz.length/3;
         for(let i=run.start;i<run.end;i+=3){
+          if(stone){
+            // A partial trim mesh has no physical core to close. Look
+            // for both broad faces of the actual supporting wall.
+            const d=stone.depth,j=idx?idx[i]:i;
+            if(!inside&&n.array[j*3+d]<-.999&&Math.abs(t.array[j*3+d]-stone.low)<1e-5)
+              inside=run.material;
+            if(!outside&&n.array[j*3+d]>.999&&Math.abs(t.array[j*3+d]-stone.high)<1e-5)
+              outside=run.material;
+            const keep=stone.classify(t.array,j*3,(idx?idx[i+1]:i+1)*3,(idx?idx[i+2]:i+2)*3);
+            if(keep>0){
+              for(let k=i;k<i+3;k++){
+                const q=idx?idx[k]:k;
+                xyz.push(t.getX(q)-origin[0],t.getY(q)-origin[1],t.getZ(q)-origin[2]);
+                normal.push(n.getX(q),n.getY(q),n.getZ(q));
+                uv.push(u.getX(q),u.getY(q));uv2.push(light.getX(q),light.getY(q));
+                color.push(c.getX(q),c.getY(q),c.getZ(q));
+              }
+            }else if(!keep){
+              for(const part of stone.clip([read(i),read(i+1),read(i+2)]))emit(part);
+            }
+            continue;
+          }
           let poly=[read(i),read(i+1),read(i+2)];
           for(const plane of planes){
             poly=split(poly,plane);
             if(poly.length<3)break;
           }
           if(poly.length<3)continue;
-          for(const part of flex?sheet.tessellate(poly):[poly]){
-            for(let j=2;j<part.length;j++){push(part[0]);push(part[j-1]);push(part[j]);}
-          }
+          for(const part of flex?sheet.tessellate(poly):[poly])emit(part);
         }
         const count=xyz.length/3-start;
         if(count>0){
@@ -204,6 +393,12 @@ const SalvoFractureSkin=(()=>{
         }
       }
       if(!xyz.length)return null;
+      if(stone&&inside&&outside){
+        const start=xyz.length/3;
+        stone.close(emit);
+        const count=xyz.length/3-start;
+        if(count)g.addGroup(start,count,mats.push(outside)-1);
+      }
       g.setAttribute("position",new THREE.Float32BufferAttribute(xyz,3));
       g.setAttribute("normal",new THREE.Float32BufferAttribute(normal,3));
       g.setAttribute("color",new THREE.Float32BufferAttribute(color,3));
@@ -216,6 +411,7 @@ const SalvoFractureSkin=(()=>{
       mesh.castShadow=false;
       mesh.position.fromArray(origin);
       if(ranges.length)mesh.userData.peel=sheet.bake(g,ranges);
+      else if(stone)mesh.userData.stoneCore=!!(inside&&outside);
       else mesh.scale.setScalar(.99);
       return mesh;
     };

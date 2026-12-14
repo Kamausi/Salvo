@@ -1,6 +1,6 @@
 # SALVO map review register
 
-**Current focus — Ferro Yard.** Finish one district at a time. Structural destruction is available only in local Ferro matches. The [workshop test](visual-targets/ferro-collapse.json) recorded 18 views. Nine pieces lost support. At tick 378 eight solid piles remained and all moving fragments had retired. Reset removed all eight. The [fall](visual-targets/frames/ferro-fall.webp) and [settled cover](visual-targets/frames/ferro-settled.webp) still need an art review against the [target](visual-targets/ferro-collapse.png). Every district still needs player review and target hardware measurements.
+**Current focus — Vellara Old Town.** Start in the fountain square and follow the market through the shops, upper rooms and both bell towers. Compare the same route in sunshine and rain. New local player matches in Old Town and Ferro Yard support structural damage. The [destruction benchmark](#destruction-benchmark) covers one building in each. Every district still needs player review and target hardware measurements.
 
 Use the [standalone review viewer](visual-targets/review.html) and [17-category technique catalog](visual-targets/techniques.json) to log evidence, gaps and exclusions for each pass.
 
@@ -16,8 +16,8 @@ Counts refer to permanent in-bounds buildings and street doors. **Survey** means
 
 | Location and game frame | Current evidence | Target and required walk | Structural review still open |
 | --- | --- | --- | --- |
+| [Vellara Old Town](visual-targets/frames/vellara.webp) | 22 buildings, 42 doors, 22 upper floors, 22 breakable panes, furnished shops, simulated linen, baked probes, local floor lighting and rain shelter | Coast 1. Circle the fountain canopy, follow the shaded arcade, inspect the market baskets and Well Street pitcher, then check upstairs light and both tower views. | Market Street shop 16 with 14 as control. Check the counter, lamp pools, window, laundry anchors and new cover. Repeat on an arcade bay and tower stair. |
 | [Ferro Yard](visual-targets/frames/ferro.webp) | 8 buildings, 16 doors, 8 upper floors, 60 glazed openings, furnished offices, moving cloth, baked probes and local structural damage | Coast 2. Dispatch clock to desk, records landing, transfer deck and both sides of the dock shutters. Check rust, rain and the rear walls. | Workshop 10 with 11 as control, then a shed deck and three-storey office. Inspect independent roof sections and attached fixtures. |
-| [Vellara Old Town](visual-targets/frames/vellara.webp) | 22 buildings, 42 doors, 22 upper floors, denser square trees, baked probes | Coast 1. Wet fountain mosaic, shaded arcade, alley, shop and both tower galleries. Check canopy fullness, linen and window views. | Arcade bay and tower stair. Track supported gallery edges and railings. |
 | [Kessa Ridge](visual-targets/frames/kessa.webp) | Survey of 10 buildings and 20 doors | Coast 3. Lodge, gate, slope and rear cabin. Separate warm glazing from snow, split timber and dense firs. | Lodge eave. Check snow cap and exposed timber ends. |
 | [Harra Wells](visual-targets/frames/harra.webp) | Survey of 18 buildings and 32 doors | Coast 4. Follow striped shade cloth through palms and produce stalls to a mud-walled courtyard. Check the shaded return path. | Market awning. Check cloth anchors and stall clearance. |
 | [Kestrel Valley](visual-targets/frames/kestrel.webp) | Survey of 23 buildings and 46 doors | Inland 1. Chapel, vine-covered street, farm track, barn and field edge. Preserve limewash detail in sunlight. | Barn bay. Check panel thickness and attached vines. |
@@ -39,13 +39,21 @@ Classic uses the 60 Hz WebAssembly simulation and Three.js r128. Pier uses Three
 
 ## Destruction benchmark
 
-Use the [Ferro study](visual-targets/ferro-study.png), [camera marks](visual-targets/ferro-views.json) and [collapse concept](visual-targets/ferro-collapse.png). For each later location, prepare an original breakaway study matching its own materials before structural review. The other eight rows describe proposed cases.
+Use each district’s own materials and architecture as the reference for its damaged state. The viewer includes the main camera during the fall and after settlement. The capture logs identify all 18 source frames per district. The other seven locations still need their own collapse studies.
+
+| District | Art targets and camera positions | Recorded evidence |
+| --- | --- | --- |
+| Vellara Old Town | [Street and room study](visual-targets/vellara-study.png) · [Camera positions](visual-targets/vellara-views.json) · [Collapse target](visual-targets/vellara-collapse.png) | [Market Street log](visual-targets/vellara-collapse.json) · [Fall](visual-targets/frames/vellara-fall.webp) · [Settled cover](visual-targets/frames/vellara-settled.webp) |
+| Ferro Yard | [Yard and workshop study](visual-targets/ferro-study.png) · [Camera positions](visual-targets/ferro-views.json) · [Collapse target](visual-targets/ferro-collapse.png) | [Workshop log](visual-targets/ferro-collapse.json) · [Fall](visual-targets/frames/ferro-fall.webp) · [Settled cover](visual-targets/frames/ferro-settled.webp) |
 
 1. Capture **front, side and reverse** at player height for **intact, release, fall, impact, settled and reset**. Require 18 matched frames per case on the same simulation ticks. Add a sheltered interior and an accessible upper view wherever available. Record one uninterrupted gameplay clip with audio.
 2. Check partial damage before full support loss. Require zero airborne disconnected pieces after settling, zero detached trim left hanging and zero damage to the untouched control building. Verify broken edges show the right material, thickness and texture scale. Reject generic block fragments, stale shadows, ghost glass or persistent dust.
 3. Compare exposed contact with shelter under an intact floor. Verify impact timing, directional sound, settling, traversable gaps and real obstruction by remaining cover. Clear the pile and retest movement. Require matching event digests across repeated input runs and zero residual debris after restart.
 
-The [Ferro smoke scenario](../tools/check_collapse.js) scripts foundation loss at workshop 10. It samples release, fall, impact and settlement at ticks 5, 26, 45 and 378. Inspect `1-ferro-*.png` and the `collapse` records in `environments.json`. The scripted run covers one building. It leaves the manual match, other structures and art comparison open.
+The [scripted scenarios](../tools/check_collapse.js) remove ground-level wall supports and sample release, fall, impact and settlement at ticks 5, 26, 45 and 378. Each run also records the intact building and a restart. Inspect the PNGs and the `collapse` records in each run’s `environments.json`.
+
+- **Old Town.** West Market Street shop 16 loses support. West Little Square house 14 must remain intact. Inspect lime plaster, curved roof tiles, timber edges, glass, hanging fabrics and the loss of fixture light on entry tiles. Repeat manually in rain and check that an intact upper floor shelters the room below. Static probes stay baked.
+- **Ferro Yard.** West dock workshop 10 loses support. Workshop 11 must remain intact. Inspect folds in metal siding, ground deposits, deck illumination and the shadow change as the roof opens.
 
 ## Reproduce
 
@@ -59,15 +67,23 @@ node tools/test_layouts.cjs /tmp/layouts.json
 node tools/test_storeys.cjs /tmp/routes.json
 node tools/test_windows.cjs /tmp/windows.json
 node tools/test_cloth.cjs
+node tools/test_vellara_cloth.cjs
+node tools/test_shelter.cjs
+node tools/test_studio.cjs
 node tools/test_vellara_trees.cjs
 node tools/test_support.cjs
+node tools/test_crush.cjs
 node tools/test_fracture_skin.cjs
 node tools/test_collapse.cjs
-python3 tools/test_environments.py index.html --map ferro --tier 3 --coverage --breakables --portals --out /tmp/ferro-eyes
-python3 tools/angle_review.py /tmp/ferro-eyes /tmp/ferro-eyes.html
-python3 tools/district_review.py --capture ferro --out /tmp/ferro-study --entry index.html
-python3 tools/test_environments.py index.html --map ferro --tier 3 --collapse --out /tmp/ferro-collapse
-python3 tools/collapse_review.py /tmp/ferro-collapse /tmp/ferro-collapse.html
+node tools/test_vellara_collapse.cjs
+for district in vellara ferro
+do
+  python3 tools/test_environments.py index.html --map "$district" --tier 3 --coverage --breakables --portals --out "/tmp/$district-eyes"
+  python3 tools/angle_review.py "/tmp/$district-eyes" "/tmp/$district-eyes.html"
+  python3 tools/district_review.py --capture "$district" --out "/tmp/$district-study" --entry index.html
+  python3 tools/test_environments.py index.html --map "$district" --tier 3 --collapse --out "/tmp/$district-collapse"
+  python3 tools/collapse_review.py "/tmp/$district-collapse" "/tmp/$district-collapse.html"
+done
 python3 tools/test_debris_feedback.py index.html --out /tmp/ferro-feedback
 python3 tools/test_sublevel_environment.py --width 1920 --fov 60 --play --out /tmp/sublevel
 (
@@ -78,4 +94,4 @@ python3 tools/test_sublevel_environment.py --width 1920 --fov 60 --play --out /t
 )
 ```
 
-Repeat the coverage command with `vellara`, `kessa`, `harra`, `kestrel`, `qarat` or `varn` and a matching output path. Use `--portals` for Vellara and Ferro only. Repeat Sublevel with `--power` and `--touch`. Archive the build hash, target, camera list, captures, test reports and reviewer decision together. Reopen the affected rows whenever geometry, lighting or collision changes.
+For `kessa`, `harra`, `kestrel`, `qarat` and `varn`, repeat the coverage command without `--portals` and use a separate output path for each. Repeat Sublevel with `--power` and `--touch`. Archive the build hash, target, camera list, captures, test reports and reviewer decision together. Reopen the affected rows whenever geometry, lighting or collision changes.

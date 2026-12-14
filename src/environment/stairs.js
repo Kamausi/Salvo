@@ -13,13 +13,52 @@ function dressBay(f,u,r,y,draw) {
   finally{Batch.omit=prev;LAMPS.length=lamps;f.lampLocations=locations;}
 }
 
+// Dress working apertures independently from the seeded blind bays. Keep
+// the foliage below the sill and pin the iron brackets to the spandrel.
+function vellaraSill(f,room,d,jamb,ink) {
+  const {u,width:w,bottom,top}=d;
+  const age=hash3(f.cx+u,bottom,f.cz,room.id);
+  const [x,z]=fpoint(f,u,.31);
+  if(!exposed(x,z))return;
+  for(const sign of [-1,1]){
+    const dx=u+sign*(w*.5+jamb+.243);
+    if(Math.abs(dx)+.242>f.W*.5)continue;
+    if(f.openings.some(o=>o!==d&&o.top&&Math.abs(o.u-dx)<o.width*.5+.28))continue;
+    const [sx,sz]=fpoint(f,dx,.11);
+    if(!exposed(sx,sz))continue;
+    FerroOwners.withId(FerroOwners.at(sx,(bottom+top)*.5,sz),()=>{
+      vellaraShutter(f,dx,(bottom+top)*.5,top-bottom-.018,sign*(.036+age*.17),ink,.105);
+    });
+  }
+  if(bottom<3.74 || (age<.37&&!room.name.includes("shop")))return;
+  const width=Math.min(w-.125,1.325),y=bottom-.218;
+  FerroOwners.withId(FerroOwners.at(x,y,z),()=>{
+    for(const sign of [-1,1]){
+      const a=u+sign*width*.36;
+      fbox("metal",f,a,y-.09,.079,.039,.271,.08,"#453c31");
+      fbox("metal",f,a,y-.135,.205,.034,.028,.342,"#393431",{rx:-.482});
+      fbox("metal",f,a,y-.073,.224,.044,.031,.348,"#524134");
+    }
+    fbox("valeLime",f,u,y,.253,width,.156,.251,"#b65f43",{tu:1.4});
+    fbox("valeLime",f,u,y+.054,.253,width+.038,.042,.275,"#d78854",{tu:1.4});
+    fbox("plain",f,u,y+.081,.253,width-.027,.012,.208,"#452b1d");
+    const count=Math.ceil(width/.16);
+    for(let i=0;i<count;i++){
+      const k=hash3(i,x,z,room.id),dx=width*((i+.5)/count-.5);
+      valeBlossom(f,4+Math.floor(k*3),u+dx,bottom+.022-.071*k,.394,.34+k*.115,.19+.18*k,
+        (k-.46)*.52,.13*Math.sin(i));
+    }
+  });
+}
+
 function roomFront(f,room,S) {
   const openings=f.openings,doors=openings.filter(d=>d.height).sort((a,b)=>a.u-b.u);
   const band=(y,h,d,paint,holes)=>{
     let left=-f.W/2-.032;
     function trim(right) {
-      if(right-left>.008)
-        fbox("valeStone",f,(left+right)/2,y,d*.5-.009,right-left,h,d,paint,{tu:2.48});
+      if(right-left>.008)vellaraWallStrip(room,f,y,left,right,(l,r)=>{
+        fbox("valeStone",f,(l+r)/2,y,d*.5-.009,r-l,h,d,paint,{tu:2.48});
+      });
     }
     for(const door of holes){trim(door.u-door.width/2);left=door.u+door.width/2;}
     trim(f.W/2+.032);
@@ -49,12 +88,28 @@ function roomFront(f,room,S) {
     fbox("valeLime",f,u,top+.073,.052,w+2*jamb,.146,.136,S.trim,{tu:1.9});
     fbox("valeStone",f,u,top+.164,.086,w+2*jamb+.052,.047,.195,S.stone,{tu:1.4});
     if(!door){
+      if(MAPID===0&&!S.tower)vellaraSill(f,room,d,jamb,wood);
+      // The same single sheet of glass is visible from both sides. Its
+      // sensor is independent of the masonry and clear of the stair route.
+      if(Number.isInteger(d.i))FerroOwners.withId(d.i+1,()=>
+        ferroCasement(f,u,bottom+h/2,w-.008,h-.008,-room.thickness*.5,"#dae4d7"));
       fbox("valeStone",f,u,bottom-.058,.054,w+2*jamb+.095,.115,.254,S.stone,{tu:1.41});
       fbox("valeTimber",f,u,bottom-.016,.039,w,.032,.169,wood,{tu:2.08});
     } else if(S.tower){
       // Preserve the coat of arms on the solid pier, clear of the entrance.
       vellaraBellDoor(f,u-w*.5-.614+1.143,true);
       wallLamp(f,u,top+.56);
+    } else if(MAPID===0&&room.name.includes("shop")&&f.W>4.3&&
+              openings.some(window=>window.top&&window.bottom>3.72&&Math.abs(window.u-u)<.1)){
+      // The fascia sits above the lintel. Leave room between the awning
+      // roller and the brackets below the upstairs flower box.
+      const trade=room.name.includes("Market")?2:room.name.includes("Bakers")?0:3;
+      const [x,z]=fpoint(f,u,.157);
+      rivieraFacadeAtlas();
+      FerroOwners.withId(FerroOwners.at(x,top+.3,z),()=>{
+        rivieraSign(f,u,top+.453,1.75,trade);
+        rivieraShade(f,u,top+.794,Math.min(f.W-2*Math.abs(u)-.64,w+1.624),trade);
+      });
     } else if(w>=2 && f.W>4 && MAPID===0){
       rivieraFacadeAtlas();
       const district=room.name,trade=district.includes("Wine")?1:district.includes("Arcade")?3:
@@ -103,27 +158,27 @@ function buildRoom(room,S) {
   const stone=S.tower, timber="#ad865f";
   box("plaster",b.w,b.h-ceiling,b.d,b.cx,(ceiling+b.h)*.5,b.cz,S.band,{tu:2.68});
   // Finish just above the street surface, without a physical threshold.
-  box("entryTiles",b.w-t,.018,b.d-t,b.cx,b.y0+.008,b.cz,stone?"#b3aba0":"#f2e9dc",{tu:1.12});
-  for(const part of room.parts){
+  vellaraSlab(room,"entryTiles",b.w-t,.018,b.d-t,b.cx,b.y0+.008,b.cz,stone?"#b3aba0":"#f2e9dc",1.12);
+  for(const part of room.parts)FerroOwners.withId(part.i+1,()=>{
     const {x0,x1,z0,z1,h,y0,role}=part;
-    if(role==="wall")continue;
+    if(role==="wall")return;
     const w=x1-x0,d=z1-z0,x=(x0+x1)/2,z=(z0+z1)/2;
-    if(role==="cabinet"){vellaraCabinet(room,part,S);continue;}
+    if(role==="cabinet"){vellaraCabinet(room,part,S);return;}
     if(role==="rail"){
       box("valeLime",w,h-y0-.061,d,x,(h+y0-.061)*.5,z,S.wall,{tu:1.6});
       box("wood",w+.024,.061,d+.024,x,h-.0305,z,"#674434",{tu:1.81});
       box("metal",w+.012,.014,d+.012,x,h-.074,z,"#ad8957");
-      continue;
+      return;
     }
     if(role==="divider"){
       box("valeStone",w,ceiling-y0,d,x,(ceiling+y0)*.5,z,S.stone,{tu:1.7});
-      continue;
+      return;
     }
     if(role!=="step"){
       const finish=role==="landing"||stone?"valeStone":"vellaraBoards";
       box("plaster",w,h-y0-.021,d,x,(h+y0-.021)*.5,z,S.band,{tu:2.15});
-      box(finish,w,.021,d,x,h-.0105,z,finish==="valeStone"?S.stone:"#ffffff",{tu:2.4});
-      continue;
+      vellaraSlab(room,finish,w,.021,d,x,h-.0105,z,finish==="valeStone"?S.stone:"#ffffff",2.4);
+      return;
     }
     const onX=room.edge.endsWith("x"),returning=room.routes[0].length>2;
     const level=levels.findIndex(y=>y>h);
@@ -136,18 +191,18 @@ function buildRoom(room,S) {
     box(cap,w+Math.abs(ox)*.012,.038,d+Math.abs(oz)*.012,x-ox*.006,h-.019,z-oz*.006,
         stone?S.stone:timber,{tu:1.19});
     box("metal",onX?w-.042:.022,.007,onX?.022:d-.042,x-ox*lip,h-.001,z-oz*lip,"#aa8552");
-  }
-  if(MAPID===0)vellaraRoomFinish(room,S);
+  });
+  if(MAPID===0)vellaraFurnishings(room,S,vellaraRoomFinish(room,S));
 }
 
 // District sideboards share joinery and the actual native cabinet bounds.
 // Their small contents sit against the wall so the traversable aisle stays open.
 function vellaraCabinet(room,p,S) {
   const b=room.box, f=facesOf(b).find(f=>f.id===p.face);
-  const {h,y0}=p,up=y0>0,r=rng32(469*room.id+Math.round(81*y0));
+  const {h,y0}=p,up=y0>0;
   const inner=face(f.id,(p.x1+p.x0)*.5+.2*f.nx,(p.z0+p.z1)*.5+.2*f.nz,-f.nx,-f.nz,1.82);
-  const oak=mixHex("#704631",S.door,.16);
-  const paint=up?mixHex(oak,"#96725b",.37):mixHex(S.shutter,"#363c32",.35);
+  const oak=mixHex("#daa076",S.door,.14);
+  const paint=up?mixHex(oak,"#96725b",.37):mixHex(S.shutter,"#c5c8b0",.46);
   const piece=(mat,x,y,z,w,a,d,tint)=>fbox(mat,inner,x,y,z,w,a,d,tint,{tu:1.24});
   piece("wood",0,y0+.44,.195,1.786,.855,.35,"#38261d");
   piece("valeTimber",0,h-.046,.2,1.82,.092,.4,oak);
@@ -168,50 +223,8 @@ function vellaraCabinet(room,p,S) {
       piece("metal",cx+.18,y0+.61,.404,.035,.104,.016,"#ac8443");
     }
   }
-  const group=VELLARA_PRINTS.findIndex(([key])=>room.name.includes(key));
-  const brass="#ad8957",ink=["#354039","#662e21","#784622","#233941","#976647"];
-  if(up||group===6||group===4){
-    // Ledgers, stacks of loose receipts and a brass bookend.
-    const start=r()>.5?-.73:.018;
-    let x=start;
-    for(let j=0;j<10;j++){
-      const w=.029+r()*.044,a=.171+r()*.131;
-      x+=w*.5;
-      piece("plain",x,h+a*.5,.173,w,a,.226,ink[r()*ink.length|0]);
-      for(const y of [.04,a-.034])piece("metal",x,h+y,.289,w,.005,.005,brass);
-      x+=w*.5+.004;
-    }
-    piece("metal",x,h+.076,.164,.017,.152,.168,brass);
-    const center=start>0?-.47:.47;
-    for(let j=0;j<5;j++){
-      const ox=center+.033*(r()-.5),y=h+.013+j*.025;
-      piece("plain",ox,y,.208,.284,.024,.224,j===4?oak:"#c0a67c");
-      piece("plain",ox,y,.322,.245,.013,.004,"#dfcda2");
-    }
-  }else if(group===0||group===3){
-    const profile=[[.001,0],[.044,0],[.044,.213],[.027,.239],[.014,.254],[.014,.316],[.017,.317],[.017,.33],[0,.33]]
-      .map(([x,y])=>new THREE.Vector2(x,y));
-    for(let j=0;j<9;j++){
-      const x=(j<5?-.72:-.001)+j*.098,z=.161+.06*r();
-      fput("metal",new THREE.LatheGeometry(profile,9),inner,x,h,z,j%5?"#2d4733":"#63291f");
-      fput("plain",new THREE.CylinderGeometry(.045,.045,.1,9),inner,x,h+.118,z,"#d3bf93");
-      fput("metal",new THREE.CylinderGeometry(.018,.018,.057,7),inner,x,h+.302,z,j%3?"#883927":brass);
-    }
-  }else{
-    for(let i=0;i<2;i++){
-      const x=i?.475:-.434;
-      piece("wood",x,h+.026,.187,.66,.047,.31,oak);
-      for(const side of [-1,1])piece("wood",x,h+.079,.187+.14*side,.66,.08,.012,"#9f7044");
-      const bread=group===1;
-      for(let j=0;j<(bread?4:12);j++){
-        fput("plain",new THREE.SphereGeometry(.055,8,6),inner,
-          x+(j%4-1.5)*.13,h+(bread?.096:.082+Math.floor(j/8)*.083),
-          .183+(bread?0:((j>>2)%2-.5)*.109)+r()*.027,bread?"#d59852":j%3?"#e39221":"#cb4c20",
-          {sz:bread?2.4:1,sy:.89,ry:r()*.3});
-      }
-    }
-  }
 }
+
 // Worn oak, 15 cm courses. The knots deflect growth rings and the finer
 // fibres together. Each board crosses the tile edge before it meets its
 // staggered butt joint. Never darken a whole texture edge to imply depth.

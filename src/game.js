@@ -332,18 +332,22 @@ function reliefFor(map) {
 }
 // rain: one global wetness (0 dry .. 1 soaked). Surfaces darken and gloss up; flat ground pools into puddles that
 // mirror the grey sky. Added once here, so every world material gets it.
+@@SALVO_INCLUDE:environment/shelter.js@@
 const WET = { value: 0 }, WET_SKY = { value: new THREE.Color(0.32, 0.35, 0.38) };
 const WET_MATS = new Set();
 function wetInject(sh) { // no extra varyings: the standard material is close to the varying limit already
   if (window.__noWet || WEATHER !== 1) return; // dry maps compile the plain shader
+  Object.assign(sh.uniforms,SalvoShelter.uniforms);
   sh.uniforms.uWet = WET; sh.uniforms.uWetSky = WET_SKY;
-  sh.fragmentShader = "uniform float uWet;\nuniform vec3 uWetSky;\n" + sh.fragmentShader
+  sh.fragmentShader = "uniform sampler2D uShelter;\nuniform float uShelterScale;\nuniform float uWet;\nuniform vec3 uWetSky;\n" + sh.fragmentShader
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
   vec3 wWorld = transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz); // back from view space
   float wUp = clamp(dot(normal, viewMatrix[1].xyz), 0.0, 1.0);
   float wN = sin(wWorld.x * 0.21 + sin(wWorld.z * 0.17) * 2.0) * sin(wWorld.z * 0.19 + sin(wWorld.x * 0.13) * 2.0);
-  float puddle = uWet * smoothstep(0.32, 0.62, wN) * smoothstep(0.92, 0.99, wUp) * (wWorld.y < 0.25 ? 1.0 : 0.0);
-  float wetK = uWet * (0.45 + 0.55 * wUp);
+  float shelterHeight = texture2D(uShelter,wWorld.xz*uShelterScale+.5).r*(255.0/16.0);
+  float film = uWet * (shelterHeight>0.0 ? smoothstep(shelterHeight-.07,shelterHeight-.032,wWorld.y) : 1.0);
+  float puddle = film * smoothstep(0.32, 0.62, wN) * smoothstep(0.92, 0.99, wUp) * (wWorld.y < 0.25 ? 1.0 : 0.0);
+  float wetK = film * (0.45 + 0.55 * wUp);
   roughnessFactor = mix(mix(roughnessFactor, 0.36, wetK), 0.1, puddle);
   diffuseColor.rgb *= 1.0 - 0.36 * wetK - 0.3 * puddle;`)
     .replace("#include <fog_fragment>", "  gl_FragColor.rgb = mix(gl_FragColor.rgb, uWetSky * (0.6 + 0.4 * wUp), puddle * 0.35);\n#include <fog_fragment>");
@@ -482,6 +486,14 @@ class Batch {
     this.reserve(base + P.count, this.used + count);
     _nm.getNormalMatrix(m);
     const d = this.data;
+    // Only atlases with unique lighting seams need another vertex stream.
+    // A batch may also contain props sharing one UV set for paint and AO.
+    const light=geo.attributes.uv2;
+    if((light||d.uv2)&&(!d.uv2||d.uv2.length<this.capacity*2)){
+      const next=new Float32Array(this.capacity*2);
+      next.set((d.uv2||d.uv).subarray(0,base*2));
+      d.uv2=next;
+    }
     const owner=CUR_BID || FerroOwners.owner(geo,m);
     const {roomRadiance: ambientRGB, hearthLight: ambient} = geo.userData;
     for (let i = 0; i < P.count; i++) {
@@ -491,6 +503,10 @@ class Batch {
       _n.fromBufferAttribute(N, i).applyMatrix3(_nm).normalize();
       d.normal[j * 3] = _n.x; d.normal[j * 3 + 1] = _n.y; d.normal[j * 3 + 2] = _n.z;
       d.uv[j * 2] = U ? U.getX(i) : 0; d.uv[j * 2 + 1] = U ? U.getY(i) : 0;
+      if(d.uv2){
+        d.uv2[j*2]=light?light.getX(i):d.uv[j*2];
+        d.uv2[j*2+1]=light?light.getY(i):d.uv[j*2+1];
+      }
       // Some environment meshes carry baked vertex light or a directional tint.
       const k = ambient?.[i] ?? (ao ? AOF(_v.y) : 1);
       d.color[j * 3] = c.r * (ambientRGB?.[i * 3] ?? k);
@@ -508,7 +524,8 @@ class Batch {
       if (key !== "bid" || this.hasBid) g.setAttribute(key, new THREE.BufferAttribute(this.data[key].slice(0, this.count * size), size));
     }
     // Packed props reuse their primary atlas for baked micro-occlusion.
-    if (mat.aoMap) g.setAttribute("uv2",g.attributes.uv);
+    if (mat.aoMap) g.setAttribute("uv2",this.data.uv2
+      ?new THREE.BufferAttribute(this.data.uv2.slice(0,this.count*2),2):g.attributes.uv);
     const Index = this.count <= 65535 ? Uint16Array : Uint32Array;
     g.setIndex(new THREE.BufferAttribute(new Index(this.indices.subarray(0, this.used)), 1));
     // Older WebGL1 devices may not support 32-bit element indices.
@@ -603,6 +620,10 @@ const GREENS = ["#3f6230", "#4a6e35", "#365428", "#557538"];
 let destruction=null;
 let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=null;
 @@SALVO_INCLUDE:environment/room-finish.js@@
+@@SALVO_INCLUDE:environment/counter.js@@
+@@SALVO_INCLUDE:environment/vellara-stock.js@@
+@@SALVO_INCLUDE:environment/vellara-furnishings.js@@
+@@SALVO_INCLUDE:environment/vellara-light.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
 @@SALVO_INCLUDE:environment/facades.js@@
 
@@ -663,8 +684,12 @@ function roofFor(b, S, ridgeX) {
 @@SALVO_INCLUDE:environment/landmarks.js@@
 
 function house(b, S, onlyFace, ridgeX) {
-  const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, h = b.h;
   const room=floorplan.rooms.get(b.i);
+  return ferroAssembly(room,()=>buildHouse(b,S,onlyFace,ridgeX,room));
+}
+
+function buildHouse(b,S,onlyFace,ridgeX,room) {
+  const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, h = b.h;
   rivieraShell(b,S,w,h,d,cx,cz,room);
   if(room)buildRoom(room,S);
   else box("valeStone", w + 0.08, 0.6, d + 0.08, cx, 0.3, cz, S.plinth, { tu: 2.48, ao: true, segH: 2 });
@@ -714,8 +739,10 @@ function house(b, S, onlyFace, ridgeX) {
     }
     if(fa.plateExclusions)vellaraStreetPlate(fa);
   }
-  roofFor(b, S, ridgeX);
-  if(MAPID===0)vellaraEaves(b,S,onlyFace,ridgeX);
+  FerroOwners.withId(room?.roof?.i+1,()=>{
+    roofFor(b, S, ridgeX);
+    if(MAPID===0)vellaraEaves(b,S,onlyFace,ridgeX);
+  });
 }
 
 // ---------- props built on the simulation's collision boxes ----------
@@ -853,6 +880,7 @@ function yardLamp(fa, u, y) {
 }
 @@SALVO_INCLUDE:environment/cloth.js@@
 @@SALVO_INCLUDE:environment/props.js@@
+@@SALVO_INCLUDE:environment/verge.js@@
 @@SALVO_INCLUDE:environment/yard-perimeter.js@@
 @@SALVO_INCLUDE:environment/dispatch.js@@
 @@SALVO_INCLUDE:environment/ferro-rooms.js@@
@@ -935,7 +963,6 @@ function yardContent(boxes) {
     for (let k = -1; k <= 1; k++) { box("lamp", 0.7, 0.4, 0.2, x + k * 1.0, 21.6, z - sz * 0.3, "#fff1cf"); LAMPS.push([x + k * 1.0, 21.6, z - sz * 0.5, 2.25]); }
   }
   const terminal = ferroHarbor(PSEG);
-  clearPropSources();
   const foot = [];
   for (const b of houses) foot.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, s: 0.6, r: 1.6 });
   for (const q of PSEG) foot.push({ x0: q.b.x0, x1: q.b.x1, z0: q.b.z0, z1: q.b.z1, s: 0.55, r: 1.2 });
@@ -1576,11 +1603,13 @@ function buildWorld() {
   worldGroup = new THREE.Group();
   for (const k of Object.keys(BK)) {
     const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement");
-    if (m) { const dm = { foliage: FOLIAGE_DEPTH, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH, vellaraLinen: vellaraLinenDepth }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
+    if (m) { const dm = { foliage: FOLIAGE_DEPTH, townHerb: townVerge.depth, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
     if (m && m.geometry.attributes.bid) { makeCollapsible(m.material); m.customDepthMaterial = m.customDepthMaterial ? makeCollapsible(m.customDepthMaterial) : COLLAPSE_DEPTH; }
     if (m) worldGroup.add(m);
   }
   BK = {};
+  clearPropSources();
+  SalvoCloth.batch();
   for (const m of WORLD_EXTRA) worldGroup.add(m);
   if (MAPID === 1 || MAPID === 2) for (const L of LAMPS) { // Only the dusk and snow palettes have halos
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexL, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: [0, .29, .32, 0, 0, 0, 0][MAPID] }));
@@ -1829,6 +1858,8 @@ const RAIN = (() => {
       for (let i = 0; i < activeDrops; i++) { const o = i * 6; let y = pos[o + 1] - sp[i] * dt, x = pos[o] + wx * dt, z = pos[o + 2];
         if (y < cy - 5) { y += 23; x = cx + rr(-22, 22); z = cz + rr(-22, 22); }
         if (x - cx > 22) x -= 44; else if (x - cx < -22) x += 44; if (z - cz > 22) z -= 44; else if (z - cz < -22) z += 44;
+        const roof=SalvoShelter.at(x,z);
+        if(roof>0&&y<roof)y=Math.max(cy+12,roof)+((i*37)%79)/12;
         pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = x - wx * 0.035; pos[o + 4] = y + 0.75; pos[o + 5] = z; }
       g.attributes.position.needsUpdate = true;
       // now and then lightning: a white flash across the sky, thunder a moment later
@@ -2868,13 +2899,23 @@ function poseDeath(s, dt) {
 // Reflections come from real skies: CC0 HDRIs from Poly Haven (San Giuseppe Bridge for the town, Venice Sunset for the docks, Quarry 01 for the desert,
 // Blouberg Sunrise for the snow), shrunk to 128x64, turned so their sun matches each map's, and exposure-matched offline.
 const SKY = {"w":128,"h":64,"maps":["@@SALVO_ASSET:assets/sky/maps.0.bin@@","@@SALVO_ASSET:assets/sky/maps.1.bin@@","@@SALVO_ASSET:assets/sky/maps.2.bin@@","@@SALVO_ASSET:assets/sky/maps.3.bin@@"]};
-function skyEnv(i) {
-  const u = new Uint8Array(assetBytes(SKY.maps[i]));
+function filterRGBE(source) {
+  const u = new Uint8Array(assetBytes(source));
+  if(u.length!==SKY.w*SKY.h*4)throw Error("Unexpected RGBE dimensions");
   const t = new THREE.DataTexture(u, SKY.w, SKY.h, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.encoding = THREE.RGBEEncoding; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false;
   t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true;
   const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose();
   return env;
+}
+function skyEnv(i) { return filterRGBE(SKY.maps[i]); }
+// A single local capture shared by the shop counters. Keep it separate from
+// the outdoor weather cache so setSkyEnv never replaces it with sky lighting.
+let shopReflection;
+function shopFinish(m, gain) {
+  if(!shopReflection)shopReflection=filterRGBE("@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@");
+  m.envMap=shopReflection;
+  m.envMapIntensity=gain;
 }
 const ENV_T = [];
 let ENV = (ENV_T[0] = skyEnv(0));
@@ -5838,17 +5879,21 @@ function nameOf(i) {
 // everything that decides a match, so a replay can rebuild it exactly
 function mountDestruction(h){
   if(!floorplan.destructible)return;
-  const updateDeckLights=ferroDeckLighting(worldGroup,floorplan.rooms);
+  const updateDeckLights=MAPID===1 ? ferroDeckLighting(worldGroup,floorplan.rooms) :
+    MAPID===0 ? vellaraDeckLighting(worldGroup) : ()=>{};
   const extras=new Map();
   worldGroup.traverse(m=>{
-    const id=m.userData.partId;
-    if(id===undefined)return;
-    if(!extras.has(id))extras.set(id,[]);
-    extras.get(id).push(m);
+    const {partId,partIds}=m.userData;
+    if(partId===undefined && !partIds)return;
+    for(const id of partIds||[partId]){
+      if(!extras.has(id))extras.set(id,[]);
+      extras.get(id).push(m);
+    }
     m.visible=true;
   });
   return SalvoDestruction.create(globalThis.SALVO_RAPIER,X,scene,floorplan,h.seed,{
-    cut:SalvoFractureSkin.create(worldGroup),dust:SalvoDust.create(scene),scatter:SalvoScatter.create(scene),
+    cut:SalvoFractureSkin.create(worldGroup,MAPID),dust:SalvoDust.create(scene,MAPID),scatter:SalvoScatter.create(scene,MAPID),
+    impulse(hit,radius){if(MAPID===0)SalvoCloth.impulse(hit,radius,3);},
     stage(id,level){
       const slot=(id+1)*4, value=level*85;
       if(BOX_STATE.d[slot]>=value)return;
@@ -5861,6 +5906,7 @@ function mountDestruction(h){
     },
     layout(removed,piles){
       updateDeckLights(removed);
+      SalvoShelter.changed(removed);
       drawMapBase(WORLD_BOXES,removed,piles);
       refreshAcoustics();
       renderer.shadowMap.needsUpdate=true;
@@ -5889,7 +5935,7 @@ function mountDestruction(h){
 function matchHeader(spectate) {
   if (([10,11,19,20,26].includes(CFG.mode)) && CFG.map < 4) CFG.map = 4; // never a large-scale mode on a small arena
   if (CFG.mode === 13 && CFG.map >= 4) CFG.map = 0; // and never a two-on-two on a 200 m map
-  return { v: REPLAY_V, build: BUILD_ID, fracture: CFG.map===1 && !spectate ? 1 : undefined, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
+  return { v: REPLAY_V, build: BUILD_ID, fracture: spectate ? undefined : SalvoRooms.fractureVersion(CFG.map), floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoMissionReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -5929,6 +5975,7 @@ function startSim(spectate, hdr) {
   destruction?.dispose();
   destruction=null;
   floorplan=SalvoRooms.install(X,h);
+  SalvoShelter.reset(floorplan,X.sim_half(),WEATHER===1);
   MATCH = h; AppearanceUI.start(h);tickReset();
   scriptHud([]); SZ.data.clear(); scriptZones([]); scriptProps([]); NETBOX.clear();
   resetModeVisuals();
@@ -10521,7 +10568,7 @@ function unpackReplay(txt) {
   const o = JSON.parse(txt);
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
-  if (o.hdr.fracture!==undefined && (o.hdr.fracture!==1||o.hdr.map!==1||
+  if (o.hdr.fracture!==undefined && (o.hdr.fracture!==SalvoRooms.fractureVersion(o.hdr.map)||
       o.hdr.floorplan!==SalvoRooms.revision||o.capture||o.hdr.remoteAppearance))
     throw new Error("Unknown structural replay");
   if (o.hdr.floorplan!==undefined && (o.hdr.floorplan!==SalvoRooms.revision ||

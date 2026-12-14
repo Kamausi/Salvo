@@ -13,9 +13,9 @@ const SalvoWreckage=(()=>{
     };
   }
 
-  // Fractured concrete, end-checked timber, galvanized steel and rusted
-  // reinforcement. Pack height, roughness and metalness into one sampler.
-  function surface(){
+  // Reuse the yard's sheet/oxide quadrants for kiln-fired clay and lime
+  // plaster in Old Town. Height, roughness and metalness share one sampler.
+  function surface(town){
     const rand=random(64582),paint=new Uint8Array(256*256*4),finish=new Uint8Array(paint.length);
     const byte=v=>Math.min(255,Math.max(0,Math.round(v)));
     for(let y=0;y<256;y++)for(let x=0;x<256;x++){
@@ -30,6 +30,13 @@ const SalvoWreckage=(()=>{
         const vein=y+.81*Math.sin(.049*x+y*.199)+m*.23;
         const line=Math.cos(vein*1.86)+Math.sin(vein*.47);
         v=194+line*23+33*n;relief=120+line*33+31*n;rough=201+line*13;
+      }else if(town){
+        const clay=tile===2;
+        const grit=rand()<.042?1:0;
+        const streak=Math.sin(x*.36+.3*Math.sin(y*.21)+m);
+        v=clay?209+27*m+46*n+8*streak+grit*39:229+16*m+35*n-42*grit;
+        relief=clay?118+21*n+9*streak+grit*28:124+64*n+15*m-grit*54;
+        rough=clay?173+25*m+32*n+grit*28:231+31*n;
       }else{
         const oxide=m+n*.68>(tile===3?-.33:.64);
         v=oxide?137+76*n:218+42*n;
@@ -51,6 +58,107 @@ const SalvoWreckage=(()=>{
     const map=texture(paint),properties=texture(finish);
     return new THREE.MeshStandardMaterial({map,vertexColors:true,metalness:1,roughness:1,side:THREE.DoubleSide,
       bumpMap:properties,bumpScale:.006,roughnessMap:properties,metalnessMap:properties});
+  }
+
+  // A fallen section of the pan-tiled eaves. The chipped limestone core,
+  // broken render and split laths all share the pitch of the surviving pans.
+  function oldTown(rand,lean,kind,tri,quad,fracture){
+    const pitch=new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      (rand()-.5)*.38,(rand()-.5)*1.55,lean*(.23+rand()*.34),"YXZ"));
+    const center=new V((rand()-.5)*.127,.443,(rand()-.5)*.138);
+    const point=(x,y,z)=>new V(x,y,z).applyQuaternion(pitch).add(center);
+    const base=[],rim=[],edge=[],cap=[];
+    const outline=[[-.45,-.21],[-.26,-.31],[.14,-.29],[.41,-.23],
+      [.47,.06],[.33,.24],[.04,.31],[-.33,.26],[-.47,.08]];
+    for(const [x,z] of outline){
+      const k=.69+.31*rand(),lip=.014+rand()**2*.104;
+      const foot=point(x*k,-.168-.062*rand(),z*k);
+      foot.y=Math.max(.012,foot.y);
+      base.push(foot);
+      rim.push(point(x,-.159+.024*rand(),z));
+      edge.push(point(.98*x,-lip,.98*z));
+      const chip=.71+.29*rand();
+      cap.push(point(chip*x,0,chip*z));
+    }
+    const plaster=[0xf1dec2,0xe3c897,0xe6d4b9,0xead6a7][rand()*4|0];
+    const foot=point(0,-.245,0);
+    for(let i=0;i<outline.length;i++){
+      const j=(i+1)%outline.length;
+      tri(foot,base[i],base[j],0x806349,0);
+      quad(base[i],rim[i],rim[j],base[j],0xb99b73,0,.72+.42*rand());
+      quad(rim[i],edge[i],edge[j],rim[j],0xd4b687,0,.8+.3*rand());
+      quad(edge[i],cap[i],cap[j],edge[j],0xfae8c9,3);
+      tri(center,cap[j],cap[i],plaster,3);
+      if(i%2===0)fracture(base[i],rim[i],rim[j]);
+    }
+
+    // A V-shaped split in each lath shows bare end grain beneath the stain.
+    for(const z of [-.14,0,.14]){
+      const length=.392+.104*rand(),tone=rand()<.5?0x845336:0xa46d49;
+      const [left,right]=[-1,1].map(side=>[-.032,0,.032].map(offset=>{
+        const x=side*(length-(offset ? .077*rand() : .097));
+        return [point(x,-.014,z+offset),point(x,.037,z+offset)];
+      }));
+      for(let i=0;i<2;i++){
+        const a=left[i],b=left[i+1],c=right[i],d=right[i+1];
+        quad(a[1],b[1],d[1],c[1],tone,1);
+        quad(a[0],c[0],d[0],b[0],tone,1);
+        quad(a[0],b[0],b[1],a[1],0xe7c288,1);
+        quad(c[0],c[1],d[1],d[0],0xdba877,1);
+      }
+      quad(...left[0],right[0][1],right[0][0],tone,1);
+      quad(...right[2],left[2][1],left[2][0],tone,1);
+    }
+    // The two splintered rafters are caught beneath the fallen section,
+    // with their outer ends embedded in aggregate at the foot of the pile.
+    for(const side of [-1,1]){
+      const x=(rand()-.5)*.58;
+      const end=(z,y)=>[[-1,0],[-1,1],[1,1],[1,0]].map(([dx,dy])=>{
+        const p=point(x+dx*.041,y+dy*.049,z+side*rand()*.052);
+        if(!y)p.y=dy*.049;
+        return p;
+      });
+      const a=end(-.084*side,-.154),b=end(.48*side,0);
+      for(let i=0;i<4;i++){
+        const j=(i+1)%4;
+        quad(a[i],a[j],b[j],b[i],0x95633f,1);
+      }
+      quad(...a,0x795331,1);quad(...b,0xd9a877,1);
+    }
+    const fired=[0xbe6740,0xd18a5b,0xa95132,0xc0774b,0xad6441,0xe39562];
+    // Open half-cylinder, with a jagged cut and a dark inner face. Preserve
+    // shell thickness right up to the broken lip, even on the short shards.
+    function pan(at,front,back){
+      const tone=fired[rand()*fired.length|0];
+      let prev;
+      for(let i=0;i<=5;i++){
+        const a=i*Math.PI/5,x=Math.cos(a),y=.8*Math.sin(a);
+        const lo=front+rand()*.057,hi=back-rand()*.03;
+        const cur=[at(.057*x,.057*y,lo),at(.057*x,.057*y,hi),
+          at(.045*x,.045*y,hi),at(.045*x,.045*y,lo)];
+        if(prev)for(let j=0;j<4;j++){
+          const k=(j+1)%4;
+          quad(prev[j],cur[j],cur[k],prev[k],j%2?0xf3b17c:tone,2,j===2?.52:1);
+        }
+        if(i===0||i===5)quad(...cur,0xcb8356,2);
+        prev=cur;
+      }
+    }
+    const gap=rand()*3|0;
+    for(let i=0;i<6;i++){
+      if(i===gap||i===gap+3||(kind==="wood"&&i===5))continue;
+      const x=(i-2.5)*.127;
+      const tilt=(rand()-.5)*.34,skew=(rand()-.5)*.37;
+      const at=(u,v,w)=>point(x+u+w*skew,.037+v+Math.abs(w*tilt)+w*tilt,w);
+      pan(at,rand()<.5?-.213:-.055,.11+.126*rand());
+    }
+    // Short fragments shed from the leading edge rest on the ground.
+    for(let i=0;i<3;i++){
+      const phi=(i+rand()*.42)*Math.PI*2/3;
+      const x=.45*Math.sin(phi),z=.45*Math.cos(phi);
+      const angle=rand()*2.8,c=Math.cos(angle),s=Math.sin(angle);
+      pan((u,v,w)=>new V(x+c*u-s*w,v,z+s*u+c*w),-.13,.118);
+    }
   }
 
   // One feathered footprint per pile. The ground can be either asphalt
@@ -77,7 +185,7 @@ const SalvoWreckage=(()=>{
 
   // Author in a unit pile with the long axis pointing along X. Fit the
   // completed silhouette, including bent bars and toe chips, to the real box.
-  function pile(data,start,b,kind,seed){
+  function pile(data,start,b,kind,seed,town){
     const rand=random(seed),shades=new Map(),low=new V(Infinity,Infinity,Infinity);
     const high=new V(-Infinity,-Infinity,-Infinity),ab=new V(),ac=new V(),normal=new V();
     let ptr=start;
@@ -137,10 +245,10 @@ const SalvoWreckage=(()=>{
       }
       for(let i=0;i<sides;i++){
         const j=(i+1)%sides;
-        tri(foot,base[i],base[j],0x544c45,0);
-        quad(base[i],rim[i],rim[j],base[j],0x716861,0,shade);
-        quad(rim[i],cap[i],cap[j],rim[j],0x8c8076,0,shade);
-        tri(center,cap[j],cap[i],0x999186,0,shade);
+        tri(foot,base[i],base[j],town?0x775843:0x544c45,0);
+        quad(base[i],rim[i],rim[j],base[j],town?0xa58963:0x716861,0,shade);
+        quad(rim[i],cap[i],cap[j],rim[j],town?0xd5b17a:0x8c8076,0,shade);
+        tri(center,cap[j],cap[i],town?0xe4ceac:0x999186,0,shade);
       }
     }
     function steel(a,b,r){
@@ -271,15 +379,23 @@ const SalvoWreckage=(()=>{
         previous=points;
       }
     }
-    if(kind!=="wood"){
-      // Budget before the common 192 toe triangles. 162 ground faces +
-      // 420 slab, 108 bar and 96 trim faces, or 564 folded metal faces.
-      rock(0,0,0,.89,.41,.85,7);
+    if(town||kind!=="wood"){
+      // Both include 192 toe triangles. Ferro peaks at 978 with its bars
+      // and trim. Town uses 258 ground + 132 core + 84 timber + 308 clay.
+      if(town){
+        rock(0,0,0,.79,.417,.72,7);
+        for(let i=0;i<4;i++){
+          const a=i*Math.PI/2+rand()*.64;
+          rock(.306*Math.cos(a),0,.32*Math.sin(a),.32+.2*rand(),.21+.22*rand(),.34+.12*rand(),4);
+        }
+      }else rock(0,0,0,.89,.41,.85,7);
       for(let i=0;i<4;i++){
         const a=i*Math.PI/2+rand()*.794;
         rock(.337*Math.cos(a),0,.31*Math.sin(a),.3+rand()*.18,.12+rand()*.161,.39,5);
       }
-      if(kind==="concrete"){
+      if(town){
+        oldTown(rand,lean,kind,tri,quad,fracture);
+      }else if(kind==="concrete"){
         slab(-lean,false);slab(lean,true);flashing();
       }else{
         for(let i=0;i<3;i++)cladding(i);
@@ -338,8 +454,9 @@ const SalvoWreckage=(()=>{
     return ptr;
   }
 
-  function create(scene){
-    const geometry=new THREE.BufferGeometry(),material=surface(),piles=new Map();
+  function create(scene,map){
+    const town=map===0;
+    const geometry=new THREE.BufferGeometry(),material=surface(town),piles=new Map();
     const data=new Float32Array(LIMIT*TRIANGLES*3*STRIDE);
     const buffer=new THREE.InterleavedBuffer(data,STRIDE).setUsage(THREE.DynamicDrawUsage);
     for(const [name,n,start] of [["position",3,0],["normal",3,3],["color",3,6],["uv",2,9]])
@@ -369,7 +486,7 @@ const SalvoWreckage=(()=>{
          !["concrete","wood","metal"].includes(kind)||
          ![id,b.x0,b.x1,b.y0,b.h,b.z0,b.z1,seed].every(Number.isFinite)||
          b.x1<=b.x0||b.h<=b.y0||b.z1<=b.z0)return false;
-      const end=pile(data,used,b,kind,seed);
+      const end=pile(data,used,b,kind,seed,town);
       const shadow=new THREE.Matrix4().makeScale((b.x1-b.x0)*1.56,1,(b.z1-b.z0)*1.56);
       shadow.setPosition((b.x0+b.x1)/2,b.y0+.02,(b.z0+b.z1)/2);
       piles.set(id,{start:used,length:end-used,shadow});

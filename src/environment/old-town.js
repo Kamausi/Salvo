@@ -1,6 +1,5 @@
-// Old Town fabric hangs from masonry sockets. Both visible cloth and its
-// shadow use the same world-space gust. UV.y = 1 along the pinned seam.
-let vellaraLinenDepth;
+// The cloth solver writes the actual shadow-casting geometry. No secondary
+// shader displacement, including along the cable where UV.y is one.
 function vellaraLinen(){
   if(MAT.vellaraLinen)return;
   const weave=canvasTex(128,256,(g,w,h)=>{
@@ -23,32 +22,50 @@ function vellaraLinen(){
   });
   weave.wrapS=weave.wrapT=THREE.ClampToEdgeWrapping;
   const cloth=std({map:weave,roughness:.96,side:THREE.DoubleSide});
-  const depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
-  for(const m of [cloth,depth]){
-    const compile=m.onBeforeCompile, key=m.customProgramCacheKey();
-    m.customProgramCacheKey=()=>key+'|harbour-wash';
-    m.onBeforeCompile=(sh,r)=>{
-      compile.call(m,sh,r);
-      sh.uniforms.harbourTime=GRASS_T;
-      sh.vertexShader='uniform float harbourTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
-        #include <begin_vertex>
-        float hem=1.-uv.y;
-        float phase=dot(position.xz,vec2(1.35,-.48))-harbourTime*2.7;
-        float gust=hem*hem*(.047*sin(phase)+.019*sin(3.2*phase+4.*hem));
-        transformed.xz+=vec2(.7,-.76)*gust;
-        transformed.y+=abs(gust)*.42;
-      `);
-    };
-    SHARED_MATS.add(m);
+  SHARED_MATS.add(cloth);SHARED_TEX.add(weave);
+  MAT.vellaraLinen=cloth;
+}
+
+// A line can span two buildings. Resolve each anchor once while the
+// walls are intact. Legacy layouts have no independently breakable lots.
+function vellaraAnchor(p){
+  let support=null,nearest=.25**2;
+  for(const room of floorplan.rooms.values()){
+    if(!room.roof)continue;
+    const b=room.box,dx=Math.max(0,b.x0-p.x,p.x-b.x1),dz=Math.max(0,b.z0-p.z,p.z-b.z1);
+    const dy=Math.max(0,p.y-b.h);
+    const d=dx*dx+dz*dz+dy*dy;
+    if(d<nearest){nearest=d;support=room;}
   }
-  SHARED_TEX.add(weave);
-  MAT.vellaraLinen=cloth;BK.vellaraLinen=new Batch();
-  vellaraLinenDepth=depth;
+  if(!support)return -1;
+  FerroOwners.begin(support);
+  try{return FerroOwners.at(p.x,p.y,p.z)-1;}
+  finally{FerroOwners.end();}
+}
+
+function vellaraLine(a,b,flags){
+  const partIds=[...new Set([vellaraAnchor(a),vellaraAnchor(b)])].filter(i=>i>=0);
+  if(!partIds.length)return vellaraSpan(a,b,flags,partIds);
+  // On support loss remove the hanging cable and pegs along with the
+  // textiles. Keep each span out of the permanent street hardware batch.
+  const metal=BK.metal,wood=BK.wood;
+  BK.metal=new Batch();BK.wood=new Batch();
+  try{
+    vellaraSpan(a,b,flags,partIds);
+    for(const key of ["metal","wood"]){
+      const mesh=BK[key].mesh(MAT[key]);
+      if(!mesh)continue;
+      mesh.name="Vellara / clothesline";
+      if(partIds.length===1)mesh.userData.partId=partIds[0];
+      else mesh.userData.partIds=partIds;
+      WORLD_EXTRA.push(mesh);
+    }
+  }finally{BK.metal=metal;BK.wood=wood;}
 }
 
 // Catenary approximated by a low-sag parabola. The two carrier ends and the
 // tops of the sewn panels sample the same cable, including unequal heights.
-function vellaraLine(a,b,flags){
+function vellaraSpan(a,b,flags,partIds){
   const length=Math.hypot(b.x-a.x,b.z-a.z),drop=flags?.55:.35;
   const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
   const yaw=Math.atan2(-dz,dx);
@@ -89,7 +106,8 @@ function vellaraLine(a,b,flags){
     }
     g.userData.hearthLight=occlusion;
     g.computeVertexNormals();
-    BK.vellaraLinen.add(g,IDENT,color,false);
+    SalvoCloth.pattern(g,{material:MAT.vellaraLinen,color,partIds,
+      seed:phase,wind:flags?1.16:.74});
     if(!flags)for(const side of [-1,1]){
       const peg=sample(t+side*.418*w/length);
       box("wood",.024,.089,.03,peg.x,peg.y-.012,peg.z,"#c09a6a",{ry:yaw,rz:.24*side});

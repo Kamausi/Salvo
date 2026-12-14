@@ -1,0 +1,236 @@
+// node tools/test_verge.cjs — production Classic plant loading, placement,
+// batching and shader callbacks. No DOM, browser, GL or authoring packages.
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {createHash}=require('node:crypto');
+const THREE=require('../src/vendor/three-r128.js');
+const read=file=>fs.readFileSync(path.join(__dirname,'../src',file));
+const env=name=>read('environment/'+name+'.js').toString();
+const binary=read('assets/props/vellara/plants.bin');
+const models=JSON.parse(read('assets/props/vellara/plants.json')).models;
+const sim=new WebAssembly.Module(read('assets/sim.wasm'));
+const game=read('game.js').toString(),fronts=env('facades');
+function section(src,a,b){
+  const i=src.indexOf(a),j=src.indexOf(b,i+1);
+  assert(i>=0&&j>i,'Missing source section '+a);
+  return src.slice(i,j);
+}
+const part=(a,b)=>section(game,a,b);
+const verge=env('verge').replace('@@SALVO_ASSET:assets/props/vellara/plants.bin@@',binary.toString('base64'));
+let loads=0;
+const ctx={THREE,window:{},renderer:{capabilities:{isWebGL2:true}},GRASS_T:{value:0},
+  SHARED_MATS:new Set(),MAT:{},LAMPS:[],atob(s){loads++;return atob(s);}};
+// Non-plant decorations do not consume space in this isolated fixture.
+// Leave the real facade selection, native openings and ownership scopes intact.
+for(const name of [
+  'rivieraSurfaces','rivieraShell','buildRoom','roomFront','rivieraEndWall','towerFace','dressBay',
+  'vellaraDrain','vellaraStreetPlate','roofFor','vellaraEaves','rivieraFacadeAtlas','valeGarden',
+  'vellaraStreet','vellaraEntries','vellaraWallStrip','crossesBay','rivieraPane','rivieraShutter',
+  'valeGeraniums','parishService','parishFooting','shippingCase','vellaraColumn','rivieraLoggia',
+  'piazzaEarth','stall','fountain','cart','barrel','tree','groveSpray','vellaraWashing','rivieraTownHorizon'
+])ctx[name]=()=>{};
+for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','hedgeDepth','NEEDLE_DEPTH','FROND_DEPTH'])
+  ctx[name]=null;
+
+const api=vm.runInNewContext([
+  env('floorplan'),env('owners'),env('shelter'),env('props'),verge,
+  part('const COLC =','const SUN ='),
+  part('const WET =','const MAT ='),
+  part('const DUMMY =','const FLOWERS ='),
+  part('function assetBytes(','\n}')+'\n}',
+  part('function house(b, S,','// ---------- props built'),
+  part('function townContent(','// ---------- sky and lighting'),
+  section(fronts,'function vellaraPlinth(','function vellaraFoldedDoor('),
+  section(fronts,'function rivieraFront(','function rivieraPane('),
+  section(env('piazza'),'function planter(','function vellaraColumn('),
+  section(env('surfaces'),'function surfaceMaterial(','\n}')+'\n}',
+  `let floorplan,HALF,MAPID,WEATHER,rows;
+   const submit=put;
+   box=()=>{};
+   put=function(key,g,x,y,z,tone,o){
+     if(key!=="townHerb")return;
+     const name=[...propSources].find(([,source])=>source===g)[0].slice(6);
+     rows.push({name,x,y,z,tone,scale:o.sx,angle:o.ry,id:CUR_BID,base:BK[key].count,g});
+     submit(key,g,x,y,z,tone,o);
+   };
+   // Exercise the shared facade path with the other maps' native boxes,
+   // especially Ferro's second interior plan. Only Town has kind-10 beds.
+   function other(boxes){
+     SOLIDS=boxes.filter(b=>b.kind===2);
+     for(const b of SOLIDS)house(b,makeStyle());
+   }
+   const yardContent=other,ridgeContent=other,wellsContent=other,valleyContent=other,
+     basinContent=other,crossingContent=other;
+   function build(X,map,wet){
+     MAPID=map;WEATHER=wet;HALF=X.sim_half();rows=[];RND=rng32(7+map*31);
+     floorplan=SalvoRooms.install(X,{map,fracture:SalvoRooms.fractureVersion(map),
+       floorplan:SalvoRooms.supports(map)?SalvoRooms.revision:undefined});
+     const F=new Float32Array(X.memory.buffer),state=X.sim_checksum();
+     let worldGroup,COVER_AVOID;`,
+  part('BK = {}; for (const k of Object.keys(MAT))','BOX_STATE.d.fill(0);'),
+  part('const renderBoxes=boxes.filter','if (worldGroup)'),
+  part('worldGroup = new THREE.Group();','SalvoCloth.batch();'),
+  `return {floorplan,worldGroup,rows,boxes,state,sources:propSources.size};
+   }
+   ({build,get depth(){return townVerge.depth;}})`
+].join('\n'),ctx);
+
+function run(map,wet=0){
+  const x=new WebAssembly.Instance(sim).exports;
+  x.sim_set_map(map);x.sim_set_mode(0);x.sim_set_rules(0);x.sim_init(1123,0,1,1,10000);
+  const before=loads;
+  const result=api.build(x,map,wet);
+  assert.equal(x.sim_checksum(),result.state,'Plant dressing changed native simulation');
+  assert.equal(result.boxes.length,x.sim_box_count());
+  assert.equal(result.sources,0,'Source geometry retained after batching');
+  assert.equal(loads-before,map===0?1:0,'Unexpected plant asset loads for map '+map);
+  assert.equal(result.worldGroup.children.length,map===0?1:0);
+  if(map!==0)assert.equal(result.rows.length,0);
+  return result;
+}
+for(let map=1;map<=6;map++)run(map);
+
+// Exercise the real r128 shader hooks, including the shadow pass and damage
+// ownership. A clear-weather build must not install the rain shader.
+function shaders(mesh,wet){
+  const {material,customDepthMaterial:depth}=mesh;
+  assert.equal(material,ctx.MAT.townHerb);
+  assert.equal(depth,api.depth);
+  assert.ok(mesh.castShadow&&mesh.receiveShadow&&material.vertexColors);
+  function compile(mat,lib){
+    assert.equal(mat.side,THREE.DoubleSide);
+    assert.ok(ctx.SHARED_MATS.has(mat));
+    const sh={...THREE.ShaderLib[lib],uniforms:{}};
+    mat.onBeforeCompile(sh);
+    assert.equal(sh.uniforms.leafClock,ctx.GRASS_T);
+    assert.match(sh.vertexShader,/texture2D\(uBoxState/);
+    assert.match(sh.vertexShader,/bladeLight=uv.x;[\s\S]*?leafClock[\s\S]*?transformed\+=uv.y\*twitch/);
+    return sh;
+  }
+  const sun=compile(material,'standard'),shadow=compile(depth,'depth');
+  assert.equal(sun.uniforms.uBoxState,shadow.uniforms.uBoxState);
+  const motion=sh=>sh.vertexShader.match(/bladeLight=uv\.x;[\s\S]*?transformed\+=uv\.y[^;]*;/)[0];
+  assert.equal(motion(sun),motion(shadow),'Leaves and shadows move apart');
+  assert.match(sun.fragmentShader,/#define RE_Direct vergeDirect/);
+  assert.doesNotMatch(shadow.fragmentShader,/vergeDirect/);
+  assert.equal(!!sun.uniforms.uWet,wet);
+  assert.equal(sun.fragmentShader.includes('texture2D(uShelter'),wet);
+  return material.customProgramCacheKey();
+}
+
+// Native door centres use the same tangent convention as the wall cuts.
+// Reserve an extra 10 cm either side and 90 cm in front of each threshold.
+function entrances(room){
+  const b=room.box;
+  return room.doors.map(d=>{
+    const nx=d.face[1]==='x',s=d.face[0]==='+'?1:-1,half=d.width*.5+.1;
+    const x=b.cx+s*(nx?b.w*.5+.25:d.u),z=b.cz+s*(nx?-d.u:b.d*.5+.25);
+    const dx=nx?.65:half,dz=nx?half:.65;
+    return new THREE.Box3(new THREE.Vector3(x-dx,0,z-dz),new THREE.Vector3(x+dx,d.height,z+dz));
+  });
+}
+function near(actual,expected,msg){
+  if(!(Math.abs(actual-expected)<.000003))assert.fail(msg+' '+actual+' vs '+expected);
+}
+function checkLayout({worldGroup,rows,floorplan,boxes}){
+  const rooms=[...floorplan.rooms.values()],doors=rooms.flatMap(entrances);
+  const walls=new Map(rooms.flatMap(r=>r.parts.filter(p=>p.role==='wall').map(p=>[p.i+1,p])));
+  const beds=boxes.filter(b=>b.kind===10),planted=new Map(beds.map(b=>[b,new Set()]));
+  const sources=new Map(),faces=new Set();
+  const mesh=worldGroup.children[0],g=mesh.geometry;
+  const {position,normal,uv,bid,color}=g.attributes;
+  assert.equal(rooms.length,22);
+  assert.equal(beds.length,4);
+  assert.ok(doors.length>=rooms.length);
+  let vertices=0,indices=0,maxOut=0;
+  for(const row of rows){
+    const {base,name,id}=row,m=models.find(m=>m.name===name);
+    const msg=name+' at '+row.x+', '+row.z;
+    assert.ok(m,msg);
+    assert.equal(base,vertices,msg);
+    if(!sources.has(name)){
+      sources.set(name,row.g);
+      assert.equal(row.g.index.count,m.indices,msg);
+      assert.equal(row.g.attributes.position.count,m.vertices,msg);
+      row.g.computeBoundingBox();
+      const {min,max}=row.g.boundingBox;
+      [...min.toArray(),...max.toArray()].forEach((v,k)=>near(v,m.bounds[k],msg+' bounds'));
+    }
+    assert.equal(row.g,sources.get(name),'Repeated decode of '+name);
+    for(let i=0;i<m.indices;i++){
+      const local=binary.readUInt16LE(m.offset+32+16*m.vertices+2*i);
+      assert.ok(local<m.vertices&&g.index.getX(indices+i)===base+local,msg);
+    }
+    // Independent expected colours from the linear RGB+transmission trailer.
+    const tail=m.offset+m.bytes-4*m.vertices;
+    const tone=new THREE.Color(row.tone).convertSRGBToLinear().toArray();
+    const local=row.g.attributes.position;
+    const bounds=new THREE.Box3(),point=new THREE.Vector3();
+    let maxSway=0,minSway=Infinity;
+    for(let i=0;i<m.vertices;i++){
+      const j=base+i,light=binary[tail+4*i+3]/255;
+      const t=Math.max(0,Math.min(1,local.getY(i)/m.bounds[4]));
+      const shade=.44+.6*Math.sqrt(t);
+      for(let c=0;c<3;c++)
+        near(color.array[3*j+c],tone[c]*shade*binary[tail+4*i+c]/255,msg);
+      near(uv.getX(j),light,msg);
+      const sway=uv.getY(j);
+      assert.ok(sway>=0&&sway<=.022*light+1e-7,msg);
+      minSway=Math.min(minSway,sway);maxSway=Math.max(maxSway,sway);
+      near(point.fromBufferAttribute(normal,j).length(),1,msg);
+      assert.equal(bid.getX(j),id,msg);
+      // Conservative AABB at the full amplitude of both wind harmonics.
+      const gust=1.34*sway,x=position.getX(j),y=position.getY(j),z=position.getZ(j);
+      bounds.expandByPoint(point.set(x-gust,y-.23*gust,z-gust));
+      bounds.expandByPoint(point.set(x+gust,y+.23*gust,z+gust));
+    }
+    assert.ok(maxSway>.0001&&minSway<.00001,msg+' unanchored or rigid');
+    const {min,max}=bounds;
+    assert.ok(!doors.some(d=>d.intersectsBox(bounds)),msg+' spills into an entry');
+    if(m.placement==='ground'){
+      assert.equal(id,0,msg);
+      const bed=beds.find(b=>Math.abs(row.x-b.cx)<b.w/2-.083&&Math.abs(row.z-b.cz)<b.d/2-.083);
+      assert.ok(bed,msg+' root outside soil');
+      planted.get(bed).add(name);
+      assert.ok(min.y>=bed.h&&min.x>=bed.x0-.05&&max.x<=bed.x1+.05&&
+        min.z>=bed.z0-.05&&max.z<=bed.z1+.05,msg+' extends past planter lip');
+    }else{
+      const wall=walls.get(id);
+      assert.ok(wall,msg+' missing wall owner');
+      const axis=wall.face[1],sign=wall.face[0]==='+'?1:-1,tangent=axis==='x'?'z':'x';
+      const plane=wall[axis+(sign>0?'1':'0')];
+      faces.add(wall.face);
+      near(axis==='x'?Math.sin(row.angle):Math.cos(row.angle),sign,msg+' facing');
+      const root=sign*(row[axis]-plane),out=sign*((sign>0?max:min)[axis]-plane);
+      assert.ok(root>=0&&root<=(name==='ivy'?.02:.071),msg+' floating above stone');
+      assert.ok(min[tangent]>=wall[tangent+'0']&&max[tangent]<=wall[tangent+'1']&&
+        min.y>=wall.y0&&max.y<=wall.h,msg+' exceeds support panel');
+      // Inside the native player radius, even under the strongest gust.
+      assert.ok(out>root&&out<.26,msg+' projects into a lane');
+      maxOut=Math.max(maxOut,out);
+    }
+    vertices+=m.vertices;indices+=m.indices;
+  }
+  assert.equal(g.index.count,indices);
+  for(const attr of [position,normal,uv,bid,color])assert.equal(attr.count,vertices);
+  assert.equal(faces.size,4);
+  assert.equal(sources.size,models.length);
+  const flowers=new Set(models.filter(m=>m.placement==='ground').map(m=>m.name));
+  for(const s of planted.values())assert.deepEqual(s,flowers);
+  return rows.length+' plants, '+beds.length+' beds, '+doors.length+' doors clear, '+maxOut.toFixed(3)+
+    ' m max projection, '+indices/3+' triangles';
+}
+function digest(mesh){
+  const h=createHash('sha256');
+  for(const attr of [...Object.values(mesh.geometry.attributes),mesh.geometry.index])h.update(attr.array);
+  return h.digest('hex');
+}
+
+const town=run(0),dry=town.worldGroup.children[0];
+const result=checkLayout(town),key=shaders(dry,false);
+run(1); // Return through another map with an active floorplan.
+const rainy=run(0,1).worldGroup.children[0];
+assert.equal(digest(rainy),digest(dry),'Plant batch changed across map/weather switch');
+assert.notEqual(shaders(rainy,true),key,'Rain reused dry shader');
+console.log('Vellara verge OK: '+result+', 1 batch. Other 6 maps clear.');

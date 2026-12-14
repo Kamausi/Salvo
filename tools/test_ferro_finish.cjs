@@ -18,6 +18,7 @@ const context=vm.createContext({
 });
 const hooks=vm.runInContext([
   'let WEATHER=0,builtWeather=-1;',
+  read('environment/shelter.js'),
   section(game,'const WET =','const MAT ='),
   section(game,'const BOX_STATE =','class Batch'),
   section(sky,'function atmosphereSurface(sh)','const atmosphereCoverage='),

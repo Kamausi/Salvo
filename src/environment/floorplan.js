@@ -41,14 +41,18 @@ const SalvoRooms = (() => {
     ]
   };
   const supports = id => Number.isInteger(id) && Object.hasOwn(maps,id);
+  // Local replay geometry is immutable for a given (map, fracture) pair.
+  const fractureVersion = map => map===0 ? 2 : map===1 ? 1 : undefined;
   const capacity = 700, nativeBase = 180448 / 4;
 
-  function addStraight(room,edge,reverse) {
+  function addStraight(room,edge,reverse,maxRise=.222) {
     const {box:b, thickness:t, levels, parts, routes}=room;
     const onX=edge.endsWith("x"), dir=reverse?-1:1, inward=edge[0]==="+"?-1:1;
     const length=(onX?b.d:b.w)-2*t, width=(onX?b.w:b.d)-2*t;
-    const span=1.19, top=levels[1], rise=top-levels[0], n=Math.ceil(rise/.222);
-    const run=Math.min(.284*(n-1), length-2.14), going=run/(n-1);
+    const span=1.19, top=levels[1], rise=top-levels[0], n=Math.ceil(rise/maxRise);
+    // Keep the original landings and total horizontal run while allowing
+    // a slightly taller step in the denser Old Town collision table.
+    const run=Math.min(.284*(Math.ceil(rise/.222)-1), length-2.14), going=run/(n-1);
     if(going<.215 || width<span+1.1 || levels.length!==2) return false;
     function point(u,v,y) {
       const a=dir*u, c=inward*(v-width/2);
@@ -281,15 +285,16 @@ const SalvoRooms = (() => {
     }
   }
 
-  function build(map,b,[id,name,heights,edge,reverse,bays]) {
+  function build(map,b,[id,name,heights,edge,reverse,bays],fracture) {
     const doors=bays.map(([face,u,width,height])=>({face,u,width,height}));
     const levels=[b.y0,...heights.map(h=>b.y0+h)];
     const room={id,map,name,box:b,doors,levels,edge,reverse,thickness:.18,ceiling:b.h-.16,
       parts:[],routes:[],windows:[],stairZone:null};
     if(levels.length>1) {
-      if(!addStraight(room,edge,reverse) && !addReturnStairs(room,edge,reverse))
+      if(!addStraight(room,edge,reverse,map===0 && fracture ? .239 : .222) && !addReturnStairs(room,edge,reverse))
         throw Error("No stair fits "+name);
-      if(map===0||map===1)fitGallery(room);
+      // Keep the original sideboard order for earlier replays.
+      if(map===1 || !fracture)fitGallery(room);
     }
     if(map===1){
       yardWindows(room);
@@ -303,6 +308,7 @@ const SalvoRooms = (() => {
         const bottom=levels[k]+.89, top=Math.min((levels[k+1]??b.h)-.47,bottom+1.41);
         room.windows.push({...bay,bottom,top});
       }
+      if(fracture)fitGallery(room);
     }
     addWalls(room);
     return room;
@@ -319,8 +325,10 @@ const SalvoRooms = (() => {
   function fractureRoom(room,nextPane) {
     const {id,box:b,ceiling,thickness}=room;
     room.roof={i:id,role:"roof",x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:ceiling,h:b.h};
-    room.roofs=quarter(room.roof);
-    room.parts=room.parts.flatMap(p=>p.role==="floor"&&p.x1-p.x0>4&&p.z1-p.z0>4?quarter(p):[p]);
+    // One load-bearing roof per compact town lot leaves 26+ slots for
+    // transient collision. Its falling sections still fracture independently.
+    room.roofs=room.map===0 ? [room.roof] : quarter(room.roof);
+    if(room.map===1)room.parts=room.parts.flatMap(p=>p.role==="floor"&&p.x1-p.x0>4&&p.z1-p.z0>4?quarter(p):[p]);
     if(room.map===1&&room.levels.length!==3)
       for(const p of room.parts)if(p.role==="wall")p.material="metal";
     // Glass has a query-only slot outside the WASM collider range.
@@ -332,7 +340,7 @@ const SalvoRooms = (() => {
     }
     return nextPane;
   }
-  const durability={roof:240,floor:220,landing:165,wall:170,divider:175,step:90,rail:60,
+  const durability={cabinet:95,roof:240,floor:220,landing:165,wall:170,divider:175,step:90,rail:60,
     dispatch:70,records:95,pallet:65,service:110,switchgear:85,cart:75,rack:115};
 
   function install(X,h) {
@@ -344,7 +352,8 @@ const SalvoRooms = (() => {
       throw Error("Unsupported building layout");
     const count=X.sim_box_count(), base=X.sim_boxes()>>>2;
     const f=new Float32Array(X.memory.buffer), kinds=new Int32Array(f.buffer);
-    const destructible=h.fracture===1 && h.map===1;
+    const destructible=h.fracture!==undefined;
+    if(destructible && h.fracture!==fractureVersion(h.map))throw Error("Unknown structural layout");
     let required=count,nextPane=capacity;
     // Physics stores six floats and an int, while sim_boxes exposes seven
     // floats. Guard the pinned sim ABI and preflight every room before writes.
@@ -355,7 +364,7 @@ const SalvoRooms = (() => {
       for(let j=0;j<6;j++)if(f[row+j]!==f[body+j])throw Error("Building bounds mismatch "+i);
       const [x0,y0,z0,x1,top,z1]=f.subarray(row,row+6);
       const box={i,kind,x0,y0,z0,x1,h:top,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,w:x1-x0,d:z1-z0};
-      const room=build(h.map,box,record);
+      const room=build(h.map,box,record,destructible);
       if(box.w>40 || box.d>40 || room.levels.some((y,k)=>(room.levels[k+1]??top)-.16-y<1.9))
         throw Error("Insufficient headroom "+room.name);
       for(const p of room.parts) {
@@ -387,7 +396,7 @@ const SalvoRooms = (() => {
       }
     }
     layout.destructible=destructible;
-    layout.revision=destructible?revision+"-fracture1":revision;
+    layout.revision=destructible?revision+"-fracture"+h.fracture:revision;
     return layout;
   }
   function locate(layout,x,y,z) {
@@ -401,5 +410,5 @@ const SalvoRooms = (() => {
     }
     return "";
   }
-  return {revision,supports,install,locate};
+  return {revision,supports,fractureVersion,install,locate};
 })();

@@ -14,7 +14,7 @@ Use the [map review register](../map-reviews.md) for district coverage and sign-
 | Varn Crossing | Arch and waterwheel, dappled banks, boat | [Channel](frames/varn.webp) |
 | Sublevel Five | Tile band, damp floor, corroded doors, overhead fixtures | [Transfer](frames/transfer.webp) |
 
-[Coast board](coast.webp) covers Vellara old town, Ferro, Kessa and Harra in reading order. [Inland board](inland.webp) covers Kestrel, Qarat, Varn and Sublevel Five. [Pier 07](../../modes/pier-07/references/target.png) has its own full frame. These boards and the two Ferro studies below are original image-generation outputs. They remain in the documentation and are excluded from the game bundles.
+[Coast board](coast.webp) covers Vellara old town, Ferro, Kessa and Harra in reading order. [Inland board](inland.webp) covers Kestrel, Qarat, Varn and Sublevel Five. [Pier 07](../../modes/pier-07/references/target.png) has its own full frame. These boards and the Old Town and Ferro studies below are original image-generation outputs. They remain in the documentation and are excluded from the game bundles.
 
 ## Capture protocol
 
@@ -80,6 +80,18 @@ The same BVH tracer as [Pier 07](../../modes/pier-07/tools/bake.cpp) reads an op
 
 Only the current level's 96 KiB atlas is decoded. The [manifest](../../src/assets/environment/lighting/manifest.json) records which levels have a bake, the mesh and output hashes, solar parameters and receiver counts. A level without a bake uses the existing ambient term. These are coarse probes. Expect less precise darkness near narrow openings than in the dedicated waterfront scene, which has per-face charts. Canvas texture rasterization and compiler floating-point differences may affect data hashes across machines.
 
+## Vellara Old Town district and collapse reviews
+
+Use [six target compositions](vellara-study.png) for the [16 stops](vellara-views.json). Compare the arcades from opposite directions. Look for shadow contact under the trees, fruit baskets at the stalls and reflected light on the shop counters. Check all three staircase stops from the [walkthrough](../vertical-access.md#vellara-old-town-on-foot). In the [collapse study](vellara-collapse.png), compare damaged plaster and the debris silhouette from both sides of Market Street.
+
+```sh
+python3 tools/district_review.py --capture vellara --out /tmp/vellara-review --entry index.html
+python3 tools/test_environments.py index.html --map vellara --tier 3 --collapse --out /tmp/vellara-collapse
+python3 tools/collapse_review.py /tmp/vellara-collapse /tmp/vellara-collapse/review.html
+```
+
+The collapse test removes the ground-floor supports of market shop 16 and checks house 14 across the lane. Follow all three cameras in the six phases described below. Watch the downpipes, projecting trim, laundry anchors, shelves and light pools as their supports fall. Compare restored glazing and cabinet contents after reset. Use `node tools/test_vellara_collapse.cjs` to exercise all 22 buildings. See the [studio workflow](../studio-stack.md) for counter and plant assets.
+
 ## Ferro Yard district review
 
 Start with [the six compositions](ferro-study.png) and [eleven camera marks](ferro-views.json). Run from the repository root with a current bundle.
@@ -116,7 +128,7 @@ The phase labels identify sample times. Individual impacts may occur earlier or 
 
 ## Record a structural review
 
-For Ferro, record both the district walk and the collapse from one unchanged build. Use `tools/visual_review.py --update` for the walk, then add `--record` to the collapse review command. This saves the camera ledger and two player-height stills. Run `python3 tools/map_review.py` to refresh the [comparison with Pier 07](review.html). Validation checks hashes and requires all six phases in all three cameras.
+For Old Town and Ferro, record both the district walk and the collapse from one unchanged build. Use `tools/visual_review.py --update` for the walk, then add `--record` to the collapse review command. This saves the camera ledger and two player-height stills. Run `python3 tools/map_review.py` to refresh the [comparison with Pier 07](review.html). Validation checks hashes and requires all six phases in all three cameras.
 
 Run `python3 tools/test_debris_feedback.py index.html --out /tmp/ferro-feedback` separately with the HUD visible. A scripted roof failure tests the warning before impact, report of a debris death and respawn in a controlled match. It does not measure reaction time or frame pacing.
 

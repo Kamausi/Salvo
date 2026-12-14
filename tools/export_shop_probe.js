@@ -1,0 +1,60 @@
+// Static, indirect specular reference for the small Vellara shop interiors.
+// Read linear colour before post-processing. Omit the surfaces that will use
+// this capture so updating the probe never feeds its reflection back into it.
+()=>{
+  const w=128,h=64,n=112,vec=(...a)=>new THREE.Vector3(...a);
+  if(MAPID!==0||WEATHER||!renderer.extensions.has("EXT_color_buffer_float"))
+    throw Error("Capture the sunny Vellara shop on a floating-point WebGL 2 renderer");
+  const room=floorplan.rooms.get(12);
+  const cabinet=room.parts.find(p=>p.role==="cabinet"&&p.y0===room.box.y0);
+  const eye=vec((cabinet.x0+cabinet.x1)/2,cabinet.h+.485,(cabinet.z0+cabinet.z1)/2);
+  const hidden=worldGroup.children.filter(m=>m.visible&&
+      [MAT.balance_weight,MAT.balance_pan,MAT.ewerBrass,MAT.vellaraEwer].includes(m.material));
+  const rt=new THREE.WebGLRenderTarget(n,n,{type:THREE.FloatType,format:THREE.RGBAFormat,
+     minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
+  const previous=renderer.getRenderTarget(),tone=renderer.toneMapping;
+  const faces=[];
+  const lens=new THREE.PerspectiveCamera(90,1,.035,136);
+  lens.position.copy(eye);
+  try{
+    for(const m of hidden)m.visible=false;
+    renderer.toneMapping=THREE.NoToneMapping;
+    renderer.setRenderTarget(rt);
+    renderer.shadowMap.needsUpdate=true;
+    for(const forward of [vec(1,0,0),vec(-1,0,0),vec(0,1,0),vec(0,-1,0),vec(0,0,1),vec(0,0,-1)]){
+      const right=vec().crossVectors(forward,forward.y?vec(0,0,1):vec(0,1,0)).normalize();
+      const up=vec().crossVectors(right,forward);
+      lens.up.copy(up);lens.lookAt(eye.clone().add(forward));
+      lens.updateMatrixWorld(true);
+      renderer.clear();
+      renderer.render(scene,lens);
+      const data=new Float32Array(n*n*4);
+      renderer.readRenderTargetPixels(rt,0,0,n,n,data);
+      if(!data.every(Number.isFinite)||!data.some((v,i)=>i%4!==3&&v>.005))
+        throw Error("Empty or non-finite shop capture at "+forward.toArray());
+      faces.push({right,up,data});
+    }
+  }finally{
+    renderer.setRenderTarget(previous);renderer.toneMapping=tone;rt.dispose();
+    for(const m of hidden)m.visible=true;
+  }
+  const buffer=new Uint8Array(4*w*h),ray=vec();
+  // Equirectangular +Y is the top row of the sky's bottom-up RGBE store.
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const rgb=[0,0,0];
+    for(const ox of [.25,.75])for(const oy of [.25,.75]){
+      const phi=Math.PI*((y+oy)/h-.5),theta=2*Math.PI*((x+ox)/w-.5);
+      ray.set(Math.cos(theta)*Math.cos(phi),Math.sin(phi),Math.sin(theta)*Math.cos(phi));
+      const m=Math.max(Math.abs(ray.x),Math.abs(ray.y),Math.abs(ray.z));
+      const side=m===Math.abs(ray.x)?0:m===Math.abs(ray.y)?1:2;
+      const {right,up,data}=faces[2*side+(ray.getComponent(side)<0?1:0)];
+      const px=axis=>Math.min(n-1,Math.max(0,Math.floor(n*(.5+.5*ray.dot(axis)/m))));
+      const k=4*(px(right)+n*px(up));
+      for(let i=0;i<3;i++)rgb[i]+=.25*Math.max(0,data[k+i]);
+    }
+    const e=Math.ceil(Math.log2(Math.max(.000001,...rgb))),k=4*(x+w*y);
+    for(let i=0;i<3;i++)buffer[k+i]=Math.round(255*rgb[i]*2**(-e));
+    buffer[k+3]=128+e;
+  }
+  return {eye:eye.toArray(),width:w,height:h,data:btoa(String.fromCharCode(...buffer))};
+}

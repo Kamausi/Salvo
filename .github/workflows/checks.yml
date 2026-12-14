@@ -24,6 +24,10 @@ jobs:
       # index.html and modes/sublevel-five/index.html must match src/.
       - run: python3 tools/environment_assets.py
       - run: python3 tools/cook_props.py --check
+      - run: python3 tools/studio/asset.py check
+      - run: python3 tools/studio/brass.py check
+      - run: python3 tools/studio/occlusion.py check
+      - run: python3 -m unittest tools.studio.test_uv_quality
       - run: python3 tools/bake_environments.py
       - run: python3 tools/test_environment_lighting.py
       - run: python3 tools/visual_review.py
@@ -32,6 +36,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node tools/check_three.mjs
+      - run: node tools/test_studio.cjs
+      - run: node tools/studio/weeds.mjs --check
+      - run: node tools/test_verge.cjs
+      - run: node tools/test_dust.cjs
+      - run: node tools/test_shelter.cjs
+      - run: node tools/test_vellara_cloth.cjs
       - run: node tools/test_vellara_trees.cjs
       - run: node tools/test_storeys.cjs
       - run: node tools/test_layouts.cjs
@@ -47,6 +58,7 @@ jobs:
           node tools/test_wreckage.cjs
           node tools/test_crush.cjs
           node tools/test_collapse.cjs
+          node tools/test_vellara_collapse.cjs
           node tools/test_fracture_skin.cjs
           node tools/test_ferro_finish.cjs
           node tools/test_break_seek.cjs

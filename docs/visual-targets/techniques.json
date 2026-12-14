@@ -615,14 +615,15 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "open",
-          "notes": "Classic uses directional shadow depth. Ferro refreshes it when structure changes and can sample it in High mist. Pier renders sun depth. Sublevel uses baked footprint shade.",
+          "notes": "Classic uses directional shadow depth. Local Vellara and Ferro refresh shadows after support loss. Ferro High also samples sun depth in mist. Pier renders sun depth. Sublevel uses baked footprint shade.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/engine.mjs",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/game.js",
             "src/environment/airlight.glsl",
-            "tools/test_environments.py"
+            "tools/test_environments.py",
+            "src/environment/destruction.js"
           ]
         },
         {
@@ -1621,13 +1622,18 @@
           "classic": "partial",
           "pier": "present",
           "sublevel": "partial",
-          "notes": "Vellara and Pier model leaf through-light. Glazing and wired glass use separate transparency approximations.",
+          "notes": "Vellara and Pier shade light through leaves. In local Vellara, 22 upper openings use two-sided transparent glass with depth writes off. Check both sides and distinguish those panes from decorative storefronts.",
           "sources": [
             "src/game.js",
             "src/environment/terminal.js",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/environment.js",
-            "src/environment/riviera.js"
+            "src/environment/riviera.js",
+            "src/environment/stairs.js",
+            "src/environment/facades.js",
+            "src/environment/floorplan.js",
+            "tools/check_portals.js",
+            "tools/test_vellara_collapse.cjs"
           ],
           "overrides": {
             "vellara": "present"
@@ -1655,12 +1661,16 @@
           "classic": "open",
           "pier": "open",
           "sublevel": "open",
-          "notes": "Vellara offsets visible basin-tile samples through water. General transparent material transmission remains unverified.",
+          "notes": "Vellara offsets basin-tile samples through water. Its breakable panes use alpha blending and query-only sensors. Optical transmission through glass remains unverified.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/environment.js",
-            "src/environment/piazza.js"
+            "src/environment/piazza.js",
+            "src/environment/stairs.js",
+            "src/environment/terminal.js",
+            "src/environment/destruction.js",
+            "tools/test_windows.cjs"
           ],
           "overrides": {
             "vellara": "partial"
@@ -1897,14 +1907,16 @@
           "classic": "open",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Classic rain is restricted to eligible regions. Pier has wet paving. Sublevel uses moisture-dependent floor roughness.",
+          "notes": "In Vellara, intact roofs, floors and landings mask the standard rain film and puddles. Verify the transition onto separately shaded street paving. Pier has wet paving. Sublevel varies floor roughness with moisture.",
           "sources": [
             "src/game.js",
             "src/environment/pavement.js",
             "src/environment/river.js",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/environment.js",
-            "modes/pier-07/src/exposure.mjs"
+            "modes/pier-07/src/exposure.mjs",
+            "src/environment/shelter.js",
+            "src/environment/stairs.js"
           ],
           "overrides": {
             "vellara": "present",
@@ -1948,12 +1960,13 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Inspect deterministic tile patterns and texture generation separately from externally sourced surface art.",
+          "notes": "Vellara generates fruit skin color, normal and roughness maps separately from basket reeds and leaf veins. Inspect tile patterns and imported surface art separately.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/game.js",
-            "src/modes/sublevel-five/environment.js"
+            "src/modes/sublevel-five/environment.js",
+            "src/environment/piazza.js"
           ]
         }
       ]
@@ -2042,15 +2055,18 @@
           "classic": "open",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Ferro instances fragment pools, Kestrel and Varn can instance grass, Pier instances effects and Sublevel can instance imported window boards.",
+          "notes": "Local Vellara and Ferro instance fragment pools and ground deposits. Kestrel and Varn can instance grass, Pier instances effects and Sublevel can instance imported window boards.",
           "sources": [
             "src/game.js",
             "src/environment/meadow.js",
             "src/environment/fragments.js",
             "modes/pier-07/src/play.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/destruction.js",
+            "src/environment/scatter.js"
           ],
           "overrides": {
+            "vellara": "present",
             "ferro": "present",
             "kestrel": "present",
             "varn": "present"
@@ -2559,12 +2575,14 @@
           "classic": "partial",
           "pier": "open",
           "sublevel": "na",
-          "notes": "Classic offers rain on four maps with snow or grit in other climates. Pier uses fixed coastal conditions. Sublevel has a night interior.",
+          "notes": "Classic offers rain on four maps. Vellara rebuilds a roof height mask when a supporting surface disappears. Pier uses fixed coastal conditions. Sublevel has a night interior.",
           "sources": [
             "src/game.js",
             "src/environment/atmosphere.js",
             "modes/pier-07/src/daylight.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/shelter.js",
+            "src/environment/floorplan.js"
           ],
           "overrides": {
             "vellara": "present",
@@ -2578,11 +2596,12 @@
           "classic": "na",
           "pier": "open",
           "sublevel": "na",
-          "notes": "Rain runs in Vellara, Ferro, Kestrel and Varn. Kessa uses flakes. Desert variants use airborne grit.",
+          "notes": "Vellara and Ferro recycle rain above the highest intact slab. Check stairwells and exposed rooms after collapse. Kestrel and Varn also have rain, Kessa has flakes and deserts have grit.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/daylight.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/shelter.js"
           ],
           "overrides": {
             "vellara": "present",
@@ -2597,14 +2616,16 @@
           "classic": "partial",
           "pier": "partial",
           "sublevel": "na",
-          "notes": "Wind drives selected vegetation and fabrics. No common physical wind field across all effects established.",
+          "notes": "Vellara uses local gusts for hanging textiles and vertex animation for foliage. A shared physical wind field across effects remains unverified.",
           "sources": [
             "src/game.js",
             "src/environment/meadow.js",
             "src/environment/old-town.js",
             "src/environment/cloth.js",
             "modes/pier-07/src/surfaces.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/riviera.js",
+            "src/environment/room-finish.js"
           ]
         },
         {
@@ -2812,14 +2833,15 @@
           "classic": "na",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Check wet roughness transitions in rain regions and on facility floors. Harra and Qarat include small water features.",
+          "notes": "Check the Vellara rain mask along roof edges and exposed landings. Compare roughness on facility floors and wet pavement. Harra and Qarat include small water features.",
           "sources": [
             "src/game.js",
             "src/environment/pavement.js",
             "src/environment/river.js",
             "modes/pier-07/src/surfaces.mjs",
             "src/modes/sublevel-five/environment.js",
-            "src/environment/desert.js"
+            "src/environment/desert.js",
+            "src/environment/shelter.js"
           ],
           "overrides": {
             "vellara": "present",
@@ -3069,16 +3091,19 @@
           "classic": "partial",
           "pier": "present",
           "sublevel": "partial",
-          "notes": "Review loose stone and leaf placement, Ferro landing scatter and static ground details. Test collision separately.",
+          "notes": "Local Vellara and Ferro scatter seeded offcuts and contact marks on landing. These details have no collision. Test solid cover separately. Inspect loose stone and leaf distribution along undamaged routes.",
           "sources": [
             "src/game.js",
             "src/environment/ridge.js",
             "src/environment/scatter.js",
             "modes/pier-07/src/debris-worker.mjs",
             "modes/pier-07/src/scatter.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/destruction.js",
+            "src/environment/rubble.js"
           ],
           "overrides": {
+            "vellara": "present",
             "ferro": "present",
             "kessa": "present"
           }
@@ -3828,17 +3853,21 @@
           "classic": "open",
           "pier": "open",
           "sublevel": "open",
-          "notes": "Ferro simulates hanging panels. Vellara uses wind-deformed linen. Pier fabric is modeled in place.",
+          "notes": "Vellara simulates tied curtains, laundry and banners with pinned seams, distance constraints and local impacts. Check that fabric disappears with its support. Ferro simulates hanging panels. Pier fabric is modeled in place.",
           "sources": [
             "src/environment/cloth.js",
             "src/environment/warehouse.js",
             "src/environment/old-town.js",
             "modes/pier-07/src/green.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/game.js",
+            "src/environment/room-finish.js",
+            "src/environment/destruction.js",
+            "tools/test_vellara_cloth.cjs"
           ],
           "overrides": {
-            "ferro": "present",
-            "vellara": "partial"
+            "vellara": "present",
+            "ferro": "present"
           }
         },
         {
@@ -4034,16 +4063,19 @@
           "classic": "partial",
           "pier": "open",
           "sublevel": "partial",
-          "notes": "Ferro has local structural damage and loss of support. Check other Classic breakables separately. Sublevel uses repairable window boards.",
+          "notes": "Local Vellara and Ferro recompute which parts remain connected to ground after damage. Vellara uses one supported roof per building. Unsupported panes break independently. Legacy layouts retain their original geometry. Sublevel has repairable boards.",
           "sources": [
             "src/game.js",
             "src/environment/floorplan.js",
             "src/environment/destruction.js",
             "src/environment/support.js",
             "modes/pier-07/src/play.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/owners.js",
+            "tools/test_vellara_collapse.cjs"
           ],
           "overrides": {
+            "vellara": "present",
             "ferro": "present"
           }
         },
@@ -4052,7 +4084,7 @@
           "classic": "open",
           "pier": "open",
           "sublevel": "open",
-          "notes": "Local Ferro cuts the actual surface mesh. Siding folds at a diagonal crease, retains UVs and reveals scuffed edges. Rigid trim travels with the body. Recheck collision and openings after settlement.",
+          "notes": "Vellara and Ferro cut tagged surfaces into falling sections with original UVs and colors. Only Ferro metal siding folds along a scuffed crease. Check exposed edges, openings and attached trim after impact.",
           "sources": [
             "src/environment/floorplan.js",
             "src/environment/fracture-skin.js",
@@ -4066,9 +4098,13 @@
             "tools/test_fracture_skin.cjs",
             "src/environment/dust.js",
             "src/environment/scatter.js",
-            "tools/check_collapse.js"
+            "tools/check_collapse.js",
+            "src/environment/facades.js",
+            "src/environment/owners.js",
+            "tools/test_vellara_collapse.cjs"
           ],
           "overrides": {
+            "vellara": "present",
             "ferro": "present"
           }
         },
@@ -4077,15 +4113,17 @@
           "classic": "open",
           "pier": "open",
           "sublevel": "open",
-          "notes": "Ferro has local Rapier debris. Check sleeping bodies, reset and world bounds. Movement hulls alone are insufficient.",
+          "notes": "Local Vellara and Ferro step Rapier debris at 60 Hz. Check bounds, reset and the transition from moving fragments to fixed cover. Character movement uses the native simulation.",
           "sources": [
             "src/game.js",
             "src/environment/destruction.js",
             "src/environment/rubble.js",
             "modes/pier-07/src/movement.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "tools/test_vellara_collapse.cjs"
           ],
           "overrides": {
+            "vellara": "present",
             "ferro": "present"
           }
         },
@@ -4122,7 +4160,7 @@
           "classic": "partial",
           "pier": "present",
           "sublevel": "partial",
-          "notes": "Pier scatters static detail. Local Ferro separates hazardous falling masses and settled cover from cosmetic chips and deposits. Check shelter, damage, death, route changes and restart.",
+          "notes": "Local Vellara and Ferro separate falling masses that can injure or kill from cosmetic chips. Settled piles can become solid cover. Check shelter, altered routes and restart. Pier scatters static detail.",
           "sources": [
             "src/game.js",
             "src/environment/rubble.js",
@@ -4138,9 +4176,12 @@
             "src/environment/fracture-skin.js",
             "tools/test_fracture_skin.cjs",
             "tools/test_debris_feedback.py",
-            "tools/test_crush.cjs"
+            "tools/test_crush.cjs",
+            "src/environment/wreckage.js",
+            "tools/test_vellara_collapse.cjs"
           ],
           "overrides": {
+            "vellara": "present",
             "ferro": "present"
           }
         },
@@ -4149,7 +4190,7 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Ferro breaks heavy falling pieces into fragments and short dust bursts, then leaves surface-specific offcuts and marks. Inspect scale, material and fade against Pier bursts and Sublevel feedback.",
+          "notes": "Local Vellara and Ferro generate chips, impact dust and ground deposits. Vellara panes shatter on contact or support loss. Compare material response, scale and fade with Pier bursts and Sublevel effects.",
           "sources": [
             "src/game.js",
             "src/environment/fragments.js",
@@ -4161,7 +4202,8 @@
             "tools/check_collapse.js",
             "src/environment/fracture-skin.js",
             "src/environment/rubble.js",
-            "tools/test_fracture_skin.cjs"
+            "tools/test_fracture_skin.cjs",
+            "tools/test_windows.cjs"
           ]
         },
         {
@@ -4396,11 +4438,12 @@
           "classic": "present",
           "pier": "partial",
           "sublevel": "present",
-          "notes": "Classic traces obstruction. Pier attenuates exterior beds inside rooms. Sublevel checks walls and closed doors along a grid path.",
+          "notes": "Classic traces obstruction and refreshes the acoustic geometry after Vellara or Ferro collapses. Pier attenuates exterior beds inside rooms. Sublevel checks walls and closed doors along a grid path.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/sound.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/destruction.js"
           ]
         },
         {
@@ -4630,17 +4673,17 @@
           "classic": "partial",
           "pier": "partial",
           "sublevel": "na",
-          "notes": "Classic generates track strips with wheel ruts and margins. Pier has authored street paving and procedural hillside streets.",
+          "notes": "Vellara has fixed cobble and flagstone layouts with generated gutters and a compass rose. Kestrel and Varn generate rutted tracks. Pier has authored street paving and procedural hillside streets.",
           "sources": [
             "src/environment/roads.js",
             "src/environment/riviera.js",
             "modes/pier-07/src/world.mjs",
             "modes/pier-07/src/inland.mjs",
             "src/modes/sublevel-five/game.js",
-            "modes/pier-07/src/shoreline.mjs"
+            "modes/pier-07/src/shoreline.mjs",
+            "src/game.js"
           ],
           "overrides": {
-            "vellara": "present",
             "kestrel": "present",
             "varn": "present"
           }
@@ -4769,7 +4812,7 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Audit empty areas and repeated clusters across working surfaces, traffic routes and post-damage states.",
+          "notes": "Vellara packs seeded lemons, pears, citrus and apples into woven baskets. Inspect repetition at market stalls, empty surfaces upstairs and the placement of surviving props after damage.",
           "sources": [
             "src/environment/props.js",
             "src/environment/stores.js",
@@ -4778,7 +4821,9 @@
             "src/environment/desert.js",
             "modes/pier-07/src/cargo.mjs",
             "modes/pier-07/src/green.mjs",
-            "src/modes/sublevel-five/environment.js"
+            "src/modes/sublevel-five/environment.js",
+            "src/environment/stairs.js",
+            "src/environment/room-finish.js"
           ]
         }
       ]
@@ -4816,12 +4861,14 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Classic merges material batches, Pier groups geometry by spatial cells and Sublevel builds material batches. Capture calls per route.",
+          "notes": "Classic merges material batches. Vellara groups cloth by material, support and spatial cell. Pier groups geometry by spatial cells and Sublevel builds material batches. Capture calls per route.",
           "sources": [
             "src/game.js",
             "src/environment/meadow.js",
             "modes/pier-07/src/batches.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/cloth.js",
+            "tools/test_vellara_cloth.cjs"
           ]
         },
         {
