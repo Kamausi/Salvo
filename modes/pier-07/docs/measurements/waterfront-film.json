@@ -1,7 +1,9 @@
 {
   "video": "H.264 BT.709",
   "audio": "AAC stereo 48 kHz",
-  "sha256": "02138f6c6167c73d3d2fbfb6281c66fb31883f278c743287ae9be387612f0351",
+  "truePeakDbTP": -1.8,
+  "integratedLUFS": -16.1,
+  "sha256": "14904100b91270913f607677a516b5a0d42487b06ff9339251d5fb2d4c38c071",
   "events": {
     "step": 20,
     "enemy": 18,

@@ -129,7 +129,11 @@ def run(args):
     subprocess.run(['ffmpeg','-y','-loglevel','warning','-framerate',str(args.fps),'-i',str(out/'%04d.jpg'),
                     '-i',str(out/'mix.wav'),'-vf','scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
                     '-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709',
-                    '-c:v','libx264','-crf','21','-threads','4','-preset','fast','-c:a','aac','-b:a','192k',
+                    '-c:v','libx264','-crf','21','-threads','4','-preset','fast',
+                    # Catch inter-sample peaks before AAC. Disable automatic gain
+                    # and compensate the lookahead so cues stay on their tick.
+                    '-af','aresample=192000,alimiter=limit=0.49:attack=3:release=60:level=0:latency=1,aresample=48000',
+                    '-c:a','aac','-b:a','256k',
                     '-movflags','+faststart','-t','20',str(args.movie)],check=True)
 
 

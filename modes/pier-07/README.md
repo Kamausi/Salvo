@@ -72,7 +72,7 @@ python3 tools/capture.py capture/movie --movie capture/Pier-07.mp4
 python3 tools/verify_movie.py capture/movie capture/Pier-07.mp4 --out capture/verification.json
 ```
 
-The movie commands also need FFmpeg with libx264, AAC, the SSIM filter and ffprobe. Use a fresh destination for each take. Allow at least 2 GB working space. On a Linux machine with Mesa and a running X display, `--mesa` selects a headed ANGLE GL session. The browser smoke test accepts `PIER_MESA=1` instead. The command-line benchmark adds a synchronized pixel readback for each measured frame. It excludes four warm-ups and excludes JPEG encoding. Compare like-for-like measurements.
+The movie commands also need FFmpeg with libx264, AAC, the SSIM, alimiter and ebur128 filters and ffprobe. Use a fresh destination for each take. Allow at least 2 GB working space. On a Linux machine with Mesa and a running X display, `--mesa` selects a headed ANGLE GL session. The browser smoke test accepts `PIER_MESA=1` instead. The command-line benchmark adds a synchronized pixel readback for each measured frame. It excludes four warm-ups and excludes JPEG encoding. Compare like-for-like measurements.
 
 ## What the trailer shows
 
@@ -94,6 +94,6 @@ The viewmodel uses a separate visual prop. The repeated operator and the simplif
 
 ### Recording checks
 
-The stock capture exports 480 canvas frames at 3840 × 2160 and 24 frames per second of game time. The capture clock can advance more slowly than wall time. The encoder writes H.264 in BT.709 with stereo AAC. The verification command checks the framebuffer size, frame count, track timing, gameplay result and event order. It checks for repeated source images, hashes the ordered sequence of their binary SHA-256 digests and compares the decoded video with each original canvas export using structural similarity. This measures compression loss only. Use the reference comparison and live play to judge the art.
+The stock capture exports 480 canvas frames at 3840 × 2160 and 24 frames per second of game time. The capture clock can advance more slowly than wall time. The encoder writes H.264 in BT.709 with 256 kb/s stereo AAC. A 4× oversampled stereo limiter leaves headroom for encoding. The verification command rejects decoded true peaks above −1 dBTP and measures integrated loudness. The verification command checks the framebuffer size, frame count, track timing, gameplay result and event order. It checks for repeated source images, hashes the ordered sequence of their binary SHA-256 digests and compares the decoded video with each original canvas export using structural similarity. This measures compression loss only. Use the reference comparison and live play to judge the art.
 
 For a live performance test, run the 1080p test in a visible, focused tab. Save the JSON along with the machine model, display refresh rate, OS, browser version and power mode. Report the median and 95th-percentile frame time alongside mean FPS. A 60 Hz frame has 16.67 ms. Prefetching and cold startup belong in a separate run.

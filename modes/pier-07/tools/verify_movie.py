@@ -51,7 +51,16 @@ def inspect_movie(movie, session):
     for stream in (audio,video):
         require(abs(float(stream['duration'])-20)<.025 and abs(float(stream['start_time']))<.025,
                 'Stream timing mismatch')
-    return {'video':'H.264 BT.709','audio':'AAC stereo 48 kHz','sha256':sha256(movie.read_bytes()).hexdigest()}
+    meter=subprocess.run(['ffmpeg','-nostdin','-hide_banner','-i',movie,'-vn',
+                          '-af','ebur128=peak=true','-f','null','-'],
+                         check=True,capture_output=True,text=True).stderr
+    summary=meter.split('Summary:')[-1]
+    peak=float(re.search(r'Peak:\s+([-0-9.]+) dBFS',summary)[1])
+    loudness=float(re.search(r'I:\s+([-0-9.]+) LUFS',summary)[1])
+    require(peak<=-1 and -21<=loudness<=-12,'Check encoded audio headroom or loudness')
+    return {'video':'H.264 BT.709','audio':'AAC stereo 48 kHz',
+            'truePeakDbTP':peak,'integratedLUFS':loudness,
+            'sha256':sha256(movie.read_bytes()).hexdigest()}
 
 
 def compare(directory, movie, session):
