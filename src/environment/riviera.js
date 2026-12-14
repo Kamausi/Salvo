@@ -71,7 +71,7 @@ function groveSurfaces(){
   const cutout={map:leaves,side:THREE.DoubleSide,alphaTest:.39};
   const depth=()=>new THREE.MeshDepthMaterial({...cutout,depthPacking:THREE.RGBADepthPacking});
   groveDepth=depth();hedgeDepth=depth();
-  MAT.groveLeaf=std({...cutout,roughness:.86});
+  MAT.groveLeaf=std({...cutout,roughness:.86},{hillDetail:true});
   MAT.hedgeLeaf=std({...cutout,roughness:.86});
   MAT.hedgeHeart=std({map:solid,roughness:.94});
   MAT.groveBark=std({map:bark,roughness:.95});
@@ -121,7 +121,7 @@ function piazzaTreeSurfaces(){
   // Glancing light hits hundreds of differently tilted leaves within a
   // single tuft. Keep the coarse card from reflecting one solid streak.
   const crown=MAT.piazzaCrown=std({map:MAT.groveLeaf.map,roughness:.86,
-    side:THREE.DoubleSide,alphaTest:MAT.groveLeaf.alphaTest});
+    side:THREE.DoubleSide,alphaTest:MAT.groveLeaf.alphaTest},{hillDetail:true});
   const compile=crown.onBeforeCompile;
   crown.onBeforeCompile=sh=>{
     compile(sh);

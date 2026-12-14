@@ -43,9 +43,10 @@ function atmosphereDome(t){
   // Dry daylight only. Keep cloud projection on buildings at the original
   // theme strength so the new high deck leaves the baked lighting intact.
   vellaraAir.value=site===0?1:0;
+  vellaraRain.value=rain&&t.rainSite===0?1:0;
   const material=new THREE.ShaderMaterial({
     side:THREE.BackSide,fog:false,depthWrite:false,
-    defines:site===0?{VELLARA_SKY:1}:{},
+    defines:site===0?{VELLARA_SKY:1}:vellaraRain.value?{VELLARA_RAIN:1}:{},
     uniforms:{
       field:{value:atmosphereTile}, sunAxis:{value:SUN.clone()},
       zenith:{value:lin(t.top)},middle:{value:lin(t.mid)},edge:{value:lin(t.hz)},
@@ -122,6 +123,16 @@ function atmosphereDome(t){
         float veil=smoothstep(.52,.80,high.g)*.42*cloudCover;
         c=mix(c,bank,veil);
         c=mix(c,deck,cloud*(.55+.44*cloudCover));
+        #ifdef VELLARA_RAIN
+        // Light leaking through broken overcast behind the watershed.
+        // The low deck stays in the same sky directions in flooded streets.
+        float band=exp(-pow(abs(up-.24)*4.6,2.));
+        vec3 scud=texture2D(field,mat2(.8,-.6,.6,.8)*q*4.1).rgb;
+        float gap=.53*high.g+.30*low.b+.17*scud.r;
+        float opening=smoothstep(.22,.68,gap+.19*(scud.g-.5));
+        c=mix(c,haze*vec3(1.28,1.30,1.32),band*(.23+.74*opening));
+        c+=sunTint*band*.48*pow(opening,3.);
+        #endif
         // HDR values are confined to the corona and disc. Existing post
         // extraction can pick them up without lifting the whole sky.
         #endif
@@ -208,8 +219,71 @@ function atmosphereSurface(sh){
       #include <fog_fragment>
     }
   `);
+  atmosphereDepth(sh,true);
+}
+
+// Distant farm shutters and tree cutouts need the same extinction as the
+// hill they stand on, without inheriting the opaque material's GI treatment.
+// Insert this at the normal fog fallback so it can't accumulate with dry air.
+function atmosphereDepth(sh, surface=false){
+  sh.uniforms.uVellaraRain=vellaraRain;
+  if(!surface)sh.uniforms.uSkyField={value:atmosphereTile};
+  // Rain film on a distant grove covers thousands of subpixel leaves. Widen
+  // its specular lobe so individual crossed cards don't flash like mirrors.
+  if(!surface)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>',`
+    if(uVellaraRain>.5){
+      vec3 pt=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
+      roughnessFactor=max(roughnessFactor,.86*smoothstep(110.,154.,length(pt.xz)));
+    }
+    #include <lights_physical_fragment>
+  `);
+  sh.fragmentShader='uniform float uVellaraRain;\n'+
+    (surface?'':'uniform sampler2D uSkyField;\n')+
+    sh.fragmentShader.replace('#include <tonemapping_fragment>',`
+      // The direct renderer has already encoded the street by the time r128
+      // applies fog. Keep the source radiance for mixing light in the hills.
+      vec3 hillRadiance=gl_FragColor.rgb;
+      #include <tonemapping_fragment>
+    `).replace('#include <fog_fragment>',`
+    #if defined(USE_FOG) && !defined(FOG_EXP2)
+    ${surface?'':'vec3 sitePoint=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);'}
+    if(uVellaraRain>.5 && length(sitePoint.xz)>110.){
+      float belt=length(sitePoint.xz);
+      float range=length(vViewPosition);
+      float eye=max(0.,cameraPosition.y);
+      float y=max(0.,sitePoint.y);
+      // Integrate the exponential density along the eye-to-surface path.
+      // Keep the low humid layer below the broken limestone crests.
+      float rise=abs(y-eye)*.036;
+      float meanAir=exp(-min(eye,y)*.036)*
+        (rise<.001 ? 1.-.5*rise : (1.-exp(-rise))/rise);
+      float optical=range*(.0026+.0024*meanAir);
+      vec3 air=mix(vec3(.113,.158,.207),fogColor,.75*smoothstep(125.,402.,range));
+      vec3 slopes=mix(hillRadiance*1.56,air,1.-exp(-optical));
+      // The ragged base of the cloud deck crosses several ridges. Its
+      // height is fixed in the world even when viewed in a pavement mirror.
+      vec3 bank=texture2D(uSkyField,sitePoint.xz*.0039).rgb;
+      vec2 wind=sitePoint.xz*.008+vec2(.032,-.018)*y+.14*bank.gb;
+      vec3 torn=texture2D(uSkyField,wind).rgb;
+      float level=44.+(bank.b-.5)*42.+(torn.g-.5)*11.;
+      float h=(y-level)/(5.5+5.*bank.r);
+      float mist=exp(-h*h)*smoothstep(.31,.66,.62*bank.g+.38*torn.r);
+      slopes=mix(slopes,fogColor*1.33,.67*mist*smoothstep(132.,190.,belt));
+      #ifdef TONE_MAPPING
+        slopes=toneMapping(slopes);
+      #endif
+      slopes=linearToOutputTexel(vec4(slopes,1.)).rgb;
+      vec3 street=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,fogDepth));
+      gl_FragColor.rgb=mix(street,slopes,smoothstep(110.,156.,belt));
+    }else
+    #endif
+    {
+      #include <fog_fragment>
+    }
+  `);
 }
 // Materials can be compiled on a different map and reused across weather
 // changes. Keep the theme flag live rather than baking it into those shaders.
 const vellaraAir={value:0};
+const vellaraRain={value:0};
 const atmosphereCoverage={value:0};

@@ -96,10 +96,15 @@ python3 tools/district_review.py --capture vellara --out /tmp/vellara-review --e
 # Rebuild the viewer from that same set of captures without rerunning the game.
 python3 tools/district_review.py --review vellara --out /tmp/vellara-review --entry index.html
 python3 tools/district_review.py --capture vellara --rain --out /tmp/vellara-rain --entry index.html
+python3 tools/rain_review.py /tmp/vellara-rain --entry index.html --sheet /tmp/hills.webp
 python3 tools/window_review.py --entry index.html --out /tmp/vellara-glass
 python3 tools/test_environments.py index.html --map vellara --tier 3 --collapse --out /tmp/vellara-collapse
 python3 tools/collapse_review.py /tmp/vellara-collapse /tmp/vellara-collapse/review.html
 ```
+
+In the rainy review, stops 15–23 open on the [four rain studies](vellara-rain.png). Choose **Study** for the original composition or press **P** twice to compare with Pier 07 and return to the rain reference. The artwork stays outside the game.
+
+The optional rain check reads the original PNGs from the verified 29-stop walk. It samples the slopes above the East Gate, West Gate, east courtyard and rear tower lane at stops 17, 18, 21 and 22. The sheet contains the four uncropped player views in that order. A spread below eight grey levels between the 10th and 90th percentiles flags a possible return of the solid fog band. The earlier broken build measured four at every sample. Inspect the imagery as well. This check cannot distinguish a convincing ridge from a high-contrast artifact. Revisit the sample rectangles if the framing changes.
 
 Open `/tmp/vellara-review/review.html` offline. Select **Pier 07** or press **P**. The left pane now shows a comparable in-engine waterfront shot. The right pane keeps the current Old Town view. Use the arrow keys to compare the next pair and **G** to inspect the district in full. Switch back to **Study** or **Detail** for the original composition. The two districts have different geometry. Judge light falloff, grounding, scale and material response across comparable subjects. Pixel differences between districts have no pass threshold.
 

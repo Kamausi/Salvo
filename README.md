@@ -70,6 +70,12 @@ The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, u
 
 At the gates, follow the runoff along the kerb. Inside, light from the door and hanging lamps reflects in worn terracotta tiles. Check the fitted limestone steps, the cupboards underneath and the pendulum in the tower. Curtain pairs move independently on either side of 28 clear windows. Fittings and local pools of light leave with their supports.
 
+**Old Town in rain.** At East Gate, look between the shops at the farm roofs above the street. Follow the ridge behind the courtyard bell tower. Wind pushes short streaks across the lamps while low cloud breaks up the distant slopes. Low quality keeps the ridges and skips the distant orchards and farms.
+
+[![East Gate, West Gate, east courtyard and the rear tower lane in rain](docs/visual-targets/frames/vellara-rain.webp)](docs/visual-targets/frames/vellara-rain.webp)
+
+*Four in-game views at 1.62 m, with actors and HUD hidden. The [offline rain review](docs/visual-targets/README.md#vellara-old-town-district-and-collapse-reviews) pairs nine views with the [rain art study](docs/visual-targets/vellara-rain.png). Press P to compare with Pier 07.*
+
 Compare **29 player views** with [Pier 07’s in-engine stills](modes/pier-07/docs/stills), the [Old Town study](docs/visual-targets/vellara-study.png) and [skyline and shop references](docs/visual-targets/vellara-horizon.png). Check the [collapse reference](docs/visual-targets/vellara-collapse.png) separately against 18 in-engine frames. See the [camera list](docs/visual-targets/vellara-views.json) and [reproduction commands](docs/map-reviews.md).
 
 ## Compare maps with Pier 07

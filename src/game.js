@@ -354,14 +354,15 @@ function wetInject(sh) { // no extra varyings: the standard material is close to
 }
 // The roughness cutoff is a default for scenery. A polished surface can
 // still need the room's diffuse light field alongside its specular probe.
-const std = (o, {roomLight=false}={}) => {
+const std = (o, {roomLight=false, hillDetail=false}={}) => {
   const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.92, metalness: 0, vertexColors: true }, o));
   const terrain = !!o.map && !o.transparent && !o.alphaTest && !o.emissiveMap && (roomLight || m.roughness >= .5);
   m.onBeforeCompile = (sh) => {
     if(!m.userData.paving) wetInject(sh);
     if (terrain) atmosphereSurface(sh);
+    else if (hillDetail) atmosphereDepth(sh);
   };
-  m.customProgramCacheKey = () => 'wet' + WEATHER + (terrain ? '|terrain' : '');
+  m.customProgramCacheKey = () => 'wet' + WEATHER + (terrain ? '|terrain' : hillDetail ? '|hill' : '');
   WET_MATS.add(m);
   m.addEventListener('dispose', () => WET_MATS.delete(m));
   const k = o.map && !o.transparent && !o.normalMap ? reliefFor(o.map) : 0;
@@ -379,7 +380,7 @@ const MAT = {
   metal: std({ roughness: 0.5, metalness: 0.35 }),
   cloth: std({ map: TX.stripe, roughness: 1, side: THREE.DoubleSide }),
   fabric: std({ roughness: 1, side: THREE.DoubleSide }),
-  plain: std({}),
+  plain: std({}, {hillDetail:true}), // Includes doors and shutters on the hillside farms.
   leaf: std({ flatShading: true, roughness: 1 }),
   crate: std({ map: TX.crate, roughness: 0.85 }),
   lamp: new THREE.MeshBasicMaterial({ vertexColors: true }),
@@ -1834,7 +1835,8 @@ applyTheme(THEMES[0]);
 // the same map under a grey sky: dim sun, flat light, close fog, heavy cloud
 function rainTheme(t) {
   const big = t.fogFar > 400;
-  return Object.assign({}, t, { sunCol: "#c9d0d6", sunI: t.sunI * 0.22, hemiSky: "#9ea8b2", hemiGround: "#5c5f58", hemiI: 1.05, bounceCol: "#8f979e", bounceI: 0.25,
+  return Object.assign({}, t, { rainSite: THEMES.indexOf(t),
+    sunCol: "#c9d0d6", sunI: t.sunI * 0.22, hemiSky: "#9ea8b2", hemiGround: "#5c5f58", hemiI: 1.05, bounceCol: "#8f979e", bounceI: 0.25,
     fog: "#8e979e", fogNear: big ? 40 : 18, fogFar: big ? 300 : 150, exposure: t.exposure * 0.96, top: "#59626c", mid: "#78828b", hz: "#959ea5", glow: "#c3cad0", glowPow: 3, glowAmt: 0.08,
     sunSize: 1, cloud: "#6d757c", cloudOp: 1.0, vmSun: "#b8c0c8", vmHemi: "#a9b3bc" });
 }
@@ -1844,6 +1846,39 @@ const RAIN = (() => {
   for (let i = 0; i < N; i++) { const x = rr(-22, 22), y = rr(-4, 18), z = rr(-22, 22); pos.set([x, y, z, x, y + 0.7, z], i * 6); sp[i] = rr(17, 23); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xb9c6d2, transparent: true, opacity: 0.32, depthWrite: false }));
+  const standardRain=lines.material;
+  let townRain;
+  function fineRain(){
+    if(townRain)return townRain;
+    // A drop's bright head tapers to a fine trail during the exposure.
+    // Vary thickness optically without adding lines or consuming RNG.
+    const ends=new Float32Array(2*N);
+    for(let i=0;i<N;i++){
+      ends[i*2]=.12+.16*(sp[i]-17)/6;
+      ends[i*2+1]=.012;
+    }
+    g.setAttribute('rainEnd',new THREE.BufferAttribute(ends,1));
+    townRain=new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,
+      vertexShader:`
+        attribute float rainEnd;
+        varying float weight;
+        void main(){
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          float d=-p.z;
+          weight=rainEnd*smoothstep(.85,3.1,d)*(1.-.66*smoothstep(8.,23.,d));
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader:`
+        varying float weight;
+        void main(){
+          gl_FragColor=vec4(.62,.70,.79,weight);
+          #include <tonemapping_fragment>
+          #include <encodings_fragment>
+        }`
+    });
+    return townRain;
+  }
   lines.frustumCulled = false; lines.visible = false; scene.add(lines);
   let flashT = 0, nextFlash = 14, snd = null, t = 0, activeDrops=N;
   const thunderVoices=new Set();
@@ -1871,6 +1906,8 @@ const RAIN = (() => {
     audioStats:()=>({rain:snd?1:0,thunder:thunderVoices.size,total:(snd?1:0)+thunderVoices.size}),
     update(dt) {
       const on = WEATHER === 1; lines.visible = on; WET.value += ((on ? 1 : 0) - WET.value) * Math.min(1, dt * (on ? 0.6 : 3));
+      const town=MAPID===0;
+      if(on)lines.material=town?fineRain():standardRain;
       sound(on && (STATE === "play" || STATE === "theater")); if(snd)snd.nodes[2].gain.setTargetAtTime(.09*(1-.7*(AUDIO_SCENE?AUDIO_SCENE.envelope.state.interior:0)),AC.currentTime,.3); if (!on) return;
       t += dt; const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, wx = 1.6 + Math.sin(t * 0.4) * 0.8;
       for (let i = 0; i < activeDrops; i++) { const o = i * 6; let y = pos[o + 1] - sp[i] * dt, x = pos[o] + wx * dt, z = pos[o + 2];
@@ -1878,7 +1915,9 @@ const RAIN = (() => {
         if (x - cx > 22) x -= 44; else if (x - cx < -22) x += 44; if (z - cz > 22) z -= 44; else if (z - cz < -22) z += 44;
         const roof=SalvoShelter.at(x,z);
         if(roof>0&&y<roof)y=Math.max(cy+12,roof)+((i*37)%79)/12;
-        pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = x - wx * 0.035; pos[o + 4] = y + 0.75; pos[o + 5] = z; }
+        const exposure=town?1/62:.035;
+        pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = x - wx * exposure;
+        pos[o + 4] = y + (town?sp[i]*exposure:.75); pos[o + 5] = z; }
       g.attributes.position.needsUpdate = true;
       // now and then lightning: a white flash across the sky, thunder a moment later
       nextFlash -= dt; if (nextFlash <= 0 && STATE === "play") { nextFlash = 18 + Math.random() * 26; flashT = 0.18; thunder(0.8 + Math.random() * 2.2); }

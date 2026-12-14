@@ -13,7 +13,7 @@ const api = vm.runInNewContext([
   game.slice(start, game.indexOf('];', start)+2),
   game.slice(game.indexOf('function rainTheme('), game.indexOf('let WEATHER =')),
   read('environment/atmosphere.js'),
-  '({THEMES,rainTheme,atmosphereDome,atmosphereSurface,atmosphereField,atmosphereTile,atmosphereCoverage})'
+  '({THEMES,rainTheme,atmosphereDome,atmosphereSurface,atmosphereDepth,atmosphereField,atmosphereTile,atmosphereCoverage})'
 ].join('\n'), {THREE, SHARED_TEX, SUN, GI_GLSL:'', indirectField:{uniforms:{}}, hemi:{groundColor:new THREE.Color()}});
 const {THEMES, atmosphereTile, atmosphereCoverage} = api;
 assert.equal(SHARED_TEX.size,1);
@@ -26,15 +26,29 @@ assert.equal(surface.fragmentShader.match(/#include <fog_fragment>/g).length,1);
 assert.match(surface.fragmentShader,/uVellaraAir>.5 && length\(sitePoint.xz\)>110\./);
 assert.match(surface.fragmentShader,/smoothstep\(164\.,209\.,belt\)/);
 assert.match(surface.fragmentShader,/exp\(-h\*h\)/);
+const cutout={fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
+api.atmosphereDepth(cutout);
+assert.equal(surface.uniforms.uVellaraRain,cutout.uniforms.uVellaraRain);
+assert.doesNotMatch(cutout.fragmentShader,/classicIndirect/);
+for(const shader of [surface,cutout]){
+  assert.equal(shader.uniforms.uSkyField.value,atmosphereTile);
+  assert.match(shader.fragmentShader,/uVellaraRain>.5 && length\(sitePoint.xz\)>110\./);
+  assert.match(shader.fragmentShader,/vec3 hillRadiance=gl_FragColor.rgb;[\s\S]*#include <tonemapping_fragment>/);
+  assert.match(shader.fragmentShader,/slopes=toneMapping\(slopes\);[\s\S]*slopes=linearToOutputTexel/);
+  for(const once of ['#include <fog_fragment>', 'vec3 sitePoint=', 'uniform sampler2D uSkyField;'])
+    assert.equal(shader.fragmentShader.split(once).length,2,once);
+}
 
 // Retain the same compiled material across all dry and rainy map changes.
-function select(t) {
+function select(t,stormTown=false) {
   const dryTown = t === THEMES[0];
   SUN.fromArray(t.sun).normalize();
   atmosphereCoverage.value = THEMES.includes(t) ? t.cloudOp : 0;
   const dome = api.atmosphereDome(t);
   const {defines,uniforms} = dome.material;
   assert.equal(!!defines.VELLARA_SKY,dryTown);
+  assert.equal(!!defines.VELLARA_RAIN,stormTown);
+  assert.equal(surface.uniforms.uVellaraRain.value,Number(stormTown));
   assert.equal(surface.uniforms.uVellaraAir.value,Number(dryTown));
   assert.equal(uniforms.field.value,atmosphereTile);
   assert.equal(surface.uniforms.uSkyAmount.value,THEMES.includes(t) ? t.cloudOp : 0);
@@ -44,11 +58,53 @@ function select(t) {
 }
 for (const theme of THEMES) {
   select(theme);
-  select(api.rainTheme(theme));
+  const rain=api.rainTheme(theme);
+  assert.equal(rain.rainSite,THEMES.indexOf(theme));
+  assert.equal(rain.fogFar,theme.fogFar>400?300:150);
+  assert.equal(rain.fogNear,theme.fogFar>400?40:18);
+  select(rain,theme===THEMES[0]);
 }
+select(api.rainTheme(THEMES[0]),true);
 const sky = select(THEMES[0]);
 assert.equal(atmosphereCoverage.value,.22);
 assert.equal(SHARED_TEX.size,1);
+
+// Exercise the real rain pool across a roof, open ground, low density and
+// a map switch. The mock roof covers the negative half of the X axis.
+const scene=new THREE.Scene();
+const env={scene,THREE,TOUCH:false,MAPID:0,WEATHER:1,AC:null,STATE:'play',
+  WET:{value:0},camera:{position:new THREE.Vector3(0,1.62,0)},
+  SalvoShelter:{at:x=>x<0?6:0}};
+const rain=vm.runInNewContext([
+  lines.find(line=>line.startsWith('function rng32(')),
+  'const r=rng32(431),rr=(a,b)=>a+(b-a)*r();',
+  game.slice(game.indexOf('const RAIN ='),game.indexOf('let THEMES_NOW =')),
+  'RAIN'
+].join('\n'),env);
+const streaks=scene.children[0],plain=streaks.material;
+rain.setDensity(.35);
+rain.update(1/60);
+const fine=streaks.material,geo=streaks.geometry,pos=geo.attributes.position;
+assert.equal(geo.drawRange.count,2*rain.stats().active);
+assert.equal(geo.attributes.rainEnd.count,pos.count);
+assert.equal(fine.depthWrite,false);
+assert.notEqual(fine,plain);
+let sheltered=0;
+for(let i=0;i<geo.drawRange.count;i+=2){
+  const y=pos.getY(i),len=pos.getY(i+1)-y;
+  if(pos.getX(i)<0){assert(y>=6);sheltered++;}
+  assert(len>.27 && len<.38);
+  assert(geo.attributes.rainEnd.getX(i)>geo.attributes.rainEnd.getX(i+1));
+}
+assert(sheltered>0&&sheltered<rain.stats().active);
+env.MAPID=1;rain.update(1/60);
+assert.equal(streaks.material,plain);
+assert(Math.abs(pos.getY(1)-pos.getY(0)-.75)<1e-5);
+env.MAPID=0;rain.update(1/60);
+assert.equal(streaks.material,fine);
+env.WEATHER=0;rain.update(1/60);
+assert.equal(streaks.visible,false);
+assert.equal(rain.stats().active,0);
 
 // Sample the repeating tile with the shader's linear filtering. Estimate bank
 // coverage above three player views without relying on screenshots or timers.
