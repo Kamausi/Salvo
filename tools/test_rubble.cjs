@@ -107,7 +107,7 @@ function run(heavy=false){
 }
 // Compare a full cut skin and the unskinned instanced path. Losing the
 // west bearing should drop the west edge first without flinging it away.
-function cant(mode,map=1){
+function cant(mode,map=1,splitRoof=false){
   const scene=new THREE.Scene(),world=new R.World({x:0,y:-16.5,z:0});
   const standalone=mode==='peel'||mode==='stoneCore';
   world.timestep=1/60;
@@ -115,7 +115,7 @@ function cant(mode,map=1){
   const landings=[],sweeps=[],cuts=[];
   let tick=0,freed=0;
   const rubble=moduleUnderTest.create(R,world,scene,{
-    heavy:true,map,
+    heavy:true,map,splitRoof,
     cut:mode?()=>{
       const mesh=new THREE.Mesh(new THREE.BoxGeometry(2,.16,2));
       if(mode==='peel')mesh.userData.peel=t=>mesh.userData.peelAge=t;
@@ -151,6 +151,10 @@ function cant(mode,map=1){
       const centre=new THREE.Vector3().setFromMatrixPosition(m);
       assert.ok(centre.x<0&&centre.x>-.08);
       assert.ok(up.x<-.1&&up.y>.9,'slab should cant towards failed support');
+    }
+    if(tick===18&&splitRoof&&mode){
+      const levels=cuts.map(m=>m.position.y);
+      assert.ok(Math.max(...levels)-Math.min(...levels)>.5,'tiled roof fell as one plate');
     }
     if(tick===23&&map===0&&mode){
       const slopes=cuts.map(mesh=>new THREE.Vector3(0,1,0).applyQuaternion(mesh.quaternion));
@@ -257,6 +261,9 @@ function stackedCladding(){
   for(const mode of ['peel','stoneCore','skin'])assert.deepEqual(cant(mode),plain);
   for(const mode of [null,'stoneCore','skin'])assert.deepEqual(cant(mode,0),plain,
     'roof rendering changed a crush sweep, seed or landing');
+  const courses=cant(null,0,true);
+  assert.notDeepEqual(courses,plain);
+  for(const mode of ['stoneCore','skin'])assert.deepEqual(cant(mode,0,true),courses);
   lowDrop();
   console.log('Legacy and heavy rubble replay, sweeps, tilt, shadows, stagger, impacts, cover and cleanup passed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -36,7 +36,7 @@ const SalvoSupport = (() => {
                            (z > epsilon && alongX <= seam+epsilon));
   }
 
-  function build(parts) {
+  function build(parts,{requireTwoFaces=false}={}) {
     const nodes = [...parts].sort((a,b) => a.i-b.i);
     const index = new Map(), roots = [], edges = [];
     for (const [k,p] of nodes.entries()) {
@@ -56,26 +56,55 @@ const SalvoSupport = (() => {
     const ids = nodes.map(p => p.i);
     const live = new Uint8Array(ids.length), seen = new Uint8Array(ids.length);
     const queue = new Uint32Array(ids.length);
-    // Revisit roots after a whole removal batch. Neighbour counts alone
-    // leave a disconnected ring of panels supporting itself indefinitely.
-    function settle() {
-      seen.fill(0);
+    // Follow each ground wall side independently. A door divides one
+    // facade into pieces, but both jambs still supply the same side.
+    // Pass 0 marks ordinary reachability (e.g. freestanding furniture).
+    const sources=[roots];
+    const plates=[];
+    if(requireTwoFaces){
+      for(const face of ["+x","-x","+z","-z"])
+        sources.push(roots.filter(k=>nodes[k].role==="wall"&&nodes[k].face===face));
+      for(const [k,p] of nodes.entries())
+        if(p.role==="floor"||p.role==="roof")plates.push(k);
+    }
+    function flood(starts,bit){
       let n=0;
-      for (const k of roots) if (live[k]) {
-        seen[k]=1;
+      for(const k of starts)if(live[k]){
+        seen[k]|=bit;
         queue[n++]=k;
       }
-      for (let i=0;i<n;i++) {
-        for (const k of edges[queue[i]]) if (live[k] && !seen[k]) {
-          seen[k]=1;
+      for(let j=0;j<n;j++)for(const k of edges[queue[j]]){
+        if(live[k]&&!(seen[k]&bit)){
+          seen[k]|=bit;
           queue[n++]=k;
         }
       }
+    }
+    function settle(){
+      // A failed plate can disconnect another floor, window header or
+      // stair flight. Re-flood without it until no further plates fail.
+      // Only affected rooms pay for this, once per batch of removals.
       const fallen=[];
-      for (let k=0;k<ids.length;k++) if (live[k] && !seen[k]) {
+      let changed;
+      do{
+        seen.fill(0);
+        for(let i=0;i<sources.length;i++)flood(sources[i],1<<i);
+        changed=false;
+        for(const k of plates){
+          const sides=seen[k]>>>1;
+          if(live[k]&&!(sides&(sides-1))){
+            live[k]=0;
+            fallen.push(ids[k]);
+            changed=true;
+          }
+        }
+      }while(changed);
+      for(let k=0;k<ids.length;k++)if(live[k]&&!seen[k]){
         live[k]=0;
         fallen.push(ids[k]);
       }
+      // Keep the break order stable across passes, authors and replays.
+      if(requireTwoFaces)fallen.sort((a,b)=>a-b);
       return fallen;
     }
 

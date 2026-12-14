@@ -16,13 +16,14 @@ const destruction=load('environment/destruction.js','SalvoDestruction');
 const sim=new WebAssembly.Module(read('assets/sim.wasm'));
 const seed=1123;
 const cx=p=>(p.x0+p.x1)/2,cz=p=>(p.z0+p.z1)/2;
-function setup(map,{x=new WebAssembly.Instance(sim).exports,mode=0,team=1,legacy=false}={}){
+function setup(map,{x=new WebAssembly.Instance(sim).exports,mode=0,team=1,legacy=false,cascade=1}={}){
   x.sim_set_map(map);x.sim_set_mode(mode);x.sim_set_rules(0);x.sim_spectate(0);
   x.sim_init(seed,team-1,team,1,10000);x.sim_set_time_limit(0);x.sim_set_view(0);
   const header={map,fracture:rooms.fractureVersion(map),floorplan:rooms.revision};
-  assert.throws(()=>rooms.install(x,{...header,cascade:2}),/Unknown structural dynamics/);
+  assert.throws(()=>rooms.install(x,{...header,cascade:2,fracture:map?1:2}),/Unknown structural dynamics/);
+  assert.throws(()=>rooms.install(x,{...header,cascade:3}),/Unknown structural dynamics/);
   assert.throws(()=>rooms.install(x,{...header,fracture:undefined,cascade:1}),/Unknown structural dynamics/);
-  const plan=rooms.install(x,legacy?header:{...header,cascade:1});
+  const plan=rooms.install(x,legacy?header:{...header,cascade});
   return {x,plan};
 }
 const park=(x,i)=>x.sim_set_human(i,1,0,4,0,0,0,0,0,0,0,-1);
@@ -327,8 +328,58 @@ function ownership(map){
   }
 }
 
+// In a recorded match one remaining facade holds this floor indefinitely.
+// New matches release the floor, then roof, without deleting the last wall.
+function singleFacade(cascade,batch){
+  const {x,plan}=setup(0,{cascade});
+  const shop=plan.rooms.get(16),adjacent=plan.rooms.get(14);
+  const base=bearings(shop);
+  const last=base.find(p=>p.face==='-x');
+  const cross=base.find(p=>p.face==='+x');
+  const plates=[...shop.parts.filter(p=>p.role==='floor'),...shop.roofs];
+  const scene=new THREE.Scene(),gone=new Map(),hash=createHash('sha256');
+  for(let i=0;i<x.sim_ent_count();i++)park(x,i);
+  let t=0;
+  const d=destruction.create(R,x,scene,plan,seed,{stage(i,s){
+    if(s===3){assert.ok(!gone.has(i),'released twice');gone.set(i,t);}
+  }});
+  const active=p=>x.sim_box_hp(p.i)>0&&!gone.has(p.i);
+  function step(parts=[]){
+    const first=x.sim_event_count();
+    t++;d.beforeTick();
+    for(const p of parts)x.sim_sc_box_damage(p.i,x.sim_box_hp(p.i));
+    x.sim_tick();d.afterTick(first);
+    hash.update(JSON.stringify([x.sim_checksum(),d.stats(),[...gone]]));
+    if(t%batch===0)x.sim_clear_events();
+  }
+  try{
+    step(base.filter(p=>p!==last&&p!==cross));
+    assert.ok(plates.every(p=>active(p)&&!d.queued(p.i)));
+    step([cross]);
+    const lostAt=t;
+    for(const p of plates){
+      assert.ok(active(p));
+      assert.equal(d.queued(p.i),cascade===2);
+    }
+    while(t<lostAt+48)step();
+    for(const p of plates){
+      if(cascade===2)assert.equal(gone.get(p.i),lostAt+delay(p));
+      else assert.ok(active(p));
+    }
+    assert.ok(active(last));
+    assert.ok(adjacent.roofs.every(active));
+    assert.equal(d.stats().pending,0);
+    return hash.digest('hex');
+  }finally{
+    d.dispose();
+    assert.equal(scene.children.length,0);
+  }
+}
+
 (async()=>{
   await R.init();
+  for(const version of [1,2])assert.equal(singleFacade(version,1),singleFacade(version,6));
+  console.log('One-sided support, delayed release, batching and archived dynamics passed');
   for(const scenario of [{},{instant:true},{shield:true},{leave:true}])lowCeiling(scenario);
   console.log('Low ceiling, two-stage warning, immediate failure, shelter and escape passed');
   assert.deepEqual(eligibility(0,1),eligibility(0,6),'batched replay changed crush attribution');

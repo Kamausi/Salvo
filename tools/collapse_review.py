@@ -4,6 +4,9 @@
 python3 tools/test_environments.py --map ferro --collapse --tier 3 --out /tmp/fall
 python3 tools/collapse_review.py /tmp/fall /tmp/fall/review.html
 
+For Vellara, capture the same run again with --last-side and pass that
+directory as --compare-side SECOND_DIR. Press S to switch at the same instant.
+
 The default board is docs/visual-targets/<district>-collapse.png. For a custom
 board use --board FILE.png and optionally --split Y (first row of the lower
 image). The upper image shows partial damage and the lower one the aftermath.
@@ -96,7 +99,7 @@ def statistics(collapse):
     return result
 
 
-def read_capture(directory):
+def read_capture(directory, *, compare=False):
     report = json.loads((directory / 'environments.json').read_text(encoding='utf-8'))
     level, = report['maps']
     if type(level['id']) is not int or not 0 <= level['id'] < len(KEYS):
@@ -106,7 +109,12 @@ def read_capture(directory):
         raise ValueError('Missing district name')
     phases = statistics(level['collapse'])
     fixture = level['collapse']['intact'].get('evidence')
+    if fixture and 'survivor' in fixture:
+        wall = fixture['survivor']
+        if type(wall) is not int or wall < 0 or wall in fixture['supports']:
+            raise ValueError('Invalid surviving wall ID')
     groups, labels, cells = {}, [], []
+    marks = {}
     prefix = str(level['id']) + '-' + key + '-'
     for v in level['views']:
         # A side-fall capture uses the 'fall' counters just like the main view.
@@ -123,6 +131,12 @@ def read_capture(directory):
                 v['eye'][::2] != v['feet'][::2] or v['target'] == v['eye'] or
                 type(v['renderedTriangles']) is not int or v['renderedTriangles'] <= 0):
             raise ValueError('Invalid eye position or empty render in ' + name)
+        if compare:
+            # load_run formats the eye height to two decimals for display.
+            # Compare original coordinates, including the horizontal position.
+            mark = {k: v[k] for k in ('feet', 'eye', 'target', 'fov', 'width', 'height')}
+            if type(v['fov']) not in (int, float) or marks.setdefault(angle, mark) != mark:
+                raise ValueError('Camera moved during collapse in ' + name)
         series[phase] = len(labels)
         labels.append(phase.title())
         cells.append(PHASES.index(phase) + 1)
@@ -142,8 +156,31 @@ def read_capture(directory):
         ordered = [frames[groups[angle][phase]] for phase in PHASES]
         for frame in ordered:
             frame['src'] = webp(directory / frame['path'])
-        cameras.append(dict(name=angle.replace('-', ' ').title() or 'Main', frames=ordered))
+        camera = dict(name=angle.replace('-', ' ').title() or 'Main', frames=ordered)
+        if compare:
+            camera['mark'] = marks[angle]
+        cameras.append(camera)
     return dict(run, key=key, cameras=cameras, phases=phases, hz=TICK_RATE, fixture=fixture)
+
+
+def paired_capture(full, side):
+    """Only the choice of a surviving support may vary between captures."""
+    for k in ('key', 'name', 'build', 'tier', 'weather'):
+        if full[k] != side[k] or type(full[k]) is not type(side[k]):
+            raise ValueError('Different collapse ' + k)
+
+    def marks(run):
+        return [(c['name'], c['mark'], [f['path'] for f in c['frames']]) for c in run['cameras']]
+
+    if marks(full) != marks(side):
+        raise ValueError('Different collapse cameras')
+    fixture, other = full['fixture'] or {}, side['fixture'] or {}
+    wall = other.get('survivor')
+    if (not fixture or 'survivor' in fixture or type(wall) is not int
+            or wall not in fixture['supports'] or
+            other != dict(fixture, survivor=wall, supports=[i for i in fixture['supports'] if i != wall])):
+        raise ValueError('Expected the same fixture with exactly one surviving wall in the second run')
+    return {k: side[k] for k in ('fixture', 'phases', 'cameras')}
 
 
 def target(path, split):
@@ -163,6 +200,8 @@ def target(path, split):
 def record(run):
     """Keep capture hashes for the full walk and two gameplay stills in the repository."""
     key = run['key']
+    if (run.get('fixture') or {}).get('survivor') is not None:
+        raise ValueError('Keep the one-sided review separate from the full collapse ledger')
     if [c['name'] for c in run['cameras']] != ['Main', 'Side', 'Reverse']:
         raise ValueError('Publishing requires three complete camera sequences')
     if run['board']['path'] != key+'-collapse.png':
@@ -186,11 +225,14 @@ def record(run):
     (DOCS/(key+'-collapse.json')).write_text(json.dumps(log,indent=2)+'\n')
 
 
-def build(directory, output, board=None, split=None, publish=False):
+def build(directory, output, board=None, split=None, publish=False, *, compare_side=None):
     if output.suffix.lower() != '.html' or output.is_symlink() or output.resolve() == ROOT/'index.html':
         raise ValueError('Choose a separate .html output file')
     directory = directory.resolve(strict=True)
-    run = read_capture(directory)
+    run = read_capture(directory, compare=compare_side is not None)
+    if compare_side is not None:
+        side = read_capture(compare_side.resolve(strict=True), compare=True)
+        run['side'] = paired_capture(run, side)
     board = (board or DOCS / (run['key'] + '-collapse.png')).resolve(strict=True)
     run['board'] = target(board, split)
     # Use the same type as the game's score display, including its OFL notice.
@@ -235,6 +277,9 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outli
 h1{font:800 clamp(35px,3.35vw,62px)/1.1 Display,sans-serif;letter-spacing:.01em;margin:0;overflow-wrap:anywhere}
 h1 span{color:var(--accent)}
 .title p{margin:6px 0 0}
+#scenario[hidden]{display:none}
+#scenario{margin-bottom:12px;gap:8px}
+#wall{color:var(--accent)}
 .step{min-width:40px;padding:0;font-size:20px;color:var(--text)}
 .stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,1.6vw,30px)}
 .stage[data-mode=game] .art,.stage[data-mode=art] .game{display:none}
@@ -310,6 +355,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
   <button class="step" id="next" aria-label="Next phase">→</button>
  </div>
 </div>
+<div class="between" id="scenario" hidden>
+ <strong class="mono" id="wall" aria-live="polite"></strong>
+ <div class="controls"><button id="switchSide" aria-keyshortcuts="S" hidden></button></div>
+</div>
 <section class="stage" aria-label="Visual comparison">
  <figure class="game">
   <figcaption><b class="tag">In-engine capture</b><span id="camera" class="mono meta sub"></span></figcaption>
@@ -350,10 +399,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 'use strict';
 const $=s=>document.querySelector(s);
 const run=JSON.parse($('#data').textContent);
-const {cameras,phases,board}=run;
-$('#queue').textContent=phases[1].pending===undefined?
-  'This earlier recording has no release queue data.':
-  'Lost support counts all affected sections so far. Those awaiting release still have collision and remain visible.';
+const {board}=run;
+let active=run;
+let {cameras,phases}=run;
 const stage=$('.stage'), nav=$('nav'), picture=$('#frame'), crop=$('#crop');
 const modes=[...$('#layout').children], targets=[...$('#targets').children];
 let phase=0, angle=0, art=0;
@@ -415,11 +463,14 @@ function render(){
   $('#camera').textContent='Eye '+frame.eye+' m · '+frame.fov+'° FOV';
   picture.src=frame.src;
   picture.alt=run.name+' · '+view.name+' · '+frame.label+' · in-engine capture';
+  if(!$('#scenario').hidden)picture.alt+=' · '+$('#wall').textContent;
   picture.title=frame.path;
   $('#build').textContent='Tier '+run.tier+' · '+frame.width+' × '+frame.height+' · '+run.hz+' Hz simulation · Build '+run.build.slice(0,12);
   $('#sources').textContent=[
     frame.path+' · '+frame.calls+' draw calls',
-    ...(run.fixture?['Structural IDs   '+JSON.stringify(run.fixture)]:[]),
+    ...($('#scenario').hidden?[]:[$('#wall').textContent]),
+    ...(active.fixture?['Structural IDs   '+JSON.stringify(active.fixture)]:[]),
+    ...(view.mark?['Camera   '+JSON.stringify(view.mark)]:[]),
     'Build   '+run.build,board.path+'   '+board.sha256,
     ...cameras.flatMap(c=>c.frames.map(v=>v.path+'   '+v.sha256))
   ].join('\n');
@@ -438,6 +489,23 @@ function showCamera(i){
   thumbs.forEach((b,j)=>b.firstChild.src=cameras[i].frames[j].src);
   render();
 }
+function showRun(recording){
+  active=recording;
+  ({cameras,phases}=active);
+  const survivor=active.fixture?.survivor;
+  $('#scenario').hidden=!run.side&&survivor===undefined;
+  $('#wall').textContent=survivor===undefined?'Full collapse':'Wall #'+survivor+' retained';
+  $('#switchSide').hidden=!run.side;
+  $('#switchSide').textContent=active===run?'Show one wall standing (S)':'Show full collapse (S)';
+  $('#queue').textContent=phases[1].pending===undefined?
+    'This earlier recording has no release queue data.':
+    'Lost support counts all affected sections so far. Those awaiting release still have collision and remain visible.';
+  showCamera(angle);
+}
+function switchSide(){
+  if(run.side)showRun(active===run?run.side:run);
+}
+$('#switchSide').onclick=switchSide;
 modes.forEach(b=>b.onclick=()=>layout(b.dataset.mode));
 targets.forEach((b,i)=>b.onclick=()=>showTarget(i));
 $('#prev').onclick=()=>showPhase(phase-1);
@@ -450,11 +518,12 @@ document.addEventListener('keydown',e=>{
     showPhase(phase+(key==='arrowright'?1:-1));
   }else if(/^[1-6]$/.test(key))showPhase(Number(key)-1);
   else if(key==='v')showCamera((angle+1)%cameras.length);
+  else if(key==='s'&&!e.repeat)switchSide();
   else if(key==='t')showTarget(1-art);
   else if(key==='escape')layout('both');
 });
 layout('both');
-showCamera(0);
+showRun(run);
 </script>
 </html>
 """
@@ -467,9 +536,11 @@ def main():
     parser.add_argument('--board', type=Path)
     parser.add_argument('--record', action='store_true', help='Save the 18-frame ledger and two game stills')
     parser.add_argument('--split', type=int)
+    parser.add_argument('--compare-side', type=Path, metavar='SECOND_DIR',
+                        help='Compare a full collapse with a matching --last-side run (S)')
     args = parser.parse_args()
     try:
-        build(args.camera_dir, args.output, args.board, args.split, args.record)
+        build(args.camera_dir, args.output, args.board, args.split, args.record, compare_side=args.compare_side)
     except (ValueError, OSError, KeyError, TypeError, IndexError, OverflowError, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))
     print(args.output)

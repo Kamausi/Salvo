@@ -95,12 +95,21 @@ const header=vm.runInNewContext(game.slice(game.indexOf('function matchHeader(sp
 });
 for(const spectate of [true,false]){
   const h=header(spectate);
-  assert.equal(h.fracture,3);assert.equal(h.cascade,1);
+  assert.equal(h.fracture,3);assert.equal(h.cascade,2);
   x.sim_set_map(0);x.sim_set_mode(h.mode);x.sim_spectate(h.spect);x.sim_init(1123,0,1,1,10000);
   const layout=plans.install(x,h);
   assert.equal([...layout.rooms.values()].flatMap(r=>r.windows).length,28);
 }
+assert.equal(plans.cascadeVersion(0,2),1);
+assert.equal(plans.cascadeVersion(0,undefined),undefined);
+assert.equal(plans.hasCascade(0,2,2),false);
+assert.equal(plans.hasCascade(0,3,1),true);
+assert.equal(plans.hasCascade(0,3,2),true);
+assert.equal(plans.hasCascade(0,3,3),false);
+assert.equal(plans.hasCascade(1,1,2),false);
 CFG.map=1;
+assert.equal(header(false).cascade,1);
+assert.equal(header(true).cascade,undefined);
 assert.equal(header(true).fracture,undefined);
 assert.equal(header(false).fracture,plans.fractureVersion(1));
 // Include even the large playlists normally redirected by the browser.

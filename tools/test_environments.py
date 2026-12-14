@@ -376,6 +376,8 @@ def main():
     parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
     parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances')
     parser.add_argument('--collapse',action='store_true',help='Record a local support failure, impact, cover and reset in Ferro or Vellara')
+    parser.add_argument('--last-side', action='store_true',
+                        help='Keep one wall standing during the Old Town collapse check')
     parser.add_argument('--breakables', action='store_true', help='Audit damage stages and reset')
     parser.add_argument('--shop-probe', action='store_true', help='Capture the Vellara counter reflection in linear RGBE')
     parser.add_argument('--export-light', action='store_true',
@@ -402,6 +404,8 @@ def main():
         parser.error('Use --targets or --view separately')
     if args.coverage and (args.targets or args.view or args.export_light or len(args.maps)!=1):
         parser.error('Use --coverage with one --map and no other camera or export options')
+    if args.last_side and (not args.collapse or args.maps!=['vellara']):
+        parser.error('Use --last-side with --collapse --map vellara')
     if args.collapse and (len(args.maps)!=1 or args.maps[0] not in COLLAPSE_VIEWS or args.view
                           or args.coverage or args.export_light or args.landing or args.targets):
         parser.error('Use --collapse with --map ferro or --map vellara and no other camera options')
@@ -513,7 +517,7 @@ def main():
                         try:
                             landing = coords[:2] if label.startswith('landing-') else None
                             if args.collapse and '-' not in label:
-                                record.setdefault('collapse',{})[label] = page.evaluate('('+scenario+')',label)
+                                record.setdefault('collapse',{})[label] = page.evaluate('('+scenario+')',[label,args.last_side])
                             data = page.evaluate(SHOT,[*coords,lens,landing,args.collapse])
                             image = args.out / f'{i}-{key}-{label}.png'
                             pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)

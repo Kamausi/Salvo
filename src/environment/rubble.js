@@ -198,6 +198,13 @@ const SalvoRubble = (() => {
           vx=vx*.29+dirX*drift;
           vz=vz*.29+dirZ*drift;
           vy=slab?-1.38-offset*1.55:vy-.28;
+          if(callbacks.splitRoof&&p.role==="roof"&&count>1){
+            // Let the unsupported edge run ahead of the far eaves.
+            // Neighbouring courses separate vertically without lateral
+            // gaps in their sweeps or extra draws from the replay RNG.
+            const seam=(state>>>24)/255-.5;
+            vy=Math.min(-.24,-1.85-offset*3.4+seam*1.5);
+          }
         }
         const body=world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations()
           .setTranslation(x,y,z).setLinvel(vx,vy,vz)

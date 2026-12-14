@@ -55,6 +55,8 @@ function review(mode,fracture){
         assert.equal(Math.floor(uv[i*2]*2)+Math.floor(uv[i*2+1]*2)*2,tile,'atlas bleed');
         const x=position[i*3],y=position[i*3+1],z=position[i*3+2];
         if(id){
+          // The Mercato ivy reaches about 1.6 m. Keep the hours above its tips.
+          if(room===16&&tile===2)assert.ok(y>1.63,'curfew hidden by ivy');
           const a=p.face[1],s=p.face[0]==='+'?1:-1,t=a==='x'?'z':'x';
           const u=t==='x'?x:z;
           assert(u>=p[t+'0']&&u<=p[t+'1']&&y>p.y0&&y<p.h,'paper crosses a native cut');

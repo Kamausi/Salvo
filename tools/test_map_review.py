@@ -3,18 +3,24 @@
 
 python3 -m unittest discover -s tools -p test_map_review.py
 """
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from collapse_review import SAMPLES, validate_phases
+from collapse_review import SAMPLES, build, paired_capture, read_capture, record, validate_phases
 from map_review import CATEGORIES, LOCATIONS, data, review_gates
 
 
 class ReviewInputs(unittest.TestCase):
+    def test_partial_collapse_cannot_overwrite_district_record(self):
+        with self.assertRaisesRegex(ValueError, 'one-sided'):
+            record(dict(key='vellara', fixture=dict(survivor=390)))
+
     def setUp(self):
         self.fixture = dict(supports=[385, 388, 389, 390, 391, 393])
         self.rows = [dict(phase=name, tick=tick, pending=0, breaks=0, detached=0,
@@ -34,6 +40,83 @@ class ReviewInputs(unittest.TestCase):
         self.rows[1].update(breaks=13)
         self.rows[2].update(breaks=14)
         validate_phases(self.rows, self.fixture)
+
+    def captures(self, root):
+        # The viewer checks dimensions and hashes before conversion. Only
+        # the conversion is stubbed to keep these tests independent of codecs.
+        png = b'\x89PNG\r\n\x1a\n' + bytes(8) + b'\0\0\0\x04' * 2
+        board = root/'board.png'
+        board.write_bytes(png)
+        full, side = root/'full', root/'side'
+        for directory in [full, side]:
+            directory.mkdir()
+            fixture = dict(self.fixture, building=16, roofs=[398])
+            if directory == side:
+                fixture.update(supports=[385,388,389,391,393], survivor=390)
+            level = dict(name='Old Town', id=0, weather=0, collapse={}, views=[])
+            for row in self.rows:
+                phase = row['phase']
+                level['collapse'][phase] = dict(row, evidence=fixture,
+                    breaks=max(0,row['breaks']-int(directory == side)),
+                    rubble=dict(active=row['active']), chips=dict(active=row['chips']))
+                for i, prefix in enumerate(['', 'side-']):
+                    name = f'0-vellara-{prefix}{phase}.png'
+                    raw = png + (directory.name+name).encode()
+                    (directory/name).write_bytes(raw)
+                    level['views'].append(dict(path=name, sha256=sha256(raw).hexdigest(),
+                        feet=[i,0,0], eye=[i,1.62,0], target=[0,2,5], fov=62,
+                        width=4, height=4, drawCalls=3, renderedTriangles=8))
+            report = dict(sha256='b'*64, tier=3, failures=[], maps=[level])
+            (directory/'environments.json').write_text(json.dumps(report))
+        return full, side, board
+
+    def test_offline_side_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp, patch('collapse_review.webp', side_effect=lambda p: p.as_posix()):
+            full, side, board = self.captures(Path(tmp))
+            output = Path(tmp)/'review.html'
+            for directory, other in [(full,side), (full,None), (side,None)]:
+                build(directory, output, board, compare_side=other)
+                html = output.read_text()
+                payload = json.loads(html.split('id="data">')[1].split('</script>')[0])
+                self.assertEqual(html.count(board.as_posix()), 1)
+                self.assertEqual('side' in payload, other is not None)
+                self.assertEqual('survivor' in payload['fixture'], directory == side)
+                if other:
+                    alternate = payload['side']
+                    self.assertEqual(alternate['fixture']['survivor'], 390)
+                    self.assertEqual(alternate['phases'][1]['breaks'], 5)
+                    self.assertNotEqual(payload['cameras'][1]['frames'][2]['sha256'],
+                                        alternate['cameras'][1]['frames'][2]['sha256'])
+                else:
+                    self.assertNotIn('mark',payload['cameras'][0])
+
+    def test_matching_runs_only(self):
+        with tempfile.TemporaryDirectory() as tmp, patch('collapse_review.webp', return_value='preview'):
+            full, side, _ = self.captures(Path(tmp))
+            a, b = (read_capture(d, compare=True) for d in [full, side])
+            for changes in [dict(build='a'*64), dict(tier=2), dict(weather=1), dict(key='ferro'),
+                            dict(cameras=b['cameras'][:1]), dict(fixture=a['fixture']),
+                            dict(fixture=dict(b['fixture'], roofs=[400])),
+                            dict(fixture=dict(b['fixture'], survivor=392)),
+                            dict(fixture=dict(b['fixture'], supports=[385,388]))]:
+                with self.subTest(changes=changes), self.assertRaises(ValueError):
+                    paired_capture(a, dict(b, **changes))
+            with self.assertRaises(ValueError):
+                paired_capture(b, a)
+            path = side/'environments.json'
+            original = path.read_text()
+            for k, v in [('feet',[1,.001,0]), ('eye',[1,1.621,0]), ('target',[0,2,6]), ('fov',63)]:
+                edited = json.loads(original)
+                views = edited['maps'][0]['views'][1::2]
+                views[0][k] = v
+                path.write_text(json.dumps(edited))
+                with self.subTest(field=k), self.assertRaisesRegex(ValueError, 'Camera moved'):
+                    read_capture(side, compare=True)
+                for view in views:
+                    view[k] = v
+                path.write_text(json.dumps(edited))
+                with self.subTest(field=k), self.assertRaisesRegex(ValueError, 'Different collapse cameras'):
+                    paired_capture(a, read_capture(side, compare=True))
 
     def test_unknown_or_duplicated_supports(self):
         for fixture in (None, {}, dict(supports=[385, 385])):

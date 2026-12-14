@@ -25,8 +25,8 @@ from test_environments import ROOT, SETUP, serve
 # The Market Street floor starts much closer to the player's head than
 # the workshop roof. Sample both while airborne, before the swept contact.
 CASES = {
-    'ferro': dict(map=1, room=10, safe=4, role='roof', fracture=1, ticks=25, first='01-workshop'),
-    'vellara': dict(map=0, room=16, safe=17, role='floor', fracture=2, ticks=10, first='01-shop'),
+    'ferro': dict(map=1, room=10, safe=4, role='roof', fracture=1, cascade=1, ticks=25, first='01-workshop'),
+    'vellara': dict(map=0, room=16, safe=17, role='floor', fracture=3, cascade=2, ticks=10, first='01-shop'),
 }
 
 # Keep boot and decoding live. SETUP suspends only the continuous match loop.
@@ -41,7 +41,7 @@ LOBBY = """map=>{
 # intermediate WebGL frames. Call frameRest at the end of each capture interval.
 SCENARIO = """spec=>{
   if(MAPID!==spec.map||SIM_MODE!==0||NET.on||!destruction||!floorplan.destructible||
-     MATCH.fracture!==spec.fracture||MATCH.cascade!==1||floorplan.cascade!==1)
+     MATCH.fracture!==spec.fracture||MATCH.cascade!==spec.cascade||floorplan.cascade!==spec.cascade)
     throw Error('Expected a staged local match on map '+spec.map);
   // Both server playback formats use host-provided geometry.
   for(const capture of [null,{}])for(const field of ['floorplan','fracture','cascade']){
@@ -57,9 +57,9 @@ SCENARIO = """spec=>{
     hdr:{...REC.hdr,...change},n:1,sums:[],data:new Int16Array(RECW)
   })).hdr;
   const saved=header({});
-  if(saved.floorplan!==SalvoRooms.revision||header({cascade:undefined}).cascade!==undefined)
+  if(saved.cascade!==spec.cascade||header({cascade:1}).cascade!==1||saved.floorplan!==SalvoRooms.revision||header({cascade:undefined}).cascade!==undefined)
     throw Error('Local structural replay version changed');
-  for(const change of [{cascade:2},{fracture:undefined}]){
+  for(const change of [{cascade:3},{cascade:2,fracture:2},{fracture:undefined}]){
     try { header(change); }
     catch(e){if(e.message==='Unknown collapse dynamics')continue;throw e;}
     throw Error('Invalid local dynamics accepted in replay');
@@ -150,7 +150,7 @@ def verify(report):
     start, falling, killed, back = (frames[k] for k in (spec['first'], '02-falling', '03-debris', '04-respawn'))
     cracked = frames['01b-cracking']
     hdr = report['start']
-    if hdr['cascade'] != 1 or hdr['fracture'] != spec['fracture'] or not hdr['floorplan']:
+    if hdr['cascade'] != spec['cascade'] or hdr['fracture'] != spec['fracture'] or not hdr['floorplan']:
         raise AssertionError('Wrong structural replay header')
     slab = hdr[spec['role']]
     failed_at = start['tick'] + 30

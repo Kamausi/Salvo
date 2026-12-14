@@ -134,13 +134,26 @@ Use views 1, 5, 3 and 7 in reading order. In views 2, 4 and 6 inspect the mirror
 
 A structure is an in-bounds permanent building in Classic's collision table. Rows of scenery beyond the map boundary have no walkable footprint. Pier 07 and Sublevel Five have separate worlds. This table covers local Classic matches and their Theater recordings. It describes player traversal. The supplied simulation's bot navigation has no authored multi-floor routes.
 
-New local player matches record `cascade=1` and `floorplan=storeys-1` with `fracture=3` in Old Town or `fracture=1` in Ferro. Theater uses the map and the recorded flags to rebuild the layout. Old Town recordings with `fracture=2` retain the 22 upper panes and original stair treads. Revision 3 keeps the route endpoints, removes 14 risers across straight flights and uses 18 additional wall segments to cut six openings. The busiest layout, Holdout, uses 678 of 700 native rows. A fracture recording without `cascade` keeps its original immediate release, gravity and collision response. The server reader rejects local layout and collapse flags. The local Old Town menu tour also uses the new shop windows. Earlier recordings with only the floor plan retain the fixed mode 0 layouts of 664 rows in Old Town and 494 in Ferro. Ferro also uses its fixed layout in the menu. These fixed layouts have no structural collapse. Recordings without a floor plan and remote matches keep the original geometry. The dedicated host is distributed separately.
+Local player matches record `floorplan=storeys-1`. The other fields describe the geometry and how it fails.
+
+| Recording | Fracture | Cascade | Floor and roof release |
+| --- | --- | --- | --- |
+| New Old Town | 3 | 2 | Each plate needs a path to two different sides of the building. The dropped roof separates into courses. |
+| Earlier Old Town | 2 or 3 | 1 | Any live path to the ground holds the plate. Release proceeds in stages. |
+| Ferro Yard | 1 | 1 | Uses the original staged release with the workshop panels. |
+| Before staged release | Map revision at recording | Omitted | Original immediate release and gravity. |
+
+A window base counts only for the plates it can reach. The two jambs of a single opening still represent one side. This is a gameplay rule for surveyed rooms. It does not estimate the forces inside a real building.
+
+Theater uses the map and the recorded flags to rebuild the layout. Old Town recordings with `fracture=2` retain the 22 upper panes and original stair treads. Revision 3 keeps the route endpoints, removes 14 risers across straight flights and uses 18 additional wall segments to cut six openings. The busiest layout, Holdout, uses 678 of 700 native rows. The server reader rejects local layout and collapse flags. The local Old Town menu tour also uses the new shop windows. Earlier recordings with only the floor plan retain the fixed mode 0 layouts of 664 rows in Old Town and 494 in Ferro. Ferro also uses its fixed layout in the menu. These fixed layouts have no structural collapse. Recordings without a floor plan and remote matches keep the original geometry. The dedicated host is distributed separately.
 
 ## Timing a collapse
 
-Direct damage takes effect immediately. The support graph checks the remaining paths to the ground. For disconnected pieces, the simulation measures the height difference from a failed support and schedules release at 65 ms per metre, rounded to 1–48 simulation ticks. A pending section still blocks travel and supports its glazing. A direct hit can break it early. Pause and replay seek follow the simulation clock. Restart discards pending releases.
+Direct damage takes effect immediately. In staged matches, the support graph checks the remaining paths to the ground. In Old Town with `cascade=2`, it first marks floor and roof plates for release if they can reach fewer than two distinct exterior sides. It repeats the check until the surviving plates are stable, then identifies any other pieces left without a path to ground.
 
-The local Rapier world runs at 60 Hz with a downwards acceleration of 16.5 m/s². This choice gives the fall more weight at game scale. It leaves the player’s movement constants alone. Heavy slabs tilt visually toward the failed bearing. The damage test uses their swept boxes. Dust and small stones run in two instanced batches. The particles never decide who takes damage. The 32 ms initial camera compression affects presentation only.
+For each failed piece the simulation measures the height difference from a failed support and schedules release at 65 ms per metre, rounded to 1–48 simulation ticks. A pending section still blocks travel and supports its glazing. A direct hit can break it early. Pause and replay seek follow the simulation clock. Restart discards pending releases.
+
+The local Rapier world runs at 60 Hz. Staged releases use a downwards acceleration of 16.5 m/s². Recordings from before staged release retain 9.81 m/s². Both leave the player’s movement constants alone. Heavy slabs tilt visually toward the failed bearing. The damage test uses their swept boxes. Dust and small stones run in two instanced batches. The particles never decide who takes damage. The 32 ms initial camera compression affects presentation only.
 
 Look for broken limestone, roof tile and exposed wood in Old Town. In Ferro, look for bent bars on torn concrete, distinct from the folded metal cladding. Check the camera from both sides of a pile and compare where movement stops with the visible outline. The fine projecting bars and chips have no individual movement collision.
 
@@ -161,8 +174,10 @@ node tools/test_vellara_cloth.cjs
 node tools/test_shelter.cjs
 node tools/test_studio.cjs
 node tools/test_support.cjs
+node tools/test_vellara_bearings.cjs
 node tools/test_crush.cjs
 node tools/test_rubble.cjs
+node tools/test_rubble_routes.cjs
 node tools/test_fragments.cjs
 node tools/test_fracture_skin.cjs
 node tools/test_wreckage.cjs
@@ -187,4 +202,6 @@ The storey test checks spawn connectivity, then walks the actual controller in f
 
 The browser test checks the finished mesh triangles inside each aperture for obstructing signs, foliage and other scenery. For a landing shot it walks the controller from the bottom pad and reads the player's native eye height. The camera points at the requested world mark with actors, HUD and viewmodel hidden for environmental review.
 
-The support tests remove parts one at a time, then remove all foundations. The Old Town collapse test removes the base walls of each building, checks nearby buildings for unintended changes and compares two event batch sizes. The Ferro test checks pane breakage, shelter, obstruction by settled rubble, clearance, cleanup and replay. Review the [three-camera collapse sequences](map-reviews.md#destruction-benchmark) with actual rendered assets before sign-off.
+The support tests remove parts one at a time, then remove all foundations. The Old Town bearing test checks 150 single supports and 446 pairs across 22 buildings, including two supports on the same side, interior dividers and window bases. It compares removal order, reset and the earlier single-path rule. The collapse test removes the base walls of each building, checks nearby buildings for unintended changes and compares two event batch sizes for all three generations of recordings.
+
+The rubble route test walks the controller against a settled pile, climbs over it and checks the route after clearance. In the [one-wall market test](visual-targets/README.md#old-town-with-one-side-standing), clearing the pile must preserve the surviving wall’s collision and health. The Ferro test checks pane breakage, shelter, obstruction by settled rubble, clearance, cleanup and replay. Review the [three-camera collapse sequences](map-reviews.md#destruction-benchmark) with actual rendered assets before sign-off.

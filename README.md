@@ -38,6 +38,8 @@ Look for stair chevrons on the minimap. The HUD names the building and floor. Cl
 
 Start a **new local match** on either map. Try the grocer beside the Vellara market or a Ferro dock workshop. Wall panels, roof sections, windows and fittings can break independently. When a bay loses support, the failure travels upward. Listen for the timber and masonry to strain before the next floor drops. A falling section can crush furniture or kill an exposed player. An intact floor above the player can stop it. If the ceiling cracks progressively, **Ceiling cracking** gives an early warning. **Ceiling falling · Move** means it has already broken. Sudden failures can skip the first warning.
 
+**One wall can stay standing in Old Town while the room above it falls.** Each upper floor and roof section now needs support from two distinct sides of the building. Two pieces of the same wall count once. At West Market Street, compare [the one-wall test](docs/visual-targets/README.md#old-town-with-one-side-standing) with the full collapse. Theater keeps the rules each match was recorded with. [Compare impact and settled debris](docs/visual-targets/frames/vellara-one-wall.webp) with all sides down on the left and one wall standing on the right.
+
 Follow the same building through six phases in the [market](docs/visual-targets/vellara-collapse.json) or [workshop](docs/visual-targets/ferro-collapse.json) records. At five ticks the roof is still solid. By tick 26 it is falling. A nearby landing compresses the camera briefly. The reduced motion option suppresses that effect.
 
 Settled piles change movement and sightlines until cleared. Approach a low pile and jump to climb it. The [movement test](tools/test_rubble_routes.cjs) checks the same route before and after clearing the obstruction. Small fragments and dust are cosmetic. Restarting the match restores the district. The [access guide](docs/vertical-access.md) describes both districts and their replay rules. Previous recordings, the dedicated server and the other districts retain their existing physics.
@@ -145,6 +147,7 @@ node tools/test_vellara_tailor.cjs
 node tools/test_vellara_collapse.cjs
 python3 tools/vendor_rapier.py
 node tools/test_support.cjs
+node tools/test_vellara_bearings.cjs
 node tools/test_fragments.cjs
 node tools/test_rubble.cjs
 node tools/test_wreckage.cjs

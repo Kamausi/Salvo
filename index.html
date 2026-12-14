@@ -6934,6 +6934,12 @@ const SalvoRooms = (() => {
   // Local replay geometry is immutable for a given (map, fracture) pair.
   const fractureVersion = map => map===0 ? 3 : map===1 ? 1 : undefined;
   const hasFracture = (map,v) => v!==undefined && (v===fractureVersion(map) || (map===0&&v===2));
+  // Preserve the first staged dynamics on older recordings, including
+  // the original layout. Only the current Old Town survey tags all sides.
+  const hasCascade = (map,fracture,v) => hasFracture(map,fracture) &&
+    (v===1 || (v===2 && map===0 && fracture===3));
+  const cascadeVersion = (map,fracture) => hasCascade(map,fracture,2) ? 2 :
+    hasCascade(map,fracture,1) ? 1 : undefined;
   // These street-facing bays have clear access from both sides. The pair on
   // each block uses the same tangent coordinate under a half-turn of the map.
   const shopWindows = new Map([
@@ -7259,7 +7265,7 @@ const SalvoRooms = (() => {
     const count=X.sim_box_count(), base=X.sim_boxes()>>>2;
     const f=new Float32Array(X.memory.buffer), kinds=new Int32Array(f.buffer);
     const destructible=h.fracture!==undefined;
-    if(h.cascade!==undefined&&(!destructible||h.cascade!==1))throw Error("Unknown structural dynamics");
+    if(h.cascade!==undefined&&!hasCascade(h.map,h.fracture,h.cascade))throw Error("Unknown structural dynamics");
     if(destructible && !hasFracture(h.map,h.fracture))throw Error("Unknown structural layout");
     let required=count,nextPane=capacity;
     // Physics stores six floats and an int, while sim_boxes exposes seven
@@ -7303,7 +7309,7 @@ const SalvoRooms = (() => {
       }
     }
     layout.destructible=destructible;
-    if(destructible&&h.cascade===1)layout.cascade=1;
+    if(h.cascade!==undefined)layout.cascade=h.cascade;
     layout.revision=destructible?revision+"-fracture"+h.fracture:revision;
     return layout;
   }
@@ -7318,7 +7324,7 @@ const SalvoRooms = (() => {
     }
     return "";
   }
-  return {revision,supports,fractureVersion,hasFracture,install,locate};
+  return {revision,supports,fractureVersion,hasFracture,cascadeVersion,hasCascade,install,locate};
 })();
 
 // Fallback for structural accessories authored in world/face coordinates.
@@ -8130,7 +8136,7 @@ const SalvoSupport = (() => {
                            (z > epsilon && alongX <= seam+epsilon));
   }
 
-  function build(parts) {
+  function build(parts,{requireTwoFaces=false}={}) {
     const nodes = [...parts].sort((a,b) => a.i-b.i);
     const index = new Map(), roots = [], edges = [];
     for (const [k,p] of nodes.entries()) {
@@ -8150,26 +8156,55 @@ const SalvoSupport = (() => {
     const ids = nodes.map(p => p.i);
     const live = new Uint8Array(ids.length), seen = new Uint8Array(ids.length);
     const queue = new Uint32Array(ids.length);
-    // Revisit roots after a whole removal batch. Neighbour counts alone
-    // leave a disconnected ring of panels supporting itself indefinitely.
-    function settle() {
-      seen.fill(0);
+    // Follow each ground wall side independently. A door divides one
+    // facade into pieces, but both jambs still supply the same side.
+    // Pass 0 marks ordinary reachability (e.g. freestanding furniture).
+    const sources=[roots];
+    const plates=[];
+    if(requireTwoFaces){
+      for(const face of ["+x","-x","+z","-z"])
+        sources.push(roots.filter(k=>nodes[k].role==="wall"&&nodes[k].face===face));
+      for(const [k,p] of nodes.entries())
+        if(p.role==="floor"||p.role==="roof")plates.push(k);
+    }
+    function flood(starts,bit){
       let n=0;
-      for (const k of roots) if (live[k]) {
-        seen[k]=1;
+      for(const k of starts)if(live[k]){
+        seen[k]|=bit;
         queue[n++]=k;
       }
-      for (let i=0;i<n;i++) {
-        for (const k of edges[queue[i]]) if (live[k] && !seen[k]) {
-          seen[k]=1;
+      for(let j=0;j<n;j++)for(const k of edges[queue[j]]){
+        if(live[k]&&!(seen[k]&bit)){
+          seen[k]|=bit;
           queue[n++]=k;
         }
       }
+    }
+    function settle(){
+      // A failed plate can disconnect another floor, window header or
+      // stair flight. Re-flood without it until no further plates fail.
+      // Only affected rooms pay for this, once per batch of removals.
       const fallen=[];
-      for (let k=0;k<ids.length;k++) if (live[k] && !seen[k]) {
+      let changed;
+      do{
+        seen.fill(0);
+        for(let i=0;i<sources.length;i++)flood(sources[i],1<<i);
+        changed=false;
+        for(const k of plates){
+          const sides=seen[k]>>>1;
+          if(live[k]&&!(sides&(sides-1))){
+            live[k]=0;
+            fallen.push(ids[k]);
+            changed=true;
+          }
+        }
+      }while(changed);
+      for(let k=0;k<ids.length;k++)if(live[k]&&!seen[k]){
         live[k]=0;
         fallen.push(ids[k]);
       }
+      // Keep the break order stable across passes, authors and replays.
+      if(requireTwoFaces)fallen.sort((a,b)=>a-b);
       return fallen;
     }
 
@@ -9187,6 +9222,13 @@ const SalvoRubble = (() => {
           vx=vx*.29+dirX*drift;
           vz=vz*.29+dirZ*drift;
           vy=slab?-1.38-offset*1.55:vy-.28;
+          if(callbacks.splitRoof&&p.role==="roof"&&count>1){
+            // Let the unsupported edge run ahead of the far eaves.
+            // Neighbouring courses separate vertically without lateral
+            // gaps in their sweeps or extra draws from the replay RNG.
+            const seam=(state>>>24)/255-.5;
+            vy=Math.min(-.24,-1.85-offset*3.4+seam*1.5);
+          }
         }
         const body=world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations()
           .setTranslation(x,y,z).setLinvel(vx,vy,vz)
@@ -10127,7 +10169,7 @@ const SalvoDestruction = (() => {
     if(!plan.destructible)return null;
     // Dynamics are versioned separately from the room geometry. Local
     // recordings made before staged release retain their original solver.
-    const heavy=plan.cascade===1;
+    const heavy=plan.cascade===1||plan.cascade===2;
     const world=new R.World({x:0,y:heavy?-16.5:-9.81,z:0});
     const waiting=new Map();
     let nextRelease=Infinity;
@@ -10167,7 +10209,7 @@ const SalvoDestruction = (() => {
     }
     for(const room of plan.rooms.values()){
       const pieces=[...room.parts,...room.roofs];
-      const support=SalvoSupport.build(pieces);
+      const support=SalvoSupport.build(pieces,{requireTwoFaces:plan.cascade===2});
       for(const p of pieces){
         if(!support.active(p.i))throw Error("Unseated "+p.role+" in "+room.name);
         parts.set(p.i,p);
@@ -10248,7 +10290,7 @@ const SalvoDestruction = (() => {
       }
     }
     const rubble=SalvoRubble.create(R,world,scene,{
-      heavy,map,cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind,speed){
+      heavy,map,splitRoof:plan.cascade===2,cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind,speed){
         impacts++;fracture(b,p,key,kind);
         hooks.dust?.burst(p,key,true,kind,b);
         // Only a substantial landing can crush the props it lands on.
@@ -32778,7 +32820,7 @@ function vellaraNotices(rooms){
     [23,"-x",[[1,-1.827,1.58,.43,-.016]]],
     [22,"+x",[[1,-1.827,1.49,.43,.025]]],
     [14,"+x",[[3,-2.47,1.38,.58,-.058]]],
-    [16,"-z",[[3,1.94,1.36,.48,-.025],[0,2.25,1.59,.43,.05]]]
+    [16,"-z",[[3,1.94,1.36,.48,-.025],[0,2.25,1.92,.43,.05]]]
   ];
   for(const [id,face,billsHere] of bills){
     const room=rooms.get(id);
@@ -37799,7 +37841,7 @@ function mountDestruction(h){
       if(document.hidden||STATE!=="play"&&STATE!=="theater"||
          STATE==="theater"&&(TH.seekTo>=0||TH.paused))return;
       const pos=new THREE.Vector3(point.x,point.y,point.z);
-      if(kind==="land"&&h.cascade!==1||kind==="collapse"){
+      if(kind==="land"&&h.cascade===undefined||kind==="collapse"){
         const weight=Math.max(0,1-pos.distanceTo(camera.position)/16);
         if(!CFG.calm)shake=Math.max(shake,weight*(kind==="land"?.35:.13));
       }
@@ -37814,7 +37856,7 @@ function matchHeader(spectate) {
   // The town in the menu is the same district seen after deployment.
   // Recorded and remote headers bypass this local match factory.
   const fracture = spectate && CFG.map !== 0 ? undefined : SalvoRooms.fractureVersion(CFG.map);
-  return { v: REPLAY_V, build: BUILD_ID, cascade: fracture ? 1 : undefined, fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
+  return { v: REPLAY_V, build: BUILD_ID, cascade: SalvoRooms.cascadeVersion(CFG.map,fracture), fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoMissionReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -42646,7 +42688,7 @@ function unpackReplay(txt) {
   const o = JSON.parse(txt);
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
-  if(o.hdr.cascade!==undefined&&(o.hdr.cascade!==1||o.hdr.fracture===undefined))throw new Error("Unknown collapse dynamics");
+  if(o.hdr.cascade!==undefined&&!SalvoRooms.hasCascade(o.hdr.map,o.hdr.fracture,o.hdr.cascade))throw new Error("Unknown collapse dynamics");
   if (o.hdr.fracture!==undefined && (!SalvoRooms.hasFracture(o.hdr.map,o.hdr.fracture)||
       o.hdr.floorplan!==SalvoRooms.revision||o.capture||o.hdr.remoteAppearance))
     throw new Error("Unknown structural replay");

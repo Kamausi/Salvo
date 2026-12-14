@@ -6003,7 +6003,7 @@ function mountDestruction(h){
       if(document.hidden||STATE!=="play"&&STATE!=="theater"||
          STATE==="theater"&&(TH.seekTo>=0||TH.paused))return;
       const pos=new THREE.Vector3(point.x,point.y,point.z);
-      if(kind==="land"&&h.cascade!==1||kind==="collapse"){
+      if(kind==="land"&&h.cascade===undefined||kind==="collapse"){
         const weight=Math.max(0,1-pos.distanceTo(camera.position)/16);
         if(!CFG.calm)shake=Math.max(shake,weight*(kind==="land"?.35:.13));
       }
@@ -6018,7 +6018,7 @@ function matchHeader(spectate) {
   // The town in the menu is the same district seen after deployment.
   // Recorded and remote headers bypass this local match factory.
   const fracture = spectate && CFG.map !== 0 ? undefined : SalvoRooms.fractureVersion(CFG.map);
-  return { v: REPLAY_V, build: BUILD_ID, cascade: fracture ? 1 : undefined, fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
+  return { v: REPLAY_V, build: BUILD_ID, cascade: SalvoRooms.cascadeVersion(CFG.map,fracture), fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoMissionReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -10691,7 +10691,7 @@ function unpackReplay(txt) {
   const o = JSON.parse(txt);
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
-  if(o.hdr.cascade!==undefined&&(o.hdr.cascade!==1||o.hdr.fracture===undefined))throw new Error("Unknown collapse dynamics");
+  if(o.hdr.cascade!==undefined&&!SalvoRooms.hasCascade(o.hdr.map,o.hdr.fracture,o.hdr.cascade))throw new Error("Unknown collapse dynamics");
   if (o.hdr.fracture!==undefined && (!SalvoRooms.hasFracture(o.hdr.map,o.hdr.fracture)||
       o.hdr.floorplan!==SalvoRooms.revision||o.capture||o.hdr.remoteAppearance))
     throw new Error("Unknown structural replay");

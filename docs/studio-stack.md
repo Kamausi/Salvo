@@ -203,7 +203,11 @@ After an intentional recipe change, run `node tools/studio/weeds.mjs --cook "$WE
 
 In Old Town, find the roof by its native owner. When that support fails, [the fracture code](../src/environment/fracture-skin.js) measures pairs of broad horizontal faces, including overhangs and soffits. It closes each exposed edge through the combined thickness of the overlapping layers. Adjacent cells agree on each bend because they share the wall ID and the coordinates of the cut. Each face keeps its painted UVs and its lightmap channel. Thin tile slopes, chimneys and eaves retain their original thickness.
 
-The [rubble pool](../src/environment/rubble.js) tips the visible cells at different angles using the existing per-cell seeds. The original axis-aligned Rapier sweeps still govern contact, damage and settlement. This preserves replay timing and limits what a rotated edge can physically do. The [market test](../tools/check_collapse.js) checks that multiple closed pieces actually appear during the fall, cast shadows and disappear after settlement. Run the [camera sequence](visual-targets/README.md#vellara-old-town-district-and-collapse-reviews) alongside the geometry and sweep tests.
+New local Old Town matches pair `fracture=3` with `cascade=2`. The [support graph](../src/environment/support.js) tracks each exterior side with its own bit, propagating it from ground walls through connected parts. A floor or roof needs two distinct sides. Removing a plate can cut the support path to a higher floor, so the graph repeats this check until no further plates fail. The [bearing test](../tools/test_vellara_bearings.cjs) checks this rule against the surveyed buildings.
+
+The [rubble pool](../src/environment/rubble.js) tips the visible cells at different angles. In `cascade=2`, the existing per-cell seed and the position of the failed support also vary each roof section’s initial vertical speed. This changes impact timing. The [recorded cascade version](vertical-access.md#scope-and-compatibility) keeps earlier replays on their original release rules and speeds. Axis-aligned Rapier sweeps govern contact, damage and settlement, so the tilt of a visible edge has no effect on collision.
+
+The [market test](../tools/check_collapse.js) checks that multiple closed pieces appear during the fall, cast shadows and disappear after settlement. Run the [paired camera sequence](visual-targets/README.md#old-town-with-one-side-standing) alongside the geometry and sweep tests.
 
 | Public reference | Relevance to SALVO |
 | --- | --- |

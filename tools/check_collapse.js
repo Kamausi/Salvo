@@ -1,6 +1,7 @@
 // Local structural tests. Only the ground-level supports are removed by hand.
 // The support graph, gravity, damage and pile placement run in the game.
-(label)=>{
+(sample)=>{
+  const [label,lastSide]=Array.isArray(sample)?sample:[sample,false];
   if(label==="reset")startSim(false,MATCH);
   // West Market Street shop and the occupied house across the lane, or
   // west and east dock workshops. Resolve again after native slot reset.
@@ -10,12 +11,16 @@
     throw Error("Requires a local structural Ferro or Vellara match");
   const solid=r=>[...r.parts,...r.roofs];
   const hidden=p=>BOX_STATE.d[4*(p.i+1)]===255;
-  const supports=room.parts.filter(p=>p.y0===0&&(p.role==="wall"||p.role==="divider"));
+  const ground=room.parts.filter(p=>p.y0===0&&(p.role==="wall"||p.role==="divider"));
+  const survivor=lastSide&&ground.find(p=>p.face==="-x");
+  if(lastSide&&(!survivor||!town||floorplan.cascade!==2))throw Error("Missing one-sided market layout");
+  const supports=ground.filter(p=>p!==survivor);
   const broken=label!=="intact"&&label!=="reset";
   const fixtureIds=o=>o.userData.partIds??(o.userData.partId===undefined?[]:[o.userData.partId]);
   const idsOf=parts=>parts.map(p=>p.i);
   const evidence={building:room.id,reference:control.id,supports:idsOf(supports),
     roofs:idsOf(room.roofs),floors:idsOf(room.parts.filter(p=>p.role==="floor")),panes:idsOf(room.windows)};
+  if(survivor)evidence.survivor=survivor.i;
   if(!supports.length||!room.roofs.length||(town&&!evidence.floors.length))throw Error("Missing structural fixture");
   if(label==="intact"||label==="reset"){
     const ids=new Set();
@@ -71,6 +76,8 @@
     if(label==="settled"&&(!s.impacts||!s.cover||s.chips.active||s.rubble.active))
       throw Error("Settlement failed "+JSON.stringify(s));
   }
+  if(survivor&&(hidden(survivor)||X.sim_box_hp(survivor.i)<=0||destruction.queued(survivor.i)))
+    throw Error("Surviving wall lost visibility or collision at "+label);
   if(solid(control).some((p,k)=>hidden(p)||X.sim_box_hp(p.i)!==window.qaCollapseControl[k])||
      control.windows.some(hidden))throw Error("Unrelated building changed "+control.name);
   if(broken){

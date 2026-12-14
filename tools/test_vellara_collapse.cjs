@@ -77,8 +77,8 @@ function checkFurniture(parts,windows){
   }
 }
 
-function replay(batch,staged){
-  const x=start(0),plan=rooms.install(x,staged?{...header,cascade:1}:header);
+function replay(batch,cascade){
+  const x=start(0),plan=rooms.install(x,cascade?{...header,cascade}:header);
   assert.equal(x.sim_box_count(),674);
   assert.equal(plan.rooms.size,22);
   const fixed=[...plan.rooms.values()].flatMap(r=>[...r.parts,...r.roofs]);
@@ -125,7 +125,7 @@ function replay(batch,staged){
       let elapsed=1;
       const cabinets=r.parts.filter(p=>p.role==='cabinet'&&p.y0===0);
       assert.ok(cabinets.every(p=>!gone.has(p.i)));
-      if(staged){
+      if(cascade){
         assert.ok(controller.queued(roof.i)&&!gone.has(roof.i)&&!gone.has(r.id));
         assert.ok(x.sim_box_hp(roof.i)>0,'Scheduled roof lost collision in '+r.name);
         while(controller.stats().pending && elapsed<=48){step();elapsed++;}
@@ -168,9 +168,9 @@ function replay(batch,staged){
 (async()=>{
   await R.init();
   capacity();
-  for(const staged of [true,false]){
-    const result=replay(1,staged);
-    assert.deepEqual(result,replay(5,staged),'Event batching changed the Old Town replay');
-    console.log('Vellara collapse passed for 22 buildings',{staged,...result});
+  for(const cascade of [2,1,undefined]){
+    const result=replay(1,cascade);
+    assert.deepEqual(result,replay(5,cascade),'Event batching changed the Old Town replay');
+    console.log('Vellara collapse passed for 22 buildings',{cascade,...result});
   }
 })().catch(e=>{console.error(e);process.exitCode=1;});

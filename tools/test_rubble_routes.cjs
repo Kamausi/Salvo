@@ -17,12 +17,12 @@ const destruction=load('environment/destruction.js','SalvoDestruction');
 const sim=new WebAssembly.Module(read('assets/sim.wasm'));
 const seed=1123,cx=b=>(b.x0+b.x1)/2,cz=b=>(b.z0+b.z1)/2;
 
-function exercise(map){
+function exercise(map,cascade=1,lastSide=false){
   const town=map===0,x=new WebAssembly.Instance(sim).exports;
   x.sim_set_map(map);x.sim_set_mode(0);x.sim_set_rules(0);x.sim_spectate(0);
   x.sim_init(seed,0,1,1,10000);x.sim_set_time_limit(0);x.sim_set_view(0);
-  const plan=rooms.install(x,{map,floorplan:rooms.revision,fracture:rooms.fractureVersion(map),cascade:1});
-  assert.equal(plan.cascade,1);
+  const plan=rooms.install(x,{map,floorplan:rooms.revision,fracture:rooms.fractureVersion(map),cascade});
+  assert.equal(plan.cascade,cascade);
   for(let i=0;i<x.sim_ent_count();i++)x.sim_set_human(i,1,0,4,0,0,0,0,0,0,0,-1);
   const room=plan.rooms.get(town?16:10),scene=new THREE.Scene();
   const d=destruction.create(R,x,scene,plan,seed);
@@ -45,7 +45,12 @@ function exercise(map){
     // Reproduce the street capture: fail the bearings once, then let the
     // support graph, gravity and native slot recycling determine the piles.
     x.sim_clear_events();
-    for(const p of room.parts)if(!p.y0&&(p.role==='wall'||p.role==='divider'))breakBox(p);
+    const ground=room.parts.filter(p=>!p.y0&&(p.role==='wall'||p.role==='divider'));
+    const kept=lastSide&&ground.find(p=>p.face==='-x');
+    if(lastSide)assert(kept);
+    const wallState=()=>[x.sim_box_hp(kept.i),...new Float32Array(x.memory.buffer,x.sim_boxes()+28*kept.i,7)];
+    const initial=kept&&wallState();
+    for(const p of ground)if(p!==kept)breakBox(p);
     d.afterTick(0);
     assert(room.roofs.some(p=>d.queued(p.i)),'Roof did not enter staged release');
     for(let i=0;i<378;i++)step();
@@ -130,7 +135,11 @@ function exercise(map){
     assert.equal(crest(),0,'Cleared pile retained visible triangles');
     assert.equal(d.stats().breaks,settled.breaks,'Recycled ID broke a second wall');
     assert.deepEqual(d.cover(),piles.filter(q=>q.i!==p.i),'Neighbouring cover changed');
-    console.log(room.name,{id:p.i,height:+p.h.toFixed(3),standoff:+(near-blocked.at(-1)).toFixed(3),
+    if(kept){
+      assert(!piles.some(q=>q.i===kept.i),'Live facade slot reused as rubble');
+      assert.deepEqual(wallState(),initial,'Clearing rubble affected the standing wall');
+    }
+    console.log(room.name,{cascade,lastSide,id:p.i,height:+p.h.toFixed(3),standoff:+(near-blocked.at(-1)).toFixed(3),
       mantleTicks:mantle,standingTicks:standing,landingTick:landed,clearedCrossingTick:crossed});
   }finally{
     d.dispose();
@@ -140,6 +149,8 @@ function exercise(map){
 
 (async()=>{
   await R.init();
+  exercise(0,2,true);
+  exercise(0,2);
   exercise(0);
   exercise(1);
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -79,6 +79,7 @@ jobs:
       - name: Test structural failure, debris and native damage
         run: |
           node tools/test_support.cjs
+          node tools/test_vellara_bearings.cjs
           node tools/test_fragments.cjs
           node tools/test_rubble.cjs
           node tools/test_rubble_routes.cjs

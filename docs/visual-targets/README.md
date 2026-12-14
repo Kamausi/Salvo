@@ -110,6 +110,23 @@ Open `/tmp/vellara-review/review.html` offline. Select **Pier 07** or press **P*
 
 The collapse test removes the ground-floor supports of market shop 16 and checks house 14 across the lane. Follow all three cameras in the six phases described below. Watch the downpipes, projecting trim, laundry anchors, shelves and light pools as their supports fall. Compare restored glazing and cabinet contents after reset. Use `node tools/test_vellara_collapse.cjs` to exercise all 22 buildings. See the [studio workflow](../studio-stack.md) for counter and plant assets.
 
+### Old Town with one side standing
+
+Use the full collapse in `/tmp/vellara-collapse` from the preceding commands. Repeat the west market test on the same build with one ground wall left standing. This catches an earlier problem where one wall held up both floor plates and the entire roof.
+
+```sh
+node tools/test_vellara_bearings.cjs
+node tools/test_cascade.cjs
+python3 tools/test_environments.py index.html --map vellara --tier 3 --collapse --last-side --out /tmp/vellara-last-side
+python3 tools/collapse_review.py /tmp/vellara-last-side /tmp/vellara-last-side/review.html
+python3 tools/collapse_review.py /tmp/vellara-collapse /tmp/vellara-paired.html --compare-side /tmp/vellara-last-side
+python3 tools/test_debris_feedback.py index.html --map vellara --out /tmp/vellara-feedback
+```
+
+Open `/tmp/vellara-paired.html` offline. Press **4** for impact at tick 45 or **5** for settled debris at tick 378. Press **S** to switch runs at the same tick and angle. Press **V** to cycle through the main, side and reverse cameras. Check the surviving plaster, the outline of each pile, the house across the lane and the restored shop after reset.
+
+The viewer requires matching builds, quality tiers, weather and camera marks. The second run must leave exactly one of the original supports standing. It records that wall ID as `evidence.survivor`. Only the full collapse can supply the district’s `--record` ledger. Keep both capture directories for the original PNGs. The separate HUD test follows a local match from the first warning through debris contact and respawn.
+
 ### Old Town after curfew
 
 In the dry walk, stops 21 and 22 open on the upper row of the [courtyard study](vellara-court.png). **Study** restores the wider reference. **P** compares with Pier 07 and returns to the courtyard. In rain these two stops retain their original overcast reference. The lower row is for the service meter and flower basket. Compare wall contact, age, placement and the depth of the open door.

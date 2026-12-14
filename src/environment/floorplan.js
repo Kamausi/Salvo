@@ -44,6 +44,12 @@ const SalvoRooms = (() => {
   // Local replay geometry is immutable for a given (map, fracture) pair.
   const fractureVersion = map => map===0 ? 3 : map===1 ? 1 : undefined;
   const hasFracture = (map,v) => v!==undefined && (v===fractureVersion(map) || (map===0&&v===2));
+  // Preserve the first staged dynamics on older recordings, including
+  // the original layout. Only the current Old Town survey tags all sides.
+  const hasCascade = (map,fracture,v) => hasFracture(map,fracture) &&
+    (v===1 || (v===2 && map===0 && fracture===3));
+  const cascadeVersion = (map,fracture) => hasCascade(map,fracture,2) ? 2 :
+    hasCascade(map,fracture,1) ? 1 : undefined;
   // These street-facing bays have clear access from both sides. The pair on
   // each block uses the same tangent coordinate under a half-turn of the map.
   const shopWindows = new Map([
@@ -369,7 +375,7 @@ const SalvoRooms = (() => {
     const count=X.sim_box_count(), base=X.sim_boxes()>>>2;
     const f=new Float32Array(X.memory.buffer), kinds=new Int32Array(f.buffer);
     const destructible=h.fracture!==undefined;
-    if(h.cascade!==undefined&&(!destructible||h.cascade!==1))throw Error("Unknown structural dynamics");
+    if(h.cascade!==undefined&&!hasCascade(h.map,h.fracture,h.cascade))throw Error("Unknown structural dynamics");
     if(destructible && !hasFracture(h.map,h.fracture))throw Error("Unknown structural layout");
     let required=count,nextPane=capacity;
     // Physics stores six floats and an int, while sim_boxes exposes seven
@@ -413,7 +419,7 @@ const SalvoRooms = (() => {
       }
     }
     layout.destructible=destructible;
-    if(destructible&&h.cascade===1)layout.cascade=1;
+    if(h.cascade!==undefined)layout.cascade=h.cascade;
     layout.revision=destructible?revision+"-fracture"+h.fracture:revision;
     return layout;
   }
@@ -428,5 +434,5 @@ const SalvoRooms = (() => {
     }
     return "";
   }
-  return {revision,supports,fractureVersion,hasFracture,install,locate};
+  return {revision,supports,fractureVersion,hasFracture,cascadeVersion,hasCascade,install,locate};
 })();

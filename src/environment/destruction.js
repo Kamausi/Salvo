@@ -13,7 +13,7 @@ const SalvoDestruction = (() => {
     if(!plan.destructible)return null;
     // Dynamics are versioned separately from the room geometry. Local
     // recordings made before staged release retain their original solver.
-    const heavy=plan.cascade===1;
+    const heavy=plan.cascade===1||plan.cascade===2;
     const world=new R.World({x:0,y:heavy?-16.5:-9.81,z:0});
     const waiting=new Map();
     let nextRelease=Infinity;
@@ -53,7 +53,7 @@ const SalvoDestruction = (() => {
     }
     for(const room of plan.rooms.values()){
       const pieces=[...room.parts,...room.roofs];
-      const support=SalvoSupport.build(pieces);
+      const support=SalvoSupport.build(pieces,{requireTwoFaces:plan.cascade===2});
       for(const p of pieces){
         if(!support.active(p.i))throw Error("Unseated "+p.role+" in "+room.name);
         parts.set(p.i,p);
@@ -134,7 +134,7 @@ const SalvoDestruction = (() => {
       }
     }
     const rubble=SalvoRubble.create(R,world,scene,{
-      heavy,map,cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind,speed){
+      heavy,map,splitRoof:plan.cascade===2,cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind,speed){
         impacts++;fracture(b,p,key,kind);
         hooks.dust?.burst(p,key,true,kind,b);
         // Only a substantial landing can crush the props it lands on.
