@@ -28,6 +28,16 @@ const SalvoRooms = (() => {
       [23, "East Tanners’ Lane house", [3.1], "+z", false, [["-x", 0, 1.5, 2.38]]],
       [24, "West Bell Tower", [3.2, 6.4], "+x", false, [["-z", 0.5, 2.2, 2.38]]],
       [25, "East Bell Tower", [3.2, 6.4], "-x", true, [["+z", 0.5, 2.2, 2.38]]],
+    ],
+    1: [
+      [4, "West North Shed", [4.2], "+x", false, [["-z", 0, 2.75, 2.95], ["-x", 0, 2.75, 2.95]]],
+      [5, "East North Shed", [4.2], "-x", true, [["+z", 0, 2.75, 2.95], ["+x", 0, 2.75, 2.95]]],
+      [6, "West Transfer Shed", [3.85], "-x", true, [["+z", 0, 2.75, 2.95], ["-z", 0, 2.75, 2.95]]],
+      [7, "East Transfer Shed", [3.85], "+x", false, [["-z", 0, 2.75, 2.95], ["+z", 0, 2.75, 2.95]]],
+      [8, "West Office Block", [3, 6], "-x", false, [["+x", 0, 1.8, 2.38], ["-z", -1.397, 1.8, 2.38]]],
+      [9, "East Office Block", [3, 6], "+x", true, [["-x", 0, 1.8, 2.38], ["+z", -1.397, 1.8, 2.38]]],
+      [10, "West Loading Dock workshop", [], "", false, [["-x", 0, 1.8, 2.38], ["+x", 0, 1.8, 2.38]]],
+      [11, "East Loading Dock workshop", [], "", false, [["+x", 0, 1.8, 2.38], ["-x", 0, 1.8, 2.38]]],
     ]
   };
   const supports = id => Number.isInteger(id) && Object.hasOwn(maps,id);
@@ -131,6 +141,20 @@ const SalvoRooms = (() => {
         room.parts.push({role:"wall",face,y0,h,...(onX?
           {x0:x,x1:x+t,z0:a,z1:c}:{x0:a,x1:c,z0:z,z1:z+t})});
       }
+      if(room.map===1) {
+        const ys=[...new Set([b.y0,ceiling,...holes.flatMap(p=>[p.lo,p.hi])])].sort((a,b)=>a-b);
+        for(let k=1;k<ys.length;k++) {
+          let at=cursor;
+          for(const p of holes){
+            if(p.lo>=ys[k]||p.hi<=ys[k-1])continue;
+            if(p.a<at-.00001 || p.b>end+.00001)throw Error("Overlapping bays in "+room.name);
+            wall(at,p.a,ys[k-1],ys[k]);
+            at=p.b;
+          }
+          wall(at,end,ys[k-1],ys[k]);
+        }
+        continue;
+      }
       for(let i=0;i<holes.length;) {
         const {a,b:right}=holes[i];
         if(a<cursor-.00001 || right>end+.00001)throw Error("Opening outside "+room.name);
@@ -162,7 +186,7 @@ const SalvoRooms = (() => {
                        {z0:lo,z1:hi,x0:s.x0+.09,x1:s.x1-.09};
       parts.push({role:"rail",...bounds,y0:top,h:top+.86});
     }
-    if(Math.min(b.w,b.d)<4.9)return;
+    if(room.map!==0 || Math.min(b.w,b.d)<4.9)return;
     // Place the sideboard on the opposite wall, away from the entry lanes,
     // at least a metre off the returns. Never narrow the well or a door.
     const wall=(sign>0?"-":"+")+edge[1];
@@ -182,6 +206,81 @@ const SalvoRooms = (() => {
     }
   }
 
+  // Full window strips and the personnel doors share the same masonry.
+  // Only subtract openings in horizontal bands where their spans overlap.
+  function yardWindows(room) {
+    const {box:b,doors,levels}=room;
+    const bay=(face,l,r,y0,h)=>room.windows.push({face,u:(l+r)/2,width:r-l,bottom:y0,top:h});
+    if(levels.length===3) {
+      for(const base of levels){
+        const lo=base+1.019,hi=base+2.397;
+        bay(doors[1].face,base?-1.085:.151,2.535,lo,hi);
+        for(const face of ["+x","-x"]){
+          // The return landing crosses the stair-side elevation halfway up
+          // the storey. End the ribbon on the clear side of that landing.
+          if(face===room.edge&&base!==levels.at(-1))bay(face,-2.99,1.01,lo,hi);
+          else if(base || face!==doors[0].face)bay(face,-2.99,3.035,lo,hi);
+          else{
+            bay(face,-2.99,-1.11,lo,hi);
+            bay(face,1.11,3.035,lo,hi);
+          }
+        }
+      }
+    }else for(const face of ["+x","-x","+z","-z"]){
+      if((face==="+z" && b.z1>=30)||(face==="-z" && b.z0<=-30))continue;
+      const n=face.endsWith("x")?b.d:b.w;
+      if(levels.length===1){
+        if(face.endsWith("z"))bay(face,-1.46,1.46,1.14,2.544);
+      }else{
+        const pitch=n/Math.floor(n/3.2);
+        const lo=levels[1]+1.04;
+        for(let j=0;j<Math.floor(n/3.2);j++)
+          bay(face,-n/2+j*pitch+.413,-n/2+(j+1)*pitch-.413,lo,lo+1.34);
+      }
+    }
+  }
+  // Signed coordinates are relative to the west member of each paired lot.
+  // The east plan rotates the lot and all furnishings by 180 degrees.
+  function yardEquipment(room) {
+    const {id,box:b,parts,levels}=room;
+    const sign=id%2?-1:1;
+    function place(role,x,z,w,d,level,h,front) {
+      x=b.cx+x*sign;z=b.cz+z*sign;
+      const y0=levels[level];
+      parts.push({role,x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0,h:y0+h,
+        face:sign===1?front:(front[0]==="+"?"-":"+")+front[1],level});
+    }
+    if(id===8||id===9){
+      for(let k=0;k<3;k++){
+        place("dispatch",2.24,2.17,.88,1.95,k,.796,"-x");
+        place("records",.63,2.977,1.48,.57,k,1.94,"-z");
+        if(k)place("dispatch",-1.158,-2.714,2.31,.865,k,.796,"+z");
+      }
+    }else if(id>=10){
+      place("dispatch",.31,-2.785,2.94,.869,0,.92,"+z");
+      place("records",-1.19,2.703,1.62,.68,0,1.92,"-z");
+      place("pallet",.77,2.562,1.45,1.073,0,.94,"-z");
+    }else{
+      const side=(id<6?-1:1),x=side*(b.w/2-1.061),z=b.d/2-1.04;
+      // Recess the line-service station along the blind wall. The fast
+      // line between the paired portals and the stair approach stay open.
+      if(id<6){
+        place("service",.22,5.43,3.86,.76,0,2.29,"-z");
+        place("switchgear",3.13,5.596,.92,.432,0,1.12033,"-z");
+      }else{
+        place("service",3.93,-.62,.76,3.86,0,2.29,"-x");
+        place("switchgear",4.094,-3.052,.432,.92,0,1.12033,"-x");
+      }
+      for(let k=0;k<2;k++){
+        place("rack",x-side*1.52*k,z-1.16-2.14*k,1.274,3.42,k,2.613,side>0?"-x":"+x");
+        place("pallet",x-side*.36*k,-z+.164,1.564,1.481,k,1.228,"+z");
+        if(k)place("pallet",x-side*1.758,z-.143,1.58,1.568,k,1.483,"-z");
+        else place("cart",x-side*1.758,z-.143,1.60335,1.10275,k,1.37738,"-z");
+        if(k)place("dispatch",0,-z,2.39,.847,k,.86,"+z");
+      }
+    }
+  }
+
   function build(map,b,[id,name,heights,edge,reverse,bays]) {
     const doors=bays.map(([face,u,width,height])=>({face,u,width,height}));
     const levels=[b.y0,...heights.map(h=>b.y0+h)];
@@ -190,15 +289,20 @@ const SalvoRooms = (() => {
     if(levels.length>1) {
       if(!addStraight(room,edge,reverse) && !addReturnStairs(room,edge,reverse))
         throw Error("No stair fits "+name);
+      if(map===0||map===1)fitGallery(room);
+    }
+    if(map===1){
+      yardWindows(room);
+      yardEquipment(room);
+    }else if(levels.length>1){
       const {face,u,width}=doors[0];
-      // Keep the tower's clock above its principal entrance. Look out of
-      // the side gallery instead, on the wall opposite the stair core.
+      // Keep the tower clock above its principal entrance. The lookout
+      // is on the wall opposite the stair core.
       const bay=levels.length===3 ? {face:edge==="+x"?"-x":"+x",u:0,width:1.14} : {face,u,width};
-      for(let k=1;k<levels.length;k++) {
-        const bottom=levels[k]+.89,top=Math.min((levels[k+1]??b.h)-.47,bottom+1.41);
+      for(let k=1;k<levels.length;k++){
+        const bottom=levels[k]+.89, top=Math.min((levels[k+1]??b.h)-.47,bottom+1.41);
         room.windows.push({...bay,bottom,top});
       }
-      if(map===0)fitGallery(room);
     }
     addWalls(room);
     return room;
@@ -252,5 +356,16 @@ const SalvoRooms = (() => {
     layout.revision=revision;
     return layout;
   }
-  return {revision,supports,install};
+  function locate(layout,x,y,z) {
+    for(const {box:b,name,levels,ceiling} of layout.rooms.values()) {
+      if(x<b.x0 || x>b.x1 || z<b.z0 || z>b.z1 || y>ceiling || y<b.y0-.2)continue;
+      const id=name.replace(/ house$| Block$/,"");
+      if(levels.length===1)return id;
+      let level=0;
+      while(level+1<levels.length && y>=(levels[level+1]+levels[level])*.5)level++;
+      return id+" · L"+level;
+    }
+    return "";
+  }
+  return {revision,supports,install,locate};
 })();

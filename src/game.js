@@ -505,6 +505,8 @@ class Batch {
     for (const [key, size] of Object.entries(Batch.sizes)) {
       if (key !== "bid" || this.hasBid) g.setAttribute(key, new THREE.BufferAttribute(this.data[key].slice(0, this.count * size), size));
     }
+    // Packed props reuse their primary atlas for baked micro-occlusion.
+    if (mat.aoMap) g.setAttribute("uv2",g.attributes.uv);
     const Index = this.count <= 65535 ? Uint16Array : Uint32Array;
     g.setIndex(new THREE.BufferAttribute(new Index(this.indices.subarray(0, this.used)), 1));
     // Older WebGL1 devices may not support 32-bit element indices.
@@ -836,6 +838,12 @@ function yardLamp(fa, u, y) {
   fbox("lamp", fa, u, y - 0.06, 0.45, 0.36, 0.02, 0.2, "#ffd9a0");
   const [x, z] = fpoint(fa, u, 0.45); LAMPS.push([x, y - 0.2, z, 2.2]);
 }
+@@SALVO_INCLUDE:environment/cloth.js@@
+@@SALVO_INCLUDE:environment/props.js@@
+@@SALVO_INCLUDE:environment/yard-perimeter.js@@
+@@SALVO_INCLUDE:environment/dispatch.js@@
+@@SALVO_INCLUDE:environment/ferro-rooms.js@@
+@@SALVO_INCLUDE:environment/warehouse.js@@
 @@SALVO_INCLUDE:environment/terminal.js@@
 @@SALVO_INCLUDE:environment/freight.js@@
 function fuelTank(b) {
@@ -879,6 +887,7 @@ function yardContent(boxes) {
     const face = { W: "+x", E: "-x", S: "+z", N: "-z" }[q.side];
     if (!q.wall) { shed(q.b, indStyle(), face); continue; }
     // concrete wall with chain-link fence above
+    ferroBoundary(q.b,q.side);
     const b = q.b, inner = { W: [-HALF - 0.2, null], E: [HALF + 0.2, null], S: [null, -HALF - 0.2], N: [null, HALF + 0.2] }[q.side];
     const alongX = q.side === "S" || q.side === "N", L = alongX ? b.x1 - b.x0 : b.z1 - b.z0, c = alongX ? (b.x0 + b.x1) / 2 : (b.z0 + b.z1) / 2;
     if (alongX) box("conc", L, 3.2, 0.4, c, 1.6, inner[1], "#aeaaa2", { tu: 3, ao: true });
@@ -913,6 +922,7 @@ function yardContent(boxes) {
     for (let k = -1; k <= 1; k++) { box("lamp", 0.7, 0.4, 0.2, x + k * 1.0, 21.6, z - sz * 0.3, "#fff1cf"); LAMPS.push([x + k * 1.0, 21.6, z - sz * 0.5, 2.25]); }
   }
   const terminal = ferroHarbor(PSEG);
+  clearPropSources();
   const foot = [];
   for (const b of houses) foot.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, s: 0.6, r: 1.6 });
   for (const q of PSEG) foot.push({ x0: q.b.x0, x1: q.b.x1, z0: q.b.z0, z1: q.b.z1, s: 0.55, r: 1.2 });
@@ -1533,6 +1543,7 @@ function buildWorld() {
   HALF = X.sim_half();
   indirectField.load(MAPID,HALF,WEATHER);
   RND = rng32(7 + MAPID * 31);
+  SalvoCloth.reset();
   LAMPS = []; WORLD_EXTRA.length = 0; WINDMILLS.length = 0; AMBIENT.birds.length = 0; AMBIENT.plumes.length = 0;
   BK = {}; for (const k of Object.keys(MAT)) BK[k] = new Batch();
   const n = X.sim_box_count(), p = X.sim_boxes() >> 2, boxes = [];
@@ -1550,7 +1561,7 @@ function buildWorld() {
   if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
   worldGroup = new THREE.Group();
   for (const k of Object.keys(BK)) {
-    const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass");
+    const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement");
     if (m) { const dm = { foliage: FOLIAGE_DEPTH, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH, vellaraLinen: vellaraLinenDepth }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
     if (m && m.geometry.attributes.bid) { makeCollapsible(m.material); m.customDepthMaterial = m.customDepthMaterial ? makeCollapsible(m.customDepthMaterial) : COLLAPSE_DEPTH; }
     if (m) worldGroup.add(m);
@@ -1681,10 +1692,10 @@ const THEMES = [
     fog: "#97b4d6", fogNear: 43, fogFar: 400, exposure: 1.015, top: "#286abe", mid: "#699ff2", hz: "#d5e6fb", glow: "#fff0d4", glowPow: 6, glowAmt: 0.38,
     sunSize: 113, cloud: "#fcfdff", cloudOp: 0.22, vmSun: "#ffe7c7", vmHemi: "#d7e3ee",
   },
-  { // Ferro Yard: dusk, low orange sun
-    sun: [-0.8, 0.2, 0.56], sunCol: "#ffa862", sunI: 2.7, hemiSky: "#8492c0", hemiGround: "#5e4b3f", hemiI: 0.68, bounceCol: "#d98a5a", bounceI: 0.5,
-    fog: "#c4968a", fogNear: 45, fogFar: 270, exposure: 1.08, top: "#24376a", mid: "#7c77a6", hz: "#f0a474", glow: "#ffd08a", glowPow: 4, glowAmt: 0.85,
-    sunSize: 190, cloud: "#f2ad86", cloudOp: 0.85, vmSun: "#ffb27a", vmHemi: "#a8b0d0",
+  { // Ferro Yard: last sun under violet cloud
+    sun: [-0.8, 0.2, 0.56], sunCol: "#ffbe92", sunI: 1.94, hemiSky: "#abb9e4", hemiGround: "#8a7b73", hemiI: .94, bounceCol: "#ed9c67", bounceI: .58,
+    fog: "#bcadbc", fogNear: 26, fogFar: 188, exposure: 1.135, top: "#243864", mid: "#716fa8", hz: "#e6a194", glow: "#ffd0a9", glowPow: 5, glowAmt: .63,
+    sunSize: 190, cloud: "#cda9bd", cloudOp: .85, vmSun: "#ffb27a", vmHemi: "#a8b0d0",
   },
   { // Kessa Ridge: overcast winter morning, light snowfall
     sun: [-.45, .55, .6], sunCol: "#ffefda", sunI: 1.93, hemiSky: "#c2d2ef", hemiGround: "#b3c3db", hemiI: 1, bounceCol: "#dae5f0", bounceI: .4,
@@ -2029,7 +2040,7 @@ function soldierShader(sh, m) {
   sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aReg;\nvarying vec2 vReg;\nvarying vec3 vBP;\nvarying vec3 vBN;\n" + DQS_GLSL)
     .replace("#include <skinnormal_vertex>", DQS_NORMAL).replace("#include <skinning_vertex>", DQS_POSITION)
     .replace("#include <uv_vertex>", "#include <uv_vertex>\nvReg = aReg; vBP = position; vBN = normal;");
-  const G = "varying vec3 vBP;\nvarying vec3 vBN;\nvec3 perturbUV(vec3 eye, vec3 N, vec3 mapN, vec2 uv) {\n  vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2 st0 = dFdx(uv), st1 = dFdy(uv);\n  vec3 q1p = cross(q1, N), q0p = cross(N, q0);\n  vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;\n  float det = max(dot(T, T), dot(B, B)), sc = det == 0.0 ? 0.0 : inversesqrt(det);\n  return normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + N * mapN.z);\n}\n#if __VERSION__ >= 300\n#define SAMPLE_T(t, c) textureGrad(t, c, dFdx(vUv) * 0.25, dFdy(vUv) * 0.25)\n#define SAMPLE_P(t, c) textureGrad(t, vReg + (0.008 + fract(c) * 0.984) * 0.25, dFdx(c) * 0.25, dFdy(c) * 0.25)\n#else\n#define SAMPLE_T(t, c) texture2D(t, c)\n#define SAMPLE_P(t, c) texture2D(t, vReg + (0.008 + fract(c) * 0.984) * 0.25)\n#endif\n";
+  const G = "varying vec3 vBP;\nvarying vec3 vBN;\nvec3 perturbUV(vec3 eye, vec3 N, vec3 mapN, vec2 uv) {\n  vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2 st0 = dFdx(uv), st1 = dFdy(uv);\n  vec3 q1p = cross(q1, N), q0p = cross(N, q0);\n  vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;\n  float det = max(dot(T, T), dot(B, B)), sc = det == 0.0 ? 0.0 : inversesqrt(det);\n  return normalize(T * (mapN.x * sc) + B * (mapN.y * sc) + N * mapN.z);\n}\n#if __VERSION__ >= 300\n#define SAMPLE_T(t, c) (dot(vReg,vReg)<0.001 ? textureLod(t,c,0.0) : textureGrad(t, c, dFdx(vUv) * 0.25, dFdy(vUv) * 0.25))\n#define SAMPLE_P(t, c) textureGrad(t, vReg + (0.008 + fract(c) * 0.984) * 0.25, dFdx(c) * 0.25, dFdy(c) * 0.25)\n#else\n#define SAMPLE_T(t, c) texture2D(t, c)\n#define SAMPLE_P(t, c) texture2D(t, vReg + (0.008 + fract(c) * 0.984) * 0.25)\n#endif\n";
   sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vReg;\n" + G)
     .replace("#include <map_fragment>", "vec2 tuv = vReg + (0.008 + fract(vUv) * 0.984) * 0.25;\n#ifdef USE_MAP\nvec4 texelColor;\nif (vReg.y > 0.7 && vReg.x < 0.4) {\n  vec3 bw = pow(abs(normalize(vBN)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);\n  vec3 q = vBP / 0.8 + vec3(0.37, 0.11, 0.73);\n  texelColor = SAMPLE_P(map, q.zy) * bw.x + SAMPLE_P(map, q.xz) * bw.y + SAMPLE_P(map, q.xy) * bw.z;\n  texelColor = mapTexelToLinear(texelColor);\n} else texelColor = mapTexelToLinear(SAMPLE_T(map, tuv));\ndiffuseColor *= texelColor;\n#endif")
     // includes are not expanded yet at this point, so swap whole chunks: each lookup goes to this vertex's own atlas tile
@@ -5801,6 +5812,7 @@ function startSim(spectate, hdr) {
   scriptHud([]); SZ.data.clear(); scriptZones([]); scriptProps([]); NETBOX.clear();
   resetModeVisuals();
   const rebuild=builtMap!==MAPID || builtLayout!==floorplan.revision;
+  if (!rebuild) SalvoCloth.rewind();
   if (rebuild || builtWeather !== WEATHER) {
     THEMES_NOW = WEATHER ? rainTheme(THEMES[MAPID]) : THEMES[MAPID];
     applyTheme(THEMES_NOW);
@@ -5813,7 +5825,7 @@ function startSim(spectate, hdr) {
       activeMapReflection?.dispose();
       streetMirror=null;
       buildWorld();
-    }
+    } else indirectField.load(MAPID,HALF,WEATHER);
     pavement(MAPID,WEATHER);
   }
   buildSoldiers();
@@ -6169,7 +6181,7 @@ function hud(dt) {
   $("deathO").hidden = alive || STATE !== "play" || !!(KCAM && KCAM.wait <= 0) || specShown > 0;
   if (!alive) $("deathSub").innerHTML = `${deathInfo} · ${F[st + 3] > 100 ? (VersusUI.active()?VersusUI.deathText(mOut()):[5, 13].includes(SIM_MODE) ? "out for the round" : SIM_MODE === 14 ? "no lives left · watch your team" : SIM_MODE === 17 ? "HQ held · respawns locked" : "out of lives") : `back in ${Math.max(0, F[st + 3]).toFixed(1)}s`}`;
   drawMinimap();
-  const zn = gridRef(F[p], F[p + 2]) + " · " + zoneName(F[p], F[p + 2]); if (zn !== lastZone) { lastZone = zn; $("zone").textContent = zn; }
+  const zn = gridRef(F[p], F[p + 2]) + " · " + (SalvoRooms.locate(floorplan,F[p],F[p+1],F[p+2]) || zoneName(F[p],F[p+2])); if (zn !== lastZone) { lastZone = zn; $("zone").textContent = zn; }
 }
 
 // ---------- killstreaks: gunships, jets, UAV drones ----------
@@ -13788,8 +13800,15 @@ const POST = (() => {
   quad.frustumCulled = false; sc.add(quad);
   const VS = "varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
   const mk = (fs, u, add) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false, blending: add ? THREE.AdditiveBlending : THREE.NoBlending, transparent: !!add });
-  const pre = mk(`uniform sampler2D tSrc; uniform vec2 uHp; uniform float uExp, uThr; varying vec2 vUv;
-    vec3 tap(vec2 o) { vec3 c = texture2D(tSrc, vUv + o).rgb * uExp; float b = max(c.r, max(c.g, c.b)); float k = clamp(b - uThr, 0.0, 1.5); return c * (k * k / (1.5 * max(b, 1e-4) + 1e-4)); }
+  // Reject non-finite half-float samples before they spread through the
+  // bloom pyramid. WebGL 1 resolves directly to a bounded RGBA8 texture.
+  const finiteScene = gl2 ? `
+    bool validSample(vec3 c){return !(any(isnan(c)) || any(isinf(c)));}
+  ` : 'bool validSample(vec3 c){return true;}';
+  const pre = mk(`${finiteScene}uniform sampler2D tSrc; uniform vec2 uHp; uniform float uExp, uThr; varying vec2 vUv;
+    vec3 tap(vec2 o) { vec3 c = texture2D(tSrc, vUv + o).rgb * uExp;
+      if(!validSample(c))return vec3(0.);
+      float b = max(c.r, max(c.g, c.b)); float k = clamp(b - uThr, 0.0, 1.5); return c * (k * k / (1.5 * max(b, 1e-4) + 1e-4)); }
     void main() { gl_FragColor = vec4((tap(vec2(-uHp.x, -uHp.y)) + tap(vec2(uHp.x, -uHp.y)) + tap(vec2(-uHp.x, uHp.y)) + tap(uHp)) * 0.25, 1.0); }`,
     { tSrc: { value: null }, uHp: { value: new THREE.Vector2() }, uExp: { value: 1 }, uThr: { value: 1.4 } });
   const down = mk(`uniform sampler2D tSrc; uniform vec2 uHp; varying vec2 vUv;
@@ -13799,7 +13818,7 @@ const POST = (() => {
     void main() { vec2 h = uHp; vec3 s = texture2D(tSrc, vUv + vec2(-h.x * 2.0, 0.0)).rgb + texture2D(tSrc, vUv + vec2(-h.x, h.y)).rgb * 2.0 + texture2D(tSrc, vUv + vec2(0.0, h.y * 2.0)).rgb + texture2D(tSrc, vUv + vec2(h.x, h.y)).rgb * 2.0
       + texture2D(tSrc, vUv + vec2(h.x * 2.0, 0.0)).rgb + texture2D(tSrc, vUv + vec2(h.x, -h.y)).rgb * 2.0 + texture2D(tSrc, vUv + vec2(0.0, -h.y * 2.0)).rgb + texture2D(tSrc, vUv + vec2(-h.x, -h.y)).rgb * 2.0; gl_FragColor = vec4(s / 12.0, 1.0); }`,
     { tSrc: { value: null }, uHp: { value: new THREE.Vector2() } }, true);
-  const fin = mk(`uniform sampler2D tHdr, tBloom; uniform float uExp, uBloom, uTime, uVig, uGrain, uCA; uniform vec2 uRes; varying vec2 vUv;
+  const fin = mk(`${finiteScene}uniform sampler2D tHdr, tBloom; uniform float uExp, uBloom, uTime, uVig, uGrain, uCA; uniform vec2 uRes; varying vec2 vUv;
     vec3 RRTAndODTFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
     vec3 aces(vec3 c) {
       const mat3 I = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
@@ -13810,6 +13829,14 @@ const POST = (() => {
     void main() {
       vec2 d = vUv - 0.5; vec3 c;
       if (uCA > 0.0) { vec2 o = d * dot(d, d) * uCA; c = vec3(texture2D(tHdr, vUv + o).r, texture2D(tHdr, vUv).g, texture2D(tHdr, vUv - o).b); } else c = texture2D(tHdr, vUv).rgb;
+      if(!validSample(c)){
+        // This path is cold. A neighbouring healthy texel preserves the
+        // local surface colour while retaining the normal lighting pass.
+        vec2 stepUV=vec2(2.)/uRes;
+        c=texture2D(tHdr,vUv+vec2(stepUV.x,0.)).rgb;
+        if(!validSample(c))c=texture2D(tHdr,vUv-vec2(0.,stepUV.y)).rgb;
+        if(!validSample(c))c=vec3(.18);
+      }
       c += texture2D(tBloom, vUv).rgb * uBloom / max(uExp, 0.05);
       c = aces(c);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -13874,6 +13901,10 @@ function frameRest(dt, now) {
   if (STATE === "play" && sessionProgressionAllowed() && SESS.dxp && PROG.dxp > 0) PROG.dxp = Math.max(0, PROG.dxp - dt);
   updateFx(dt);
   updateShells(STATE==='play'&&!(NET.want&&!NET.on)?dt:0);
+  if(X && (STATE==="play" || STATE==="theater" && !TH.paused && TH.seekTo<0)){
+    const base=X.sim_ents()>>>2;
+    SalvoCloth.update(dt,{x:F[base],y:F[base+1],z:F[base+2]});
+  }
   updateCamera(dt); photoCamera(); // first: the killcam and theater pose soldiers themselves
   if (STATE !== "theater" && !(KCAM && KCAM.drawn)) updateSoldiers(dt);
   if (KCAM) KCAM.drawn = false;

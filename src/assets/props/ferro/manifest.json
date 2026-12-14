@@ -1,0 +1,260 @@
+{
+  "license": "CC0 1.0",
+  "terms": "https://polyhaven.com/license",
+  "dedication": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "format": "SALVO static mesh 1",
+  "models": [
+    {
+      "name": "lifebuoy",
+      "credits": {
+        "Hank Kaamura": "All"
+      },
+      "source": "https://polyhaven.com/a/lifebuoy",
+      "metadata": "https://api.polyhaven.com/files/lifebuoy",
+      "sources": {
+        "lifebuoy_1k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/lifebuoy/lifebuoy_1k.gltf",
+          "bytes": 2724,
+          "sha256": "d9c76a8f2471249f314b3efcffe0d3956ba2d3f0b8ba528cc0f2b861561580f3"
+        },
+        "lifebuoy.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/lifebuoy/lifebuoy.bin",
+          "bytes": 255280,
+          "sha256": "aa45c8d43ee11e12a4ab9f46bfb06d1baa6c687d61776ad9b06ea6b5664c0bc2"
+        },
+        "lifebuoy_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lifebuoy/lifebuoy_arm_1k.jpg",
+          "bytes": 614864,
+          "sha256": "fe33182e45c2b1049195641a8081ab22e90e520b2c0dafa9cce568a53af7a207"
+        },
+        "lifebuoy_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lifebuoy/lifebuoy_diff_1k.jpg",
+          "bytes": 841106,
+          "sha256": "f0095beca9e97996692ffdab3d3ace3fae64a3c3adf5c8eff71172add4e4cb2e"
+        },
+        "lifebuoy_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lifebuoy/lifebuoy_nor_gl_1k.jpg",
+          "bytes": 907524,
+          "sha256": "df02aca2cca3aa87daa0f1d4cd5fa2584d60ecea85672517fa334aea725dbf23"
+        }
+      },
+      "files": {
+        "lifebuoy.bin": {
+          "bytes": 159856,
+          "sha256": "ba226a3c34fa78c3afa3e5548f79f562e415d3af43e960c4bf01716f992b9960"
+        },
+        "lifebuoy_diff.webp": {
+          "bytes": 72426,
+          "sha256": "2cdd3e025b2b1bbf9a63211bc51ec1c9b0d4cebd3808827acf630c3a2089e87f"
+        },
+        "lifebuoy_nor_gl.webp": {
+          "bytes": 380320,
+          "sha256": "e0c8a92c1e7f63dae919021d6b8ede7598b6b18c99ff239e38d42baf5124b0a8"
+        },
+        "lifebuoy_arm.webp": {
+          "bytes": 298550,
+          "sha256": "4a67c593bec71e15df2ea3156d8523e6a877dbf847602c2e7ca9975e3ef2a7e5"
+        }
+      },
+      "vertices": 5966,
+      "indices": 32184,
+      "bounds": [
+        -0.39156410098075867,
+        0.0,
+        -0.07755925506353378,
+        0.39156410098075867,
+        0.841193437576294,
+        0.07755925506353378
+      ]
+    },
+    {
+      "name": "old_tyre",
+      "credits": {
+        "MP": "All"
+      },
+      "source": "https://polyhaven.com/a/old_tyre",
+      "metadata": "https://api.polyhaven.com/files/old_tyre",
+      "sources": {
+        "old_tyre_1k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/old_tyre/old_tyre_1k.gltf",
+          "bytes": 2734,
+          "sha256": "ba7b417eb3dc747c356ac3cd1f125754755684eb664737a9f1fc9e490c0b766e"
+        },
+        "old_tyre.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/old_tyre/old_tyre.bin",
+          "bytes": 84160,
+          "sha256": "659e7982c2de92ca1d13194c97bf112b6dec22d91daecc88e3912d37ce1b7252"
+        },
+        "old_tyre_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/old_tyre/old_tyre_arm_1k.jpg",
+          "bytes": 776823,
+          "sha256": "3bcf192f5b99a7a574f9e21e75927043e6726c601a5da15e3210a31db05e12d4"
+        },
+        "old_tyre_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/old_tyre/old_tyre_diff_1k.jpg",
+          "bytes": 650708,
+          "sha256": "0e34ce658c0844c0c94022233226d495930d514c917a5fa15ffee4760567439e"
+        },
+        "old_tyre_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/old_tyre/old_tyre_nor_gl_1k.jpg",
+          "bytes": 722778,
+          "sha256": "34b716e140408985ddbab7d4bf1d8d430edf834cd2fd4639d82b14cb393fa73e"
+        }
+      },
+      "files": {
+        "old_tyre.bin": {
+          "bytes": 50752,
+          "sha256": "b536cd94c4b9d18f1a4f774af1a24aca8e1390e7968bcb306b5726d25a2aefb7"
+        },
+        "old_tyre_diff.webp": {
+          "bytes": 53228,
+          "sha256": "45bc7ffe7bdf56f9fa193a180de6c80272a353d9084f1c2d759cf59f8465a877"
+        },
+        "old_tyre_nor_gl.webp": {
+          "bytes": 309612,
+          "sha256": "1f3f7464949670b2e34c03df8bc1d764f413dd174253cfbce3b4f182c04bca23"
+        },
+        "old_tyre_arm.webp": {
+          "bytes": 364424,
+          "sha256": "1db5d97a7fdd83edb7a17211b377a03d5c5f18fe16c7c2ead5c04ed0b7745b12"
+        }
+      },
+      "vertices": 2090,
+      "indices": 8640,
+      "bounds": [
+        -0.30000001192092896,
+        0.0,
+        -0.08249999582767487,
+        0.30000001192092896,
+        0.6000000238418579,
+        0.08249999582767487
+      ]
+    },
+    {
+      "name": "utility_box_02",
+      "credits": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/utility_box_02",
+      "metadata": "https://api.polyhaven.com/files/utility_box_02",
+      "sources": {
+        "utility_box_02_1k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/utility_box_02/utility_box_02_1k.gltf",
+          "bytes": 2764,
+          "sha256": "d3f87ce0852709498602f6a096be99a9e13f0ac2619f99edcebad9e89f9faf00"
+        },
+        "utility_box_02.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/utility_box_02/utility_box_02.bin",
+          "bytes": 199784,
+          "sha256": "0f0a3f8ecc0358e36e97120aa752c2456a78bf922671e6f77e402b0aa58ecfce"
+        },
+        "utility_box_02_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_02/utility_box_02_arm_1k.jpg",
+          "bytes": 720694,
+          "sha256": "f85575f891c97354d2fff11d5d0e2bc5f7d3aeab853ff3d75100c30c177a9cc5"
+        },
+        "utility_box_02_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_02/utility_box_02_diff_1k.jpg",
+          "bytes": 553096,
+          "sha256": "78a0c93b1d8d394beee5989c0d3470a9c8c4e902f708acf3c11cd4edafbe08b1"
+        },
+        "utility_box_02_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_02/utility_box_02_nor_gl_1k.jpg",
+          "bytes": 552902,
+          "sha256": "e7c85b37fa5420591b6fa5dcef7875c927c8dc51f38c39c5844d53284ef37c74"
+        }
+      },
+      "files": {
+        "utility_box_02.bin": {
+          "bytes": 118728,
+          "sha256": "4e54349b7350db151de0fab8643fedc651dcd2915f6582c73a42763bc4403085"
+        },
+        "utility_box_02_diff.webp": {
+          "bytes": 34806,
+          "sha256": "1521ae988481d44d1e495e65322cc048ee8c1ac54579c7cd16e17c27506dc101"
+        },
+        "utility_box_02_nor_gl.webp": {
+          "bytes": 245680,
+          "sha256": "36bfb4b66fdf25badcbfed4cf2ba8447d4921046176e4ae550f820340ed38d63"
+        },
+        "utility_box_02_arm.webp": {
+          "bytes": 340500,
+          "sha256": "10f5312b3742d10adce6e37f8ef2c166b60aae754776dac0a838a7ad8a99066f"
+        }
+      },
+      "vertices": 5068,
+      "indices": 18804,
+      "bounds": [
+        -0.46000009775161743,
+        0.0,
+        -0.21599999070167542,
+        0.46000009775161743,
+        1.1203334331512451,
+        0.21599999070167542
+      ]
+    },
+    {
+      "name": "industrial_storage_cart",
+      "credits": {
+        "Jule Bielitz": "All"
+      },
+      "source": "https://polyhaven.com/a/industrial_storage_cart",
+      "metadata": "https://api.polyhaven.com/files/industrial_storage_cart",
+      "sources": {
+        "industrial_storage_cart_1k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/industrial_storage_cart/industrial_storage_cart_1k.gltf",
+          "bytes": 2878,
+          "sha256": "f420b66b2e56513542b9598f038eb5f5ce120746735997807e58552049884043"
+        },
+        "industrial_storage_cart.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/industrial_storage_cart/industrial_storage_cart.bin",
+          "bytes": 664580,
+          "sha256": "ae46bc3aceda8234515054b3b4595db14e7eb72148100b5c2cafe1de7393410c"
+        },
+        "industrial_storage_cart_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_storage_cart/industrial_storage_cart_arm_1k.jpg",
+          "bytes": 849352,
+          "sha256": "956ee8d02021aba0b5fdbf393029b0aaabd7d29076caa3a5678e394f79adcca1"
+        },
+        "industrial_storage_cart_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_storage_cart/industrial_storage_cart_diff_1k.jpg",
+          "bytes": 553691,
+          "sha256": "7e779d7f7385307ebb332aec41bafff10c21972aaf92382f30cacb16957e7d37"
+        },
+        "industrial_storage_cart_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/industrial_storage_cart/industrial_storage_cart_nor_gl_1k.jpg",
+          "bytes": 567119,
+          "sha256": "a4fcd4309516e6005b5f3636399bd801df72fc75986831fad9cc5c31b737070a"
+        }
+      },
+      "files": {
+        "industrial_storage_cart.bin": {
+          "bytes": 389028,
+          "sha256": "a52e6fef36af9d93318ac13b7321181d7b2868815375aea5c791a7df0f277883"
+        },
+        "industrial_storage_cart_diff.webp": {
+          "bytes": 27376,
+          "sha256": "2eb25f6103a7f1412cc98b1d0df4c7ce2f5b3473ef6d7830e9aac344051b9d65"
+        },
+        "industrial_storage_cart_nor_gl.webp": {
+          "bytes": 211916,
+          "sha256": "ed0aa44d90b2fedaef142d42323b4233d2e4c4c679bc1279577a0a92b1ef1d75"
+        },
+        "industrial_storage_cart_arm.webp": {
+          "bytes": 372762,
+          "sha256": "c98fc7a893c73fa9904a8b63298f2de48b63385b4588ade7acdeaf8fc7b2f488"
+        }
+      },
+      "vertices": 17224,
+      "indices": 56706,
+      "bounds": [
+        -0.8016743659973145,
+        0.0,
+        -0.551372766494751,
+        0.8016743659973145,
+        1.3773844242095947,
+        0.551372766494751
+      ]
+    }
+  ]
+}

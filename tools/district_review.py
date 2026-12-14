@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+"""Pair a two-column, three-row art board with one district's verified game captures.
+
+Labels and cell numbers follow the order of views in environments.json. Cells
+count across each row, starting at 1. The HTML contains all of its assets.
+
+python3 tools/district_review.py --capture ferro --out /tmp/ferro --entry index.html
+python3 tools/district_review.py --capture ferro --out /tmp/ferro --source
+python3 tools/district_review.py BOARD CAMERA_DIR OUTPUT.html --labels A B C D E F
+
+Presets use docs/visual-targets/<district>-views.json. List ground views [x,z]
+before landings [building,floor]. Each target is a world-space [x,y,z] point.
+"""
+import argparse
+from base64 import b64encode
+import json
+import math
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from visual_review import DOCS, KEYS, ROOT, digest, encode
+
+
+def webp(path):
+    return 'data:image/webp;base64,' + b64encode(encode(path, quality=93)).decode('ascii')
+
+
+def validate_coverage(count, labels, cells):
+    if (count < 6 or len(labels) != count or
+            any(not isinstance(s, str) or not s.strip() for s in labels)):
+        raise ValueError(f'Supply at least six captures and one label for each of the {count} views')
+    if len(cells) != count or any(type(c) is not int for c in cells) or set(cells) != set(range(1,7)):
+        raise ValueError('Cover all six board cells and supply one --cells number per capture')
+
+
+def vector(v, n):
+    return (isinstance(v, list) and len(v) == n and
+            all(type(x) in (int, float) and math.isfinite(x) for x in v))
+
+
+def camera_args(key, preset):
+    """Match the ground-first ordering and file numbering of test_environments.py."""
+    views = preset['views']
+    if not isinstance(views, list) or any(not isinstance(v, dict) for v in views):
+        raise ValueError('Expected a list of named cameras')
+    validate_coverage(len(views), [v['label'] for v in views], [v['cell'] for v in views])
+    if (any(type(preset[k]) is not int or preset[k] <= 0 for k in ('width','height','tier'))
+            or preset['tier'] > 3 or type(preset['fov']) not in (int, float)
+            or not 0 < preset['fov'] < 180 or type(preset['portals']) is not bool):
+        raise ValueError('Invalid preset dimensions, tier, field of view or portal flag')
+    args = ['--map', key]
+    for k in ('width','height','tier','fov'):
+        args.extend(['--'+k, str(preset[k])])
+    if preset['portals']:
+        args.append('--portals')
+    seen, paths = set(), []
+    landings = 0
+    for i, v in enumerate(views, 1):
+        if ('view' in v) == ('landing' in v):
+            raise ValueError(f'Camera {i} needs one view or landing')
+        kind = 'landing' if 'landing' in v else 'view'
+        point, target = v[kind], v['target']
+        if not vector(point, 2) or not vector(target, 3):
+            raise ValueError(f'Invalid coordinates at camera {i}')
+        if (kind, *point) in seen:
+            raise ValueError(f'Duplicate camera position at {i}')
+        seen.add((kind, *point))
+        if kind == 'landing':
+            if any(type(n) is not int for n in point) or point[0] < 0 or point[1] < 1:
+                raise ValueError('Expected a building ID and an upper floor')
+            landings += 1
+            stem = f'landing-{point[0]}-{point[1]}-{landings}'
+        else:
+            if landings:
+                raise ValueError('Ground views must precede landings')
+            stem = f'view{i}'
+        args.extend(['--'+kind, *map(str, point+target)])
+        paths.append(f'{KEYS.index(key)}-{key}-{stem}.png')
+    return args, paths
+
+
+def verify_preset(report, level, preset, paths, entry_hash):
+    if (entry_hash and report['sha256'] != entry_hash) or report['tier'] != preset['tier'] or level['weather']:
+        raise ValueError('Capture build, tier or weather does not match the requested run')
+    if preset['portals'] and (type(level.get('portals')) is not int or level['portals'] <= 0):
+        raise ValueError('Missing portal checks')
+    if [v['path'] for v in level['views']] != paths:
+        raise ValueError('Unexpected or missing camera captures')
+    for v, mark in zip(level['views'], preset['views']):
+        if (any(v[k] != preset[k] for k in ('width','height','fov')) or v['target'] != mark['target']
+                or not vector(v['feet'], 3) or not vector(v['eye'], 3)
+                or v['eye'][::2] != v['feet'][::2] or v['eye'] == v['target']
+                or ('view' in mark and math.dist(v['feet'][::2], mark['view']) > .025)
+                or ('landing' in mark and v['feet'][1] <= 0)
+                or type(v['renderedTriangles']) is not int or v['renderedTriangles'] <= 0
+                or type(v['blackSquare']) is not int or not 0 <= v['blackSquare'] < 36):
+            raise ValueError('Unchecked, empty or mismatched camera '+v['path'])
+    if len({tuple(v['eye']) for v in level['views']}) != len(paths):
+        raise ValueError('Duplicate camera eye positions')
+    if len({v['sha256'] for v in level['views']}) != len(paths):
+        raise ValueError('Duplicate image digests')
+
+
+def capture(key, directory, entry=None, source=False):
+    preset = json.loads((DOCS/f'{key}-views.json').read_text(encoding='utf-8'))
+    args, paths = camera_args(key, preset)
+    board = (DOCS/preset['board']).resolve(strict=True)
+    if board.parent != DOCS:
+        raise ValueError('Choose a board in docs/visual-targets')
+    entry = (entry or ROOT/'index.html').resolve()
+    output = directory/'review.html'
+    if not source and output.resolve() == entry:
+        raise ValueError('Choose an output directory separate from the entry HTML')
+    entry_hash = None if source else digest(entry.read_bytes())
+    directory.mkdir(parents=True, exist_ok=True)
+    # Isolate this run from old files. Publish the review last, after all
+    # requested frames have passed the camera, PNG and digest checks.
+    with TemporaryDirectory(dir=directory) as scratch:
+        stage = Path(scratch)
+        subprocess.run([sys.executable, str(ROOT/'tools/test_environments.py'),
+                        '--source' if source else str(entry), '--out', scratch, *args], check=True)
+        build(board, stage, stage/output.name, [v['label'] for v in preset['views']],
+              [v['cell'] for v in preset['views']], expected=(preset, paths, entry_hash))
+        for name in [*paths, 'environments.json', output.name]:
+            (stage/name).replace(directory/name)
+    print(output)
+
+
+def load_run(directory, labels, cells, expected=None):
+    report = json.loads((directory/'environments.json').read_text(encoding='utf-8'))
+    if report['failures'] != [] or len(report['maps']) != 1:
+        raise ValueError('Supply one passing district run')
+    level, = report['maps']
+    i = level['id']
+    if type(i) is not int or not 0 <= i < len(KEYS):
+        raise ValueError('Unknown district')
+    views = level['views']
+    if cells is None:
+        cells = list(range(1, 7))
+    validate_coverage(len(views), labels, cells)
+    if expected is not None:
+        verify_preset(report, level, *expected)
+    if not re.fullmatch('[0-9a-f]{64}', report['sha256']) or report['tier'] not in (1,2,3):
+        raise ValueError('Invalid build digest or graphics tier')
+    seen = set()
+    frames = []
+    for v, label, cell in zip(views, labels, cells):
+        name = v['path']
+        if not re.fullmatch(rf'{i}-{KEYS[i]}-[a-zA-Z0-9-]+\.png', name) or name in seen:
+            raise ValueError('Unexpected or duplicate capture filename')
+        seen.add(name)
+        frame = directory/name
+        if frame.is_symlink() or not frame.is_file():
+            raise ValueError('Expected local capture '+name)
+        raw = frame.read_bytes()
+        if digest(raw) != v['sha256']:
+            raise ValueError('Stale capture '+name)
+        size = v['width'], v['height']
+        if (len(raw) < 24 or raw[:8] != b'\x89PNG\r\n\x1a\n' or
+                struct.unpack('>II', raw[16:24]) != size):
+            raise ValueError('Image size or format mismatch for '+name)
+        eye = v['eye'][1] - v['feet'][1]
+        if not (math.isfinite(eye) and eye > 0 and 0 < v['fov'] < 180
+                and type(v['drawCalls']) is int and v['drawCalls'] > 0):
+            raise ValueError('Invalid camera metadata for '+name)
+        frames.append(dict(label=label.strip(), cell=cell, path=name, sha256=v['sha256'],
+                           width=size[0], height=size[1], eye=f'{eye:.2f}', fov=v['fov'],
+                           floor=f"{v['feet'][1]:.2f}", calls=v['drawCalls']))
+    return dict(name=level['name'], build=report['sha256'], tier=report['tier'],
+                weather=level['weather'], frames=frames)
+
+
+def build(board, directory, out, labels, cells=None, *, expected=None):
+    board, directory = board.resolve(strict=True), directory.resolve(strict=True)
+    if board.suffix.lower() not in ('.png','.jpg','.jpeg','.webp'):
+        raise ValueError('Use a PNG, JPEG or WebP art board')
+    if out.suffix.lower() != '.html' or out.is_symlink():
+        raise ValueError('Choose a separate .html output file')
+    run = load_run(directory, labels, cells, expected)
+    run['boardHash'] = digest(board.read_bytes())
+    run['board'] = webp(board)
+    for frame in run['frames']:
+        frame['src'] = webp(directory/frame['path'])
+    # Never interpolate a label as HTML, even in a non-executable script.
+    data = json.dumps(run, allow_nan=False, separators=(',', ':')).replace('<', r'\u003c')
+    out.write_text(PAGE.replace('@@DATA@@', data), encoding='utf-8')
+
+
+PAGE = r"""<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>SALVO · District review</title>
+<style>
+:root{color-scheme:dark;--paper:#f1eee7;--sub:#b6bdbe;--gold:#f4c374;--rule:#3c4244;--ground:#14181a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--paper);font:15px/1.4 system-ui,sans-serif}
+main{max-width:2250px;margin:auto;padding:0 clamp(15px,3vw,64px) 22px}
+header,.head,figcaption,.pager,.modes,footer,.brand{display:flex;align-items:center;gap:14px}
+header,.head,figcaption,footer{justify-content:space-between}
+header{padding:19px 0;border-bottom:1px solid var(--rule)}
+strong{font:900 24px/1 'Arial Black',Arial,sans-serif;letter-spacing:.1em}
+strong:before{content:"";display:inline-block;width:25px;height:17px;margin-right:12px;transform:skewX(-22deg);background:repeating-linear-gradient(to right,var(--gold) 0 5px,transparent 5px 9px)}
+.mono,figcaption,footer{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.sub,footer{color:var(--sub)}
+#place,#count,.game b{color:var(--gold)}
+button{padding:0;background:transparent;border:0;font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+.pager button,.modes button{border:1px solid var(--rule);min-height:39px;min-width:42px}
+.pager button{font:22px/1 system-ui}
+.pager button:hover,.modes button:hover{border-color:var(--gold);color:var(--gold)}
+.head{margin:23px 0;align-items:end;flex-wrap:wrap}
+h1{font-size:clamp(26px,3.1vw,56px);line-height:1.12;letter-spacing:-.04em;margin:5px 0 0;overflow-wrap:anywhere}
+.modes{gap:4px}
+.modes button{padding:9px 15px;font-size:13px;font-weight:600}
+.modes [aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--ground)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.35vw,28px)}
+.pair:not([data-mode=both]){grid-template-columns:minmax(0,1fr);max-width:min(100%,132vh);margin:auto}
+.pair[data-mode=art] .game,.pair[data-mode=game] .art{display:none}
+figure{margin:0;min-width:0}
+figcaption{margin-bottom:8px}
+.frame{display:grid;place-items:center;width:100%;aspect-ratio:16/9;overflow:hidden;background:#090b0c;cursor:zoom-in}
+.pair:not([data-mode=both]) .frame{cursor:zoom-out}
+.frame img{display:block}
+#capture{width:100%;height:100%;object-fit:contain;min-height:0}
+#crop{display:block;position:relative;overflow:hidden}
+#sheet{position:absolute;width:200%;height:300%;max-width:none}
+#meta{margin:13px 0 19px;color:var(--sub);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+nav{display:flex;gap:12px;overflow-x:auto;padding:9px 5px 12px;margin:0 -5px;scrollbar-width:thin;scroll-snap-type:x proximity}
+nav button{flex:1 0 clamp(116px,10vw,200px);min-width:0;text-align:left;scroll-snap-align:start;align-self:start}
+nav img{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0f1113;display:block}
+nav button[aria-current=true] img,nav button:hover img{outline:2px solid var(--gold);outline-offset:-2px}
+nav b{flex-shrink:0}
+nav span{display:flex;align-items:baseline;gap:7px;color:var(--sub);font-size:13px;margin-top:7px;overflow-wrap:anywhere}
+nav button[aria-current=true] span,nav button:hover span{color:var(--gold)}
+footer{padding-top:16px;border-top:1px solid var(--rule);margin-top:17px;flex-wrap:wrap;font-size:10px}
+details{margin-top:13px;font-size:12px;color:var(--sub)}
+summary{cursor:pointer;width:fit-content}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+@media(max-width:780px){
+ .pair{grid-template-columns:minmax(0,1fr)}
+ .brand .sub,footer .keys{display:none}
+ .head{margin:17px 0}
+ .modes{width:100%}.modes button{flex:1;padding:8px 4px}
+ #meta{text-align:left;font-size:12px;margin:10px 0}
+ .pager{gap:9px}header{padding:11px 0}strong{font-size:20px}
+}
+</style>
+<main>
+<header>
+ <div class="brand"><strong>SALVO</strong><span class="mono sub">Environment review</span></div>
+ <div class="pager"><button id="back" aria-label="Previous view">←</button>
+ <span id="count" class="mono"></span><button id="next" aria-label="Next view">→</button></div>
+</header>
+<div class="head">
+ <div><div id="place" class="mono"></div><h1 aria-live="polite"></h1></div>
+ <div class="modes" role="group" aria-label="Comparison layout">
+  <button data-layout="both">Compare</button><button data-layout="art">Art target</button>
+  <button data-layout="game">In game</button>
+ </div>
+</div>
+<section class="pair" aria-label="Image comparison" data-mode="both">
+ <figure class="art">
+  <figcaption><b>Art target</b><span id="cell" class="sub"></span></figcaption>
+  <button class="frame" data-focus="art"><span id="crop"><img id="sheet" alt=""></span></button>
+ </figure>
+ <figure class="game">
+  <figcaption><b>In game</b><span id="size" class="sub"></span></figcaption>
+  <button class="frame" data-focus="game"><img id="capture" alt=""></button>
+ </figure>
+</section>
+<div id="meta"></div>
+<nav aria-label="Choose a camera view"></nav>
+<footer>
+ <span id="build"></span>
+ <span class="keys">← → Browse &nbsp; · &nbsp; A Art &nbsp; · &nbsp; G Game &nbsp; · &nbsp; Esc Compare</span>
+</footer>
+<details><summary>Original files · SHA-256</summary><pre id="hashes"></pre></details>
+<noscript>Enable JavaScript to browse this offline review.</noscript>
+</main>
+<script id="run" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const get=s=>document.querySelector(s);
+const run=JSON.parse(get('#run').textContent), frames=run.frames;
+const pair=get('.pair'),nav=get('nav'),sheet=get('#sheet'),crop=get('#crop');
+const modes=[...document.querySelectorAll('[data-layout]')];
+const photos=[...document.querySelectorAll('[data-focus]')];
+const number=n=>String(n).padStart(2,'0');
+let index=0;
+document.title='SALVO · '+run.name+' · Environment review';
+get('#place').textContent=run.name;
+get('#build').textContent='Build '+run.build.slice(0,12)+' · Tier '+run.tier+' · HUD hidden';
+get('#build').title='SHA-256 '+run.build;
+get('#hashes').textContent=['Build   '+run.build,'Board   '+run.boardHash,
+  ...frames.map(v=>v.path+'   '+v.sha256)].join('\n');
+sheet.onload=()=>{
+  const ratio=sheet.naturalWidth*3/(sheet.naturalHeight*2);
+  crop.style.width=Math.min(100,ratio*900/16)+'%';
+  crop.style.height=Math.min(100,1600/(9*ratio))+'%';
+};
+sheet.src=run.board;
+const buttons=frames.map((frame,i)=>{
+  const button=document.createElement('button'),thumb=new Image();
+  thumb.src=frame.src;thumb.alt='';
+  const text=document.createElement('span'),prefix=document.createElement('b');
+  prefix.className='mono';prefix.textContent=number(i+1);
+  text.append(prefix,frame.label);
+  button.append(thumb,text);
+  button.onclick=()=>select(i);
+  nav.append(button);
+  return button;
+});
+function layout(mode){
+  pair.dataset.mode=mode;
+  modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===mode));
+  photos.forEach(b=>b.setAttribute('aria-label',mode==='both'?
+    (b.dataset.focus==='art'?'Enlarge art target':'Enlarge game capture'):'Return to comparison'));
+}
+function select(n){
+  index=(n+frames.length)%frames.length;
+  const v=frames[index], cell=v.cell-1;
+  get('h1').textContent=v.label;
+  get('#count').textContent=number(index+1)+' / '+number(frames.length);
+  get('#cell').textContent='Board '+number(v.cell)+' / 06';
+  get('#size').textContent=v.width+' × '+v.height;
+  sheet.style.left=-(cell%2)*100+'%';
+  sheet.style.top=-Math.floor(cell/2)*100+'%';
+  sheet.alt=v.label+' · art target';
+  const capture=get('#capture');
+  capture.src=v.src;capture.alt=v.label+' · in-game capture';capture.title=v.path;
+  get('#meta').textContent='Eye height '+v.eye+' m · Floor '+v.floor+' m · '+v.fov+
+    '° vertical FOV · '+v.calls+' draw calls';
+  buttons.forEach((b,i)=>b.setAttribute('aria-current',i===index));
+  const b=buttons[index];
+  nav.scrollLeft=Math.max(0,b.offsetLeft-nav.offsetLeft-(nav.clientWidth-b.offsetWidth)/2);
+  if(nav.contains(document.activeElement))b.focus({preventScroll:true});
+}
+get('#back').onclick=()=>select(index-1);
+get('#next').onclick=()=>select(index+1);
+modes.forEach(b=>b.onclick=()=>layout(b.dataset.layout));
+photos.forEach(b=>b.onclick=()=>layout(pair.dataset.mode==='both'?b.dataset.focus:'both'));
+document.addEventListener('keydown',event=>{
+  if(event.altKey||event.metaKey||event.ctrlKey)return;
+  const key=event.key.toLowerCase();
+  if(key==='arrowleft'||key==='arrowright'){
+    event.preventDefault();select(index+(key==='arrowleft'?-1:1));
+  }else if(key==='escape'||key==='a'||key==='g'){
+    const mode=key==='a'?'art':key==='g'?'game':'both';
+    if(pair.contains(document.activeElement)&&mode!=='both')modes.find(b=>b.dataset.layout===mode).focus();
+    layout(mode);
+  }
+});
+layout('both');select(0);
+</script>
+</html>
+"""
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    cli.add_argument('board', type=Path, nargs='?')
+    cli.add_argument('camera_dir', type=Path, nargs='?')
+    cli.add_argument('output', type=Path, nargs='?')
+    cli.add_argument('--labels', nargs='+')
+    cli.add_argument('--cells', type=int, nargs='+', choices=range(1,7))
+    cli.add_argument('--capture', choices=[key for key in KEYS if (DOCS/f'{key}-views.json').is_file()])
+    cli.add_argument('--out', type=Path, help='Directory for review.html, environments.json and camera PNGs')
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument('--entry', type=Path, help='Capture a packaged HTML file (default index.html)')
+    mode.add_argument('--source', action='store_true', help='Capture the current src/ bundle')
+    args = cli.parse_args()
+    try:
+        if args.capture:
+            if not args.out or args.board or args.labels or args.cells:
+                cli.error('Use --capture DISTRICT --out DIR with optional --entry HTML or --source')
+            capture(args.capture, args.out, args.entry, args.source)
+        else:
+            if args.out or args.entry or args.source or not args.output or not args.labels:
+                cli.error('Supply BOARD CAMERA_DIR OUTPUT.html --labels ... with optional --cells ...')
+            build(args.board, args.camera_dir, args.output, args.labels, args.cells)
+    except (ValueError, OSError, TypeError, IndexError, KeyError, OverflowError, subprocess.CalledProcessError) as exc:
+        cli.error(str(exc))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,21 @@
+{
+  "board": "ferro-study.png",
+  "width": 1280,
+  "height": 720,
+  "tier": 3,
+  "fov": 65,
+  "portals": true,
+  "views": [
+    {"label": "West dispatch",    "cell": 1, "view": [-2, 15.45],       "target": [-8.85, 4.15, 24.8]},
+    {"label": "Crane lane",       "cell": 2, "view": [2.69, -19],       "target": [-0.9, 2.65, -0.94]},
+    {"label": "Transfer alley",   "cell": 3, "view": [-27.6, -19.6],    "target": [-24, 2, -3]},
+    {"label": "North shed",       "cell": 4, "view": [-19.9, 16.48],    "target": [-18.45, 1.83, 24]},
+    {"label": "Service stairs",   "cell": 4, "view": [-18.5, 19.4],     "target": [-15, 2.29, 25.62]},
+    {"label": "Dock workshop",    "cell": 6, "view": [23.45, 26.48],    "target": [22.1, 1.25, 29.82]},
+    {"label": "Dispatch counter", "cell": 6, "view": [-9.6, 24],        "target": [-7.02, 1.21, 29.32]},
+    {"label": "First landing",    "cell": 5, "landing": [8, 1],         "target": [-12, 4.64, 25.48]},
+    {"label": "Yard ledger",      "cell": 6, "landing": [8, 2],         "target": [-10.04, 7.17, 23.4]},
+    {"label": "Upper stores",     "cell": 4, "landing": [4, 1],         "target": [-21.9, 5.22, 22.72]},
+    {"label": "East office",      "cell": 6, "landing": [9, 2],         "target": [6.12, 7.5, -29]}
+  ]
+}

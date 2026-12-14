@@ -11,7 +11,7 @@
       const dx=f.nx?.38:w, dz=f.nz?.38:w;
       const bounds=new THREE.Box3(new THREE.Vector3(x-dx,bottom+.08,z-dz),
         new THREE.Vector3(x+dx,top-.095,z+dz));
-      volumes.push({bounds,label:r.id+d.face+' @ '+bottom});
+      volumes.push({bounds,window:!!d.top,glazed:false,label:r.id+d.face+' @ '+bottom});
     }
   }
   const tri=new THREE.Triangle(), aabb=new THREE.Box3();
@@ -20,6 +20,9 @@
     if(!o.isMesh || o.isInstancedMesh || o.geometry.isInstancedBufferGeometry)return;
     const g=o.geometry, p=g.attributes.position, idx=g.index?.array;
     const mat=Object.keys(MAT).find(k=>MAT[k]===o.material) || o.name || o.material.type;
+    const pane=mat==='ferroCasement';
+    if(pane && (!o.material.transparent || o.material.opacity>.32 || o.material.opacity<=0 ||
+        o.material.side!==THREE.DoubleSide || o.material.depthWrite))throw Error('Incorrect pane material');
     if(!g.boundingBox)g.computeBoundingBox();
     aabb.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
     const local=volumes.filter(v=>aabb.intersectsBox(v.bounds));
@@ -30,10 +33,12 @@
       aabb.makeEmpty().expandByPoint(tri.a).expandByPoint(tri.b).expandByPoint(tri.c);
       for(const v of local){
         if(v.bounds.intersectsBox(aabb) && v.bounds.intersectsTriangle(tri))
-          problems.add(v.label+' '+mat);
+          if(v.window && pane)v.glazed=true;
+          else if(!v.window||mat!=="ferroMullion")problems.add(v.label+' '+mat);
       }
     }
   });
+  if(MAPID===1)for(const v of volumes)if(v.window&&!v.glazed)problems.add('Missing glass '+v.label);
   if(problems.size)throw Error('Occluded apertures '+Array.from(problems).join(', '));
   return volumes.length;
 }

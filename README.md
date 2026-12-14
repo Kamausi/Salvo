@@ -1,10 +1,39 @@
 # SALVO
 
-SALVO is a browser first-person shooter. It runs as a single offline HTML file built on three.js r128, with a C++/WebAssembly match simulation running at a fixed 60 Hz. Current build: **revision 111, "Relay Assault"** (2026-11-15, replay build `m43ghh`). `manifest.json` fingerprints every file in the shipped package.
+SALVO is a first-person shooter you can play offline in a browser. Open [index.html](index.html) locally or run `python3 -m http.server 8931 --bind 127.0.0.1` from this directory and visit [the local hub](http://127.0.0.1:8931/). Select **Multiplayer → Standard** and start a local match to explore the maps.
 
-## Building access
+Classic runs a 60 Hz C++/WebAssembly simulation with Three.js r128. Its release baseline is revision 111, Relay Assault (2026-11-15, replay build `m43ghh`). The repository adds cloud saves, environment work and a separate Three.js r185 waterfront scene. [manifest.json](manifest.json) describes the imported release. Use `python3 tools/bundle.py --check` to verify the current browser build.
 
-See [walkable interiors and upper floors](docs/vertical-access.md) for supported districts, local match and replay compatibility, and controller tests.
+## Walkable districts
+
+| Local map | Where to go | What works |
+| --- | --- | --- |
+| [Ferro Yard](docs/visual-targets/frames/ferro.webp) | Follow the dispatch clock or the raised loading shutters. | 8 buildings, 16 entrances, 8 upper floors and 60 transparent window openings. The two dispatch blocks have three levels. The loading curtains respond to wind and player contact. |
+| [Vellara Old Town](docs/visual-targets/frames/vellara.webp) | Turn into the wine shops or climb the two bell towers beside the square. | 22 buildings, 42 street entrances and 22 upper floors. The arcade, fountain and tree canopy remain in their original positions. |
+| [Vellara Pier 07](modes/pier-07/README.md) | Choose the waterfront from the main hub. | Separate offline match with two walkable buildings. |
+
+Look for stair chevrons on the minimap. The HUD names the building and floor. Classic stores a layout revision with local replays. Online matches retain the dedicated host’s collision layout. The other five Classic districts have baseline layout checks and await their interior passes. See [building access and coverage](docs/vertical-access.md) for the full scope.
+
+![Ferro Yard at player height, looking across the apron toward the dispatch clock](docs/visual-targets/frames/ferro.webp)
+
+## Verify a map change
+
+Run the following in the repository root with Python 3 and Node.js 22. These checks use the bundled simulation and local assets.
+
+```sh
+python3 tools/bundle.py --check
+python3 tools/environment_assets.py
+python3 tools/cook_props.py --check
+python3 tools/bake_environments.py
+python3 tools/test_environment_lighting.py
+node tools/test_layouts.cjs
+node tools/test_storeys.cjs
+node tools/test_windows.cjs
+node tools/test_cloth.cjs
+node tools/test_vellara_trees.cjs
+```
+
+The [visual review guide](docs/visual-targets/README.md) covers captures, source materials and the shared Pier 07 lighting bake. The [Ferro study](docs/visual-targets/ferro-study.png) is original concept art for six locations. Only game captures appear in the map selector.
 
 ## Vellara waterfront · Pier 07
 
@@ -25,7 +54,7 @@ The linked package includes a marker in the main document and a sibling `SALVO-P
 
 ## Environment review
 
-[Compare nine art targets with nine live-engine views](docs/visual-targets/README.md). The selector uses screenshots of the seven Classic maps. The concept images are kept in documentation. The Classic WebGL renderer and native collision layout are preserved. A visual facade does not imply a traversable interior.
+[Compare nine art targets with nine live-engine views](docs/visual-targets/README.md). The selector uses screenshots of the seven Classic maps. The guide separates concept art from real in-engine captures and describes how to reproduce a complete district review.
 
 ## Play
 
@@ -105,21 +134,9 @@ Only Python 3 is needed. The build replaces three kinds of token in `src/`:
 - `@@SALVO_ASSET:path@@` becomes the file's bytes, base64-encoded.
 - `@@SALVO_JSON_HTML:path@@` becomes the Zombies document, embedded as JSON.
 
-Commit `src/` changes together with the rebuilt outputs. The project keeps the standalone under a 20,000,000-byte cap. With cloud save it is 19,960,903 bytes, so large additions need room made elsewhere.
+Commit source changes together with the rebuilt outputs. The bundler reports the actual sizes and hashes of the generated pages. Materials and models are embedded for offline play. The development branch has grown beyond the original standalone package size.
 
-`src/` is produced by running `tools/unbundle.py` on a shipped `index.html`, and the split is exact: bundling `src/` straight after an import reproduces both shipped pages. For revision 111 as shipped, `index.html` is SHA-256 `98eee269…60d0`, matching `manifest.json`. The committed `index.html` differs from that only by this repository's cloud save additions. Builds up to 2026-11-08 shipped the game as `Salvo.html`; later packages use `index.html`.
-
-To import a newer player package:
-
-1. Copy its files over the repository, keeping this README.
-2. Run `python3 tools/unbundle.py --force`. This replaces `src/` with the new build, so `git diff src/` shows exactly what the build changed.
-3. Restore this repository's own additions, which packages don't contain:
-   - `git checkout HEAD -- src/cloud-save.js src/supabase-config.js`
-   - in `src/index.html`, the `supabase-config.js` and `cloud-save.js` script tags after `game.js`
-   - in `src/game.js`, the `['cloud','Cloud save']` settings group
-
-   `git diff src/index.html src/game.js` shows the removed lines.
-4. Run `python3 tools/bundle.py`, check the game, and commit.
+The original `src/` was recovered from the shipped page with `tools/unbundle.py`. Import any newer release in a separate checkout and compare the sources before bringing it into this branch. Running a forced import over this tree would overwrite local environment modules and integration changes.
 
 ### What this repository does not contain
 
@@ -150,7 +167,7 @@ If the full source archive turns up, it should replace this layout as the source
 | Planning and hosting | [CURRENT-BACKLOG](CURRENT-BACKLOG.md), [AAA-QUALITY](AAA-QUALITY.md) (quality programme), [PLAYFAB](PLAYFAB.md) (online deployment), [SUPABASE](SUPABASE.md) (cloud saves) |
 | Research | [COMPETITOR-UI-RESEARCH](COMPETITOR-UI-RESEARCH.md), [COMPETITOR-COVERAGE-EXPANSION](COMPETITOR-COVERAGE-EXPANSION.md) |
 
-`FRONT-END-VERIFICATION.json` holds the automated results for the current build; `verification/` keeps those of earlier builds.
+`FRONT-END-VERIFICATION.json` records the imported release. The [current checks](.github/workflows/checks.yml) verify the source tree in this branch.
 
 The revision 111 package ships a smaller doc set than earlier packages. Docs it did not include are kept here from the 2026-11-08 package. Four docs that `FRONT-END.md` and `CURRENT-BACKLOG.md` now reference were not supplied in any package: CONTROLLER-PROFILES, CONTROLLER-HAPTICS, CHALLENGE-HISTORY and RESULTS-LAYOUT.
 
@@ -168,6 +185,7 @@ The docs list these as unfinished:
 
 SALVO uses third-party code and assets:
 
+- Poly Haven models and surface scans (CC0 1.0). See [Ferro models](src/assets/props/ferro/CREDITS.txt), [timber and concrete](src/assets/environment/common/CREDITS.txt), [Riviera](src/assets/environment/riviera/CREDITS.txt) and [desert](src/assets/environment/oasis/CREDITS.txt).
 - three.js and GLTFLoader (MIT)
 - meshoptimizer (MIT)
 - Riposte foley and the Claude-of-Duty light pool (both MIT; see `licenses/`)

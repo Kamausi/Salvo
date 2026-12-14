@@ -31,6 +31,13 @@
         rows.push(fmt([...corners[a],...corners[b],...corners[c],.68,.64,.58,10,6.82,3.55,0]));
     }
   }
+  if(MAPID===1)for(const room of floorplan.rooms.values()){
+    for(const {x,y,z,w,d} of ferroRoomLights(room)){
+      const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*w*.5,y,z+b*d*.5,-1,-1]);
+      for(const [a,b,c] of [[0,1,2],[0,2,3]])
+        rows.push(fmt([...corners[a],...corners[b],...corners[c],.62,.61,.58,7.4,5.45,3.36,0]));
+    }
+  }
   const patch=document.createElement('canvas');
   patch.width=patch.height=12;
   const ctx=patch.getContext('2d',{willReadFrequently:true});
@@ -59,7 +66,7 @@
   worldGroup.updateMatrixWorld(true);
   worldGroup.traverseVisible(obj=>{
     const m=obj.material,g=obj.geometry;
-    if(!obj.isMesh||obj.isInstancedMesh||!g||g.isInstancedBufferGeometry||
+    if(obj.userData.salvoCloth||!obj.isMesh||obj.isInstancedMesh||!g||g.isInstancedBufferGeometry||
        !m?.isMeshStandardMaterial||m.transparent||m.alphaTest||m.userData.blades||m===MAT.vellaraLinen)return;
     const {position,bid,color}=g.attributes;
     const albedo=pigment(m),emission=m.emissive.toArray().map(v=>v*m.emissiveIntensity);

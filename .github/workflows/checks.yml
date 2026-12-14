@@ -23,6 +23,7 @@ jobs:
           python-version: "3.12"
       # index.html and modes/sublevel-five/index.html must match src/.
       - run: python3 tools/environment_assets.py
+      - run: python3 tools/cook_props.py --check
       - run: python3 tools/bake_environments.py
       - run: python3 tools/test_environment_lighting.py
       - run: python3 tools/visual_review.py
@@ -32,6 +33,9 @@ jobs:
           node-version: 22
       - run: node tools/test_vellara_trees.cjs
       - run: node tools/test_storeys.cjs
+      - run: node tools/test_layouts.cjs
+      - run: node tools/test_cloth.cjs
+      - run: node tools/test_windows.cjs
       - name: Syntax-check standalone scripts
         run: |
           for f in src/cloud-save.js src/supabase-config.js tools/test_cloud_save.mjs; do

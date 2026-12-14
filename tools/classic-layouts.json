@@ -1,0 +1,246 @@
+{
+  "simulation": "193fdb3a4dd763d82c61fd1dbf98a023030dd8ed7d3e1e3358931a50d4292b43",
+  "seed": 1123,
+  "source": "Unmodified Classic WASM, and Open Doors small/large rooms.json survey. Rooms are [native id, name, [[face, u, width, height], ...]]. Dimensions are in metres.",
+  "adjustments": [
+    {
+      "map": 1,
+      "id": 8,
+      "face": "-z",
+      "from": 0,
+      "to": -1.397,
+      "reason": "Preserve the west office entry surround and corner approach."
+    },
+    {
+      "map": 1,
+      "id": 9,
+      "face": "+z",
+      "from": 0,
+      "to": -1.397,
+      "reason": "Preserve the east office entry surround and corner approach."
+    }
+  ],
+  "maps": [
+    {
+      "name": "Vellara",
+      "half": 30,
+      "boxes": 84,
+      "ladders": 4,
+      "digests": {
+        "boxes": "6454b604aaf6ee59c1209716e82b2315db090fc6da21ecf6a5f03efc84e47e82",
+        "ladders": "12cf2245e5ed45a954b798a5d054ae2da03121e807676bdea97896a5128efc7c",
+        "spawns": "1d38578955c1e3edbbcbb7842b16c9e843542395459a4614b41f37c52b1080bc",
+        "objectives": "68a7227927c4cfe32d7590c945f34720fd53ff684e6a4913bb37fdf8c4cd7062"
+      },
+      "rooms": [
+        [4,"West Wine Street house",[["-z",0,2.2,2.38],["-x",0.5,2.2,2.38],["+x",-1.5,2.2,2.38]]],
+        [5,"East Wine Street house",[["+z",0,2.2,2.38],["+x",0.5,2.2,2.38],["-x",-1.5,2.2,2.38]]],
+        [6,"West Wine Street annex",[["+x",0.5,2.2,2.38],["-x",-0.5,2.2,2.38]]],
+        [7,"East Wine Street annex",[["-x",0.5,2.2,2.38],["+x",-0.5,2.2,2.38]]],
+        [8,"West Market Street house",[["-x",0.5,2.2,2.38],["+z",-0.5,2.2,2.38]]],
+        [9,"East Market Street house",[["+x",0.5,2.2,2.38],["-z",-0.5,2.2,2.38]]],
+        [10,"West Bakers’ Row house",[["-x",0,1.5,2.38],["+z",0,1.5,2.38]]],
+        [11,"East Bakers’ Row house",[["+x",0,1.5,2.38],["-z",0,1.5,2.38]]],
+        [12,"West Well Street house",[["+z",0,1.5,2.38],["-x",0,1.5,2.38]]],
+        [13,"East Well Street house",[["-z",0,1.5,2.38],["+x",0,1.5,2.38]]],
+        [14,"West Little Square house",[["+x",0.5,2.2,2.38],["-z",0,2.2,2.38]]],
+        [15,"East Little Square house",[["-x",0.5,2.2,2.38],["+z",0,2.2,2.38]]],
+        [16,"West Market Street shop",[["+x",0,1.5,2.38],["-z",0,1.5,2.38]]],
+        [17,"East Market Street shop",[["-x",0,1.5,2.38],["+z",0,1.5,2.38]]],
+        [18,"West Arcade shop",[["-z",0.5,2.2,2.38],["+z",0.5,2.2,2.38]]],
+        [19,"East Arcade shop",[["+z",0.5,2.2,2.38],["-z",0.5,2.2,2.38]]],
+        [20,"West Bakers’ Row shop",[["+z",0,1.5,2.38],["-z",0,1.5,2.38]]],
+        [21,"East Bakers’ Row shop",[["-z",0,1.5,2.38],["+z",0,1.5,2.38]]],
+        [22,"West Tanners’ Lane house",[["+x",0,1.5,2.38]]],
+        [23,"East Tanners’ Lane house",[["-x",0,1.5,2.38]]],
+        [24,"West Bell Tower",[["-z",0.5,2.2,2.38]]],
+        [25,"East Bell Tower",[["+z",0.5,2.2,2.38]]]
+      ]
+    },
+    {
+      "name": "Ferro Yard",
+      "half": 30,
+      "boxes": 74,
+      "ladders": 6,
+      "digests": {
+        "boxes": "5f4bf332cb2f7f1671979a91da66933e982de422182bae89600a0ec25a9d03a5",
+        "ladders": "b6b71305c701bfca004ce355a59332a782ff493a7644114056db1723168fbca1",
+        "spawns": "938f5da34f6d9800a87f0f8709f989fd77cc19bc9b68c13e6f24e8ee72f56627",
+        "objectives": "94a5dae1ca7342d06586c92fd918fbe34440a762231b4258925729a7fe97fb0d"
+      },
+      "rooms": [
+        [4,"West North Shed",[["-z",0,2.75,2.95],["-x",0,2.75,2.95]]],
+        [5,"East North Shed",[["+z",0,2.75,2.95],["+x",0,2.75,2.95]]],
+        [6,"West Transfer Shed",[["+z",0,2.75,2.95],["-z",0,2.75,2.95]]],
+        [7,"East Transfer Shed",[["-z",0,2.75,2.95],["+z",0,2.75,2.95]]],
+        [8,"West Office Block",[["+x",0,1.8,2.38],["-z",0,1.8,2.38]]],
+        [9,"East Office Block",[["-x",0,1.8,2.38],["+z",0,1.8,2.38]]],
+        [10,"West Loading Dock workshop",[["-x",0,1.8,2.38],["+x",0,1.8,2.38]]],
+        [11,"East Loading Dock workshop",[["+x",0,1.8,2.38],["-x",0,1.8,2.38]]]
+      ]
+    },
+    {
+      "name": "Kessa Ridge",
+      "half": 30,
+      "boxes": 75,
+      "ladders": 2,
+      "digests": {
+        "boxes": "fca93f0e1e46819f4a15ba0b2153488afd5f85dac9c50a2463705134cdcbdf47",
+        "ladders": "4ac0f4d54a1b2eee7207c0e9fd3777039d895bc189a74755e3e8d238dc81ea32",
+        "spawns": "b8089f5112e5d0028e008440d14b7427625d1db5ec70a08859b39207b71fcf6f",
+        "objectives": "9b5c984194a7cbe1a1caf10c70d20a012ce0feff01641f02fc5b96e06cfd422f"
+      },
+      "rooms": [
+        [4,"West Lodge",[["-z",0.3,1.5,2.38],["-x",0,1.5,2.38]]],
+        [5,"East Lodge",[["+z",0.3,1.5,2.38],["+x",0,1.5,2.38]]],
+        [6,"West Barracks",[["-z",0.5,2.2,2.38],["+x",0.5,2.2,2.38]]],
+        [7,"East Barracks",[["+z",0.5,2.2,2.38],["-x",0.5,2.2,2.38]]],
+        [8,"West Trapper’s Cabin",[["-x",0,1.5,2.38],["+z",0,1.5,2.38]]],
+        [9,"East Trapper’s Cabin",[["+x",0,1.5,2.38],["-z",0,1.5,2.38]]],
+        [10,"West Storehouse",[["+z",0.5,2.2,2.38],["-x",0.5,2.2,2.38]]],
+        [11,"East Storehouse",[["-z",0.5,2.2,2.38],["+x",0.5,2.2,2.38]]],
+        [12,"West Radio Hut",[["-x",1.15,1.5,2.38],["+x",0,1.5,2.38]]],
+        [13,"East Radio Hut",[["+x",1.15,1.5,2.38],["-x",0,1.5,2.38]]]
+      ]
+    },
+    {
+      "name": "Harra Wells",
+      "half": 30,
+      "boxes": 83,
+      "ladders": 6,
+      "digests": {
+        "boxes": "e91f7afb749e1f60fc9899688620a16d8864a07edafcda3c4622c43a948726e7",
+        "ladders": "f7a52af031184ebc248b6f8e4c5a111c7bc4fe72450934c9e227fc791287a80d",
+        "spawns": "3e6b65c632a6a1c7a31267617f32270524a24357fa892595d490f0dedb214f05",
+        "objectives": "f9c73fd95abc5143da446c127d4447b3b03a5ff7e07cdc5c1fc7cc1a9386da6e"
+      },
+      "rooms": [
+        [4,"North Court west 4",[["+x",0,1.75,2.5],["-z",-1.75,1.75,2.5]]],
+        [5,"North Court east 5",[["-x",0,1.75,2.5],["+z",-1.75,1.75,2.5]]],
+        [6,"North Lanes west 6",[["-z",0.5,2.2,2.5],["-x",0.5,2.2,2.5]]],
+        [7,"North Lanes east 7",[["+z",0.5,2.2,2.5],["+x",0.5,2.2,2.5]]],
+        [8,"Dyer’s House west 8",[["+x",2.5,1.75,2.5],["+z",0,1.75,2.5]]],
+        [9,"Dyer’s House east 9",[["-x",2.5,1.75,2.5],["-z",0,1.75,2.5]]],
+        [10,"Date Grove west 10",[["+x",0,1.75,2.5],["+z",2,1.75,2.5]]],
+        [11,"Date Grove east 11",[["-x",0,1.75,2.5],["-z",2,1.75,2.5]]],
+        [12,"Caravanserai west 12",[["-x",0.5,2.2,2.5]]],
+        [13,"Caravanserai east 13",[["+x",0.5,2.2,2.5]]],
+        [14,"Souk west 14",[["+x",-1.5,1.55,2.5],["+z",0,1.55,2.5]]],
+        [15,"Souk east 15",[["-x",-1.5,1.55,2.5],["-z",0,1.55,2.5]]],
+        [16,"South Lanes west 16",[["+z",-1.5,1.75,2.5],["-x",0,1.75,2.5]]],
+        [17,"South Lanes east 17",[["-z",-1.5,1.75,2.5],["+x",0,1.75,2.5]]],
+        [18,"Date Grove west 18",[["+z",1.5,1.75,2.5],["-x",0,1.75,2.5]]],
+        [19,"Date Grove east 19",[["-z",1.5,1.75,2.5],["+x",0,1.75,2.5]]],
+        [20,"Pump House north 20",[["-z",0.5,2.2,2.5]]],
+        [21,"Pump House south 21",[["+z",0.5,2.2,2.5]]]
+      ]
+    },
+    {
+      "name": "Kestrel Valley",
+      "half": 100,
+      "boxes": 229,
+      "ladders": 0,
+      "digests": {
+        "boxes": "3cf79fde2d74f34e08943f7fcf39d4fada1f378bedc9b914d0c419ab9173c150",
+        "ladders": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "spawns": "09a185ef0662ffb07ce0694721fbbe9feaad66a4ff9600a5f9d6947e5ed57aba",
+        "objectives": "fd9683871be0d68e22eef6d3607554a41c14c8e9954d7b3a362e17cb0fd155ae"
+      },
+      "rooms": [
+        [4,"Ashford Hamlet 4",[["+x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [5,"Eastfield Hamlet 5",[["-x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [6,"Ashford Hamlet 6",[["-z",0,1.55,2.5],["-x",0,1.55,2.5]]],
+        [7,"Eastfield Hamlet 7",[["+z",0,1.55,2.5],["+x",0,1.55,2.5]]],
+        [8,"Ashford Hamlet 8",[["+x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [9,"Eastfield Hamlet 9",[["-x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [10,"Ashford Hamlet 10",[["+z",0,1.75,2.5],["-x",0,1.75,2.5]]],
+        [11,"Eastfield Hamlet 11",[["-z",0,1.75,2.5],["+x",0,1.75,2.5]]],
+        [12,"Ashford Hamlet 12",[["+x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [13,"Eastfield Hamlet 13",[["-x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [28,"Millbrook Farm 28",[["+z",1.75,1.75,2.5],["+x",0,1.75,2.5]]],
+        [29,"Hollow Farm 29",[["-z",1.75,1.75,2.5],["-x",0,1.75,2.5]]],
+        [30,"Millbrook Farm 30",[["+z",0,1.75,2.5],["+x",-3,1.75,2.5]]],
+        [31,"Hollow Farm 31",[["-z",0,1.75,2.5],["-x",-3,1.75,2.5]]],
+        [48,"Crossroads church",[["+z",0.5,2.2,2.5],["-z",0.5,2.2,2.5]]],
+        [49,"Kestrel Crossroads 49",[["+x",1.75,1.75,2.5],["-z",1.75,1.75,2.5]]],
+        [50,"Kestrel Crossroads 50",[["-x",1.75,1.75,2.5],["+z",1.75,1.75,2.5]]],
+        [51,"Kestrel Crossroads 51",[["+x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [52,"Kestrel Crossroads 52",[["-x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [53,"Kestrel Crossroads 53",[["-z",0,1.75,2.5],["+x",0,1.75,2.5]]],
+        [54,"Kestrel Crossroads 54",[["+z",0,1.75,2.5],["-x",0,1.75,2.5]]],
+        [193,"West windmill",[["-z",0.5,2.2,2.5],["+x",0.5,2.2,2.5]]],
+        [194,"East windmill",[["+z",0.5,2.2,2.5],["-x",0.5,2.2,2.5]]]
+      ]
+    },
+    {
+      "name": "Qarat Basin",
+      "half": 100,
+      "boxes": 195,
+      "ladders": 0,
+      "digests": {
+        "boxes": "61bc5fcbaab723b6ea063d22142871b4a9abe00e591f1d344e73847d369522c3",
+        "ladders": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "spawns": "24fce9d2229dc32c13ec11f3d2b40a0c40e41a4479d8b7f0f1c356b675380064",
+        "objectives": "57c6a106d17f7b8f506ed915734ac06db197005cb342e827f535299c3fd09468"
+      },
+      "rooms": [
+        [16,"Caravan Stop 16",[["+x",0,1.55,2.5],["+z",0,1.55,2.5]]],
+        [17,"Salt Gate 17",[["-x",0,1.55,2.5],["-z",0,1.55,2.5]]],
+        [18,"Caravan Stop 18",[["+x",0,1.55,2.5],["-z",0,1.55,2.5]]],
+        [19,"Salt Gate 19",[["-x",0,1.55,2.5],["+z",0,1.55,2.5]]],
+        [48,"West Oasis 48",[["+z",0,1.55,2.5],["+x",0,1.55,2.5]]],
+        [49,"East Oasis 49",[["-z",0,1.55,2.5],["-x",0,1.55,2.5]]],
+        [61,"Old Town 61",[["+x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [62,"Old Town 62",[["-x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [63,"Old Town 63",[["+x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [64,"Old Town 64",[["-x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [65,"Old Town 65",[["-z",0,1.75,2.5],["+x",0,1.75,2.5]]],
+        [66,"Old Town 66",[["+z",0,1.75,2.5],["-x",0,1.75,2.5]]],
+        [67,"Old Town 67",[["-z",0,1.75,2.5],["-x",0,1.75,2.5]]],
+        [68,"Old Town 68",[["+z",0,1.75,2.5],["+x",0,1.75,2.5]]],
+        [69,"Old Town 69",[["+x",0,1.75,2.5],["-z",2,1.75,2.5]]],
+        [70,"South dune 70",[["-x",0,1.75,2.5],["+z",2,1.75,2.5]]],
+        [71,"Old Town 71",[["-z",0,1.75,2.5],["+x",0,1.75,2.5]]],
+        [72,"South dune 72",[["+z",0,1.75,2.5],["-x",0,1.75,2.5]]],
+        [73,"Old Town 73",[["+x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [74,"Old Town 74",[["-x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [75,"West Oasis 75",[["+x",0.5,2.2,2.5],["+z",0.5,2.2,2.5]]],
+        [76,"East Oasis 76",[["-x",0.5,2.2,2.5],["-z",0.5,2.2,2.5]]],
+        [167,"North dune 167",[["+x",0.5,2.2,2.5],["-z",0.5,2.2,2.5]]],
+        [168,"South dune 168",[["-x",0.5,2.2,2.5],["+z",0.5,2.2,2.5]]]
+      ]
+    },
+    {
+      "name": "Varn Crossing",
+      "half": 100,
+      "boxes": 194,
+      "ladders": 0,
+      "digests": {
+        "boxes": "33f9cefc9da730e6f456ae142cd3afe2d17c002a1707f55ca46118d8c85d8d1e",
+        "ladders": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "spawns": "24cab17b7025ce7f9a1fa01c5d00ffda94e9ebe91f05675cf88bbdf83006c497",
+        "objectives": "a1ad73adda73c8d0624b16721ac5f17860e12f76157131e34a6789b6c8b72613"
+      },
+      "rooms": [
+        [14,"Varn Farm 14",[["+x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [15,"Ferry Farm 15",[["-x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [16,"Varn Farm 16",[["-z",0.5,2.2,2.5],["-x",0.5,2.2,2.5]]],
+        [17,"Ferry Farm 17",[["+z",0.5,2.2,2.5],["+x",0.5,2.2,2.5]]],
+        [18,"Varn Farm 18",[["+x",0.5,2.2,2.5],["+z",0.5,2.2,2.5]]],
+        [19,"Ferry Farm 19",[["-x",0.5,2.2,2.5],["-z",0.5,2.2,2.5]]],
+        [20,"Varn Farm 20",[["+z",0,1.75,2.5],["-x",0,1.75,2.5]]],
+        [21,"Ferry Farm 21",[["-z",0,1.75,2.5],["+x",0,1.75,2.5]]],
+        [40,"Boathouse 40",[["+x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [41,"Mill Landing 41",[["-x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [42,"Boathouse 42",[["+z",0,1.75,2.5],["+x",-1.5,1.75,2.5]]],
+        [43,"Mill Landing 43",[["-z",0,1.75,2.5],["-x",-1.5,1.75,2.5]]],
+        [60,"Stone Bridge 60",[["+x",0.5,2.2,2.5],["+z",0.5,2.2,2.5]]],
+        [61,"Stone Bridge 61",[["-x",0.5,2.2,2.5],["-z",0.5,2.2,2.5]]],
+        [62,"Stone Bridge 62",[["+x",0,1.75,2.5],["+z",0,1.75,2.5]]],
+        [63,"Stone Bridge 63",[["-x",0,1.75,2.5],["-z",0,1.75,2.5]]],
+        [180,"West windmill",[["-z",0.5,2.2,2.5],["+x",0.5,2.2,2.5]]],
+        [181,"East windmill",[["+z",0.5,2.2,2.5],["-x",0.5,2.2,2.5]]]
+      ]
+    }
+  ]
+}

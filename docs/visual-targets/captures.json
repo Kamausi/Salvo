@@ -38,7 +38,7 @@
     },
     "ferro": {
       "path": "1-ferro-target.png",
-      "sha256": "735e5c90f4394066e931af4cdbd65d24b0bda1ff37b6f057d40c85467f11d348",
+      "sha256": "f16cf877e81ac0893875e58642d1807aa7fefb74cd6b0eb6f04570b4e4f6edfd",
       "feet": [
         -2,
         0,
@@ -57,14 +57,17 @@
       "fov": 62,
       "width": 1280,
       "height": 720,
-      "planar": 0,
+      "planar": 512,
       "depthBits": 24,
       "vehicles": 2,
-      "drawCalls": 150,
-      "renderedTriangles": 621532,
+      "drawCalls": 258,
+      "renderedTriangles": 2916702,
       "post": true,
-      "webp": "e06669c65434362effbc24fe917bd5fb90ccffee08b6553f4b47bc13dbfa0faa",
-      "tile": "b106a5661397be940c8c546b2c97b5dabc7a9d9543a1266753f40193e7e15fe4"
+      "blackSquare": 0,
+      "source": "6d03327ce1a3f693abd1de388bd82f4e7a8586ae81ec5345c8479e364adfdcb4",
+      "browser": "156.0.8078.79",
+      "webp": "be3064b59525765741faab74bc329a83aedc5ab7be7900b247af3fa5dfbe887d",
+      "tile": "4383275c554475f41a25eb01ac2b6d4c91cf34398edf3520e02719b95dd67c19"
     },
     "kessa": {
       "path": "2-kessa-target.png",

@@ -13,13 +13,13 @@ function pavement(map,weather) {
   pavingUniforms.uPavingValid.value=0;
   pavingUniforms.uPavingReflection.value=null;
   pavingUniforms.uFountain.value=map===0 ? 1 : 0;
-  if (map!==0 && !(weather && (map===1||map===4))) return;
+  if (map!==0 && map!==1 && !(weather && map===4)) return;
   streetMirror=createMapReflection(worldGroup,.006,(o,m)=>{
     if (m.userData.paving || m.isShaderMaterial || m.userData.blades || (m.transparent&&!m.alphaTest)) return false;
     const g=o.geometry;
     if(!g.boundingBox)g.computeBoundingBox();
     return g.boundingBox.max.y-g.boundingBox.min.y>.18;
-  },cam=>weather===1 || cam.position.x**2+cam.position.z**2<16**2);
+  },cam=>map===1 || weather===1 || cam.position.x**2+cam.position.z**2<16**2);
 }
 
 function captureSurface(now) {

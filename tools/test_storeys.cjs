@@ -112,6 +112,12 @@ function checkMap(map, expectedLevels, expectedDoors) {
   const plan = install();
   assert.deepEqual([...plan.rooms.keys()].sort((a,b)=>a-b),ids,'Unsurveyed native buildings');
   assert.equal(x.sim_box_count(),original.length/7+plan.shellIds.size);
+  const table=boxes();
+  for(let i=0;i<original.length;i++){
+    const building=plan.rooms.get(Math.floor(i/7));
+    const expected=building&&i%7===1?Math.fround(building.ceiling):original[i];
+    assert.equal(table[i],expected,'Original map geometry changed at '+i);
+  }
   const result = {map,colliders:x.sim_box_count(),layout:hash(boxes()),buildings:[]};
   const walk = controller(), failures=[];
   let doors=0, ascents=0;
@@ -125,6 +131,32 @@ function checkMap(map, expectedLevels, expectedDoors) {
     assert(room.doors.length, 'No entrance to '+room.name);
     assert.equal(room.levels.length,expectedLevels(id),'Storeys in '+room.name);
     assert.equal(room.routes.length,room.levels.length-1,'Missing stair in '+room.name);
+    for(const part of room.parts){
+      const [x0,y0,z0,x1,h,z1]=table.subarray(7*part.i,7*part.i+6);
+      const e=.00002;
+      assert(x0>=b.x0-e && x1<=b.x1+e && z0>=b.z0-e && z1<=b.z1+e &&
+        y0>=b.y0-e && h<=b.h+e,'Part extends beyond original building '+id);
+    }
+    if(map===1){
+      const fixtures=new Set(['service','dispatch','cart','switchgear','rack','records','pallet']);
+      for(const piece of room.parts.filter(p=>fixtures.has(p.role))){
+        for(const other of room.parts){
+          if(other===piece)continue;
+          const overlap=['x','z','y'].every(k=>{
+            const end=k==='y'?'h':k+'1';
+            return Math.max(piece[k+'0'],other[k+'0'])<Math.min(piece[end],other[end])-.0001;
+          });
+          assert(!overlap,room.name+' '+piece.role+' intersects '+other.role);
+        }
+      }
+      for(const [k,y] of room.levels.entries())
+        assert(room.parts.some(p=>p.level===k&&fixtures.has(p.role)),room.name+' empty storey at '+y);
+    }
+    for(const [k,y] of room.levels.entries()){
+      const name=plans.locate(plan,b.cx,y,b.cz);
+      assert(name && (room.levels.length===1||name.endsWith('L'+k)));
+    }
+    assert.equal(plans.locate(plan,b.cx,b.h,b.cz),'');
     const up = room.routes.flat(), roundTrip = [...up,...up.slice(0,-1).reverse()];
     if (room.routes.length) {
       room.routes.forEach((path,j) => {
@@ -138,10 +170,12 @@ function checkMap(map, expectedLevels, expectedDoors) {
     }
     // Repeat continuously from the street, through each door, up and down
     // every flight and back out. Approach from beside the first step.
+    const crossings=[];
     for (const {face,u} of room.doors) {
       const nx = {'+x':1,'-x':-1}[face]||0, nz = {'+z':1,'-z':-1}[face]||0;
       const point = depth => ({x:b.cx+nx*(b.w/2+depth)+nz*u,y:0,z:b.cz+nz*(b.d/2+depth)-nx*u});
       const inside = point(-.75), path = [point(.75),inside];
+      crossings.push(path.slice());
       if (up.length) {
         const axis = up[0].x===up[1].x ? 'z' : 'x';
         path.push({...inside,[axis]:up[0][axis]});
@@ -150,6 +184,15 @@ function checkMap(map, expectedLevels, expectedDoors) {
       record.doors.push({face,u,trip});
       doors++;
     }
+    if(map===1){
+      // Preserve both sides of the rotations through the loading bays.
+      // Take the corner in the office, clear of the centre partition.
+      const [a,b]=crossings;
+      const turn=room.levels.length===3?[{...b[1],z:a[1].z}]:[];
+      const route=[...a,...turn,...b.reverse()];
+      record.crossing=[check('first entrance to second',route,true),
+        check('second entrance to first',route.reverse(),true)];
+    }
   }
   assert.equal(doors,expectedDoors);
   reset(map);
@@ -157,6 +200,11 @@ function checkMap(map, expectedLevels, expectedDoors) {
   install();
   assert.equal(hash(boxes()),result.layout,'Non-deterministic room collision after restart');
   assert(!failures.length,failures.join('\n'));
+  if(map===1)for(const west of result.buildings.filter(r=>r.id%2===0)){
+    const east=result.buildings.find(r=>r.id===west.id+1);
+    for(const [i,trip] of west.crossing.entries())
+      assert(Math.abs(trip.ticks-east.crossing[i].ticks)<=1,'Side imbalance in '+west.name);
+  }
   // Holdout installs extra native obstacles. Exercise every eligible ruleset
   // and leave free slots for the simulation's own transient props.
   for(let mode=0;mode<=26;mode++){
@@ -173,5 +221,6 @@ function checkMap(map, expectedLevels, expectedDoors) {
 }
 
 // Both wine annexes are single-storey. Each clock tower has two upper levels.
-const maps = [checkMap(0, id => id===6 || id===7 ? 1 : id>=24 ? 3 : 2, 42)];
+const maps = [checkMap(0, id => id===6 || id===7 ? 1 : id>=24 ? 3 : 2, 42),
+  checkMap(1, id => id<=7 ? 2 : id<=9 ? 3 : 1, 16)];
 if (process.argv[2]) fs.writeFileSync(process.argv[2],JSON.stringify({simulation:hash(wasm),maps},null,2)+'\n');

@@ -203,7 +203,7 @@ SHOT = """([x,z,tx,ty,tz,fov,landing])=>{
   const hasMirror=typeof activeMapReflection!=='undefined' && !!activeMapReflection;
   const planar=hasMirror && activeMapReflection.ready.value ? activeMapReflection.texture.value.image.width : 0;
   if(typeof pavement==='function'){
-    const expected=MAPID===0||MAPID===6||(!!WEATHER&&(MAPID===1||MAPID===4));
+    const expected=MAPID===0||MAPID===1||MAPID===6||(!!WEATHER&&MAPID===4);
     if(expected!==hasMirror)throw Error('Invalid reflection owner for map '+MAPID);
     if(qLevel<2 && planar)throw Error('Unexpected low-tier reflection');
     if(MAPID===0 && Math.hypot(x,z)<10 && qLevel>=2 && renderer.capabilities.isWebGL2 &&
@@ -352,6 +352,7 @@ def main():
     parser.add_argument('--source', action='store_true')
     parser.add_argument('--out', '--output', type=Path, default=Path('environment-review'))
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
+    parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
     parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances')
     parser.add_argument('--breakables', action='store_true', help='Audit damage stages and reset')
     parser.add_argument('--export-light', action='store_true',
@@ -492,6 +493,9 @@ def main():
                                     data['png'].split(',')[1], validate=True))
                             finally:
                                 page.evaluate(PARAPET, False)
+                    if args.bloom_check:
+                        script = (ROOT / 'tools/check_bloom.js').read_text()
+                        record['bloom'] = page.evaluate('(' + script + ')')
                 except Exception as exc:
                     failure(f'{key}: {exc}')
                 output.write_text(json.dumps(report,indent=2)+'\n')

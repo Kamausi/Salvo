@@ -1,0 +1,58 @@
+Ferro Yard props
+================
+
+Poly Haven releases these models and their textures under CC0 1.0.
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+https://polyhaven.com/a/lifebuoy                 Hank Kaamura
+https://polyhaven.com/a/old_tyre                 MP
+https://polyhaven.com/a/utility_box_02           James Ray Cock
+https://polyhaven.com/a/industrial_storage_cart  Jule Bielitz
+
+The manifest pins the glTF files, external buffers and JPEGs by size and
+SHA-256. The sources come from the Poly Haven 1K glTF downloads. Poly Haven
+shares some binary mesh buffers across resolutions. The URLs listed under
+sources refer to the exact files in the provider's manifest for each model.
+
+Reproduction
+------------
+
+Run these commands from the repository root. Keep the flat source cache
+outside this directory because the raw and cooked mesh filenames coincide.
+
+    python3 tools/cook_props.py --download /tmp/ferro-originals
+    python3 tools/cook_props.py --cook /tmp/ferro-originals
+    python3 tools/cook_props.py --verify /tmp/ferro-originals
+    python3 tools/cook_props.py --check
+
+Only --download requires network access. Both --cook and --verify use
+FFmpeg with libwebp and require the pinned source bytes. The cooker checks
+all outputs against the tracked hashes before replacing files. Use --verify
+for a read-only rebuild comparison or --check for a fast installed-file
+check with just the Python 3 standard library. The reference build used
+Debian FFmpeg 7.1.5-0+deb13u1 and libwebp 1.5.0 on Linux x86-64.
+
+Data layout
+-----------
+
+Each little-endian .bin begins with uint32 vertex and index counts followed
+by six float32 bounds in metres (min XYZ then max XYZ). X and Z are centered.
+The bottom is Y=0. The planar streams follow in this order.
+
+  Positions    3 × uint16 per vertex, decoded as min + q/65535 * (max-min)
+  Normals      3 × int16 per vertex, divided by 32767
+  UVs          2 × uint16 per vertex, divided by 65535
+  Indices      1 × uint16 per index, in glTF triangle order
+
+UVs preserve the glTF orientation. The cart has whole islands on a second
+U tile. The cooker verifies that no triangle crosses between tiles, then
+subtracts the integer repeat from each island. Use repeating textures with
+flipY disabled. All four models use double-sided materials. The tyre has a
+metallic factor of zero. The other three use a factor of one.
+
+All textures use Lanczos downsampling to 512 × 512 pixels. Diffuse maps use
+sRGB WebP at quality 89. Normal and ARM maps use linear data in lossless
+WebP after downsampling. The normals are OpenGL tangent-space normals.
+The ARM channels carry ambient occlusion in red, roughness in green and
+metalness in blue.
