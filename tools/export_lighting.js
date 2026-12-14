@@ -1,0 +1,77 @@
+// Runs in the offline Classic harness after the real level has been built.
+// Sample the static opaque batches in world space, preserving tint and skylight.
+// Never bake moving, cutout, breakable or instanced geometry into a fixed shadow.
+() => {
+  const theme=THEMES[MAPID], size=128, probes=32, spacing=2*HALF/probes;
+  const color=(css,gain)=>lin(css).toArray().map(c=>gain*c);
+  const sun=color(theme.sunCol,theme.sunI);
+  const sky=color(theme.hemiSky,.65*theme.hemiI);
+  const horizon=color(theme.fog,.8*theme.hemiI);
+  const env=[[probes,4,probes],[-HALF+.5*spacing,.5,-HALF+.5*spacing],
+    [spacing,2.5,spacing],theme.sun,sun,horizon,sky];
+  const rows=[];
+  const fmt=values=>values
+    .map(v=>Number(v.toFixed(5))).join(' ');
+  const vertex=(u,v)=>[HALF*(2*u-1),0,HALF*(2*v-1),u,v];
+  const ground=color(theme.hemiGround,.59);
+  // Project a horizontal receiver onto the native floor. Skip the individual
+  // coplanar weathering layers in the scene to prevent coincident ray hits.
+  rows.push(fmt([...vertex(0,0),...vertex(0,1),...vertex(1,0),...ground,0,0,0,1]));
+  rows.push(fmt([...vertex(1,0),...vertex(0,1),...vertex(1,1),...ground,0,0,0,1]));
+  const patch=document.createElement('canvas');
+  patch.width=patch.height=12;
+  const ctx=patch.getContext('2d',{willReadFrequently:true});
+  const colors=new Map();
+  function pigment(m){
+    if(colors.has(m))return colors.get(m);
+    const result=m.color.toArray();
+    const tex=m.map;
+    if(tex && !tex.isDataTexture && tex.image?.width){
+      ctx.clearRect(0,0,12,12);
+      ctx.drawImage(tex.image,0,0,12,12);
+      const rgba=ctx.getImageData(0,0,12,12).data;
+      for(let k=0;k<3;k++){
+        let sum=0;
+        for(let i=k;i<rgba.length;i+=4){
+          const c=rgba[i]/255;
+          sum+=tex.encoding===THREE.sRGBEncoding?Math.pow(c,2.2):c;
+        }
+        result[k]*=sum/144;
+      }
+    }
+    colors.set(m,result);
+    return result;
+  }
+  const a=new THREE.Vector3(),b=a.clone(),c=a.clone(),e=a.clone(),f=a.clone();
+  worldGroup.updateMatrixWorld(true);
+  worldGroup.traverseVisible(obj=>{
+    const m=obj.material,g=obj.geometry;
+    if(!obj.isMesh||obj.isInstancedMesh||!g||g.isInstancedBufferGeometry||
+       !m?.isMeshStandardMaterial||m.transparent||m.alphaTest||m.userData.blades)return;
+    const {position,bid,color}=g.attributes;
+    const albedo=pigment(m),emission=m.emissive.toArray().map(v=>v*m.emissiveIntensity);
+    const idx=g.index?.array;
+    const count=idx?.length??position.count;
+    for(let t=0;t<count;t+=3){
+      const i=idx?idx[t]:t,j=idx?idx[t+1]:t+1,k=idx?idx[t+2]:t+2;
+      if(bid && (bid.getX(i)||bid.getX(j)||bid.getX(k)))continue;
+      a.fromBufferAttribute(position,i).applyMatrix4(obj.matrixWorld);
+      b.fromBufferAttribute(position,j).applyMatrix4(obj.matrixWorld);
+      c.fromBufferAttribute(position,k).applyMatrix4(obj.matrixWorld);
+      if(Math.max(a.y,b.y,c.y)<.038 || Math.min(a.y,b.y,c.y)>32)continue;
+      const edge=HALF+10;
+      if(Math.min(a.x,b.x,c.x)>edge||Math.max(a.x,b.x,c.x)<-edge||
+         Math.min(a.z,b.z,c.z)>edge||Math.max(a.z,b.z,c.z)<-edge)continue;
+      // Omit sub-decimetre detail. Its shadows belong to the live renderer.
+      if(e.subVectors(b,a).cross(f.subVectors(c,a)).lengthSq()<.007)continue;
+      const kd=albedo.map((v,ch)=>{
+        const tint=color && m.vertexColors ?
+          (color.array[3*i+ch]+color.array[3*j+ch]+color.array[3*k+ch])/3 : 1;
+        return Math.max(.008,Math.min(.86,v*tint*(1-.75*m.metalness)));
+      });
+      rows.push(fmt([a.x,a.y,a.z,-1,-1,b.x,b.y,b.z,-1,-1,c.x,c.y,c.z,-1,-1,...kd,...emission,0]));
+    }
+  });
+  if(rows.length<128)throw Error('Missing opaque geometry in lighting export');
+  return {scene:[size+' '+rows.length,...rows].join('\n')+'\n',env:env.map(fmt).join('\n')+'\n'};
+}

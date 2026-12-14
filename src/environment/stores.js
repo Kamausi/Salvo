@@ -16,7 +16,7 @@ function stockSurface(key, diffuse, normal, gain, relief, roughness) {
 
 function freightSurfaces() {
   stockSurface("workingApron", "@@SALVO_ASSET:assets/environment/common/concrete_floor_worn_02_diff.webp@@",
-    "@@SALVO_ASSET:assets/environment/common/concrete_floor_worn_02_nor_gl.webp@@", [.51,.72,1.14], .65,.82);
+    "@@SALVO_ASSET:assets/environment/common/concrete_floor_worn_02_nor_gl.webp@@", [.704,.889,1.212], .544,.82);
   stockSurface("precast", "@@SALVO_ASSET:assets/environment/common/concrete_slab_wall_diff.webp@@",
     "@@SALVO_ASSET:assets/environment/common/concrete_slab_wall_nor_gl.webp@@", [1.35,1.47,1.59], .54,.87);
 }

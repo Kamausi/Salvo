@@ -13,6 +13,7 @@ from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -54,9 +55,9 @@ TARGETS = {
     'vellara': (58, -1.25, -7.51, -.16, 2.18, 0),
     'ferro': (62, -2, 15.45, -8.85, 4.15, 24.8),
     'kessa': (60, -28.9, -2.75, -23.2, 2.5, -9.17),
-    'harra': (59, -5.8, 4.13, -15, 1.84, 3.15),
+    'harra': (59, -5.95, 5.23, -15, 1.62, 4.25),
     'kestrel': (60, -47.99, 2.65, -67, 2.78, 4.5),
-    'qarat': (57, -17, -33, -26, 3.5, -46),
+    'qarat': (59, -17.2, -34.2, -23, 1.9, -49),
     'varn': (53, -7.6, 56.6, -.5, .53, 46.99),
 }
 
@@ -79,6 +80,10 @@ LOAD = """async ([map,tier,weather])=>{
   if(MAPID!==map||X.sim_map_id()!==map||builtMap!==map||SIM_MODE!==0)
     throw Error('Wrong simulation map or mode');
   const count=X.sim_box_count();
+  const gi=typeof indirectField!=='undefined' && typeof CLASSIC_GI!=='undefined'
+    && Object.prototype.hasOwnProperty.call(CLASSIC_GI,map);
+  if(typeof indirectField!=='undefined' && indirectField.id!==(gi?map:-1))
+    throw Error('Indirect field retained the wrong map');
   if(!count||count!==WORLD_BOXES.length||worldGroup.parent!==scene)
     throw Error('World missing or native box count mismatch');
   $('menu').hidden=true;
@@ -104,7 +109,7 @@ LOAD = """async ([map,tier,weather])=>{
     if(!Number.isFinite(r)||r<0)throw Error('Invalid mesh bound');
   });
   if(!(triangles>0&&bytes>0))throw Error('No geometry');
-  return {id:map,name:MAPS[map],weather:WEATHER,half:HALF,boxes:count,meshes,
+  return {id:map,name:MAPS[map],weather:WEATHER,half:HALF,boxes:count,meshes,gi,
           geometries:geometries.size,vertices,triangles,geometryBytes:bytes};
 }"""
 
@@ -169,6 +174,78 @@ SHOT = """([x,z,tx,ty,tz,fov])=>{
 }"""
 
 
+# Exercise the real break-event state machine after capturing intact views.
+# Restore the temporary event slot and verify that no collision box drifted.
+BREAK = """()=>{
+  const count=X.sim_box_count();
+  const counters={boards:0,barricades:0,geometries:0,released:0}, native=new Float32Array(F.buffer,X.sim_boxes(),count*7).slice();
+  const before = Array.from(BRK.g.children);
+  for(const [i,box] of WORLD_BOXES.entries())if(box.kind===20){
+    const b=BRK.byBox[i]; if(!b||b.planks.length!==6||b.g.parent!==BRK.g)throw Error("Missing barricade "+i);
+    counters.barricades++;
+    b.g.updateMatrixWorld(true);
+    for(const [n,o] of b.planks.entries()){
+      counters.boards++;
+      const sub=new THREE.Box3();
+      o.traverse(c=>{
+        const geom=c.geometry;
+        if(!geom)throw Error("Missing board mesh");
+        if(!SHARED_MATS.has(c.material))throw Error("Untracked kit material");
+        counters.geometries++;
+        geom.addEventListener('dispose',()=>{counters.released++});
+        for(const attr of Object.values(geom.attributes))
+          if(!attr.array.every(Number.isFinite))throw Error('Bad barricade vertex');
+        const p=new THREE.Vector3();
+        for(let j=0;j<geom.attributes.position.count;j++){
+          p.fromBufferAttribute(geom.attributes.position,j).applyMatrix4(c.matrixWorld);sub.expandByPoint(p);
+        }
+      });
+      const E=.000015;
+      if(sub.max.x>box.x1+E||sub.max.z>box.z1+E||sub.max.y>box.h+E||sub.min.x<box.x0-E||sub.min.z<box.z0-E||sub.min.y<box.y0-E)throw Error("Exceeded native bounds "+i+"."+n);
+    }
+    const slot=X.sim_events()>>2,saved=F.slice(slot,slot+8);
+    try{
+      for(const [stage,remaining] of [[1,5],[2,3],[3,0]]){
+        F.set([23,i,stage,box.cx,box.h*.6,box.cz,20,0],slot);
+        breakEvent(slot);
+        if(b.planks.filter(m=>m.visible).length!==remaining)throw Error("Stage "+stage+" visibility");
+        let visible=0;
+        b.g.traverseVisible(c=>{if(c.isMesh)visible++});
+        if(visible!==[0,8,4,0][stage])throw Error("Loose hardware "+i+" stage "+stage+" count "+visible);
+      }
+    }finally{F.set(saved,slot)}
+  }
+  clearWorldFx();
+  rebuildProps();
+  if(before.some(obj=>obj.parent))throw Error("Old barricade retained");
+  if(counters.released!==counters.geometries)throw Error("Resource cleanup failed");
+  if(!native.every((v,i)=>v===F[(X.sim_boxes()>>2)+i]))throw Error("Native state changed");
+  if(counters.barricades!==Object.keys(BRK.byBox).length)throw Error("Incomplete reset");
+  for(const b of Object.values(BRK.byBox))if(b.planks.some(m=>!m.visible))throw Error("Failed to restore planks");
+  return counters;
+}"""
+
+PARAPET = """gone=>{
+  const wall=WORLD_BOXES.find(b=>b.kind===3&&b.cz===44.25&&spanRail(b));
+  if(!wall)throw Error('Missing mill parapet');
+  const id=wall.i+1;
+  let leafVertices=0;
+  worldGroup.traverse(mesh=>{
+    if(mesh.material!==MAT.hedgeLeaf||!mesh.geometry.attributes.bid)return;
+    const geom=mesh.geometry, v=geom.attributes.position, tag=geom.attributes.bid;
+    for(let i=0;i<v.count;i++){
+      if(Math.abs(v.getX(i))>7||Math.abs(v.getZ(i)-44.61)>.68||v.getY(i)<.1)continue;
+      if(tag.getX(i)!==id)throw Error('Detached parapet vegetation');
+      leafVertices++;
+    }
+  });
+  if(leafVertices<12)throw Error('No mill vine triangles');
+  BOX_STATE.d[id*4]=gone?255:0;
+  BOX_STATE.t.needsUpdate=renderer.shadowMap.needsUpdate=true;
+  return leafVertices;
+}"""
+
+
 @contextmanager
 def serve(html):
     # Pass large self-contained builds directly to Chromium over loopback.
@@ -213,7 +290,12 @@ def main():
     parser.add_argument('--source', action='store_true')
     parser.add_argument('--out', '--output', type=Path, default=Path('environment-review'))
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
+    parser.add_argument('--breakables', action='store_true', help='Audit damage stages and reset')
+    parser.add_argument('--export-light', action='store_true',
+                        help='Write static transport inputs in place of camera captures')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
+    parser.add_argument('--coverage', action='store_true',
+                        help='Check one storyboard, four reverse headings and three traversal marks')
     parser.add_argument('--shots', type=int, choices=(1, 2, 3), default=3)
     parser.add_argument('--view', type=float, nargs=5, action='append', metavar=('X','Z','TX','TY','TZ'))
     parser.add_argument('--tier', type=int, choices=(1, 2, 3), default=2)
@@ -226,6 +308,10 @@ def main():
         parser.error('Expected positive dimensions and a field of view between 0 and 180 degrees')
     if args.targets and args.view:
         parser.error('Use --targets or --view separately')
+    if args.coverage and (args.targets or args.view or args.export_light or len(args.maps)!=1):
+        parser.error('Use --coverage with one --map and no other camera or export options')
+    if args.export_light and (args.rain or args.tier!=3):
+        parser.error('Export the static clear-sky geometry with --tier 3 and no --rain')
     if args.source:
         from bundle import build
         html = build(str(ROOT / 'src'))
@@ -284,12 +370,29 @@ def main():
                     page.wait_for_function("typeof environmentTexturesReady!=='function'||environmentTexturesReady()",polling=50)
                     print(key,record['geometries'],'geometries',record['triangles'],'triangles',flush=True)
                     record['views'] = []
+                    if args.export_light:
+                        script = (ROOT / 'tools/export_lighting.js').read_text()
+                        data = page.evaluate('(' + script + ')')
+                        for suffix in ['scene', 'env']:
+                            (args.out / (key + '.' + suffix)).write_text(data[suffix])
+                        output.write_text(json.dumps(report, indent=2) + '\n')
+                        continue
                     poses = [('view'+str(n),*v) for n,v in enumerate(args.view or [],1)] or VIEWS[key][:args.shots]
                     lens = args.fov
                     if args.targets:
                         lens, *target = TARGETS[key]
                         poses = [('target', *target)]
-                    for label,*coords in poses:
+                    plan = [(label,coords,lens) for label,*coords in poses]
+                    if args.coverage:
+                        angle,x,z,tx,ty,tz=TARGETS[key]
+                        yaw = math.atan2(tx-x,tz-z)
+                        plan = [('target',[x,z,tx,ty,tz],angle)]
+                        for step in range(1,5):
+                            heading = yaw + math.tau*step/5
+                            look = [x,z,x+10*math.sin(heading),1.62,z+10*math.cos(heading)]
+                            plan.append(('turn-'+str(step*72),look,62))
+                        plan.extend((label,coords,67) for label,*coords in VIEWS[key])
+                    for label,coords,lens in plan:
                         try:
                             data = page.evaluate(SHOT,[*coords,lens])
                             image = args.out / f'{i}-{key}-{label}.png'
@@ -299,6 +402,16 @@ def main():
                             print(image,data['drawCalls'],'calls',flush=True)
                         except Exception as exc:
                             failure(f'{key}/{label}: {exc}')
+                    if args.breakables:
+                        record['breakables'] = page.evaluate(BREAK)
+                        if key == 'varn':
+                            record['millVineVertices'] = page.evaluate(PARAPET, True)
+                            try:
+                                data = page.evaluate(SHOT, [*TARGETS[key][1:], TARGETS[key][0]])
+                                (args.out/'mill-broken.png').write_bytes(base64.b64decode(
+                                    data['png'].split(',')[1], validate=True))
+                            finally:
+                                page.evaluate(PARAPET, False)
                 except Exception as exc:
                     failure(f'{key}: {exc}')
                 output.write_text(json.dumps(report,indent=2)+'\n')

@@ -65,6 +65,45 @@ def collect(classic, underground):
     (DOCS/'captures.json').write_text(json.dumps(ledger,indent=2)+'\n')
 
 
+def update(directory):
+    """Replace just one target and tile, leaving the other reviews intact."""
+    ledger = json.loads((DOCS/'captures.json').read_text())
+    if (directory/'environments.json').is_file():
+        records = json.loads((directory/'environments.json').read_text())
+        if records['failures'] or records['tier'] != 3 or len(records['maps']) != 1:
+            raise ValueError('Supply a passing single-map tier 3 review')
+        district, = records['maps']
+        i = district['id']
+        key = KEYS[i]
+        views = [v for v in district['views'] if v['path']==f'{i}-{key}-target.png']
+        view, = views
+        if district['weather'] or i < 0:
+            raise ValueError('Expected fair weather and a valid map')
+        path = directory / view['path']
+        if view['sha256'] != digest(path.read_bytes()):
+            raise ValueError('Capture hash mismatch for '+key)
+        meta = dict(view,source=records['sha256'],browser=records['browser'])
+    else:
+        rooms = json.loads((directory/'results.json').read_text())
+        if rooms['touch'] or rooms['reset'] != {'gates':4,'lamps':8}:
+            raise ValueError('Expected a complete desktop hall review')
+        key = 'transfer'
+        path = directory/'transfer.png'
+        ledger['sublevelLayout'] = rooms['layout']
+        meta = dict(rooms['views'][key],sha256=digest(path.read_bytes()))
+    if meta['width'] < 1280 or meta['width']*9 != 16*meta['height']:
+        raise ValueError('Expected at least 1280 pixels at 16:9')
+    image = FRAMES / (key+'.webp')
+    image.write_bytes(encode(path))
+    meta['webp'] = digest(image.read_bytes())
+    if key != 'transfer':
+        tile = encode(image,480,82)
+        (TILES / image.name).write_bytes(tile)
+        meta['tile'] = digest(tile)
+    ledger['views'][key] = meta
+    (DOCS/'captures.json').write_text(json.dumps(ledger,indent=2)+'\n')
+
+
 def check(tiles=False):
     ledger = json.loads((DOCS/'captures.json').read_text())
     if set(ledger['views']) != {*KEYS, 'transfer'}:
@@ -105,12 +144,16 @@ def pack(out):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--collect', nargs=2, type=Path, metavar=('CLASSIC','SUBLEVEL'))
+    inputs=parser.add_mutually_exclusive_group()
+    inputs.add_argument('--collect', nargs=2, type=Path, metavar=('CLASSIC','SUBLEVEL'))
+    inputs.add_argument('--update', type=Path, help='One tier 3 target directory or transfer hall review')
     parser.add_argument('--tiles', action='store_true', help='Rebuild the seven in-game thumbnails')
     parser.add_argument('--out', type=Path, help='Make one standalone offline review')
     args = parser.parse_args()
     if args.collect:
         collect(*args.collect)
+    if args.update:
+        update(args.update)
     check(args.tiles)
     if args.out:
         pack(args.out)

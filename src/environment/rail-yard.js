@@ -57,7 +57,16 @@ function ferroRailCrossing() {
     for(const end of [-1,1]){
       const len=HALF-1.6,z=end*(HALF+1.6)*.5;
       box("metal",.22,.025,len,s*4,.015,z,"#45413e");
-      box("metal",.106,.036,len,s*4,.042,z,"#a59c91");
+      box("gantryFinish",.106,.036,len,s*4,.042,z,"#8a7d70",{tu:.58,tv:1.67});
+      box("metal",.069,.004,len,s*4,.059,z,"#89857f");
+      // Captive clips on opposite sides of the ground rail.
+      for(let u=3;u<HALF;u+=2.158){
+        for(const flank of [-1,1]){
+          const x=s*4+flank*.092;
+          box("metal",.089,.043,.13,x,.034,end*u,"#584238");
+          box("metal",.035,.015,.036,x,.058,end*u,"#aea99e");
+        }
+      }
     }
     for(let x=5.8;x<HALF-.8;x+=3)for(const end of [-1,1])
       box("conc",1.6,.012,.14,end*x,.006,s*3.4,"#e6b446",{tu:.78});
@@ -155,6 +164,25 @@ function ferroLaneWear(gr){
   }
 }
 
+// Each apron falls from the office downspouts to a trench alongside the
+// crane rail. After rain these shallow ruts and grate edges dry last.
+// Existing street-film BRDF and weather field supply the ragged borders.
+const ferroDrainageGLSL=`
+float ferroDrainage(vec2 xz,vec3 flow,vec3 edges){
+  vec2 p=xz*sign(xz.y);
+  vec2 bed=p+(edges.gb-.5)*1.38+(flow.gb-.5)*1.73;
+  vec2 lip=abs(bed-vec2(-8.7,22.51));
+  float office=max(lip.x*.298,lip.y*1.91);
+  float rut=length((bed-vec2(-5.22,21.57))*vec2(1.42,.216));
+  float trench=abs(abs(bed.x)-3.48);
+  float drips=abs(mod(bed.y-6.2,10.)-5.);
+  float drain=length(vec2(trench*1.3,drips*.36));
+  float mask=min(office,min(rut,drain));
+  float grit=dot(edges.gr-.5,vec2(.9,1.1));
+  return .96-.54*smoothstep(.46,.81,mask+grit)-.42*smoothstep(.79,1.29,mask+grit);
+}
+`;
+
 // The two dispatch crossings are survey paint on the existing paved slab.
 // Local axes run east along the frontage and north towards the threshold.
 // Scuffed paint and oil tide marks share the same non-colliding imprint.
@@ -186,7 +214,7 @@ function ferroOfficeApron(gr){
       g.lineWidth=.045;g.strokeStyle="#46342766";g.stroke(poly);
       g.lineWidth=.018;g.strokeStyle="#080809a6";g.stroke(poly);
     }
-    g.fillStyle="#e2ba79ce";
+    g.fillStyle="#f6c971eb";
     for(let i=0;i<8;i++)g.fillRect(-9.631+i*.565,20.711,.269,.858);
     for(let i=0;i<7;i++)g.fillRect(-5.527,16.061+i*.985,.089,.652);
     g.fillRect(-9.874,21.785,4.133,.066);
@@ -202,6 +230,27 @@ function ferroOfficeApron(gr){
       const rubbed=g.createLinearGradient(x-.38,0,x+.38,0);
       rubbed.addColorStop(0,"#0000");rubbed.addColorStop(.5,"#0009");rubbed.addColorStop(1,"#0000");
       g.fillStyle=rubbed;g.fillRect(x-.4,20,.8,2);
+    }
+    // Wind gathers loose chips and ochre leaf litter on the lee side.
+    g.globalCompositeOperation="source-over";
+    for(let i=0;i<380;i++){
+      const x=-11.844+5.642*rand(),z=22.82-rand()**4*1.321;
+      if(x>-8.91&&x<-6.611&&rand()>.1)continue;
+      g.save();g.translate(x,z);g.rotate(rand()*Math.PI);
+      const a=.008+rand()**2*.053;
+      g.fillStyle=i%3?"#b388569c":"#e8dcac85";
+      g.fillRect(-.5*a,-.256*a,a,.5*a);
+      g.fillStyle="#19151592";g.fillRect(.5*a,-.256*a,a*.341,.5*a);
+      g.restore();
+    }
+    // Tight contact at the feet of the pallet and the two rain shoes.
+    g.globalCompositeOperation="source-over";
+    for(const [x,z,a,b] of [[-10.32,22.911,1.32,.334],[-11.73,22.877,.406,.496],
+                             [-5.786,23.254,.477,.398],[-7.601,22.873,1.68,.524]]){
+      g.save();g.translate(x,z);g.scale(a,b);
+      const ink=g.createRadialGradient(0,0,0,0,0,1);
+      ink.addColorStop(0,"#0d0a08d7");ink.addColorStop(.48,"#100f0c67");ink.addColorStop(1,"#15121100");
+      g.fillStyle=ink;g.fillRect(-1,-1,2,2);g.restore();
     }
   });
   map.userData={scoped:true};map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;

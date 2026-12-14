@@ -71,6 +71,8 @@ def check(browser, start, offline, standalone=False, folder=None):
             print('Classic-only file stays standalone')
             return
         page.locator('#frontPier').wait_for()
+        assert 'VELLARA' in page.locator('#frontPier').inner_text()
+        assert page.locator('#frontPier').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
         print('Optional deployment available',flush=True)
         page.locator('#frontChoices button').last.focus()
         page.keyboard.press('ArrowRight')
@@ -96,6 +98,25 @@ def check(browser, start, offline, standalone=False, folder=None):
         page.locator('[data-route="standard"]').click()
         page.locator('#deploy:enabled').wait_for()
         assert page.evaluate("SalvoFront.route()==='standard'")
+        page.locator('#customBox summary').click()
+        page.locator('#optMap .m0').wait_for()
+        # The district thumbnails must decode with the network disabled too.
+        cards = page.locator('#optMap .map').evaluate_all("""async buttons=>{
+          const sources=buttons.map(b=>getComputedStyle(b,'::before').backgroundImage);
+          if(new Set(sources).size!==7 || sources.some(s=>!s.includes('data:image/webp;base64,')))
+            throw Error('Missing map imagery');
+          return Promise.all(sources.map(async url=>{
+            const image=new Image();
+            image.src=url.slice(5,-2);
+            await image.decode();
+            return [image.naturalWidth,image.naturalHeight];
+          }));
+        }""")
+        assert cards==[[480,270]]*7, cards
+        page.locator('#optMap .m4').click()
+        assert page.locator('#optMap .m4').get_attribute('aria-pressed') == 'true'
+        page.locator('#optMap .m0').click()
+        assert page.locator('#optMap .m0').get_attribute('aria-pressed') == 'true'
         print('Main menu → Pier 07 → pause → main menu → Survival → Standard OK')
         assert not errors,errors
     finally:

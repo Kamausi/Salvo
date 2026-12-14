@@ -7,7 +7,7 @@ function kessaCabinMaterials(){
     for(let y=0;y<h;y+=64){
       const light=.88+.23*r(), band=g.createLinearGradient(0,y,0,y+64);
       for(const [v,k] of [[0,.42],[.05,.56],[.14,.85],[.33,.96],[.56,.90],[.86,.68],[.96,.51],[1,.30]])
-        band.addColorStop(v,rgba(173*k*light,130*k*light,92*k*light));
+        band.addColorStop(v,rgba(175*k*light,124*k*light,78*k*light));
       g.fillStyle=band;g.fillRect(0,y,w,64);
       const knot=42+410*r(),Ky=y+17+28*r();
       for(let j=0;j<180;j++){
@@ -43,8 +43,8 @@ function kessaCabinMaterials(){
     for(let i=0;i<p.length;i+=4){
       const x=((i>>2)%w)/w,y=(i>>2)/(w*h);
       const swamp=wood(x,y),split=veins(x,y+swamp*.009);
-      const n=23*swamp+29*split+46*(r()-.5);
-      const frost=Math.max(0,swamp*.86+split*.36-.26)*32;
+      const n=31*swamp+27*split+53*(r()-.5);
+      const frost=Math.max(0,swamp*.86+split*.36-.22)*53;
       p[i]+=n;p[i+1]+=n+frost*.48;p[i+2]+=n+frost;
     }
     g.putImageData(im,0,0);
@@ -54,19 +54,21 @@ function kessaCabinMaterials(){
       g.save();g.translate(i%2*256,(i>>1)*256);
       const lit=i<2;
       const grad=g.createLinearGradient(0,0,0,255);
-      const colors=lit?["#65594e","#d49760","#b67b41","#605348"]:["#4a5061","#a5b9c6","#8395a4","#344252"];
+      const colors=lit?["#463b34","#bc8351","#91613e","#453933"]:["#4a5061","#a5b9c6","#8395a4","#344252"];
       [0,.30,.69,1].forEach((f,k)=>grad.addColorStop(f,colors[k]));
       g.fillStyle=grad;g.fillRect(0,0,256,256);
       if(lit){
-        const xx=i===0?169:82;
-        const light=g.createRadialGradient(xx,112,3,xx,112,109);
-        light.addColorStop(0,"#fffde8");light.addColorStop(.09,"#fff8ca");light.addColorStop(.4,"#ffd683a4");light.addColorStop(1,"#ffba4900");
+        // Keep the lamp in a clear part of the pane, offset from the muntins.
+        const xx=i===0?143:110,yy=i===0?88:77;
+        const light=g.createRadialGradient(xx,yy,3,xx,yy,95);
+        light.addColorStop(0,"#fffef3");light.addColorStop(.11,"#fff1be");light.addColorStop(.43,"#ffd586ad");
+        light.addColorStop(1,"#ffb44a00");
         g.fillStyle=light;g.fillRect(0,0,256,256);
-        // A shaded lamp visible through the ice on the central pane.
-        g.fillStyle="#59453075";g.fillRect(xx-1.5,0,3,96);
-        g.fillStyle="#ffe4a8cc";g.beginPath();g.moveTo(xx-6,94);
-        g.lineTo(xx+6,94);g.lineTo(xx+17,113);g.lineTo(xx-17,113);g.fill();
-        g.fillStyle="#fffce7";g.beginPath();g.ellipse(xx,113,16,3.8,0,0,2*Math.PI);g.fill();
+        g.fillStyle="#513929b7";g.fillRect(xx-1,0,2,yy-17);
+        g.fillStyle="#e3b462e7";g.beginPath();g.moveTo(xx-5,yy-18);
+        g.lineTo(xx+5,yy-18);g.lineTo(xx+15,yy);g.lineTo(xx-15,yy);g.fill();
+        g.fillStyle="#fffdeb";g.beginPath();g.ellipse(xx,yy,15,3.8,0,0,2*Math.PI);g.fill();
+        g.beginPath();g.arc(xx,yy,5.2,0,Math.PI);g.fill();
         for(const s of [1,-1]){
           g.save(); if(s<0){g.translate(256,0);g.scale(-1,1);}
           for(let j=0;j<6;j++){
@@ -94,9 +96,14 @@ function kessaCabinMaterials(){
       const frost=kessaSnowField(64,32,r);
       const pane=g.getImageData(i%2*256,(i>>1)*256,256,256);
       for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-        const coarse=frost(x/6,y/9),grain=29*(r()-.5),q=(y*256+x)*4;
-        const e=Math.min(x,255-x,y*.82,(255-y)*.24);
-        const k=Math.max(0,Math.min(.87,.9+.28*coarse+.024*grain-e*.113));
+        const coarse=frost(x/9,y/13),grain=27*(r()-.5),q=(y*256+x)*4;
+        // Frost grows uphill from each horizontal glazing bar. Thinner
+        // rivulets catch reflected sky beside the lead and the sill.
+        const salt=frost(x/27,y/30),trickle=frost(x/7,y/137);
+        const e=Math.min(x,255-x,y*.82,(255-y)*.23,
+          .85*Math.abs(x-85)+3,.85*Math.abs(x-170)+3,.39*Math.abs(y-118)+4);
+        const k=Math.max(0,Math.min(.86,.84+.34*coarse+.27*salt+.018*grain-e*.124))
+          +.17*Math.max(0,trickle-.21);
         for(let c=0;c<3;c++)pane.data[q+c]=pane.data[q+c]*(1-k)+(209+c*13)*k+13*coarse+grain;
       }
       g.putImageData(pane,i%2*256,(i>>1)*256);
@@ -109,7 +116,7 @@ function kessaCabinMaterials(){
     }
   });
   glass.wrapS=glass.wrapT=THREE.ClampToEdgeWrapping;
-  RELIEF_OF.set(fir,.57);
+  RELIEF_OF.set(fir,.76);
   MAT.kessaFir=std({map:fir,roughness:.87});
   MAT.kessaGlazing=new THREE.MeshBasicMaterial({map:glass,vertexColors:true});
   for(const key of ["kessaFir","kessaGlazing"]){
@@ -135,17 +142,18 @@ function kessaBoard(f,u,y,d,w,h,t,c,tilt=0){
 // a shallow windward face and an irregular lip dropping over the timber.
 function kessaSnowCap(f,u,y,d,w,h,t,slope=0){
   const seed=hash3(f.cx+u,y,f.cz,97);
-  const p=[],uv=[],index=[],shade=[],segments=Math.ceil(w/.214);
+  const p=[],uv=[],index=[],shade=[],segments=Math.ceil(w/.132);
   const profile=[[.47,-.21],[.54,.24],[.38,.79],[.05,1],[-.38,.87],[-.48,-.13]];
   for(let i=0;i<=segments;i++){
     const a=i/segments,end=(i===0||i===segments);
-    const depth=h*(end?.54:.78+.32*hash3(i,seed,3,4));
+    const wind=Math.sin(a*5.8+seed*8)*.16+.13*Math.sin(a*19.5+seed*14);
+    const depth=h*(end?.55:.86+wind+.28*hash3(i,seed,3,4));
     for(let j=0;j<profile.length;j++){
       const [z,v]=profile[j],k=p.length/3;
       const crust=.5-hash3(i,j,seed,5);
-      p.push((a-.5)*(w-(end?.049:0)*v),v*depth+crust*.011-t*z*slope,t*z+crust*.029);
+      p.push((a-.5)*(w-(end?.049:0)*v),v*depth+crust*.017-t*z*slope,t*z+crust*.038);
       uv.push(a,.16*j);
-      shade.push(.7+.28*Math.min(1,.25+j*.44)+.06*crust);
+      shade.push(.48+.41*Math.min(1,.12+j*.49)+.11*crust);
       if(i&&j){
         const q=k-profile.length;
         index.push(q-1,k-1,k,q-1,k,q);
@@ -161,7 +169,7 @@ function kessaSnowCap(f,u,y,d,w,h,t,slope=0){
   bank.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
   bank.setIndex(index);bank.computeVertexNormals();
   bank.userData.hearthLight=new Float32Array(shade);
-  fput("snow",bank,f,u,y,d,SNOWW);
+  fput("snow",bank,f,u,y,d,"#d9e4f5");
 }
 function kessaGlazing(fa,u,lit,big){
   // The occupied end of a two-bay cabin faces the lengthwise trail.
@@ -173,7 +181,7 @@ function kessaGlazing(fa,u,lit,big){
   const y=1.98,iron="#3f3a36",trim="#987e60";
   const board=(v,h,d,width,height,depth,c,rz)=>kessaBoard(fa,u+v,h,d,width,height,depth,c,rz);
   fbox("wood",fa,u,y,.036,1.23,1.262,.076,"#3a261d");
-  fput("kessaGlazing",pane,fa,u,y,.079,lit?"#ffe9cf":"#cbccd6");
+  fput("kessaGlazing",pane,fa,u,y,.079,lit?"#fff1da":"#cbccd6");
   for(const s of [-1,1]){
     board(s*.533,y,.088,.068,1.144,.071,"#c4a27f");
     board(0,y+s*.55,.092,1.14,.065,.069,"#cbb490");
@@ -185,16 +193,21 @@ function kessaGlazing(fa,u,lit,big){
     for(const sign of [-1,1]){
       const h=y+.413*sign;
       board(a,h,.119,.452,.113,.058,"#d8cdc1");
-      fbox("metal",fa,u+a-.171*s,h,.149,.122,.046,.029,iron);
+      fbox("metal",fa,u+a-.05*s,h,.149,.369,.031,.022,iron);
+      fbox("metal",fa,u+a-.171*s,h,.15,.122,.046,.029,iron);
       fbox("metal",fa,u+a-.205*s,h,.146,.031,.128,.036,iron);
       for(const d of [-.14,.14])
         fbox("metal",fa,u+a+d,h,.154,.023,.024,.026,"#4a4138");
     }
+    // Snow collects below the latch, leaving the upper hinge exposed.
+    if(seed*s>-.36)kessaSnowCap(fa,u+a,y-.363,.123,.439,.033,.083);
+    fbox("metal",fa,u+s*.512,y-.326,.13,.034,.081,.024,iron);
+    fbox("metal",fa,u+s*.488,y-.307,.149,.085,.019,.023,iron);
     fbox("wood",fa,u+s*.167,y,.098,.027,1.043,.054,trim);
   }
   fbox("wood",fa,u,y+.041,.102,1,.037,.053,trim);
   board(0,y-.602,.142,1.247,.09,.276,"#c9bcb2");
-  kessaSnowCap(fa,u,y-.564,.195,1.19,.049,.174);
+  kessaSnowCap(fa,u,y-.564,.195,1.19,.079,.174);
   board(0,y+.62,.128,2.245,.125,.211,"#aa9e90");
   kessaSnowCap(fa,u,y+.67,.138,2.218,.084,.222);
   if((u>0&&!big) || (lit&&seed>.58))kessaBench(fa,u);
@@ -219,20 +232,93 @@ function kessaBench(f,u){
 // existing projection of the stone sill and never enters the walking lane.
 function kessaWoodStore(f,u){
   kessaSpruceMaterials();
-  const timber=new THREE.CylinderGeometry(1,1,1,8,1,true).rotateX(Math.PI/2);
-  const cap=new THREE.CircleGeometry(1,8),random=rng32(Math.floor(hash3(f.cx,u,f.cz,19)*4294967296));
-  for(let row=0;row<4;row++)for(let j=0;j<7-(row&1);j++){
-    const x=u+.175*(j-(row&1?2.5:3)),h=.32+.151*row;
-    const length=.182+.086*random(),r=.082+.012*random();
-    const angle=Math.floor(random()*8)*Math.PI*.25;
-    fput("kessaBark",timber,f,x,h,.009+.5*length,"#e4d8ca",{sx:r,sy:r,sz:length,rz:angle});
-    fput("kessaRings",cap,f,x,h,.009+length,random()<.5?"#9d8470":"#c3b198",
-      {sx:r,sy:r,rz:angle});
+  const random=rng32(Math.floor(hash3(f.cx,u,f.cz,19)*4294967296));
+  // The halves share their bark and outer growth rings, while irregular
+  // lengths expose the lighter split faces between the two billets.
+  const timber=[],caps=[];
+  for(const pieces of [1,2]){
+    const arc=Math.PI*2/pieces,count=12/pieces;
+    timber.push(new THREE.CylinderGeometry(1,1,1,count,1,true,Math.PI/2,arc).rotateX(Math.PI/2));
+    caps.push(new THREE.CircleGeometry(1,count,0,arc));
   }
-  for(const s of [-1,1])kessaBoard(f,u+s*.66,.52,.122,.083,.914,.12,"#958370");
-  kessaBoard(f,u,.909,.135,1.467,.087,.279,"#8e8376");
-  kessaSnowCap(f,u,.939,.135,1.486,.123,.285);
+  const split=new THREE.PlaneGeometry(2,1).rotateX(Math.PI/2);
+  const grain=split.attributes.uv;
+  for(let i=0;i<grain.count;i++)grain.setXY(i,grain.getY(i)*.13,.014+grain.getX(i)*.091);
+  // The lowest course starts behind the powder bank. A dark backing
+  // interrupts the fieldstone where gaps open between adjacent rounds.
+  fbox("wood",f,u,.641,.129,1.358,.959,.019,"#382620");
+  for(let row=0;row<5;row++)for(let j=0;j<6-(row&1);j++){
+    const x=u+.226*(j-(row&1?2:2.5))+.011*(random()-.5);
+    const h=.282+.181*row+.018*(random()-.5),r=.101+.012*random();
+    const base=random()*Math.PI,part=random()<.44?1:0;
+    for(let k=0;k<=part;k++){
+      const angle=base+k*Math.PI,offset=part*.0036;
+      const X=x-offset*Math.sin(angle),Y=h+offset*Math.cos(angle);
+      const length=.073+.081*random(),end=.136+length;
+      const scale={sx:r,sy:r*.936,sz:length,rz:angle};
+      fput("kessaBark",timber[part],f,X,Y,end-length*.5,"#c1aea1",scale);
+      if(part)fput("kessaFir",split,f,X,Y,end-length*.5,"#e7cda4",scale);
+      const cut=length<.1?"#927e69":random()<.5?"#eadbc9":"#d7c2a6";
+      fput("kessaRings",caps[part],f,X,Y,end,cut,scale);
+    }
+  }
+  for(const side of [-1,1]){
+    const x=u+side*.706;
+    kessaBoard(f,x,.567,.176,.068,1.161,.162,"#947f67");
+    for(const y of [.304,1.012]){
+      fbox("metal",f,x,y,.178,.073,.067,.175,"#585249");
+      fbox("metal",f,x,y,.274,.021,.023,.025,"#343538");
+    }
+  }
+  kessaBoard(f,u,.167,.181,1.457,.073,.207,"#776554");
+  kessaBoard(f,u,1.147,.149,1.561,.076,.287,"#978772");
+  kessaSnowCap(f,u,1.162,.15,1.587,.149,.296);
+  if(u<0&&Math.abs(u)+1.38<f.W*.5)kessaKindling(f,u-1.063,hash3(f.cx,u,f.cz,83));
 }
+
+// The kindling basket fits in the recess between the rack and the wall
+// return. Elliptical willow hoops and an alternating weave share the fir
+// atlas with the billet rack, so all the wood stays in the same batch.
+function kessaKindling(f,u,seed){
+  const cx=.208,cy=.511,rx=.189,rz=.085,steps=24;
+  const points=[],uv=[],idx=[],shade=[];
+  for(let j=0;j<=9;j++){
+    const v=j/9,y=cy-.371*(1-v)-(j===0?.15:0);
+    for(let i=0;i<=steps;i++){
+      const a=i*2*Math.PI/steps;
+      const reed=(i+j)%2===0;
+      const scale=.71+.29*v+(reed?.019:-.019);
+      const k=points.length/3;
+      points.push(rx*Math.cos(a)*scale,y,rz*Math.sin(a)*scale);
+      uv.push(i/steps,.081+.659*v);shade.push((.41+.56*v)*(reed?1.01:.62));
+      if(i&&j)idx.push(k-steps-2,k-1,k-steps-1,k-1,k,k-steps-1);
+    }
+  }
+  const willow=new THREE.BufferGeometry();
+  willow.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+  willow.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  willow.setIndex(idx);willow.computeVertexNormals();willow.userData.hearthLight=new Float32Array(shade);
+  fput("kessaFir",willow,f,u,0,cx,"#d9c4a7");
+  const rim=new THREE.TorusGeometry(1,.074,4,steps).rotateX(-Math.PI/2);
+  for(const v of [.44,1]){
+    const t=.71+.29*v;
+    fput("wood",rim,f,u,cy-.371*(1-v),cx,"#a28860",{sx:rx*t,sy:.142,sz:rz*t});
+  }
+  const handle=new THREE.TorusGeometry(1,.073,4,15,Math.PI);
+  fput("wood",handle,f,u,cy,cx,"#aa835a",{sx:rx,sy:.191,sz:.134});
+  const lid=new THREE.CircleGeometry(1,steps).rotateX(-Math.PI/2);
+  fput("wood",lid,f,u,cy-.023,cx,"#3d3126",{sx:rx*.99,sz:rz*.99});
+  const random=rng32(Math.floor(9827*seed));
+  const bark=new THREE.CylinderGeometry(.027,.038,.157,7,1,true);
+  const end=new THREE.CircleGeometry(.027,7).rotateX(-Math.PI/2);
+  for(let j=-2;j<=2;j++){
+    const x=u+j*.056,z=cx+(j%2?.028:-.018),y=cy-.05+.054*random();
+    const angle=-j*.144+random()*.22;
+    fput("kessaBark",bark,f,x,y,z,"#e5d4be",{rz:angle});
+    fput("kessaRings",end,f,x-.0785*Math.sin(angle),y+.0785*Math.cos(angle),z,"#dfd1be",{rz:angle});
+  }
+}
+
 
 function kessaMasonry(){
   ferroSurface("kessaRubble",512,.84,(g,w,h)=>{
@@ -285,11 +371,11 @@ function kessaFlue(x,y,z){
 // The cut ends interlock at the corner. The lighter raised bands stay behind
 // the sill, and the furthest end stays inside the old corner log envelope.
 function kessaCladding(b){
-  kessaCabinMaterials();kessaMasonry();
+  kessaCabinMaterials();kessaMasonry();kessaSpruceMaterials();
   kessaRings();
   const vertical=b.h-.6,rows=Math.round(vertical/.275),step=vertical/rows;
   const random=rng32(30019+b.i*23);
-  const courses=[0,.14,.36,.68,.92,1],round=[-.019,.004,.015,.014,0,-.019];
+  const courses=[0,.14,.36,.68,.92,1],round=[-.019,.004,.019,.017,0,-.019];
   const cap=new THREE.CircleGeometry(step*.48,12);
   const tail=new THREE.CylinderGeometry(step*.48,step*.48,.32,12,1,true).rotateX(Math.PI/2);
   box("wood",b.w-.03,vertical,b.d-.03,b.cx,.6+vertical*.5,b.cz,"#5f4736");
@@ -298,22 +384,28 @@ function kessaCladding(b){
     const p=[],uv=[],idx=[],shade=[];
     for(let row=0;row<rows;row++){
       const band=Math.floor(random()*8),phase=random();
-      const tint=.64+.37*random(),foot=.61+.39*Math.min(1,row/5);
-      const shadow=1-.39*Math.max(0,1-(rows-1-row)/3);
-      const left=-f.W*.5;
+      const tint=.67+.38*random(),foot=.56+.44*Math.min(1,row/5);
+      const shadow=1-.51*Math.max(0,1-(rows-1-row)/3);
+      const count=Math.ceil(f.W/.89);
+      // Both courses sample the same boundary displacement, so the
+      // joint stays closed along its length even as the timber bows.
       for(let j=0;j<courses.length;j++){
-        const v=courses[j],h=.6+(row+v)*step;
-        const k=p.length/3;
-        for(const x of [left,-left]){
-          p.push(x,h,round[j]);
+        const v=courses[j],y=.6+(row+v)*step;
+        for(let i=0;i<=count;i++){
+          const x=f.W*(i/count-.5),k=p.length/3;
+          const bow=.01*Math.sin(x*1.36+row*4.12+v*4.12);
+          const ripple=.011*(hash3(i,row+v,f.cz,811)-.5);
+          const worn=.4*Math.sin(1.13*x+row)+.6*(hash3(i,row+v,f.cx,537)-.5);
+          p.push(x,y+bow+ripple,round[j]+.012*worn);
           uv.push(phase+x/3.37,(band+.008+.984*v)/8);
-          shade.push(tint*foot*shadow);
+          const corner=1-.29*Math.max(0,1-(f.W*.5-Math.abs(x))/.68);
+          shade.push(tint*foot*shadow*corner*(.961+.176*worn));
+          if(i&&j)idx.push(k-count-2,k-count-1,k-1,k-1,k-count-1,k);
         }
-        if(j)idx.push(k-2,k-1,k,k,k-1,k+1);
       }
       if((row&1)===Math.abs(f.nx))for(const sign of [-1,1]){
         const u=sign*(f.W*.5-.125),y=.6+(row+.5)*step,d=.027+.061*random();
-        fput("wood",tail,f,u,y,d,"#947965");
+        fput("kessaBark",tail,f,u,y,d,"#e9caad");
         fput("kessaRings",cap,f,u,y,d+.16,"#ad9f8b",{rz:Math.PI*Math.floor(random()*12)/6});
       }
     }
@@ -844,18 +936,19 @@ function kessaPerimeter(){
     }
     // Let the edge roll up into the pilings. The drift ends below the
     // ground plane so its surface never fights the packed snow.
-    const bank=new THREE.PlaneGeometry(f.W,1,92,5);
+    const bank=new THREE.PlaneGeometry(f.W,1,188,6);
     const {position:p,uv}=bank.attributes;
     const ao=new Float32Array(p.count);
     for(let i=0;i<p.count;i++){
       const u=p.getX(i),t=uv.getY(i);
-      const edge=.67+.12*Math.sin(u*.55)+.18*hash3(Math.floor(u*.5),1,f.cz,117);
+      const ripple=Math.sin(u*2.34+t*.6)+.64*Math.sin(u*5.17+t*1.64);
+      const edge=.63+.21*Math.sin(u*.55)+.18*hash3(Math.floor(u*.5),1,f.cz,117)+.073*ripple;
       const h=edge*(f.nx ? .57+.43*Math.min(1,Math.abs(u)/3.2):1);
-      p.setXYZ(i,-u,h*t*t*(2-t)-.049,-(1-t)*(1.05+h*.64));
-      uv.setXY(i,u/3.7,t*.45);ao[i]=1-.43*t*t;
+      p.setXYZ(i,-u,h*t*t*(1.27-.27*t)+.015*ripple*t-.011,-(1-t)*(1.034+h*.56+.068*ripple));
+      uv.setXY(i,u/3.7,t*.45);ao[i]=.69-.21*t*t+.027*ripple;
     }
     bank.computeVertexNormals();bank.userData.hearthLight=ao;
-    fput("snow",bank,f,0,0,0,SNOWW);
+    fput("snow",bank,f,0,0,0,"#d7e1fa");
     if(!f.nx)continue;
     // A survey marker across the blind end of the road. Continue full
     // height timber behind it, with no false opening in the fence.

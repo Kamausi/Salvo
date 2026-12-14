@@ -81,6 +81,7 @@ function valePalette(b,S,x,z){
 function rivieraShell(b,S,w,h,d,x,z){
   valeMaterials();
   valePalette(b,S,x,z);
+  if(MAPID===4&&S.roof==="flat")parishTilework(b,S);
   const stone=!!S.tower||MAPID===6&&hash3(x,h,z,97)<.29;
   const repeat=stone?2.36:2.69+1.21*hash3(x,z,h,159);
   // Only one face of a perimeter house can be seen from the town.
@@ -337,6 +338,8 @@ function rivieraFront(f,b,S) {
     f.trade=MAPID===4?1:0;
   }
   if(street)valeGarden(f,b);
+  if(street&&MAPID===0)vellaraStreet(f,b,S);
+  if(street&&MAPID===4){parishService(f,b);parishFooting(f,817*b.i+7*f.nx+f.nz);}
   if (!street && f.W<4.5) return;
   const trim=mixHex(S.trim,S.wall,.48);
   fbox("valeLime",f,0,b.h-.232,.055,f.W,.109,.117,trim,{tu:1.5});
@@ -483,10 +486,15 @@ function valeFanlight(f,u,S){
     fput("valeLime",band,f,u,y,.067,S.stone);
   }
 }
+const parishThresholds=new WeakMap();
 function doorAt(f,u,S){
+  if(MAPID===4&&f.nz&&f.nz*f.cz<0&&Math.abs(f.cz)<10){
+    if(!parishThresholds.has(SOLIDS))parishThresholds.set(SOLIDS,[]);
+    parishThresholds.get(SOLIDS).push(fpoint(f,u,.28));
+  }
   const aged=hash3(f.cx,u,f.cz,533),arched=!S.tower&&(aged<.67||f.vines&&u<0);
   const h=arched?2.134:2.29, stain=mixHex(S.door,'#342d23',.32);
-  const paint=f.vines&&MAPID===4?mixHex(S.door,'#8fa991',.89)
+  const paint=f.vines&&MAPID===4?mixHex(S.door,'#98beaa',.93)
     :mixHex(S.door,aged>.61?'#8c694b':'#759481',.41);
   fbox("plain",f,u,h*.5,.022,1.11,h,.063,"#211d17");
   for(const side of [-1,1]){
@@ -686,6 +694,7 @@ function valeGarden(f,b){
     x=u;y=v;
   }
   leaves(anchor,.176,.196,.319);
+  if(parish)parishPots(f,anchor,rng32(119617*b.i+3*f.nx+f.nz));
   const n=Math.ceil(Math.abs(end-x0)/.143),phase=tau*r();
   const hooks=Math.ceil(Math.abs(end-x0)/1.54);
   for(let i=0;i<=hooks;i++){
@@ -701,8 +710,9 @@ function valeGarden(f,b){
     if(j)limb(x,y,u,v,.31,.047);
     x=u;y=v;leaves(u,v+.04,.248,mass);
     if(r()<.19)continue;
-    const drop=.29+mass*(.43+.44*r());
+    const drop=(parish?.41:.29)+mass*(.43+.44*r());
     if(parish){
+      if(j%2===0)leaves(u,v+.098,.267,mass*1.27);
       for(let k=0;k<2;k++){
         const size=k?drop*.68:drop;
         valeBlossom(f,Math.floor(4*r()),u+k*.058,v+.157*r(),.398+k*.24,.224+.24*r(),size,
@@ -720,5 +730,138 @@ function valeGarden(f,b){
     limb(x,y,u,v,.267,.03);leaves(u,v,.231,.473-.154*t);
     if(i%3===0)valeBlossom(f,parish?1:MAPID===0?5:7,u,v,.393,.337,.445,.02,.146);
     x=u;y=v;
+  }
+}
+
+// Build a shallow pan-tile roof around the flat parapet. The existing roof
+// still owns its chimney positions, rooftop aerials and random stream.
+function parishTilework(b,S){
+  const run=Math.min(b.w,b.d)*.5+.394, rise=1.042, y=b.h+.053;
+  const slope=Math.atan2(rise,run), tint=mixHex(S.wall,"#b87c57",.48);
+  for (const f of facesOf(b)){
+    const w=f.W+.788, half=w*.5, ridge=Math.max(0,half-run);
+    const p=[-half,y,.394, half,y,.394, ridge,y+rise,.394-run, -ridge,y+rise,.394-run];
+    const uv=[];
+    for(let k=0;k<4;k++)uv.push(p[3*k]/2.21,(p[k*3+1]-y)/Math.sin(slope)/2.05);
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(ridge?[0,1,2,0,2,3]:[0,1,2]);g.computeVertexNormals();
+    fput("roof",g,f,0,0,0,"#daae97");
+    const a=fpoint(f,-half,.394),e=fpoint(f,-ridge,.394-run);
+    seg("roof",new THREE.Vector3(a[0],y+.035,a[1]),new THREE.Vector3(e[0],y+rise+.047,e[1]),.14,"#ddae92");
+    fbox('valeTimber',f,0,y-.061,.275,w-.14,.095,.148,'#745441',{tu:1.38});
+    // Half-round tile ends, irregularly fired clay and short rafter tails
+    // break up the long, ruler-straight shadow across the house front.
+    const street=f.nz?Math.abs(f.cz)<6.8:Math.abs(f.cz)<14&&f.cx*f.nx<0;
+    const count=street&&qLevel>1?Math.floor(w/.198):0;
+    const end=new THREE.CylinderGeometry(.071,.076,.268,4,1,true,-Math.PI/2,Math.PI);
+    const clay=["#cd8e66","#cb8562","#a76544","#ebac7c","#bc7457"];
+    for(let i=0;i<count;i++){
+      const u=(i+.5)*w/count-half;
+      const r=hash3(f.cx,u,f.cz,47);
+      fput("plain",end,f,u,y+.012,.289+r*.024,clay[Math.floor(r*5)],{rx:-Math.PI/2+slope});
+      if(i%3===1&&Math.abs(u)<f.W/2-.065)
+        fbox("wood",f,u,y-.139,.225,.092,.111,.35,tint,{rx:slope});
+    }
+    if(f.nz){
+      fbox("metal",f,0,y-.105,.408,w,.079,.094,"#765448");
+      // The downspouts added by the standard facade kit sit on the
+      // opposite end of each street front. Keep one drain per corner.
+      if (f.nz<0&&b.i!==4&&b.i!==49)continue;
+      if (f.nz>0&&[4,7,9,30,49].includes(b.i))continue;
+      const x=f.W*.5-.066;
+      const pipe=(r,h)=>new THREE.CylinderGeometry(r,r,h,8,1,true);
+      fput("metal",pipe(.057,y-.76),f,x,(y+.044)*.5,.208,"#71514a");
+      fput("metal",pipe(.059,.333),f,x,y-.234,.309,"#735446",{rx:.691});
+      fput("metal",pipe(.059,.267),f,x,.3,.297,"#61423c",{rx:-.74});
+      for(let k=.49;k<y-.3;k+=1.66){
+        fput("metal",pipe(.068,.044),f,x,k,.208,"#422f26");
+        fbox("metal",f,x,k,.104,.055,.04,.198,"#392e26");
+      }
+    }
+  }
+  const len=Math.abs(b.w-b.d);
+  if(len>.06)box("roof",b.w>b.d?len:.18,.117,b.w>b.d?.18:len,b.cx,y+rise+.04,b.cz,"#e1bfa0",{tu:.73});
+}
+
+// Feeder lines run from the original service poles to porcelain wall
+// insulators on the occupied street. The middle of each span clears 4 m.
+function parishService(f,b) {
+  if(!f.nz||f.nz*f.cz>=0||Math.abs(f.cz)>9||Math.abs(f.cx)<35||b.h<5)return;
+  const xPole=Math.round(f.cx/16)*16, zPole=3.6;
+  if(Math.abs(xPole)>64||COVER_AVOID.some(q=>xPole>q.x0-1&&xPole<q.x1+1&&zPole>q.z0-1&&zPole<q.z1+1))return;
+  const at=f.W*.5-.338, y=b.h-.59;
+  const [x,z]=fpoint(f,at,.295),side=Math.sign(z-zPole);
+  const lean=(hash3(xPole,1,zPole,3)-.5)*.04;
+  const poleAt=v=>xPole-Math.tan(lean)*(v-3.7);
+  const mid=6.37;
+  box("metal",.088,.268,.23,poleAt(mid),mid,zPole+side*.106,"#544d40");
+  for(const sign of [-1,1])box("metal",.056,.047,.49,poleAt(mid),mid+sign*.104,zPole+side*.227,"#453c34");
+  fbox("metal",f,at,y,.107,.085,.274,.147,"#483c32");
+  for(const sign of [-1,1])fbox("metal",f,at,y+sign*.084,.15,.052,.051,.279,"#564431");
+  for(const sign of [-1,1]){
+    const a=y+sign*.084,t=mid+sign*.104;
+    const knob=new THREE.CylinderGeometry(.059,.065,.136,8);
+    fput("plain",knob,f,at,a,.319,"#b7ad9c",{rx:Math.PI*.5});
+    put("plain",knob,poleAt(t),t,zPole+side*.476,"#ccc4ae",{rx:Math.PI*.5});
+    let p=new THREE.Vector3(x,a,z);
+    const sag=Math.min(.57,.074*Math.hypot(x-xPole,z-zPole));
+    for(let k=1;k<=13;k++){
+      const u=k/13;
+      const q=new THREE.Vector3(x+(poleAt(t)-x)*u,a+(t-a)*u-4*sag*u*(1-u),z+(zPole+side*.476-z)*u);
+      seg("metal",p,q,.014,"#352e28");
+      p=q;
+    }
+  }
+}
+
+// A cluster of low fired-clay pots occupies the existing trained-vine strip.
+function parishPots(f,anchor,rand){
+  const profile=[[.093,.012],[.111,.012],[.119,.043],[.163,.233],[.174,.241],
+    [.178,.278],[.163,.286],[.151,.278],[.147,.228]].map(p=>new THREE.Vector2(...p));
+  const pot=new THREE.LatheGeometry(profile,13);
+  const soil=new THREE.CylinderGeometry(.148,.144,.03,12);
+  const leaf=new THREE.PlaneGeometry(.343,.325);
+  for(let i=0;i<2;i++){
+    const u=anchor+(i?.275:-.064);
+    if(Math.abs(u)>f.W*.5-.154)continue;
+    const scale=i?.65:1.06,z=i?.234:.289;
+    const size={sx:scale,sy:scale,sz:scale};
+    fput("valeLime",pot,f,u,0,z,i?"#cc8c5b":"#ae6949",size);
+    fput("plain",soil,f,u,.233*scale,z,"#483423",size);
+    for(let j=0;j<4;j++)
+      fput("foliage",leaf,f,u,.365*scale,z,"#72832b",{...size,ry:j*1.34,rz:rand()-.5});
+    if(!i)for(let j=0;j<3;j++)
+      valeBlossom(f,4+(rand()*3|0),u+.13*Math.cos(j*2.094),.563,z+.073+.111*Math.sin(j*2.094),
+        .262,.336,j*2.094,rand()*.43-.22);
+  }
+}
+
+// Irregular loss of limewash above the stone footing. The broken lip follows
+// the same silhouette as the exposed rubble, leaving the sills uninterrupted.
+function parishFooting(f,seed) {
+  const random=rng32(seed), w=Math.min(1.49,f.W*.38);
+  const side=random()<.5?-1:1, base=side*(f.W*.5-.071-w*.5);
+  const h=.124+.54*random();
+  const outline=[];
+  for(let i=0;i<=19;i++){
+    const u=i/19, falloff=Math.sin(Math.PI*u)**.51;
+    const y=.596+h*falloff*(.66+.19*Math.sin(u*8)+.33*random());
+    outline.push([(u-.5)*w,y]);
+  }
+  for(const lip of [false,true]) {
+    const pos=[],uv=[],tris=[];
+    for(let j=0;j<outline.length;j++){
+      const [x,y]=outline[j],i=pos.length/3;
+      pos.push(x,lip?y:.574,.006,x,y+(lip?.023:0),lip?.009:.006);
+      uv.push((base+x+seed%5)/2.1,.23,(base+x+seed%5)/2.1,y/2.1);
+      if(j)tris.push(i-2,i,i-1,i,i+1,i-1);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(tris);geo.computeVertexNormals();
+    fput(lip?"plain":"valeStone",geo,f,base,0,0,lip?"#c9b28c":"#c0a37e");
   }
 }

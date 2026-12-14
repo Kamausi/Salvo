@@ -35,7 +35,7 @@ class Bake(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def bake(self, triangles, *args):
+    def bake(self, triangles, *args, expected_probes=12*4*17):
         def read(path, n):
             raw = path.read_bytes()
             self.assertEqual(len(raw), 12*n)
@@ -50,9 +50,25 @@ class Bake(unittest.TestCase):
                              capture_output=True, text=True, check=True)
         report = json.loads(run.stdout)
         self.assertEqual(report["texels"], 64)
-        self.assertEqual(report["probes"], 12*4*17)
-        self.assertEqual(report["paths"], report["samples"] * (64+12*4*17))
-        return read(atlas, 16*16), read(probes, 12*4*17*4), report
+        self.assertEqual(report["probes"], expected_probes)
+        self.assertEqual(report["paths"], report["samples"] * (64+expected_probes))
+        return read(atlas, 16*16), read(probes, expected_probes*4), report
+
+    def test_custom_lattice_and_sky(self):
+        env = self.folder/'environment'
+        sky = (.25,.5,.75)
+        rows = ['2 2 3', '-1 .5 -2', '1 2.5 1', '0 1 0', '1 1 1',
+                '.25 .5 .75', '.25 .5 .75']
+        env.write_text('\n'.join(rows))
+        args = [plane(0, 5, mapped=True), 768, 5, 2, env]
+        rgb, sh, _ = self.bake(*args, expected_probes=12)
+        for k, value in enumerate(sky):
+            self.assertAlmostEqual(rgb[8*16+8][k], math.pi*value, delta=.001)
+            self.assertAlmostEqual(sh[0][k], .5*math.pi*value, delta=.01)
+        for bad in ['0 2 3', '2 2 129', '2 2 3 extra']:
+            env.write_text('\n'.join([bad,*rows[1:]]))
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.bake(*args, expected_probes=12)
 
     def test_sky_and_padding(self):
         # Integral of (h - d*cos(theta))*cos(theta) over an upper hemisphere.

@@ -678,7 +678,8 @@ function house(b, S, onlyFace, ridgeX) {
     }
     if (RND() < 0.5) {
       const ue = (RND() < 0.5 ? -1 : 1) * (fa.W / 2 - 0.2), [qx, qz] = fpoint(fa, ue, 0.7);
-      if (exposed(qx, qz)) fput("metal", new THREE.CylinderGeometry(0.055, 0.055, h - 0.1, 6), fa, ue, (h - 0.1) / 2, 0.09, "#8b8a82");
+      if (MAPID===0 && exposed(qx,qz)) vellaraDrain(fa,ue,h);
+      else if (exposed(qx, qz)) fput("metal", new THREE.CylinderGeometry(0.055, 0.055, h - 0.1, 6), fa, ue, (h - 0.1) / 2, 0.09, "#8b8a82");
     }
   }
   roofFor(b, S, ridgeX);
@@ -818,24 +819,6 @@ function yardLamp(fa, u, y) {
 }
 @@SALVO_INCLUDE:environment/terminal.js@@
 @@SALVO_INCLUDE:environment/freight.js@@
-function boxcar(b) {
-  const L = b.w, Wd = b.d, h = b.h, col = pick(["#6e3b2a", "#4a5a6a", "#7a4a2a", "#5a5d44"]);
-  box("corr", L - 0.1, h - 1.05, Wd - 0.1, b.cx, 1.05 + (h - 1.05) / 2, b.cz, col, { tu: 0.45, tv: 2.8 });
-  box("plain", L, 0.12, Wd, b.cx, h - 0.04, b.cz, mixHex(col, "#222", 0.4));
-  box("metal", L - 0.4, 0.3, Wd - 0.5, b.cx, 0.9, b.cz, "#2a2b2b");
-  for (const s of [-1, 1]) {
-    const bx = b.cx + s * (L / 2 - 1.5);
-    box("metal", 2.3, 0.35, Wd - 0.55, bx, 0.6, b.cz, "#2f3030");
-    for (const wx of [-0.75, 0.75]) for (const wz of [-0.72, 0.72]) put("metal", new THREE.CylinderGeometry(0.42, 0.42, 0.12, 14), bx + wx, 0.42, b.cz + wz, "#3b3c3c", { rx: Math.PI / 2 });
-    box("metal", 0.35, 0.25, 0.3, b.cx + s * (L / 2 + 0.1), 0.95, b.cz, "#2a2b2b");
-    for (let k = 0; k < 6; k++) box("metal", 0.03, 0.03, 0.45, b.cx + s * (L / 2 + 0.03), 1.3 + k * 0.38, b.cz - Wd / 2 + 0.3, "#d8d0b8");
-  }
-  for (const s of [-1, 1]) { // sliding doors and their rails
-    box("corr", 2.6, h - 1.4, 0.06, b.cx, 1.05 + (h - 1.4) / 2 + 0.15, b.cz + s * (Wd / 2), mixHex(col, "#111", 0.25), { tu: 0.45, tv: 2.6 });
-    box("metal", L - 0.4, 0.08, 0.08, b.cx, h - 0.25, b.cz + s * (Wd / 2 + 0.03), "#2a2b2b");
-    for (let k = 0; k < 3; k++) box("plain", 0.4, 0.22, 0.01, b.cx - L * 0.32 + k * 0.5, 2.4, b.cz + s * (Wd / 2 + 0.005), "#e9e4d8");
-  }
-}
 function fuelTank(b) {
   const r = b.w / 2 * 0.96, h = b.h;
   put("conc", new THREE.CylinderGeometry(r + 0.2, r + 0.25, 0.3, 24), b.cx, 0.15, b.cz, "#9e9b94");
@@ -1488,6 +1471,7 @@ function crossingContent(boxes) {
   varnBanks(RIV,BED);
   varnMillwheel();
   varnWorkboat();
+  varnMargins();
   return {
     foot: V.foot,
     ground(gr, aoAt) {
@@ -1528,6 +1512,7 @@ function crossingContent(boxes) {
 function buildWorld() {
   views();
   HALF = X.sim_half();
+  indirectField.load(MAPID,HALF,WEATHER);
   RND = rng32(7 + MAPID * 31);
   LAMPS = []; WORLD_EXTRA.length = 0; WINDMILLS.length = 0; AMBIENT.birds.length = 0; AMBIENT.plumes.length = 0;
   BK = {}; for (const k of Object.keys(MAT)) BK[k] = new Batch();
@@ -1666,7 +1651,7 @@ function townContent(boxes) {
 const THEMES = [
   { // Vellara: clear noon
     sun: [-0.62, 0.72, 0.33], sunCol: "#ffebd1", sunI: 2.87, hemiSky: "#c8dbf6", hemiGround: "#ac947b", hemiI: .816, bounceCol: "#e3caae", bounceI: .47,
-    fog: "#cdd6d8", fogNear: 55, fogFar: 300, exposure: 1.0, top: "#3a6fb3", mid: "#86afd6", hz: "#d5dfe1", glow: "#fff0d4", glowPow: 6, glowAmt: 0.55,
+    fog: "#aec2ce", fogNear: 58, fogFar: 412, exposure: 1.0, top: "#3a6fb3", mid: "#86afd6", hz: "#d5dfe1", glow: "#fff0d4", glowPow: 6, glowAmt: 0.55,
     sunSize: 113, cloud: "#fcfdff", cloudOp: 0.42, vmSun: "#ffe7c7", vmHemi: "#d7e3ee",
   },
   { // Ferro Yard: dusk, low orange sun
@@ -1716,6 +1701,7 @@ function disposeTree(root) {
     }
   });
 }
+@@SALVO_INCLUDE:environment/indirect.js@@
 @@SALVO_INCLUDE:environment/atmosphere.js@@
 function applyTheme(t) {
   atmosphereCoverage.value = THEMES.includes(t) ? t.cloudOp : 0;
@@ -9340,10 +9326,10 @@ for (let k = 0; k < 32; k++) {
 }
 // ----- breakable barricades and ladders, rebuilt with every match -----
 const BRK = { g: new THREE.Group(), byBox: {} }; scene.add(BRK.g);
-const WOOD_M = [new THREE.MeshStandardMaterial({ color: lin("#8a6a46"), roughness: 0.85 }), new THREE.MeshStandardMaterial({ color: lin("#a07c52"), roughness: 0.85 }), new THREE.MeshStandardMaterial({ color: lin("#6e5236"), roughness: 0.9 })];
+@@SALVO_INCLUDE:environment/barricades.js@@
 const LADDER_M = new THREE.MeshStandardMaterial({ color: lin("#6d7174"), roughness: 0.5, metalness: 0.7 });
 const PIPE_M = new THREE.MeshStandardMaterial({ color: lin("#4a5052"), roughness: 0.45, metalness: 0.75 });
-SHARED_MATS.add(LADDER_M); SHARED_MATS.add(PIPE_M); if (typeof WOOD_M !== "undefined") WOOD_M.forEach((m) => SHARED_MATS.add(m));
+SHARED_MATS.add(LADDER_M); SHARED_MATS.add(PIPE_M);
 function rebuildProps() {
   views();
   while (BRK.g.children.length) { const c = BRK.g.children[0]; BRK.g.remove(c); disposeTree(c); }
@@ -9353,12 +9339,7 @@ function rebuildProps() {
     const o = bo + i * 7; if ((F[o + 6] | 0) !== 20) continue;
     const x0 = F[o], z0 = F[o + 2], x1 = F[o + 3], h = F[o + 4], z1 = F[o + 5], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, along = x1 - x0 > z1 - z0, L = Math.max(x1 - x0, z1 - z0);
     const g = new THREE.Group(); g.position.set(cx, 0, cz); if (!along) g.rotation.y = Math.PI / 2;
-    const planks = [];
-    for (let k = 0; k < 4; k++) { // boards nailed across two posts, a little crooked
-      const m = new THREE.Mesh(new THREE.BoxGeometry(L * (0.92 + Math.random() * 0.1), 0.2, 0.05), WOOD_M[k % 3]);
-      m.position.set((Math.random() - 0.5) * 0.08, 0.2 + k * 0.27, (k % 2 ? 0.03 : -0.03)); m.rotation.z = (Math.random() - 0.5) * 0.12; m.castShadow = m.receiveShadow = true; g.add(m); planks.push(m);
-    }
-    for (const sx of [-L / 2 + 0.12, L / 2 - 0.12]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, h, 0.1), WOOD_M[2]); post.position.set(sx, h / 2, 0); post.castShadow = true; g.add(post); planks.push(post); }
+    const planks = fieldBarricade(g, L, h, i);
     BRK.g.add(g); BRK.byBox[i] = { g, planks };
   }
   const nl = X.sim_ladder_count(), lo = X.sim_ladders() >> 2;

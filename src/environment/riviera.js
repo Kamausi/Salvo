@@ -227,7 +227,11 @@ function rivieraHeight(x,z){
   const far=crest(334,53,27*ridge);
   const basin=13*swale+7*ridge+3.6*detail+1.8*noise(6,33);
   const elevation=10+basin+green*(13+9*ridge)+lower*(34+basin)+high*(72+1.98*basin)+far*(99+2.62*basin);
-  const y=rise*elevation;
+  // Fold and erode the distant limestone. Leave every near root, field
+  // boundary and the river abutments on the original height field.
+  const wind=rivieraEase((r-99)/114);
+  const rock=wind>0 ? 1-Math.abs(2*noise(21,84)+.36*detail) : 0;
+  const y=rise*(elevation+wind*(rock*12-6+6*noise(9,85)));
   if(!river)return y;
   const bank=rivieraEase((Math.abs(x)-6)/2);
   const valley=rivieraEase((Math.abs(x)-6)/88);
@@ -284,7 +288,8 @@ function rivieraOrchards(group){
 
 function rivieraHills(group){
   if(qLevel>=2)rivieraOrchards(group);
-  const town=MAPID===0,river=MAPID===6,N=town?88:qLevel>1?176:112,M=town?44:64;
+  const town=MAPID===0,river=MAPID===6;
+  const N=qLevel>1?(town?152:176):96,M=qLevel>1?76:46;
   const pos=[],colors=[],uv=[],idx=[];
   if(!MAT.rivieraMeadow){
     const map=canvasTex(512,512,(c,w,h)=>{
@@ -303,7 +308,8 @@ function rivieraHills(group){
   const olive=lin(town?"#8a9363":river?"#647e68":"#717f46");
   const straw=lin(town?"#c3b67b":river?"#a9b584":"#beaa6d");
   const forest=lin(river?"#485850":"#445744");
-  const middle=lin(river?"#526770":"#50667b"),far=lin("#667f98");
+  const middle=lin(river?"#43565c":"#4a5960"),far=lin("#536776");
+  const crag=lin(river?"#8f9083":"#a49881");
   for(let side=0;side<4;side++){
     const first=pos.length/3;
     for(let j=0;j<=M;j++){
@@ -321,6 +327,13 @@ function rivieraHills(group){
         c.lerp(forest,rivieraEase((sample-.46)*3.4)*.66);
         c.lerp(middle,rivieraEase((r-HALF-68)/137));
         c.lerp(far,rivieraEase((r-HALF-205)/141));
+        const exposed=rivieraEase((y-38+13*sample)/32);
+        if(exposed>0){
+          const vein=rivieraNoise(x/21+y/6,z/32-x/51,541);
+          const fold=rivieraNoise(x/5,z/9,540);
+          c.lerp(crag,exposed*rivieraEase((vein+fold*.37-.35)*1.83));
+          c.multiplyScalar(1+exposed*(fold*.54-.36));
+        }
         const treeLine=town?1:.57+.43*rivieraEase((r-HALF-12)/24);
         c.multiplyScalar(treeLine*(.82+.32*rivieraNoise(x/9,z/9,225)));
         pos.push(x,y-.018,z);uv.push(x/46,-z/46);colors.push(c.r,c.g,c.b);
@@ -499,6 +512,7 @@ function rivieraTownHorizon() {
     }
   }
   rivieraBasilica(-62, 44);
+  if(qLevel>=2)vellaraHillFarms();
   for (let k = 0; k < 46; k++) {
     const a = RND() * Math.PI * 2, r = 46 + RND() * 60;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -510,4 +524,32 @@ function rivieraTownHorizon() {
   }
   // Original 18 cones each sampled angle, radius, height, width and tint.
   rivieraAdvance(18 * 5);
+}
+
+// Terracotta roofs between the olive groves echo the terraces seen across
+// the water at Pier 07. Sink the foundations into the downhill side so
+// a change in tessellation cannot lift the buildings off the hillside.
+function vellaraHillFarms(){
+  const r=rng32(5036),walls=["#c0ae88","#cbbca6","#ccc3ad","#c78960"];
+  for(let k=0;k<24;k++){
+    const axis=k%2===0,sign=k%4<2?-1:1;
+    const distance=HALF+110+r()*59;
+    const slope=sign*distance,centre=distance*((k>>2)-2.55+r()*.55)/3.35;
+    for(let j=0;j<4;j++){
+      const tangent=centre+j*10+r()*1.5,radial=slope+(j%2)*8+4*r();
+      const x=axis?tangent:radial,z=axis?radial:tangent;
+      const w=6+2*r(),d=6+2*r(),y=rivieraHeight(x,z);
+      const top=y+6.7+r()*4.1,wall=walls[Math.floor(4*r())];
+      const corners=[];
+      for(const i of [-1,1])for(const n of [-1,1])corners.push(rivieraHeight(x+i*w*.5,z+n*d*.5));
+      if(y<19||Math.max(...corners)>top-1.2)continue;
+      const bottom=Math.min(...corners)-6;
+      box("plaster",w,top-bottom,d,x,(top+bottom)*.5,z,wall,{tu:3});
+      gableRoof(x-w*.5,x+w*.5,z-d*.5,z+d*.5,top,axis,1.75,.35,wall);
+      const front=face('farm',x-(axis?0:sign*w*.5),z-(axis?sign*d*.5:0),axis?0:-sign,axis?-sign:0,axis?w:d);
+      for(let row=0;row<2;row++)for(const u of [-2,0,2]){
+        fbox("plain",front,u,top-1.76-row*2.86,.04,.86,1.32,.14,"#403933");
+      }
+    }
+  }
 }

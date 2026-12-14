@@ -30,7 +30,6 @@ namespace {
 constexpr float PI = 3.141592653589793f;
 constexpr float FAR = 1.e28f;
 constexpr int MAX_BOUNCES = 12;
-constexpr int NX = 12, NY = 4, NZ = 17;
 struct V {
     float x=0, y=0, z=0;
     float operator[](int i) const {return i==0?x:i==1?y:z;}
@@ -46,12 +45,20 @@ V unit(V v) {return v*(1.f/std::sqrt(dot(v,v)));}
 V lo(V a,V b) {return {std::min(a.x,b.x),std::min(a.y,b.y),std::min(a.z,b.z)};}
 V hi(V a,V b) {return {std::max(a.x,b.x),std::max(a.y,b.y),std::max(a.z,b.z)};}
 constexpr float eps = .00125f;
-const V sun = unit({.58f,.62f,-.53f});
-const V sunRadiance = V{3.6f,2.95f,2.2f}*(1.f/PI);
+// Defaults reproduce Pier 07 byte-for-byte. Classic exports a scene-specific
+// probe grid and sun. No worker writes configuration once tracing begins.
+struct Environment {
+    int nx=12,ny=4,nz=17;
+    V origin{-11,.5f,-19},step{2,2,2};
+    V sun=unit({.58f,.62f,-.53f});
+    V sunRadiance=V{3.6f,2.95f,2.2f}*(1.f/PI);
+    V horizon{.475f,.505f,.545f},falloff{.16f,.119f,.041f};
+};
+Environment env;
 V sky(V d) {
     if (d.y < 0) return {};
     // A bright horizon and cool zenith. The sun disk is sampled separately.
-    return V{.475f,.505f,.545f} - V{.16f,.119f,.041f}*d.y;
+    return env.horizon - env.falloff*d.y;
 }
 struct Box {
     V mn{FAR,FAR,FAR}, mx{-FAR,-FAR,-FAR};
@@ -349,13 +356,13 @@ V incident(const BVH& tree,V p,V d,const Sample& sample,const Sample& rot,int de
         V n=dot(h->n,d)<0?h->n:h->n*(-1);
         p=p+d*distance+n*eps;
         weight=weight*h->kd;
-        float cosine=dot(n,sun);
+        float cosine=dot(n,env.sun);
         // The receiver's direct sun is deliberately left for the realtime
         // shadow pass. Only subsequent diffuse surfaces sample the sun here.
         if(cosine>0){
             float limit=FAR;
-            if(!tree.trace<true>(Ray(p,sun),limit))
-                radiance=radiance+weight*sunRadiance*cosine;
+            if(!tree.trace<true>(Ray(p,env.sun),limit))
+                radiance=radiance+weight*env.sunRadiance*cosine;
         }
         d=direction(n,sample[k+1],rot[k+1]);
     }
@@ -389,16 +396,38 @@ int integer(const char* token,int min,int max){
     if(end==token||*end||n<min||n>max)throw std::runtime_error("invalid integer option");
     return int(n);
 }
+Environment loadEnvironment(const char* file){
+    std::ifstream in(file);
+    Environment e;
+    V zenith;
+    in>>e.nx>>e.ny>>e.nz;
+    read3(in,e.origin);read3(in,e.step);
+    read3(in,e.sun);read3(in,e.sunRadiance);
+    read3(in,e.horizon);read3(in,zenith);
+    std::string extra;
+    if(!in || e.nx<1 || e.nx>128 || e.ny<1 || e.ny>32 || e.nz<1 || e.nz>128 ||
+       !valid(e.origin,-10000,10000) || !valid(e.step,.001f,1000) ||
+       !valid(e.sun,-1,1) || dot(e.sun,e.sun)<1.e-10f || e.sun.y<=0 ||
+       !valid(e.sunRadiance,0,100) || !valid(e.horizon,0,100) ||
+       !valid(zenith,0,100) || in>>extra)
+        throw std::runtime_error("invalid probe lattice or environment lighting");
+    e.sun=unit(e.sun);
+    e.sunRadiance=e.sunRadiance*(1.f/PI);
+    e.falloff=e.horizon-zenith;
+    return e;
+}
 } // namespace
 
 int main(int argc,char** argv) try {
-    if(argc<4||argc>7){
-        std::cerr<<"usage: bake SCENE.txt LIGHTMAP.bin PROBES.bin [samples=768] [bounces=5] [threads=4]\n";
+    if(argc<4||argc>8){
+        std::cerr<<"usage: bake SCENE.txt LIGHTMAP.bin PROBES.bin [samples=768] [bounces=5] [threads=4] [environment.txt]\n";
         return 2;
     }
     int spp=argc>4?integer(argv[4],1,65536):768;
     int depth=argc>5?integer(argv[5],0,MAX_BOUNCES):5;
     int threads=argc>6?integer(argv[6],1,128):4;
+    if(argc==8)env=loadEnvironment(argv[7]);
+    const int NX=env.nx,NY=env.ny,NZ=env.nz;
     const auto start=std::chrono::steady_clock::now();
     std::ifstream scene(argv[1]);
     int width,count;
@@ -434,7 +463,7 @@ int main(int argc,char** argv) try {
                 }else{
                     int i=j-texels;
                     Sample rot=scramble(mixBits(i+0x13450000u),depth);
-                    V p{float(i%NX)*2-11,.5f+2*(i/NX%NY),float(i/(NX*NY))*2-19};
+                    V p=env.origin+env.step*V{float(i%NX),float(i/NX%NY),float(i/(NX*NY))};
                     V* c=coefficients.data()+i*4;
                     for(const auto& s:seq){
                         V d=direction({},s[0],rot[0],true);

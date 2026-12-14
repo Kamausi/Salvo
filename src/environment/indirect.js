@@ -1,0 +1,60 @@
+// Static transport from the same opaque world batches that Classic draws.
+// One linear RGBA8 texture contains a floor and four height slices each of
+// RGB diffuse irradiance and signed xyz moments. Only the active map decodes.
+const CLASSIC_GI=@@SALVO_INCLUDE:assets/environment/lighting/bindings.js@@;
+const indirectField=(()=>{
+  const raw=new Uint8Array(128*192*4);
+  const tex=new THREE.DataTexture(raw,128,192,THREE.RGBAFormat,THREE.UnsignedByteType);
+  tex.name='Classic / diffuse light and directional probes';
+  tex.minFilter=tex.magFilter=THREE.LinearFilter;
+  tex.generateMipmaps=false;
+  SHARED_TEX.add(tex);
+  let current=-1;
+  const params={value:new THREE.Vector2()};
+  const uniforms={uIndirectLight:{value:tex},uIndirectExtent:params};
+  function load(id,half,weather){
+    // Each texel is integrated against the level's own sun and skylight.
+    // In rain the direct bounce is less prominent but occlusion persists.
+    params.value.set(1/(2*half),weather===1?.53:.77);
+    if(!CLASSIC_GI[id]){params.value.y=0;current=-1;return;}
+    if(id===current)return;
+    const data=atob(CLASSIC_GI[id]);
+    if(data.length!==raw.length)throw new Error('Invalid indirect light atlas for '+id);
+    for(let i=0;i<data.length;i++)raw[i]=data.charCodeAt(i);
+    tex.needsUpdate=true;
+    current=id;
+  }
+  return {load,uniforms,get id(){return current;}};
+})();
+
+const GI_GLSL=`
+  uniform sampler2D uIndirectLight;
+  uniform vec2 uIndirectExtent;
+  vec3 classicIndirect(vec3 pos,vec3 n) {
+    vec2 room=pos.xz*uIndirectExtent.x+.5;
+    float edge=max(abs(room.x-.5),abs(room.y-.5));
+    if(uIndirectExtent.y<=0. || edge>=.51)return vec3(1.);
+    vec2 pixel=vec2(1./128.,1./192.);
+    vec3 light;
+    if(pos.y<.095 && n.y>.72) {
+      vec2 plane=clamp(room*128.,vec2(.5),vec2(127.5));
+      light=texture2D(uIndirectLight,plane*pixel).rgb*(255./128.);
+    } else {
+      // Offset into free space to avoid looking up a probe inside the wall.
+      vec2 xz=clamp(room*32.+n.xz*.44,vec2(.5),vec2(31.5));
+      float band=clamp((pos.y+.24*n.y-.5)*.4,0.,3.);
+      vec2 a=vec2(xz.x+32.*floor(band),128.+xz.y)*pixel;
+      vec2 b=a+vec2(.25*step(band,2.9999),0.);
+      vec2 moment=vec2(0.,32./192.);
+      vec3 base=mix(texture2D(uIndirectLight,a).rgb,
+                    texture2D(uIndirectLight,b).rgb,fract(band))*(255./128.);
+      vec3 axis=mix(texture2D(uIndirectLight,a+moment).rgb,
+                    texture2D(uIndirectLight,b+moment).rgb,fract(band));
+      axis=(axis*255.-128.)/96.;
+      light=base+vec3(dot(axis,n));
+    }
+    float interior=1.-smoothstep(.47,.51,edge);
+    float amount=uIndirectExtent.y*interior*(1.-smoothstep(8.,13.,pos.y));
+    return mix(vec3(1.),clamp(light,vec3(.17),vec3(1.57)),amount);
+  }
+`;

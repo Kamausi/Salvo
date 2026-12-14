@@ -118,15 +118,17 @@ function atmosphereDome(t){
 
 // Project the cloud field onto textured opaque surfaces.
 function atmosphereSurface(sh){
+  Object.assign(sh.uniforms,indirectField.uniforms);
   sh.uniforms.uSkyField={value:atmosphereTile};
   sh.uniforms.uSkySun={value:SUN};
   sh.uniforms.uSkyGround={value:hemi.groundColor};
   sh.uniforms.uSkyAmount=atmosphereCoverage;
-  sh.fragmentShader=`uniform sampler2D uSkyField;
+  sh.fragmentShader=GI_GLSL+`uniform sampler2D uSkyField;
     uniform vec3 uSkySun,uSkyGround;
     uniform float uSkyAmount;
   `+sh.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
     vec3 sitePoint=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
+    reflectedLight.indirectDiffuse*=classicIndirect(sitePoint,normal*mat3(viewMatrix));
     // Sample a stationary cloud sheet above the map along the solar vector.
     vec2 at=sitePoint.xz+(54.-sitePoint.y)*uSkySun.xz/max(.12,uSkySun.y);
     float overcast=texture2D(uSkyField,at*.0024+.23*uSkySun.xz).r;

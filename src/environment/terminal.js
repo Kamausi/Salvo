@@ -335,6 +335,16 @@ function terminalEntrance(fa,index) {
   fbox("metal",fa,-2.115,3.8,.061,1.297,.033,.038,"#777874");
   fbox("metal",fa,-1.476,3.8,.073,.269,.275,.155,p.edge);
   fbox("metal",fa,-1.476,3.8,.156,.265,.261,.031,"#8b8e86");
+  fbox("metal",fa,-1.476,3.949,.095,.297,.023,.212,p.zinc);
+  terminalPanel("ferroEnamel",fa,-1.479,3.841,.173,.199,.071,[640,384,384,192]);
+  for(const x of [-1.574,-1.372])
+    fbox("metal",fa,x,3.717,.173,.015,.016,.007,p.edge);
+  // A service loop turns down from the isolator to the canopy lamps.
+  const bow=new THREE.CubicBezierCurve3(
+    new THREE.Vector3(-1.525,3.688,.077),new THREE.Vector3(-1.498,3.087,.189),
+    new THREE.Vector3(-1.797,3.725,.134),new THREE.Vector3(-1.835,2.782,.084));
+  fput("plain",new THREE.TubeGeometry(bow,11,.014,5,false),fa,0,0,0,p.seal);
+  fbox("metal",fa,-1.844,2.823,.087,.079,.091,.062,p.edge);
   for(const x of [-2.55,-1.751])fbox("metal",fa,x,3.797,.08,.026,.066,.048,p.edge);
 }
 
@@ -411,6 +421,9 @@ function terminalElevation(g,w,h,light) {
       panel(-3,-2.69,3.3,1.447,shadow);
       streak(-2.25,-7.5,1.97,.129,true);streak(-1.69,-7.42,1.46,.097,true);
       streak(-2.73,-3.82,1.08,.08,false);
+      streak(-1.432,-3.84,.811,.046,true);
+      // Warm old oxide under chipped sill fasteners and the clock feet.
+      for(const x of [.183,.926,1.712,2.512])streak(x,-7.038,.73,.085,true);
     }
     // Old moisture rises in irregular blotches above the splash zone.
     const edge=g.createLinearGradient(0,-.887,0,0);
@@ -482,7 +495,7 @@ function terminalMasonry(fa) {
 function terminalGlaze(g,w,h) {
   const rand=rng32(34361);
   const grad=g.createLinearGradient(0,0,0,h);
-  for(const [k,v] of [[0,"#415064"],[.47,"#827773"],[.7,"#485468"],[1,"#242a31"]])grad.addColorStop(k,v);
+  for(const [k,v] of [[0,"#415064"],[.42,"#b8907a"],[.7,"#545666"],[1,"#242a31"]])grad.addColorStop(k,v);
   g.fillStyle=grad;g.fillRect(0,0,w,h);
   for(let j=0;j<1450;j++){
     const i=rand()*w,y=rand()*h;
@@ -532,7 +545,7 @@ function terminalOfficeBay(fa,floor,seed) {
   const mat=MAT.ferroGlaze;
   if(!mat.transparent){
     mat.transparent=true;mat.opacity=.455;mat.depthWrite=false;
-    mat.emissiveMap=mat.map;mat.emissive.setRGB(.285,.396,.488);
+    mat.emissiveMap=mat.map;mat.emissive.setRGB(.323,.384,.422);
   }
   freightMaterial("ferroInterior",512,256,terminalPartition,0,0,.86);
   const rear=MAT.ferroInterior;
@@ -541,10 +554,16 @@ function terminalOfficeBay(fa,floor,seed) {
   }
   const {left,right,n,y}=terminalSpan(fa.W,floor);
   const w=right-left,m=(right+left)/2,pitch=w/n;
-  const p=TERMINAL, lit=fa.W===6||hash3(seed,floor,2,91)>.623;
+  const p=TERMINAL, lit=fa.W===6||floor===1||hash3(seed,floor,2,91)>.623;
   // Masonry reveals, sill pan and rolled steel beads.
   fbox("plain",fa,m,y,-1.12,w+.18,1.68,.11,lit?"#524639":"#18232d");
-  if(lit)terminalPanel("ferroInterior",fa,m,y,-1.052,w,1.351,[0,0,512,256]);
+  if(lit){
+    // Change the visible part of the partition with the storey. The
+    // shallow office below has files and a long desk behind its glazing.
+    const slice=[[0,0,282,256],[0,0,512,256],[202,0,310,256]][floor];
+    terminalPanel("ferroInterior",fa,m,y,-1.052,w,1.351,slice);
+    if(!floor)fbox("planks",fa,m,y-.367,-.62,w-.079,.046,.487,"#c5b295",{tu:1.82});
+  }
   for(const s of [-1,1]){
     fbox("conc",fa,m,y+s*.735,-.54,w+.17,.117,1.137,lit?"#918778":"#586067",{tu:1.82});
     fbox("conc",fa,m+s*(w*.5+.045),y,-.54,.094,1.472,1.137,"#88867e",{tu:1.25});
@@ -568,6 +587,13 @@ function terminalOfficeBay(fa,floor,seed) {
       const height=.235+r*.219;
       fbox("metal",fa,u,y-.66+height*.5,-.743,pitch*.846,height,.287,r>.79?"#393935":"#232d33");
       fbox("plain",fa,u,y-.737+height,-.592,.2,.047,.015,"#827663");
+    }
+    if(floor&&r<.205){
+      // Tilted aluminium blind slats just inside the glass.
+      const drop=Math.floor(4+36*r);
+      for(let k=0;k<drop;k++)
+        fbox("metal",fa,u,y+.589-k*.057,-.187,pitch-.057,.008,.067,"#ada892",{rx:.514});
+      fbox("metal",fa,u,y+.61-drop*.057,-.19,pitch-.052,.033,.047,p.zinc);
     }
     if(!floor&&r<.42){
       fbox("metal",fa,u,y-.612,-.658,pitch*.94,.064,.393,"#937e63");
@@ -604,8 +630,86 @@ function terminalPlant(fa) {
   fbox("metal",fa,1.962,3.189,.468,.095,.053,.014,"#67352a");
 }
 
+// The shallow return pallet leans beneath the dispatch sill. Draw actual
+// daylight through the slats and runners. Feet, top and nail heads all
+// follow the same rake and stay inside the 23 cm door ironwork envelope.
+function terminalSkid(fa,u) {
+  const p=TERMINAL;
+  const board=(mat,x,y,d,w,h,t,c,o={})=>
+    fbox(mat,fa,u+x,y+.075*d,.141-.075*y+d,w,h,t,c,{rx:-.075,tu:1.56,...o});
+  for(const x of [-.543,0,.543]){
+    board("planks",x,.43,-.04,.121,.86,.027,"#ab9580");
+    for(const y of [.063,.419,.798])
+      board("ply",x,y,.002,.115,.112,.062,"#c1a387");
+    board("ply",x,.428,.044,.117,.856,.027,"#bba38a");
+  }
+  const tones=["#a69173","#d2b390","#faf0cd","#bfa381","#fce6c2","#decca9"];
+  for(let i=0;i<6;i++){
+    const y=.067+i*.1446;
+    board(i===1||i===4?"ply":"planks",0,y,.068,1.23-(i===3?.04:0),i%5?.098:.128,.023,tones[i],{tu:1.091+i*.227});
+    for(const x of [-.552,.017,.537])board("metal",x,y,.08,.013,.013,.004,p.edge);
+  }
+  board("docket",-.289,.794,.081,.203,.105,.003,"#c3b598",{stretch:true,rz:.032});
+  board("metal",.424,.424,.083,.024,.845,.004,"#485651");
+  board("metal",.424,.611,.089,.033,.066,.01,p.zinc);
+}
+
+// Return-side isolator and strapped conduit on the wide
+// concrete pier clear of the opening. The two cable runs meet the plant.
+function terminalService(fa) {
+  const u=-fa.W*.5+.255,p=TERMINAL;
+  fbox("metal",fa,u,1.645,.091,.389,.681,.163,p.edge);
+  fbox("metal",fa,u,1.646,.171,.371,.657,.041,"#a2a399");
+  fbox("metal",fa,u,2.013,.123,.429,.034,.209,p.zinc,{rx:.058});
+  for(const y of [1.42,1.863])fbox("metal",fa,u-.193,y,.169,.034,.089,.035,p.zinc);
+  fbox("metal",fa,u+.14,1.617,.198,.031,.123,.023,p.edge);
+  for(let i=0;i<4;i++)fbox("metal",fa,u-.028,1.385+i*.028,.197,.211,.011,.014,"#494848",{rx:-.2});
+  fbox("metal",fa,u,1.831,.195,.137,.131,.009,"#d4a037",{rz:Math.PI*.25});
+  fbox("metal",fa,u,1.834,.201,.021,.078,.006,p.seal);
+  fbox("metal",fa,u,1.773,.201,.021,.019,.006,p.seal);
+  for(const s of [-1,1]){
+    const x=u+s*.071;
+    for(const [y,h] of [[.674,1.296],[2.561,1.114]]){
+      fput("metal",new THREE.CylinderGeometry(.021,.021,h,7),fa,x,y,.063,s>0?"#717b75":"#595b59");
+    }
+    for(const y of [1.286,2.056,3.067]){
+      fput("metal",new THREE.CylinderGeometry(.031,.031,.056,7),fa,x,y,.063,p.edge);
+    }
+  }
+  fbox("metal",fa,-1.06,3.097,.063,4.572,.033,.037,"#707671");
+  for(const y of [.225,.813,2.572])fbox("metal",fa,u,y,.061,.219,.027,.103,p.zinc);
+}
+
+// Vary the height, bend and fall of individual drain-edge reeds without
+// calling the map generator's random stream or adding a foliage material.
+function terminalSedge(fa,u,length,height,out=.104) {
+  const rand=rng32(Math.floor(hash3(fa.cx,fa.cz,u,271)*4294967295));
+  const blades=[[],[],[]];
+  for(let i=0;i<Math.ceil(length*35);i++){
+    const t=rand()-.5,x=t*length,z=out+(rand()-.5)*.089;
+    const h=height*(.17+.84*rand())*(1-t*t*2.36);
+    const w=.005+rand()*.017,dx=(rand()-.5)*Math.min(h*1.181,.247),dz=(rand()-.25)*Math.min(.104,h*.65);
+    // Rounded dock leaves grow along the sheltered base of the reeds.
+    const dock=i%4===0, tip=dock?h*.76:h;
+    const mx=x+dx*.287,mz=z+dz*.334,my=tip*.63,fan=Math.min(tip*.238,w*(dock?2.4:1));
+    const P=blades[dock?2:Math.floor(rand()*3)], root=Math.min(w,fan*.72);
+    P.push(x-root,0,z,x+root,0,z,mx+fan,my,mz,mx-fan,my,mz,x+dx,tip,z+dz);
+  }
+  for(let i=0;i<blades.length;i++){
+    if(!blades[i].length)continue;
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(blades[i],3));
+    const index=[];
+    for(let n=0;n<geo.attributes.position.count;n+=5)index.push(n,n+1,n+2,n,n+2,n+3,n+3,n+2,n+4);
+    geo.setIndex(index);
+    geo.computeVertexNormals();
+    fput("leaf",geo,fa,u,.002,0,["#7c9a3a","#c8ae5d","#58803a"][i]);
+  }
+}
+
 function office(b) {
   terminalMaterials();
+  packingMaterials();
   const p=TERMINAL,{w,d,cx,cz,h}=b,dispatch=cx<0?0:1;
   // Keep the opaque core and roof inside the original simulation box.
   box("conc",w-2.47,h,d-2.47,cx,h/2,cz,"#514e47",{tu:2.75,ao:true,segH:16});
@@ -617,7 +721,17 @@ function office(b) {
       continue;
     }
     terminalMasonry(fa);
-    if(fa.W===6)terminalEntrance(fa,dispatch);
+    if(fa.W===6){
+      terminalEntrance(fa,dispatch);
+      terminalSkid(fa,dispatch?1.068:1.506);
+      terminalSedge(fa,2.516,.627,.366,.154);
+      terminalSedge(fa,.379,.647,.165,.146);
+    }else{
+      terminalService(fa);
+      terminalSedge(fa,3.073,.637,.464,.174);
+      terminalSedge(fa,1.875,1.363,.226);
+      terminalSedge(fa,-2.738,.746,.334);
+    }
     for(let k=0;k<3;k++)terminalOfficeBay(fa,k,seed);
     terminalPlant(fa);
     if(fa.W===7)yardLamp(fa,-2.3,3.315);
@@ -626,6 +740,16 @@ function office(b) {
   box("metal",w+.064,.066,d+.064,cx,h-.012,cz,p.lacquer);
   box("conc",w+.046,.445,d+.046,cx,h+.229,cz,p.concrete,{tu:2.5});
   box("metal",w+.15,.073,d+.15,cx,h+.469,cz,p.lacquer);
+  // Tie-off brackets on the parapet retain the roof conductor.
+  for(const s of [-1,1]){
+    const z=cz+s*(d*.5-.036);
+    box("metal",w-.244,.023,.024,cx,h+.613,z,p.zinc);
+    for(const i of [-1,0,1]){
+      const x=cx+i*(w*.5-.146);
+      box("metal",.072,.141,.079,x,h+.561,z,p.edge);
+      box("metal",.11,.049,.112,x,h+.64,z,"#624937");
+    }
+  }
   for(let i=-1;i<=1;i++){
     const x=cx+i*1.68;
     box("metal",1.258,.808,.998,x,h+.405,cz-1.5,p.zinc);
@@ -670,6 +794,27 @@ function terminalShutter(g,w,h) {
 function rollerDoor(fa,S,number) {
   const p=TERMINAL;
   freightMaterial("ferroRoll",512,512,terminalShutter,.32,.14,.66);
+  // Falloff from the service lamp catches the upper bevel of each slat.
+  // Store the bounce on the existing shutter atlas with no extra draw.
+  const roll=MAT.ferroRoll;
+  if(!roll.emissiveMap){
+    roll.emissiveMap=canvasTex(256,256,(g,w,h)=>{
+      const pool=g.createRadialGradient(w*.5,-24,8,w*.5,-24,169);
+      pool.addColorStop(0,"#ffe6ba");pool.addColorStop(.4,"#c49058");
+      pool.addColorStop(.86,"#452016");pool.addColorStop(1,"#000000");
+      g.fillStyle=pool;g.fillRect(0,0,w,h);
+      for(let y=0;y<h;y+=8){
+        g.fillStyle="#0d0b0a9c";g.fillRect(0,y,w,1);
+        g.fillStyle="#0d0b0a33";g.fillRect(0,y+1,w,1);
+      }
+      const occlusion=g.createLinearGradient(0,0,0,h);
+      occlusion.addColorStop(0,"#000000");
+      occlusion.addColorStop(.17,"#00000000");
+      g.fillStyle=occlusion;g.fillRect(0,0,w,h);
+    });
+    roll.emissive.setRGB(.185,.155,.108);
+    SHARED_TEX.add(roll.emissiveMap);
+  }
   fbox("ferroRoll",fa,0,1.95,.044,3.61,3.9,.057,S.door,{stretch:true});
   fbox("metal",fa,0,4.12,.201,3.946,.447,.401,p.edge);
   fbox("metal",fa,0,4.129,.382,3.814,.346,.079,S.trim);
@@ -733,6 +878,10 @@ function shed(b,S,onlyFace) {
     const bay=mid&&fa.W>=8, seed=Math.floor(hash3(fa.cx,h,fa.cz,23)*31);
     if(bay)rollerDoor(fa,S,onlyFace?-1:(firstBay+side)%16);
     const gable=ridgeX?!!fa.nx:!!fa.nz;
+    if(bay){
+      terminalSedge(fa,-2.549,.56,.217,.137);
+      if(seed%3!==0)terminalSedge(fa,2.678,.863,.324,.137);
+    }
     if(gable) terminalGable(fa,h,S);
     else {
       fbox("metal",fa,0,h-.136,.327,fa.W+.416,.164,.13,S.trim);

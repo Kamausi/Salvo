@@ -27,7 +27,7 @@ python3 tools/bundle.py
 python3 tools/environment_assets.py
 python3 tools/test_environments.py --out /tmp/classic --width 1280 --height 720
 python3 tools/test_environments.py --out /tmp/wet --tier 3 --rain --maps 0 1 4 6 0 --shots 1
-python3 tools/test_environments.py --out /tmp/targets --tier 3 --targets --width 1280 --height 720
+python3 tools/test_environments.py --out /tmp/targets --tier 3 --targets --breakables --width 1280 --height 720
 python3 tools/test_sublevel_environment.py --out /tmp/ward --width 1920 --fov 60 --views transfer transfer-deep --play
 python3 tools/visual_review.py --collect /tmp/targets /tmp/ward --tiles
 python3 tools/bundle.py
@@ -44,3 +44,38 @@ For a second-build review, run the default three cameras per map against both HT
 The primary art is procedural geometry and shader work in [src/environment](../../src/environment). The stone, timber, ground and wall scans come from Poly Haven, licensed CC0. See [common](../../src/assets/environment/common/CREDITS.txt), [coastal](../../src/assets/environment/riviera/CREDITS.txt) and [desert](../../src/assets/environment/oasis/CREDITS.txt) credits. Their manifests contain the source URLs and hashes. To verify the cook, save each original JPEG under its URL basename and run `python3 tools/environment_assets.py --originals /path/to/originals`.
 
 The two Vellara areas have separate loading boundaries. Classic still runs the bundled WASM simulation and retains its original solid facades. Pier 07 uses its own traversable workshops, skirmish and baked lighting. The Classic wet streets and Varn river use one scene reflection at a time on supported quality tiers. The transfer hall has a separate local material response. Captures validate the camera, geometry and render path. They do not measure frame pacing on the target hardware.
+
+## One-location lighting and camera review
+
+Work on one level from the scene export through the final camera check. For Vellara's old town, start in the repository root. Use the same Chromium build for comparisons. The exporter requires the offline Chromium setup above. The tracer needs a C++17 compiler. Its temporary executable must live on a volume which allows execution.
+
+```sh
+work=$(mktemp -d)
+python3 tools/test_environments.py --source --map vellara --tier 3 --export-light --out "$work/geometry"
+python3 tools/bake_environments.py --source "$work/geometry" --maps vellara
+python3 tools/test_environments.py --source --map vellara --tier 3 --coverage --breakables --width 1280 --height 720 --out "$work/eyes"
+```
+
+For an offline, keyboard-navigable comparison, run `python3 tools/angle_review.py "$work/eyes" angles.html`.
+
+Review all eight PNGs. The first matches the visual target, the next four turn the camera in 72-degree increments at the same native eye position. Three further compositions check the walking routes. Confirm the foreground, the opposite sides of the buildings and the way the light falls at the feet of objects. These are sample points. A successful run cannot certify every possible player angle.
+
+Once reviewed, publish just this location.
+
+```sh
+python3 tools/visual_review.py --update "$work/eyes"
+python3 tools/bake_environments.py
+python3 tools/test_environment_lighting.py
+python3 tools/bundle.py
+python3 tools/bundle.py --check
+```
+
+Use the level key in place of `vellara` for another Classic location. For Sublevel Five, the same `--update` command takes the output of the desktop transfer test instead. Each replacement saves its own capture hash. The original collection hash identifies the initial review, before later per-location replacements.
+
+### Light transport
+
+`tools/export_lighting.js` traverses the actual Classic level once after the seeded geometry and surface maps have loaded. It exports opaque, stationary world triangles near the play area, tinting their albedo by sampled linear texture color. The atlas uses the flat native floor, avoiding coincident layers of pavement. Cutouts, instances, breakable parts, small trim and moving objects are omitted. The tracer handles skylight and indirect sunlight. The game still draws the direct sun, real-time shadows, rain and the planar reflection. In rain, the indirect contribution is reduced.
+
+The same BVH tracer as [Pier 07](../../modes/pier-07/tools/bake.cpp) reads an optional seven-line environment file. In order it supplies lattice counts, origin, spacing, sun direction, sun intensity in linear RGB, horizon and zenith. Defaults keep the separate Pier 07 bake unchanged. Each Classic bake uses 768 samples and five diffuse bounces, for 15,728,640 primary paths. The 128 × 128 horizontal irradiance map occupies the first 128 rows of a 128 × 192 linear RGBA8 texture. Rows 128–159 store four 32 × 32 probe slices at 0.5, 3, 5.5 and 8 m. Rows 160–191 store the signed first-order luminance moments. RGB is measured relative to the upward open sky integral. The shader blends bilinearly within each slice and between neighboring heights, deflecting the lookup away from walls. The result modulates the existing indirect diffuse term on textured opaque surfaces.
+
+Only the current level's 96 KiB atlas is decoded. The [manifest](../../src/assets/environment/lighting/manifest.json) records which levels have a bake, the mesh and output hashes, solar parameters and receiver counts. A level without a bake uses the existing ambient term. These are coarse probes. Expect less precise darkness near narrow openings than in the dedicated waterfront scene, which has per-face charts. Canvas texture rasterization and compiler floating-point differences may affect data hashes across machines.

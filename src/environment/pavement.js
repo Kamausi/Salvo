@@ -38,7 +38,8 @@ function markPaving(material) {
   material.userData.paving=true;
   const compile=material.onBeforeCompile;
   const key=material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey=()=>key()+'|paving';
+  const apron=material===MAT.workingApron;
+  material.customProgramCacheKey=()=>key()+(apron?'|apron':'|paving');
   material.onBeforeCompile=function(sh,r){
     compile.call(this,sh,r);
     Object.assign(sh.uniforms,pavingUniforms,{
@@ -49,6 +50,7 @@ function markPaving(material) {
       uniform sampler2D uRunoff,uPavingReflection;
       uniform vec3 uOvercast;
       uniform float uFountain,uStandingWater,uPavingValid,uSeconds;
+      ${apron?ferroDrainageGLSL:''}
     `+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       vec3 groundPos = (-vViewPosition - viewMatrix[3].xyz)*mat3(viewMatrix);
       vec2 xz = groundPos.xz;
@@ -56,12 +58,16 @@ function markPaving(material) {
       vec3 edges=texture2D(uRunoff,xz*.29+.081*flow.gb).rgb;
       // The square stays damp near the basin. Sun and wind dry the
       // exposed stone first, leaving thin irregular films in the joints.
-      float spray=uFountain*(1.-smoothstep(2.25,6.35,length(xz)+2.*(flow.r-.5)));
+      // Wind carries overspray diagonally across the compass inlay. Water
+      // collects on the low side of each flagstone, with a fine ragged edge.
+      float distanceToBasin=length(xz*vec2(1.1,.88)+vec2(.31,-.23));
+      float spray=uFountain*(1.-smoothstep(3.55,8.05,distanceToBasin+2.2*(flow.r-.5)));
+      ${apron?'spray=max(spray,ferroDrainage(xz,flow,edges));':''}
       float damp=max(spray,uStandingWater);
-      float pockets=flow.r*.67+edges.r*.33;
-      float wet=damp*smoothstep(.29,.52,pockets);
-      float mirror=wet*smoothstep(.43,.61,pockets+.04*edges.g);
-      diffuseColor.rgb*=1.-.31*wet-.13*mirror;
+      float pockets=flow.r*.57+edges.r*.33+edges.g*.10;
+      float wet=damp*smoothstep(.28,.48,pockets);
+      float mirror=wet*smoothstep(.425,.538,pockets+.05*(edges.b-.5));
+      diffuseColor.rgb*=1.-.40*wet-.19*mirror;
       roughnessFactor=mix(roughnessFactor,.34-.19*mirror,wet);
     `).replace('#include <tonemapping_fragment>',`
       if(wet>.01){
@@ -69,14 +75,15 @@ function markPaving(material) {
         vec2 st=projected.xy/max(.0001,projected.w)*.5+.5;
         vec2 surface=(normal*mat3(viewMatrix)).xz;
         vec2 ripple=texture2D(uRunoff,xz*.68+uSeconds*vec2(.029,-.014)).gb-.5;
-        st += surface*.024 + (edges.gb-.5)*.016 + .009*damp*ripple;
+        st += surface*.032 + (edges.gb-.5)*.029 + .015*damp*ripple;
         float rim=min(min(st.x,st.y),min(1.-st.x,1.-st.y));
         float valid=uPavingValid*step(.001,projected.w)*smoothstep(0.,.055,rim);
         vec3 reflected=uOvercast;
         if(valid>0.)reflected=mix(reflected,texture2D(uPavingReflection,st).rgb,valid);
         float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
         float fresnel=.025+.975*pow(grazing,5.);
-        float weight=wet*(.025+.115*mirror+fresnel*(.45+.31*mirror));
+        float weight=wet*(.018+.055*mirror+fresnel*(.27+.30*mirror));
+        weight+=valid*mirror*(.245+.15*fresnel);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected,weight);
       }
       #include <tonemapping_fragment>`);

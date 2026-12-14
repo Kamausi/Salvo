@@ -284,3 +284,77 @@ function container(b) {
       box("metal",.156,.142,.156,x,y,z,"#47443f");
   }
 }
+
+// Short covered rail wagons. The original single livery choice stays in
+// the map stream. Brake wheels face the crossing, ladders stay within the
+// end frame, and the two inner buffer pairs meet across the 40 cm gap.
+function boxcar(b) {
+  terminalMaterials();
+  const col=pick(["#6e3b2a","#4a5a6a","#7a4a2a","#5a5d44"]);
+  const edge=mixHex(col,"#e0bd8d",.285), oxide=mixHex(col,"#301c12",.53);
+  const steel="#414449",iron="#27292d",zinc="#938e80",yellow="#ddae55";
+  const x=b.cx,z=b.cz,h=b.h,length=b.w,width=b.d;
+  const body=h-1.204,mid=1.074+body*.5;
+  gantryMaterials();
+  freightBatch();
+  box("ferroSkin",length-.24,body,width-.24,x,mid,z,col,{tu:2.32});
+  box("gantryFinish",length,.149,width,x,h-.0745,z,"#7b7468",{tu:1.38});
+  box("metal",length,.183,width,x,.992,z,steel);
+  box("plain",length-.18,.456,1.73,x,.698,z,iron);
+  // The wheels sit on the 26 cm rail heads, centered on the 1.44 m gauge.
+  for(const s of [-1,1]){
+    const axle=x+s*length*.296;
+    put("metal",new THREE.CylinderGeometry(.085,.085,2.287,8),axle,.62,z,iron,{rx:Math.PI/2});
+    for(const t of [-1,1]){
+      const tire=z+t*.72;
+      put("metal",new THREE.CylinderGeometry(.36,.36,.174,16),axle,.62,tire,steel,{rx:Math.PI/2});
+      put("metal",new THREE.CylinderGeometry(.32,.32,.027,12),axle,.62,tire+t*.094,iron,{rx:Math.PI/2});
+      box("metal",.247,.229,.268,axle,.619,z+t*1.09,"#615c53");
+      box("metal",.721,.128,.136,axle,.813,z+t*1.09,steel);
+    }
+  }
+  for(const f of facesOf(b)){
+    const panel=(key,u,y,out,w,a,d,tint,angle=0)=>
+      fbox(key,f,u,y,out,w,a,d,tint,{tu:1.24,tv:2.84,rz:angle});
+    for(const sign of [-1,1])
+      panel("gantryFinish",sign*(f.W*.5-.078),mid,-.076,.154,body,.151,edge);
+    panel("metal",0,h-.158,-.024,f.W,.048,.058,oxide);
+    panel("metal",0,1.127,-.031,f.W,.083,.081,oxide);
+    if(f.nx){
+      // Pressed ends, yellow grab irons and transverse buffer beam.
+      for(let i=0;i<7;i++){
+        const y=1.358+i*.356;
+        panel("gantryFinish",0,y,-.079,f.W-.252,.134,.09,edge);
+      }
+      for(const sign of [-1,1]){
+        panel("metal",sign*.845,.882,.072,.233,.249,.145,iron);
+        panel("metal",sign*.845,.882,.169,.34,.283,.056,steel);
+      }
+      panel("metal",0,.784,.039,.315,.275,.419,iron);
+      if(f.nx*x>0)continue;
+      for(const u of [.693,1.043])panel("metal",u,2.247,-.024,.03,2.212,.037,yellow);
+      for(let k=0;k<7;k++)panel("metal",.866,1.232+k*.338,-.013,.409,.036,.034,zinc);
+      panel("metal",-.85,1.991,-.03,.044,1.633,.052,steel);
+      fput("metal",new THREE.TorusGeometry(.19,.022,5,14),f,-.85,2.141,-.003,yellow);
+      for(const angle of [0,Math.PI/3,-Math.PI/3])panel("metal",-.85,2.141,-.003,.375,.027,.031,yellow,angle);
+      terminalPanel("ferroEnamel",f,0,3.311,-.008,.886,.165,[512,96,512,96]);
+    }else{
+      // Recessed twin braces, top runner and bottom shoe of the sliding door.
+      for(const sign of [-1,1]){
+        panel("gantryFinish",sign*2.183,mid,-.071,.096,body,.114,edge);
+        panel("metal",0,mid+sign*1.19,-.044,3.13,.067,.102,steel);
+      }
+      panel("gantryFinish",0,mid,-.071,2.524,2.299,.103,mixHex(col,"#aa9b81",.176));
+      for(const sign of [-1,1]){
+        panel("metal",sign*1.204,mid,-.023,.061,2.301,.054,oxide);
+        panel("metal",0,mid+sign*1.111,-.018,2.448,.065,.045,oxide);
+        panel("gantryFinish",0,mid,-.006,3.08,.082,.021,edge,sign*.737);
+      }
+      panel("metal",1.219,2.06,-.005,.052,.478,.048,zinc);
+      panel("metal",1.222,2.06,.016,.317,.046,.028,steel);
+      const id=(b.i*7+(f.nz>0?1:0))%30;
+      freightPanel(f,-1.901,2.991,-.008,1.085,.229,"#ffffff",170*(id%6)+1,323+38*Math.floor(id/6),168,36);
+      for(let j=0;j<3;j++)panel("metal",-1.613,2.759-.07*j,-.093,.439-j*.082,.033,.022,"#bfbbaa");
+    }
+  }
+}

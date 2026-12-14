@@ -7,7 +7,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
   ROOM_RECTS,ZONE_NAMES,PROPS,glowTex,canvasTex,frameAt,lbox,lput,box,put,V3,rng32,isDisposed}) {
   const PI=Math.PI;
   const random=rng32(0x057ABE);
-  const plane=(w,h)=>new THREE.PlaneGeometry(w,h);
+  const plane=(w,h,n=1,m=1)=>new THREE.PlaneGeometry(w,h,n,m);
 
   // Keep the original generated diffuse maps usable immediately, even when a
   // browser cannot decode WebP. Decode directly from this offline document.
@@ -70,6 +70,28 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
     for(let j=0;j<2200;j++){
       const x=random()*w,y=random()*h;
       g.fillStyle='rgba(39,29,17,.11)';g.fillRect(x,y,.9+random()*2,random()*6);
+    }
+    // Hairline fractures start at the grout. Small flakes expose the darker
+    // body of the tile and a pale glazed rim, especially at floor level.
+    const chip=rng32(id==='block'?177:821);
+    for(let i=0;i<n*1.7;i++){
+      const u=Math.floor(n*chip()),v=Math.floor(n*chip());
+      const x=size*u,y=size*v;
+      g.save();g.beginPath();g.rect(x+1,y+1,size-2,size-2);g.clip();
+      g.translate(x+size*.5,y+size*.5);g.rotate(Math.floor(4*chip())*PI/2);
+      let a=size*(.67*chip()-.5),b=-size*.5;
+      g.beginPath();g.moveTo(a,b);
+      for(let k=0;k<9;k++){
+        a+=size*(chip()-.41)*.2;b+=size*(.02+chip()*.094);g.lineTo(a,b);
+      }
+      g.strokeStyle='rgba(69,41,24,.47)';g.lineWidth=.76;g.stroke();
+      if(i%3===1){
+        g.beginPath();g.moveTo(-size*.5,-size*.5);
+        for(let k=0;k<=6;k++)g.lineTo(size*(-.5+.032*k),size*(-.385-.018*k+.05*chip()));
+        g.lineTo(-.32*size,-.5*size);g.closePath();
+        g.fillStyle='#897662';g.fill();g.strokeStyle='#f0e3c8';g.stroke();
+      }
+      g.restore();
     }
     const height=canvasTex(w,h,(ctx)=>{
       ctx.fillStyle='#191919';ctx.fillRect(0,0,w,h);
@@ -171,6 +193,10 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
     }
   }
 
+  function bentTube(F,points,r,color,steps=14){
+    const curve=new THREE.CatmullRomCurve3(points.map(p=>V3(...p)));
+    lput('metal',new THREE.TubeGeometry(curve,steps,r,6,false),F,0,0,0,color);
+  }
   // Intake's old bench footprint is a two-cell transfer trolley. Casters,
   // tubular guards and mattress all fit within the same blocked volume.
   function trolley(p){
@@ -180,7 +206,8 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
       const x=e*.74,z=s*.266;
       lput('plain',new THREE.TorusGeometry(.057,.019,6,14),F,x,.078,z,'#272822');
       lput('metal',new THREE.CylinderGeometry(.041,.041,.035,10),F,x,.078,z,steel,{rx:PI/2});
-      lbox('metal',F,x,.133,z+.021*s,.033,.112,.019,steel);
+      for(const side of [-1,1])lbox('metal',F,x,.133,z+.026*side,.036,.112,.014,steel);
+      lput('metal',new THREE.CylinderGeometry(.016,.016,.089,6),F,x,.078,z,'#696357',{rx:PI/2});
       lput('metal',new THREE.CylinderGeometry(.023,.023,.534,8),F,x,.446,z,steel);
       lput('metal',new THREE.CylinderGeometry(.033,.033,.066,8),F,x,.222,z,'#54574e');
     }
@@ -188,21 +215,45 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
       for(const y of [.305,.663,.752]){
         lput('metal',new THREE.CylinderGeometry(.018,.018,1.78,8),F,0,y,s*.279,steel,{rz:PI/2});
       }
-      for(const x of [-.927,.927]){
-        lput('metal',new THREE.CylinderGeometry(.015,.015,.26,8),F,x,.823,s*.265,steel);
+      const u=.927*s;
+      bentTube(F,[[u,.681,-.265],[u,.883,-.265],[u,.946,-.243],[u,.962,-.194],
+        [u,.962,.194],[u,.946,.243],[u,.883,.265],[u,.681,.265]],.016,steel);
+      // Side brake lever, stretcher pivots and chipped socket sleeves.
+      for(const x of [-.731,.731]){
+        lput('metal',new THREE.CylinderGeometry(.047,.047,.041,8),F,x,.689,s*.299,'#535149',{rx:PI/2});
+        lbox('metal',F,x,.666,s*.326,.186,.02,.026,steel,{rz:-.3});
       }
-      lput('metal',new THREE.CylinderGeometry(.018,.018,.54,8),F,.927*s,.953,0,steel,{rx:PI/2});
+      lbox('metal',F,.319*s,.488,s*.254,.018,.754,.028,'#837d6f',{rz:s*1.053});
     }
     for(const x of [-.71,.71])lbox('metal',F,x,.307,0,.031,.033,.567,steel);
     lbox('metal',F,0,.704,0,1.85,.046,.59,'#6e726b');
     const outline=new THREE.Shape();
-    outline.moveTo(-.879,-.26);outline.lineTo(.879,-.26);outline.lineTo(.879,.26);
-    outline.lineTo(-.879,.26);outline.closePath();
-    const cushion=new THREE.ExtrudeGeometry(outline,{depth:.068,bevelThickness:.022,bevelSize:.022,bevelSegments:2});
-    lput('plain',cushion,F,0,.75,0,'#c3ba9e',{rx:-PI/2});
+    outline.moveTo(-.827,-.26);outline.lineTo(.827,-.26);
+    outline.quadraticCurveTo(.879,-.26,.879,-.208);outline.lineTo(.879,.208);
+    outline.quadraticCurveTo(.879,.26,.827,.26);outline.lineTo(-.827,.26);
+    outline.quadraticCurveTo(-.879,.26,-.879,.208);outline.lineTo(-.879,-.208);
+    outline.quadraticCurveTo(-.879,-.26,-.827,-.26);
+    const cushion=new THREE.ExtrudeGeometry(outline,{depth:.068,curveSegments:2,bevelThickness:.022,bevelSize:.022,bevelSegments:2});
+    lput('plain',cushion,F,0,.75,0,'#baab8c',{rx:-PI/2});
     for(const s of [-1,1])lput('metal',new THREE.CylinderGeometry(.012,.012,1.784,8),F,0,.798,s*.286,steel,{rz:PI/2});
     lput('metal',new THREE.CylinderGeometry(.014,.014,.536,8),F,0,.304,0,steel,{rx:PI/2});
-    for(const x of [-.46,.31])lbox('plain',F,x,.798,0,.047,.094,.577,'#6e6c59');
+    for(const x of [-.46,.31]){
+      lbox('plain',F,x,.798,0,.047,.094,.577,'#645b46');
+      lbox('metal',F,x,.847,.196,.064,.014,.055,'#999681');
+    }
+    // A folded linen sheet hangs over one side of the trolley. Pleats are
+    // generated once in mattress space, keeping the free hem off the floor.
+    const sheet=plane(.504,.82,13,12),pos=sheet.attributes.position;
+    for(let j=0;j<pos.count;j++){
+      const u=pos.getX(j),v=pos.getY(j)-.164;
+      const fold=.009*Math.sin(u*35+v*4)+.006*Math.cos(u*74-v*3);
+      const spill=Math.max(0,-v-.322);
+      pos.setXYZ(j,u+.014*Math.sin(v*6),v+spill*.81-fold,.024+fold-.946*spill);
+    }
+    sheet.computeVertexNormals();
+    lput('plain',sheet,F,.44,.846,0,'#97a69a',{rx:-PI/2});
+    lput('form',paper(.146,.217,0),F,-.933,.826,0,'#ffffff',{ry:-PI/2,rz:-.058});
+    lbox('metal',F,-.937,.942,0,.027,.036,.073,'#70664c');
   }
   // Fold normal detail from the worn substrate into the tiled bevels. Standard
   // material shading otherwise discards bumpMap whenever a normalMap is present.
@@ -293,7 +344,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
       const lamps=recipe.lamps.map(([x,z])=>new THREE.Vector2(x,z));
       const tint=new THREE.Color(...recipe.tint);
       const halfSize=zone===0?'.68,.13':zone===3?'.13,.13':'.13,.68';
-      const gain=zone===0?'4.8':'1.';
+      const gain=zone===0?'4.25':'1.';
       MAT[id].customProgramCacheKey=()=>'sublevel-floor-'+zone;
       MAT[id].onBeforeCompile=shader=>{
         const begin='#include <lights_fragment_begin>',end='#include <lights_fragment_end>';
@@ -319,6 +370,7 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
           float lobe=0.;
           for(int j=0;j<${lamps.length};j++){
             vec2 d=max(abs(p-ceilingLocations[j])-vec2(${halfSize}),vec2(0.));
+            ${zone===0?'d *= 1.0-.64*ray.xz*ray.xz;':''}
             float k=1./(1.+dot(d,d)*mix(7.,.9,roughnessFactor));
             lobe+=k*k;
           }
@@ -495,6 +547,9 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
         zone===2?'#ffd48e':zone===0?'#fffcf4':'#dafffa',{rz:PI/2});
     }
     if(zone===0)for(const e of [-1,1]){
+      // Folded reflector and service clips along the edge of the diffuser.
+      lbox('metal',F,0,y-.098,e*.198,1.535,.018,.023,'#879389');
+      for(const u of [-.541,.541])lbox('metal',F,u,y-.046,e*.196,.026,.102,.034,'#494f4d',{rx:e*.34});
       lput('spill',plane(3.34,1.21),F,0,y-.093,e*.224,'#b2aca0');
     }
     lput('spill',plane(2.82,1.3),F,0,y-.115,0,zone===2?'#be5f1a':'#70aba8',{rx:PI/2});
@@ -506,19 +561,37 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
     const F=zone===0?frameAt(offset,(z0+z1)/2,PI/2):frameAt((x0+x1)/2,offset,0);
     for(const e of [-1,1]){
       const r=e<0?.092:.057;
-      lput('metal',new THREE.CylinderGeometry(r,r,span,12),F,0,height,e*.115,
-        e<0?'#6c7775':'#98432c',{rz:PI/2});
+      // Repeat the aged enamel by actual pipe length. One half of the shared
+      // atlas per pipe keeps the axial seam away from the viewing side.
+      const pipe=new THREE.CylinderGeometry(r,r,span,12),uv=pipe.attributes.uv;
+      for(let j=0;j<uv.count;j++)uv.setXY(j,.255+e*.25+.48*uv.getX(j),uv.getY(j)*span*.71);
+      lput('hatch',pipe,F,0,height,e*.115,e<0?'#86908a':'#b45534',{rz:PI/2});
       for(let u=-span/2+.73;u<span/2;u+=2.62){
         lput('metal',new THREE.CylinderGeometry(r+.012,r+.012,.065,10),F,u,height,e*.115,'#393f41',{rz:PI/2});
         if(e>0)continue;
         lbox('metal',F,u,height-.109,0,.048,.034,.54,'#454746');
         for(const side of [-1,1])lbox('metal',F,u,(height+3.09)/2,side*.23,.018,3.31-height,.018,'#474746');
       }
+      // Paired flanges, compressed gasket and through-bolts at pipe joins.
+      if(e>0)continue;
+      const flange=new THREE.CylinderGeometry(r*1.35,r*1.35,.031,10);
+      for(let u=-span/2+1.06;u<span/2;u+=5.24){
+        for(const s of [-1,1])lput('metal',flange,F,u+s*.023,height,e*.115,'#797361',{rz:PI/2});
+        for(let j=0;j<4;j++){
+          const a=j*PI/2+PI/4;
+          lbox('metal',F,u,height+Math.cos(a)*r*1.17,e*.115+Math.sin(a)*r*1.17,.104,.017,.017,'#9c8b72');
+        }
+      }
     }
-    const pts=[];
-    for(let u=-span/2;u<span/2+.01;u+=1){
-      const sag=Math.abs(Math.sin((u+span/2)*PI/4.6));
-      pts.push(V3(F.x+u*F.c+.192*F.s,height-.09-.2*sag,F.z-u*F.s+.192*F.c));
+    // Each cable span rests on the same steel crossbars as the pipes.
+    const pts=[],point=(u,drop)=>V3(F.x+u*F.c+.194*F.s,height-.077-drop,F.z-u*F.s+.194*F.c);
+    let prev=-span/2;
+    pts.push(point(prev,0));
+    while(prev<span/2){
+      const end=Math.min(prev+(prev===-span/2?.73:2.62),span/2);
+      const sag=(end-prev)*(.038+.026*Math.cos(end));
+      pts.push(point((prev+end)/2,sag),point(end,0));
+      prev=end;
     }
     put('plain',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),span*3,.016,5,false),0,0,0,'#16181b');
   }
@@ -628,7 +701,23 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
     for(const p of PROPS){
       const bench=p.k==='bench';
       pool(p.x,p.z,bench?.66:.85,bench?1.6:.9,'#0e0a05',.74);
-      if(bench)for(const e of [-1,1])pool(p.x,p.z+e*.8,.48,.32,'#0a0705',.87);
+      if(!bench)continue;
+      // Rubber from a stopped cart in the bay. Both broken tracks return
+      // to the actual caster coordinates and stay outside the gate marks.
+      for(const e of [-1,1]){
+        pool(p.x,p.z+e*.8,.48,.32,'#0a0705',.87);
+        for(const s of [-1,1])pool(p.x+s*.266,p.z+e*.74,.109,.129,'#080603',.98);
+        g.save();g.strokeStyle='#241e17';g.lineWidth=.044;g.globalAlpha=.36;
+        g.setLineDash([.52,.018,.21,.08,.072,.031]);
+        g.beginPath();g.moveTo(p.x+e*.266,p.z+.74);
+        g.bezierCurveTo(p.x+e*.266,p.z+1.57,p.x+.54+e*.266,p.z+2.05,p.x+1.82,p.z+2.54-e*.266);
+        g.stroke();g.restore();
+      }
+    }
+    // The condensation line follows the risers to a drain near the wall.
+    for(const [x,z] of [[9.88,13.69],[5.07,13.51],[11.54,13.11]]){
+      pool(x,z,.49,.87,'#1c1810',.29);
+      pool(x+.08,z+.42,.28,.49,'#29210f',.29);
     }
     for(const m of machines)pool(m.g.position.x,m.g.position.z,.91,.9,'#080e10',.94);
   });
@@ -699,7 +788,38 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
         lbox('plain',bank,u,1.517,.201,.148,.069,.007,'#a6a190');
       }
     }
+    // The shift that sealed the bank left a copy of the isolation order.
+    lput('form',paper(.283,.367,1),frameAt(1.97,13,0),.194,1.269,.221,'#ffffff',{rz:-.071});
+    lbox('plain',frameAt(1.97,13,0),.201,1.444,.226,.119,.042,.005,'#ae9567',{rz:.047});
+    fireStation();
+    // A heel-proof drain, flush with the tile and under the supply line.
+    const drain=frameAt(9.88,13.69,0);
+    lbox('metal',drain,0,.001,0,.425,.008,.291,'#757565');
+    lbox('plain',drain,0,.005,0,.377,.003,.244,'#171810');
+    for(let i=-5;i<=5;i++)lbox('metal',drain,i*.034,.006,0,.018,.005,.245,'#796d56');
     plate(frameAt(1,25.49,PI/2),0,1.84,.06,1.62,3);
+  }
+  function fireStation(){
+    // The seeded intake module has one existing bottle at the right of the
+    // transfer doors. Mount its bracket, hose, tag and gauge on the same face.
+    const F=frameAt(11.5,13,0);
+    lbox('concrete',F,0,.997,.027,.375,1.054,.043,'#a19279',{tu:.76});
+    lbox('metal',F,0,.586,.126,.202,.028,.179,'#544f44');
+    lbox('metal',F,0,1.156,.089,.099,.051,.148,'#54514a');
+    lput('metal',new THREE.CylinderGeometry(.024,.079,.039,12),F,0,1.112,.13,'#ae3622');
+    bentTube(F,[[-.01,1.154,.135],[-.123,1.15,.146],[-.141,1.009,.163],[-.11,.907,.158],[-.112,.798,.142]],.014,'#262720');
+    lput('metal',new THREE.CylinderGeometry(.016,.029,.09,8),F,-.114,.764,.142,'#383c37');
+    lput('metal',new THREE.CylinderGeometry(.032,.032,.046,10),F,0,1.13,.179,'#917d5a',{rx:PI/2});
+    lput('plain',new THREE.CircleGeometry(.026,12),F,0,1.13,.205,'#e0d2ab');
+    lbox('plain',F,0,1.134,.207,.003,.03,.003,'#692c21',{rz:-.76});
+    lput('form',paper(.087,.133,3),F,0,.861,.212,'#ffffff');
+    lbox('plain',F,0,1.36,.057,.165,.211,.017,'#953620');
+    lbox('plain',F,0,1.367,.069,.023,.131,.008,'#e5d9ba');
+    for(const s of [-1,1])lbox('plain',F,s*.023,1.325,.069,.024,.077,.008,'#e5d9ba',{rz:-s*.79});
+    const pier=frameAt(12.5,13,0);
+    lbox('metal',pier,0,.112,.086,.533,.224,.17,'#545149',{ao:true});
+    lput('flake',plane(.48,.932),pier,0,.65,.142,'#ffffff');
+    lput('runoff',plane(.48,1.25),pier,0,2.307,.142,'#ffffff');
   }
 
   function wards(){
@@ -777,6 +897,14 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
   // Grime runs down from the sill and accumulates in the bottom corners.
   // A short, non-repeating gradient prevents rectangular decal outlines.
   const runoff=canvasTex(512,256,(g,w,h)=>{
+    const rust=rng32(370);
+    for(let i=0;i<69;i++){
+      const x=rust()*w,length=h*(.074+rust()**3*.882),r=5+39*rust();
+      g.save();g.translate(x,0);g.scale(r,length);
+      const fall=g.createRadialGradient(0,0,0,0,0,1);
+      fall.addColorStop(0,'rgba(71,40,17,.41)');fall.addColorStop(1,'transparent');
+      g.fillStyle=fall;g.fillRect(-1,0,2,1);g.restore();
+    }
     for(let i=0;i<650;i++){
       const x=random()*w,len=(.16+.84*random())*h;
       const gradient=g.createLinearGradient(0,0,0,len);
@@ -786,6 +914,18 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
   });
   MAT.runoff=new THREE.MeshBasicMaterial({map:runoff,transparent:true,depthWrite:false,opacity:.43});
   function decay(){
+    // Keep the original drum facets and paint. The rust begins at the
+    // rolled bottom lip, with drips from the two compression rings.
+    const base=new THREE.CylinderGeometry(.362,.362,.354,16,1,true);
+    const stripe=new THREE.CylinderGeometry(.363,.363,.024,16,1,true);
+    for(const p of PROPS){
+      if(p.k!=='barrel_big'||roomAt(p.x,p.z)===3)continue;
+      const turn={ry:p.ry};
+      put('flake',base,p.x,.198,p.z,'#ffffff',turn);
+      put('runoff',base,p.x,.563,p.z,'#ffffff',turn);
+      put('runoff',base,p.x,.902,p.z,'#ffffff',turn);
+      put('hatch',stripe,p.x,.796,p.z,'#b8a274',turn);
+    }
     for(const w of windows){
       const F=frameAt(w.cx+w.inx*.5,w.cz+w.inz*.5,Math.atan2(w.inx,w.inz));
       lput('runoff',plane(2.19,.748+random()*.115),F,0,.522,.007,'#ffffff');
@@ -800,28 +940,43 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
       const F=frameAt(L.x,L.z,Math.atan2(L.nx,L.nz));
       lput('runoff',plane(.294,.741),F,0,1.746,.007,'#ffffff');
     }
-  }
-  // Peeling residue above the skirting and around the heel of a door. Alpha
-  // falls off both horizontally and vertically so individual repeats recede.
-  const flake=canvasTex(512,256,(g,w,h)=>{
-    const random=rng32(981);
-    for(let i=0;i<84;i++){
-      const x=random()*w,y=.93*h-Math.pow(random(),3)*160;
-      const r=32*Math.pow(random(),1.6)+4;
-      const grad=g.createRadialGradient(x,y,0,x,y,r);
-      grad.addColorStop(0,'rgba(49,36,29,.31)');grad.addColorStop(1,'transparent');
-      g.fillStyle=grad;g.fillRect(x-r,y-r,r*2,r*2);
-      for(let j=0;j<47;j++){
-        const u=x+(random()+random()-1)*r,v=y+(random()+random()-1)*r;
-        g.fillStyle=random()<.66?'rgba(40,26,16,.44)':'rgba(173,153,117,.41)';
-        g.fillRect(u,v,random()*6+.4,random()*4+.8);
-      }
-      g.fillStyle='rgba(36,24,16,.19)';g.fillRect(x,y,random()*2,.98*h-y);
+    // Local leaks below the ceiling service penetrations, broken up at the
+    // mortar line. Keep precipitation inside the bays beside the door.
+    for(const z of [13,27])for(const x of [5.19,9.85]){
+      const F=frameAt(x,z,z===13?0:PI);
+      // The rear wall opens to barricades. Stop at the lintel on that side.
+      const length=z===13?1.79:.484;
+      lput('runoff',plane(.74,length),F,0,2.817-length/2,.006,'#ffffff');
+      if(z===13)lput('runoff',plane(.29,.841),F,-.109,2.421,.009,'#ffffff');
     }
-    const fade=g.createLinearGradient(0,0,w,0);
-    fade.addColorStop(0,'transparent');fade.addColorStop(.12,'#fff');
-    fade.addColorStop(.88,'#fff');fade.addColorStop(1,'transparent');
-    g.globalCompositeOperation='destination-in';g.fillStyle=fade;g.fillRect(0,0,w,h);
+  }
+  // Tide marks above the skirting. A broad moisture field sinks from each
+  // bay's corners. Only the broken evaporation front carries light minerals.
+  const flake=canvasTex(512,256,(g,w,h)=>{
+    const stain=rng32(981),field=Float32Array.from({length:130*66},stain);
+    const layer=(x,y)=>{
+      const i=(x|0)+(y|0)*130,u=x%1,v=y%1;
+      return ((1-u)*field[i]+u*field[i+1])*(1-v)+((1-u)*field[i+130]+u*field[i+131])*v;
+    };
+    const img=g.createImageData(w,h),data=img.data;
+    for(let x=0;x<w;x++){
+      const rise=.24*layer(x/83,0)+.23*layer(x/27,27)+.1*layer(x/7,46);
+      for(let y=0;y<h;y++){
+        const i=(x+y*w)*4,pore=layer(x/4,y/4),grain=stain();
+        const wet=.58*layer(x/52,y/41)+.26*layer(x/17,y/9)+.16*pore;
+        const edge=rise+wet*.69+.096*grain+.85*y/h-1.1;
+        const mineral=(edge>0&&edge<.057&&wet>.49)||(pore>.75&&wet>.62);
+        data[i]=mineral?154:33;data[i+1]=mineral?133:26;data[i+2]=mineral?94:17;
+        data[i+3]=Math.min(1,x/31,(w-x-1)/31,y/32)*(mineral?Math.min(133,edge*3400):Math.min(184,edge*420))*(.64+.36*grain);
+      }
+    }
+    g.putImageData(img,0,0);
+    for(let i=0;i<124;i++){
+      const x=14+stain()*(w-30),y=h*.94-stain()**2*94;
+      g.fillStyle=i%5?'rgba(98,74,45,.28)':'rgba(167,145,112,.4)';
+      g.fillRect(x,y,stain()*3+.6,stain()*2+1);
+      g.fillStyle='rgba(15,12,8,.21)';g.fillRect(x,y+3,stain()*1.8,h-y);
+    }
   });
   MAT.flake=new THREE.MeshBasicMaterial({map:flake,transparent:true,opacity:.71,depthWrite:false});
   function skirting(){
@@ -836,28 +991,70 @@ function makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,board
             const x=F.x+F.c*u,z=F.z-F.s*u;
             if(doors.some(d=>Math.abs(x-d.cx)<(d.mesh.userData.vert?.72:2.51)&&
               Math.abs(z-d.cz)<(d.mesh.userData.vert?2.51:.72)))continue;
-            const h=.52+.59*random();
-            lput('flake',plane(2,h),F,u,.101+h/2,.005,'#ffffff');
+            const h=.61+.68*random(),patch=plane(2,h),uv=patch.attributes.uv;
+            if((i+side)%4===1)for(let k=0;k<uv.count;k++)uv.setX(k,1-uv.getX(k));
+            lput('flake',patch,F,u,.103+h/2,.005,'#ffffff');
           }
         }
       }
     }
   }
-  // A few creased patient forms and loose pieces of mortar collect at the
-  // junctions. Keep the center of every path clear.
-  MAT.form=new THREE.MeshStandardMaterial({map:canvasTex(128,128,(g,w,h)=>{
-    g.fillStyle='#9d9681';g.fillRect(0,0,w,h);
-    g.fillStyle='#706654';g.fillRect(9,11,48,8);g.fillRect(97,11,18,8);
-    for(let k=0;k<13;k++)g.fillRect(9,25+k*7,k%4?100:56,1);
-    g.fillStyle='rgba(86,51,29,.18)';g.fillRect(0,0,63,h);
+  // One batch for all printed stock. A missing patient on the transfer
+  // slips, a matching quarantine notice on the lockers, and the last
+  // inspection of the extinguisher. There are no new interactive surfaces.
+  MAT.form=new THREE.MeshStandardMaterial({map:canvasTex(512,512,(g,w,h)=>{
+    const rand=rng32(7402);
+    for(let i=0;i<4;i++){
+      g.save();g.translate((i%2)*256,(i>>1)*256);
+      g.fillStyle=['#b3ac97','#c9ba9a','#afab95','#c9b793'][i];g.fillRect(0,0,256,256);
+      g.fillStyle=['#354847','#883c24','#40524f','#a22e19'][i];g.fillRect(10,11,236,36);
+      g.textAlign='left';g.fillStyle='#ded4b8';g.font='bold 22px sans-serif';
+      g.fillText(['TRANSFER    /    05','ISOLATION   04','INTAKE   /   PM','INSPECTED'][i],17,36,216);
+      g.font='bold 13px monospace';g.fillStyle='#382e20';
+      g.fillText(['V-170    /    NIGHT SHIFT','ACCESS SUSPENDED','PATIENT RECORD','FIRE SERVICE'][i],12,68,228);
+      for(let j=0;j<11;j++){
+        const y=83+14*j;
+        g.fillStyle='rgba(57,42,25,.5)';g.fillRect(12,y,232,1.5);
+        g.fillRect(12,y+4,21+rand()*33,4);
+        if(rand()<.71)g.fillRect(73,y+4,24+rand()*86,3);
+      }
+      g.fillRect(66,82,1.9,154);
+      if(i===1){
+        g.fillStyle='#cdbb97';g.fillRect(17,86,222,91);
+        g.fillStyle='#83341e';g.font='900 56px sans-serif';g.fillText('SEALED',18,148,215);
+      }
+      if(i<2){
+        g.translate(169,197);g.rotate(-.157);
+        g.lineWidth=4;g.strokeStyle=g.fillStyle='#883e25';g.strokeRect(-57,-13,114,27);
+        g.font='bold 17px monospace';g.fillText(i?'NIGHT 04':'MISSING',-45,6);
+      }
+      g.restore();
+    }
+    for(let j=0;j<4900;j++){
+      g.fillStyle=j%2?'rgba(67,41,13,.17)':'rgba(220,208,181,.14)';
+      g.fillRect(rand()*w,rand()*h,1+3*rand(),1+3*rand());
+    }
+    for(const x of [128,384]){
+      g.fillStyle='rgba(60,39,14,.1)';g.fillRect(x-124,0,122,h);
+      g.fillStyle='rgba(232,211,171,.25)';g.fillRect(x,0,3,h);
+    }
   }),roughness:.88,side:THREE.DoubleSide});
+  function paper(width,height,index,loose=false){
+    const g=plane(width,height,loose?2:1,loose?2:1),{uv,position}=g.attributes;
+    const curl=loose?.016+.016*random():0,ridge=loose?.003+.007*random():0;
+    for(let j=0;j<uv.count;j++){
+      const u=uv.getX(j),v=uv.getY(j);
+      uv.setXY(j,(index%2+.006+u*.988)*.5,(1-(index>>1)+.006+v*.988)*.5);
+      if(loose)position.setZ(j,ridge*(1-Math.abs(2*u-1))+curl*Math.pow(Math.abs(v-u),6));
+    }
+    if(loose)g.computeVertexNormals();
+    return g;
+  }
   function debris(){
-    const geo=plane(.208,.284,4,3),pos=geo.attributes.position;
-    for(let i=0;i<pos.count;i++)pos.setZ(i,.008*random()+.019*Math.pow(pos.getY(i)/.142,6));
-    geo.computeVertexNormals();
+    const forms=[paper(.208,.284,0,true),paper(.184,.244,2,true)];
     const rock=new THREE.IcosahedronGeometry(.04,0);
     for(const [x,z] of [[4.8,17.2],[10.4,13.6],[7.4,17.29],[14.2,23.6],[16.7,4.5],[23.5,15.77],[32.6,19]]){
-      for(let i=0;i<6;i++)put('form',geo,x+(random()-.5)*1.64,.008+i*.001,z+random()*.86,'#ffffff',{rx:-PI/2,ry:random()*6});
+      for(let i=0;i<6;i++)put('form',forms[i%2],x+(random()-.5)*1.64,.006+i*.001,z+random()*.86,'#ffffff',{rx:-PI/2,ry:random()*6});
       for(let i=0;i<25;i++)put('concrete',rock,x+(random()-.5)*2,.007,z+random()*.73,'#9b9384',
         {sx:random()+.12,sy:.2+random()*.4,sz:random()+.22,ry:random()*6});
     }

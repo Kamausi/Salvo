@@ -30,7 +30,7 @@ function kessaSpruceMaterials(){
     for(let k=0;k<4;k++){
       g.save();g.translate((k&1)*256,(k>>1)*256);
       g.beginPath();g.rect(3,3,250,250);g.clip();
-      const spine=t=>83+64*t+9*Math.sin(t*4+k);
+      const spine=t=>76+79*t+12*Math.sin(t*4+k);
       for(let i=0;i<24;i++){
         const t=i/24;stroke(5+t*228,spine(t),5+(i+1)*9.5,spine((i+1)/24),12-9*t,"#433b32");
       }
@@ -53,10 +53,10 @@ function kessaSpruceMaterials(){
           // Snow settles on the upper shoulder. Keep green fringes below.
           // Wind breaks the cuffs into patches. Let individual tips show
           // through at the lower edge instead of a solid band of white.
-          const count=2+Math.floor(4*powder());
+          const count=2+Math.floor(5*powder());
           for(let n=0;n<count;n++){
             const a=n/7,X=x+a*dx,Y=y+a*dy-11;
-            const width=(7+8*u)*(.75+.5*powder()),depth=(10+12*r())*(1-.55*a);
+            const width=(6+10*u)*(.65+.69*powder()),depth=(8+17*r())*(1-.6*a);
             const angle=powder()-.93;
             for(const [offset,col] of [[3,"#8da4b4"],[0,"#c4d1d9"],[-4,"#eef3f6"]]){
               g.beginPath();g.ellipse(X,Y+offset,width,depth,angle,0,Math.PI*2);
@@ -106,10 +106,13 @@ function pine(x,z,s,trunkOnly){
   }
   const layers=local?14:10, branches=local?7:5;
   const phase=r()*6.28, width=1.8+r()*.41;
-  const g=new THREE.PlaneGeometry(1,1),{position:p,normal:n,uv}=g.attributes;
+  // Fold the near sprays along their rachis and bend them under snow
+  // load. Distant trees retain a single quad with the same cutout.
+  const splits=local?2:1;
+  const g=new THREE.PlaneGeometry(1,1,splits,splits),{position:p,normal:n,uv}=g.attributes;
   const tint=["#d2cfd0","#b2b9bf","#ede6e4"];
   // Darken the core while keeping the sky-facing ends of each spray pale.
-  g.userData.hearthLight=new Float32Array([.68,1.07,.58,.94]);
+  const light=g.userData.hearthLight=new Float32Array(p.count);
   for(let row=0;row<layers;row++){
     const t=1-Math.pow(1-row/(layers-1),1.32);
     const anchor=s*(2.37+t*(height-2.32)+.17*(r()-.5));
@@ -120,15 +123,22 @@ function pine(x,z,s,trunkOnly){
       const bank=(j%2?-1:1)*(.42+r()*.52);
       const extent=reach*(.89+r()*.16)+s*(local?.32:.47);
       const profile=(r()<.22?0:1+Math.floor(r()*3));
-      const drop=(.025+.26*r())*reach*(1-t)+s*(.1+.15*r()),tilt=.83-.18*t;
-      for(let i=0;i<4;i++){
-        const u=i&1,v=1-(i>>1);
+      const drop=(.055+.34*r())*reach*(1-t)+s*(.09+.17*r()),tilt=.81-.14*t;
+      for(let i=0;i<p.count;i++){
+        const u=(i%(splits+1))/splits,v=1-Math.floor(i/(splits+1))/splits;
         const lateral=(v-.5)*extent*bank;
-        // A wider tip and narrow base give each card a folded, radial fan.
-        const side=lateral*(.34+.66*u);
-        p.setXYZ(i,x+u*reach*X-side*Z,Math.max(local?1.99+.23*(1-t)*Math.abs(Z):0,anchor+(v-.67)*extent*tilt-u*drop),z+u*reach*Z+side*X);
-        const front=bank>0?-1:1;
-        n.setXYZ(i,X*.42*front,.907*front,Z*.42*front);
+        const side=lateral*(.30+.66*u)+.056*reach*bank*u*(1-u)*4;
+        const fold=4*v*(1-v),bow=4*u*(1-u);
+        const y=anchor+(v-.67)*extent*tilt-u*drop+extent*(.063*fold-.088*bow);
+        // Ease the skirt above the walking lane to avoid a flat cut at
+        // shoulder height, preserving the existing minimum clearance.
+        const floor=local?1.99+.23*(1-t)*Math.abs(Z):0;
+        const h=local?.5*(y+floor+Math.hypot(y-floor,.36)):Math.max(0,y);
+        p.setXYZ(i,x+u*reach*X-side*Z,h,z+u*reach*Z+side*X);
+        // Radial canopy normals diffuse the sharp junction between sprays.
+        const front=bank>0?-1:1,radial=.63-.27*u;
+        n.setXYZ(i,X*radial*front,(.74+.21*u)*front,Z*radial*front);
+        light[i]=.43+.42*u+.21*v-.14*fold*(1-u);
         uv.setXY(i,((profile&1)*256+4+248*u)/512,1-((profile>>1)*256+4+248*(1-v))/512);
       }
       BK.needle.add(g,IDENT,tint[Math.floor(r()*3)],false);

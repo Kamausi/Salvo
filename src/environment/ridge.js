@@ -88,8 +88,8 @@ function kessaPowderMaps(prints){
       const drift=streak(u,shear),vein=streak(u+v,shear*2);
       const rib=Math.max(0,drift*.85+vein*.25+.21);
       pressure=clamp(.44-.36*cloud-.16*eddy+.2*crust);
-      height[i]=1.28*cloud+.31*eddy+.24*rib*rib+.035*crust+.026*speck;
-      light=232+6*cloud+3*eddy+8*rib-5*crust+10*speck;
+      height[i]=1.68*cloud+.45*eddy+.32*rib*rib+.049*crust+.03*speck;
+      light=209+11*cloud+6*eddy+11*rib-8*crust+16*speck;
     }else{
       // Distances in atlas texels. A furrow has an impressed centre, a
       // powder berm and curved paired grousers. The boot has an inset
@@ -121,8 +121,8 @@ function kessaPowderMaps(prints){
       const windFill=clamp(.87-.28*cloud+.14*crust+.13*speck);
       pressure=packed*windFill;
       height[i]=(.66*lip-2.16*core-.91*core*lug+.12*crust)*windFill*1.44;
-      light=194+58*lip-97*packed-51*wall+16*eddy+9*speck;
-      opacity=285*windFill*feather(d-7,11);
+      light=177+34*lip-87*packed-48*wall+18*eddy+13*speck;
+      opacity=269*windFill*feather(d-2,9);
     }
     albedo[j]=light-7;albedo[j+1]=light+1+pressure*4;
     albedo[j+2]=light+8+pressure*19;albedo[j+3]=opacity;
@@ -185,13 +185,13 @@ function kessaDriftSurface(geometry){
     const v=z+.31*drift+.18*Math.sin(x*.62-z*.24);
     uv.setXY(i,u/4.72,-v/4.72);
     const crest=Math.max(0,.25+.72*breakup+.26*drift);
-    // Replace the old 3 m block tint with continuous lee-side variation.
-    const block=.9+.1*hash3(Math.floor(x/3),0,Math.floor(z/3),3);
-    const shade=(.895+.061*drift-.084*crest)/block;
+    // Remove the shared ground tint before estimating contact darkness.
+    const block=.9+.1*rivieraNoise(x/3,z/3,3);
+    const shade=(.762+.094*drift-.121*crest+.046*breakup)/block;
     const contact=1-Math.min(1,color.getY(i)/block);
-    relief[i]=.112*drift+.033*crest*crest;
-    color.setXYZ(i,color.getX(i)*shade*(.99-.28*contact),
-                   color.getY(i)*shade*(1-.21*contact),
+    relief[i]=.188*drift+.071*crest*crest;
+    color.setXYZ(i,color.getX(i)*shade*(.935-.31*contact),
+                   color.getY(i)*shade*(.971-.25*contact),
                    color.getZ(i)*(.78*shade+.215/block)*(1-.13*contact));
   }
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
@@ -206,6 +206,35 @@ function kessaDriftSurface(geometry){
 function kessaWindAndPrints(gr,snow,houses){
   kessaDriftSurface(snow.geometry);
   const pos=[], uv=[], index=[], shade=[], random=rng32(0x8f26);
+  // Lift the loose edge of each boot impression above the compacted snow.
+  // A broken crescent catches the sun without disturbing the walking plane.
+  const berm=[],bermUV=[],bermShade=[],bermIndex=[];
+  const crust=rng32(88234);
+  function kickedSnow(verts,amount){
+    const count=18,start=berm.length/3;
+    const [a,b,c,d]=verts;
+    const X=(a[0]+b[0]+c[0]+d[0])*.25,Z=(a[1]+b[1]+c[1]+d[1])*.25;
+    const dx=c[0]+d[0]-a[0]-b[0],dz=c[1]+d[1]-a[1]-b[1];
+    const len=Math.hypot(dx,dz);
+    if(len<1e-6)return;
+    const ux=dx/len,uz=dz/len;
+    const wind=crust()*Math.PI*2;
+    for(let i=0;i<count;i++){
+      const angle=i*2*Math.PI/count;
+      const k=berm.length/3,prev=i===0?start+(count-1)*3:k-3;
+      const push=.46+.51*crust()+.35*Math.cos(angle-wind);
+      for(const [radius,y,shade] of [[-.007,-.008,.39],[.016,.044*push,.88],[.093*push,-.014,.74]]){
+        const side=(.076+radius)*Math.cos(angle),long=(.175+radius)*Math.sin(angle);
+        const x=X+ux*long-uz*side,z=Z+uz*long+ux*side;
+        const v=shade*amount;
+        berm.push(x,y,z);bermShade.push(v*.92,v*.96,v);bermUV.push(x/4.72,-z/4.72);
+      }
+      for(let j=0;j<2;j++){
+        const u=prev+j,v=k+j;
+        bermIndex.push(u,u+1,v,v,u+1,v+1);
+      }
+    }
+  }
   // Space imprints by arc length, independent of waypoint density.
   for(const trail of KESSA_TRAILS)for(const side of [-1,1]){
     const path=new THREE.CatmullRomCurve3(trail.points.map(([x,z])=>new THREE.Vector3(side*x,0,side*z)));
@@ -226,6 +255,7 @@ function kessaWindAndPrints(gr,snow,houses){
       for(const [x,z] of verts){
         pos.push(x,.001,z);shade.push(amount,amount,amount);
       }
+      if(!road)kickedSnow(verts,amount);
       const u0=road?.006:.506,u1=u0+.488;
       const flip=!road&&offset<0;
       const l=flip?u1:u0,r=flip?u0:u1;
@@ -253,6 +283,14 @@ function kessaWindAndPrints(gr,snow,houses){
   prints.name="kessa-trail-impressions";
   prints.raycast=()=>{}; // The original snow remains the pickable surface.
   prints.receiveShadow=true;gr.add(prints);
+  const edge=new THREE.BufferGeometry();
+  edge.setAttribute("position",new THREE.Float32BufferAttribute(berm,3));
+  edge.setAttribute("color",new THREE.Float32BufferAttribute(bermShade,3));
+  edge.setAttribute("uv",new THREE.Float32BufferAttribute(bermUV,2));
+  edge.setIndex(bermIndex);edge.computeVertexNormals();
+  const banks=new THREE.Mesh(edge,kessaPowderMaterial());
+  banks.name="kessa-powder-rims";banks.receiveShadow=true;
+  banks.raycast=()=>{};gr.add(banks);
 }
 
 function kessaWinterGround(gr,aoAt,boxes){
@@ -273,12 +311,13 @@ function ridgeCornice(b,ridgeX,rise,ov){
   const seed=b.i*7981,rand=rng32(seed);
   const yaw=ridgeX?0:Math.PI*.5;
   const phase=rand()*6.28, wind=ridgeX?1:-1;
-  const along=Math.ceil(span*2/.43),across=Math.ceil(reach/.54);
+  const along=Math.ceil(span*2/.242),across=Math.ceil(reach/.41);
   const P=[],C=[],U=[],I=[];
   // Wind deposits more powder on the lee pitch and scours the crest.
   // Give the edge its own shorter wavelength so icicles sit in drip pockets.
   function scallop(x,side){
-    return .52*Math.sin(3.3*x+phase*side)+.29*Math.sin(6.1*x+side*2)+.19*Math.cos(1.8*x+phase);
+    return .43*Math.sin(3.3*x+phase*side)+.26*Math.sin(6.1*x+side*2)
+          +.15*Math.cos(1.8*x+phase)+.16*Math.sin(11.37*x+phase+side);
   }
   const nx=along+5,nz=across*2+7;
   for(let j=0;j<nz;j++){
@@ -290,16 +329,16 @@ function ridgeCornice(b,ridgeX,rise,ov){
       const lee=(1+wind*z/reach)*.5;
       const ripple=scallop(x,side),ridge=.5+.5*Math.cos(x*1.4-z*1.7+phase);
       const sheet=.142+.063*lee+.045*ridge+.019*Math.sin(2.1*z+.9*x+phase)
-                  +.055*ripple*t*t+.067*Math.exp(-3.7*Math.abs(z));
-      const radius=.171+.054*ripple+.052*lee;
+                  +.092*ripple*t*t+.067*Math.exp(-3.7*Math.abs(z));
+      const radius=.169+.102*ripple+.047*lee;
       const trim=.06+.024*Math.cos(z*3.1+phase+end);
       // The verge turns under into the timber, including at the peak, so
       // a player looking up never sees sky through the snow.
-      const h=[sheet,sheet*.67,-.01+.039*ripple,-.041+.039*ripple][k];
+      const h=[sheet,sheet*.56,-.029+.083*ripple,-.068+.052*ripple][k];
       const height=lip===2?Math.min(-.049,h-.035):h-(lip===1?.061:0);
       const u=x+end*[.025,trim+.104,.014][lip];
       const d=z+side*[0,radius,radius*.93,.003][k];
-      const shade=[1,.897,.637,.42][k]*[1,.895,.588][lip];
+      const shade=[.865,.732,.49,.34][k]*[1,.827,.536][lip];
       P.push(u,b.h+rise-Math.abs(z)*pitch+height,d);
       U.push((u+end*lip*.07)*.5,(z+side*k*.18)*.5);
       C.push(shade*(.893+.107*shade),shade*(.951+.049*shade),shade);
@@ -335,9 +374,9 @@ function ridgeCornice(b,ridgeX,rise,ov){
   function drips(f,u,top,out,longest,slope){
     const n=3+Math.floor(rand()*4);
     for(let i=0;i<n;i++){
-      const d=(i-(n-1)*.5)*.104;
-      const L=longest*(1-.98*Math.abs(i/(n-1)-.5))*(.53+rand()*.58);
-      ice(f,u+d,top+d*slope,out+rand()*.016,L,.033+.016*rand());
+      const d=(i-(n-1)*.5)*.107+.033*Math.sin(i*5.1+u);
+      const L=longest*(1-.98*Math.abs(i/(n-1)-.5))*(.39+rand()*.69);
+      ice(f,u+d,top+d*slope,out+rand()*.016,L,.019+.014*rand());
     }
   }
   function festoon(f,width,top,out,drop){
@@ -409,7 +448,7 @@ function ridgeCornice(b,ridgeX,rise,ov){
 // before settling into the walking surface. Each row shares the same
 // world-aligned snow grain and contact shading, even round a corner.
 function ridgeDriftMesh(path) {
-  const profile=[[0,.83,.38],[.16,1,.64],[.31,.96,.84],[.56,.55,.93],[.8,.16,.99],[1,0,1]];
+  const profile=[[0,.79,.29],[.16,1,.49],[.31,.93,.66],[.57,.55,.79],[.83,.18,.74],[1,0,.79]];
   const n=profile.length, size=n*path.length;
   const geom=new THREE.BufferGeometry(),pos=new Float32Array(3*size),uv=new Float32Array(2*size);
   const light=new Float32Array(size),idx=[];
@@ -417,15 +456,18 @@ function ridgeDriftMesh(path) {
     const {x,z,dx,dz}=path[i];
     // Long lobes along the prevailing wind, crossed by smaller scallops.
     const swell=.54*Math.sin(.91*x+.66*z)+.31*Math.cos(2.07*z-1.54*x)+.15*Math.sin(4.5*x+4.9*z);
-    const height=.35+.18*swell;
-    const reach=.563+.166*swell;
+    // Smaller corrugations collect near the wall where the eddies slow.
+    // Sample in world space to preserve the seam around corners.
+    const crust=.64*Math.cos(5.31*x+3.04*z)+.36*Math.sin(11.7*z-9.3*x);
+    const height=.291+.206*swell+.074*crust;
+    const reach=.495+.155*swell+.081*crust;
     for(let j=0;j<n;j++){
       const [t,k,shade]=profile[j],r=.012+reach*t;
       const X=x+dx*r,Z=z+dz*r, a=i*n+j;
       const fine=Math.sin(9*X+3*Z)*Math.cos(6*Z-5*X);
-      const y=height*k*(1+.055*fine)-.038;
+      const y=height*k*(1+.141*fine)-.038;
       pos.set([X,y,Z],3*a);uv.set([X*.47,Z*.47],2*a);
-      light[a]=shade*(.97+.024*fine);
+      light[a]=shade*(.657+.059*fine);
       if(i&&j)idx.push(a-n-1,a-n,a-1,a-1,a-n,a);
     }
   }
@@ -434,7 +476,7 @@ function ridgeDriftMesh(path) {
   geom.setIndex(idx);
   geom.computeVertexNormals();
   geom.userData.hearthLight=light;
-  put("snow",geom,0,0,0,"#e4eef9");
+  put("snow",geom,0,0,0,"#d8e2f4");
 }
 
 // The legacy cabin is a closed footprint, so the bank wraps the four
@@ -443,7 +485,7 @@ function ridgeFoundation(b){
   const path=[];
   const faces=facesOf(b);
   for(const f of [faces[2],faces[0],faces[3],faces[1]]){
-    const steps=Math.ceil(f.W/.32);
+    const steps=Math.ceil(f.W/.174);
     for(let i=0;i<=steps;i++){
       const u=(i/steps-.5)*f.W,[x,z]=fpoint(f,u,0);
       path.push({x,z,dx:f.nx,dz:f.nz});
@@ -502,10 +544,15 @@ function kessaSummits(){
   for(let i=0;i<18;i++){
     // Preserve all seven original mountain draws, in their original order.
     const angle=i*Math.PI/9+RND()*.2,r=103+RND()*24;
-    const height=18+RND()*28,aspect=.84+RND()*.87;
+    const height=30+RND()*23,aspect=.84+RND()*.87;
     const slope=.69+RND()*.37,bearing=angle+1.18*(RND()-.5);
     peaks.push({x:Math.cos(angle)*r,z:Math.sin(angle)*r,height,aspect,
       slope,cs:Math.cos(bearing),sn:Math.sin(bearing),drift:(RND()-.5)*.34});
+  }
+  // Two steep buttresses frame the saddle beyond the lodge roofs. They
+  // start outside the playable perimeter and consume no layout draws.
+  for(const [x,z,height,drift] of [[29,-104,47,.21],[65,-90,46,-.17]]){
+    peaks.push({x,z,height,aspect:1.17,slope:1.08,cs:.6,sn:-.8,drift});
   }
   const rand=rng32(16309),field=kessaSnowField(128,128,rand);
   const noise=(x,z,scale)=>field(x/(128*scale),z/(128*scale));
@@ -522,8 +569,8 @@ function kessaSummits(){
       const cross=peak.aspect*(dz*peak.cs-dx*peak.sn);
       h=Math.max(h,peak.height+peak.drift*cross-peak.slope*Math.sqrt(along*along+cross*cross));
     }
-    for(let s=15;s>1;s*=.49)h+=s*(.36-Math.abs(noise(u,v,s)))*.79;
-    return (h+9)*fade((r-68)/44)*fade((159-r)/32)-.27;
+    for(let s=15;s>1;s*=.49)h+=s*(.36-Math.abs(noise(u,v,s)))*.81;
+    return (h+9)*fade((r-68)/37)*fade((159-r)/32)-.27;
   }
   const slices=640,bands=42,n=(slices+1)*(bands+1);
   const p=new Float32Array(3*n),uv=new Float32Array(2*n);
@@ -567,9 +614,9 @@ function kessaSummits(){
     const band=Math.sin(y*1.11+x*.31+z*.26);
     const crest=k%(bands+1);
     const cleft=crest&&crest<bands ? 2*y-p[(k-1)*3+1]-p[(k+1)*3+1] : 0;
-    const shadow=.68+.32*fade(.5+.15*cleft);
-    retention[k]=up-.55+.20*noise(x,z,1.3)+.080*band+.19*fade((y-20)/38);
-    const light=shadow*(.79+.22*up+.08*band);
+    const shadow=.55+.45*fade(.5+.23*cleft);
+    retention[k]=up-.59+.18*noise(x,z,1.3)+.068*band+.15*fade((y-22)/37);
+    const light=shadow*(.64+.35*up+.09*band);
     uv[2*k]=Math.floor(k/(bands+1))/slices;uv[2*k+1]=crest/bands;
     rgb[3*k]=rgb[3*k+1]=rgb[3*k+2]=light;
   }

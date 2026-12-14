@@ -417,6 +417,13 @@ const VARN_SURFACE_FLOW=`
     vec2 wheel=vec2(p.x-5.39,abs(p.y-48.65)-1.34);
     float churn=length(vec2(wheel.x*.76,wheel.y*1.25));
     wake=max(wake,1.-smoothstep(.33,1.18,churn));
+    // The new mill piers shelter the surface, with a short, broken
+    // wake. Reference the four springing points of the stone arches.
+    vec2 base=vec2(abs(p.x-5.39)-1.16,abs(p.y-48.65)-2.57);
+    vec2 rim=max(abs(base)-vec2(.281,.315),vec2(0.));
+    float fringe=1.-smoothstep(.015,.42,length(rim));
+    diffuseColor.rgb*=1.-.52*fringe;
+    wake=max(wake,.85*fringe);
     float bow=p.y+51.;
     float hull=abs(p.x+4.55)-(.91-.84*pow(max(0.,bow*.265),2.25));
     float moored=(1.-smoothstep(.0,.38,abs(hull)))*(1.-smoothstep(3.54,3.86,abs(bow)));
@@ -508,6 +515,8 @@ function varnBanks(river,bed){
     }
   }
   varnLockFittings(river);
+  varnWheelhouse();
+  varnTowpath();
 }
 
 // One world-only planar capture, shared by receivers at a common elevation.
@@ -629,7 +638,7 @@ function varnRiver(group,river,surface){
       .intersectsBox(bounds);
   });
   const wm=new THREE.MeshStandardMaterial({
-    color:lin("#284e46"),roughness:.215,metalness:.025,envMap:ENV,envMapIntensity:.41
+    color:lin("#203834"),roughness:.237,metalness:.016,envMap:ENV,envMapIntensity:.23
   });
   wm.addEventListener("dispose",mirror.dispose);
   wm.onBeforeCompile=sh=>{
@@ -649,7 +658,14 @@ function varnRiver(group,river,surface){
       ${VARN_SURFACE_FLOW}
       float nearFlow=1.-smoothstep(16.,70.,length(vViewPosition));
       vec2 chop=texture2D(uFlow,vec2(p.x*.117,drift*.31)).gb-.5;
-      vec2 slope=vec2(a,b)+chop*(.103+.086*uWet);
+      // Break the sky into narrow ripples and wider, smooth pools.
+      // Their crests align with the flow past the piles.
+      vec2 ripples=texture2D(uFlow,vec2(p.x*.25,p.y*1.87+uT*.13)).gb-.5;
+      vec2 slope=vec2(a,b)+chop*(.076+.086*uWet)+ripples*vec2(.038,.101);
+      vec2 prow=vec2((p.x+5.89)/.75,(p.y-52.41)/2.12);
+      float hullDistance=abs(length(prow)-1.);
+      diffuseColor.rgb*=1.-.54*(1.-smoothstep(.12,.62,hullDistance));
+      slope.y+=.032*sin(hullDistance*63.-uT*3.)*(1.-smoothstep(.02,.68,hullDistance));
       slope*=.24+.76*nearFlow;
       normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));
       diffuseColor.rgb*=mix(vec3(.46,.63,.65),vec3(1.),smoothstep(0.,.8,abs(abs(p.y)-40.)-3.8));
@@ -664,8 +680,8 @@ function varnRiver(group,river,surface){
         float fresnel=.022+.978*pow(1.-cosV,5.);
         vec2 warpUV=mat2(viewMatrix[0].xz,viewMatrix[2].xz)*slope;
         vec3 reflected=texture2D(uVarnMirror,coord+warpUV*vec2(.13,.44)).rgb;
-        float weight=(.11+.88*fresnel)*border*(1.-.68*froth);
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected*vec3(.82,.88,.86),weight);
+        float weight=(.088+.81*fresnel)*border*(1.-.68*froth);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected*vec3(.728,.792,.81),weight);
       }
       #include <tonemapping_fragment>
     `);
@@ -680,7 +696,7 @@ function varnRiver(group,river,surface){
 function varnMillSpan(){
   const z=44.495,R=rng32(73);
   for(const x of [-6.54,0,6.54]){
-    for(let j=0;j<5;j++)box("rivieraPlaster",1.11-.033*j,.262,.48,x,-.57+j*.265,z-.08,
+    for(let j=0;j<5;j++)box("valeStone",1.11-.033*j,.262,.48,x,-.57+j*.265,z-.08,
       j<2?"#687152":"#928770",{tu:1.54});
     box("precast",1.12,.089,.524,x,.644,z-.08,"#898370",{tu:2});
   }
@@ -689,7 +705,7 @@ function varnMillSpan(){
     for(let i=-12;i<=12;i++){
       const t=i/12.5,x=cx+t*2.83,w=2.83/12.5,slope=-.77*t;
       const h=.314-1.09*t*t;
-      box("rivieraPlaster",w,.79-h,.185,x,(.79+h)/2,z-.069,"#5c574a",{tu:1.5});
+      box("valeStone",w,.79-h,.185,x,(.79+h)/2,z-.069,"#b3ab96",{tu:2.24});
       box("rivieraPlaster",w*Math.hypot(1,slope)-.006,i===0?.316:.245,.242,x,h,z-.053,
         i===0?"#c9b693":i%2?"#ac9e87":"#bfb198",{rz:Math.atan(slope),tu:1.28});
     }
@@ -702,6 +718,17 @@ function varnMillSpan(){
       }
     }
   }
+  // All leaves attached to this parapet inherit its native box id in
+  // both the colour and shadow passes. Bank plants stay independent.
+  groveSurfaces();
+  const leaf=["#899459","#7e8745","#9c9e61","#727848"];
+  for(let i=0;i<54;i++){
+    const u=R()*13-6.5;
+    if(Math.abs(Math.abs(u)-3.27)<1.5)continue;
+    const y=.657+.073*Math.cos(1.56*u),w=.26+.48*R(),h=.22+.38*R();
+    for(let k=0;k<3;k++)
+      groveSpray(2,u,y,44.61,w,h,k*2.094+.33*R(),-.53*R(),R()-.5,leaf[i%4]);
+  }
 }
 
 // Small rowing tender tied to the existing quay ring. Its hull, thwarts,
@@ -710,7 +737,7 @@ function varnTender(){
   const X=-5.89,Z=52.46,rand=rng32(8103),V=(x,y,z)=>new THREE.Vector3(X+x,y,Z+z);
   const frames=[[-2.23,.04,.17],[-1.91,.35,.099],[-1.52,.559,.02],[-.89,.664,-.04],
     [-.26,.713,-.08],[.58,.709,-.078],[1.28,.647,-.042],[2,.545,.043]];
-  const colors=["#693c29","#2d6c6b","#418681","#b99162","#224743"];
+  const colors=["#5a3427","#316963","#417774","#bd9a65","#356966"];
   const path=(pts,r,c)=>put("plain",new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),
     16,r,6,false),0,0,0,c);
   const point=([z,w,h],s,i)=>V(s*w*(.55+.09*i),-.71+(h+.71)*i/5,z*(.91+.018*i));
@@ -734,8 +761,8 @@ function varnTender(){
       g.setIndex(ix);g.computeVertexNormals();
       put("launchEnamel",g,0,0,0,colors[i-1]);
       g.setIndex(ix.slice().reverse());g.computeVertexNormals();
-      put("planks",g,0,0,0,"#ab9172");
-      path(frames.map(f=>point(f,s,i)),i===5?.033:.009,i===5?"#754d32":"#382a21");
+      put(i>2?"launchEnamel":"planks",g,0,0,0,["#765746","#87674a","#578887","#78a7a1","#649998"][i-1]);
+      path(frames.map(f=>point(f,s,i)),i===5?.033:.009,i===5?"#8a6951":"#443b30");
     }
     for(const f of frames.slice(2,-1)){
       const v=point(f,s,5);v.x-=s*.033;
@@ -782,8 +809,24 @@ function varnTender(){
   for(const [z,w,h] of [frames[2],frames[4],frames[6]]){
     box("planks",w*1.84,.065,.269,X,h-.132,Z+z,"#b2987c",{tu:2});
   }
+  // Pair of worn sweeps resting on the first and last thwarts. End
+  // heights follow the sheer of the hull.
+  for(let j=0;j<2;j++){
+    const x=.126+j*.171,relief=j*.108;
+    const oar=(a,b,r0,r1,col)=>{
+      const p=V(x,-.0856-.0211*a,a),q=V(x,-.0856-.0211*b,b);
+      const geo=new THREE.CylinderGeometry(r1,r0,p.distanceTo(q),8);
+      geo.rotateX(Math.PI*.5+.0211);
+      put("valeTimber",geo,...p.lerp(q,.5).toArray(),col);
+    };
+    oar(-1.739+relief,1.396+relief,.026,.029,"#d2b888");
+    oar(-1.767+relief,-1.583+relief,.029,.035,"#97744a");
+    for(let k=0;k<8;k++)oar(-.204+k*.014,-.19+k*.014,.034,.034,k%2?"#563d30":"#81694b");
+    box("planks",.134,.046,.549,X+x,-.117-.0211*relief,Z+1.496+relief,"#cfaa78",{rx:.0211,tu:1.18});
+    box("launchEnamel",.136,.047,.057,X+x,-.12056-.0211*relief,Z+1.665+relief,"#39746f",{rx:.0211,stretch:true});
+  }
   for(let i=0;i<3;i++)put("plain",new THREE.TorusGeometry(.087+i*.023,.014,5,18),
-    X+.28,-.175,Z+1.28,"#b69567",{rx:Math.PI/2});
+    X-.156,-.409,Z+.756,"#b69567",{rx:Math.PI/2});
   path([V(-.446,.086,1.95),V(-.59,-.102,1.86),V(-.814,-.241,1.666),V(-.932,-.19,1.54)],.022,"#ae9060");
   for(const z of [46.22,49.46,55.69,58.14]){
     for(let j=0;j<31;j++){
@@ -794,6 +837,280 @@ function varnTender(){
         new THREE.Vector3(0,1,0),q.clone().sub(p).normalize())));
       put("plain",stem,(p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2,j%2?"#656432":"#85793a");
       if(j%5===0)put("plain",new THREE.CylinderGeometry(.023,.033,.197,6),q.x,q.y,q.z,"#7c552f");
+    }
+  }
+}
+
+// A tidemark on the sheltered side of the mill. Small rock fans and water
+// plants collect where the flow is broken. All clusters are below path level
+// or on the channel side of the quay. Their seed never advances the world.
+function varnMargins(){
+  const r=rng32(5413),tau=Math.PI*2;
+  const rock=new THREE.IcosahedronGeometry(1,0);
+  const pad=new THREE.CircleGeometry(1,12,.15,tau-.295).rotateX(-Math.PI/2);
+  const bloom=new THREE.SphereGeometry(1,6,4);
+  const stone=["#817a62","#a09b7e","#736e5b","#7b7a64","#84705c"];
+  const foliage=["#657341","#485936","#596333","#78814f"];
+  const sprig=(x,y,z,w,h,c)=>{
+    for(let i=0;i<3;i++)groveSpray(0,x,y,z,w,h,i*2.094+r()*.33,-r()*.53,r()-.5,c);
+  };
+  groveSurfaces();
+  for(const [side,z0,reach] of [[-1,46.9,.88],[-1,49.15,.47],[-1,55.86,.72],
+      [-1,58.32,.98],[1,45.41,.37],[1,52.24,.92],[1,61.94,.92],
+      [1,-55.43,.67],[1,-32.57,1.24],[-1,-47.01,.65],[-1,-18.93,.86],[1,17.49,.65]]){
+    for(let i=0;i<40;i++){
+      const t=r()*2-1, run=1.-t*t;
+      const radius=(.057+.188*r())*reach;
+      const x=(6.97-run*reach*.56*r())*side,z=z0+1.84*reach*t;
+      const y=-.545+.121*run*r();
+      put("valeStone",rock,x,y,z,stone[i%5],
+        {sx:radius*1.27,sy:radius*.716,sz:radius,ry:tau*r(),rz:.66*r()-.33});
+      if(i%3===1) sprig(x,y+.102,z,.19+.43*r(),.21+.38*r(),foliage[i%4]);
+      if(i%6===0) sprig(6.931*side,-.149+r()*.136,z,.65,.412,foliage[i%4]);
+    }
+    // Lily pads are cut discs, with scattered blossoms. Keep the slot in
+    // each leaf visible from the dry path, including at the low preset.
+    for(let i=0;i<29;i++){
+      const a=i*2.4, R=Math.sqrt((i+.5)/29), size=.044+.069*r();
+      const x=(6.06+.554*R*Math.cos(a))*side,z=z0+R*1.12*Math.sin(a);
+      put("plain",pad,x,-.536+r()*.008,z,foliage[i%4],{sx:size,sz:size*.95,ry:a,rx:.025});
+      if(i===7||i===11){
+        for(let j=0;j<7;j++){
+          const b=j*tau/7;
+          put("plain",bloom,x+.029*Math.cos(b),-.508,z+.029*Math.sin(b),"#e6dabb",
+            {sx:.027,sy:.012,sz:.016,ry:-b,rz:.62});
+        }
+        put("plain",bloom,x,-.49,z,"#d6b75a",{sx:.014,sy:.011,sz:.014});
+      }
+    }
+  }
+}
+
+// Water-powered mill. The two arches and quoined piers occupy the closed
+// river volume. A timber gallery carries the flour conveyor to the existing
+// stone mill across the towpath, leaving the entire lane open underneath.
+function varnWheelhouse(){
+  const z=48.65,center=5.39,lo=3.36,hi=5.15,span=2.88;
+  const stone="#cec2a6",ash="#bcaa91",iron="#534e42",beech="#b3926f";
+  const r=rng32(80713),V=(x,y,d)=>new THREE.Vector3(x,y,z+d);
+  const slab=(m,x,y,d,w,h,t,c,opts={})=>box(m,w,h,t,x,y,z+d,c,opts);
+  const bar=(A,B,w,c,m="valeTimber")=>seg(m,V(...A),V(...B),w,c);
+  const tube=(a,b,rad,c)=>{
+    const from=V(...a),to=V(...b),axis=to.clone().sub(from);
+    const g=new THREE.CylinderGeometry(rad,rad,axis.length(),8);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(
+      new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize())));
+    put("metal",g,...from.lerp(to,.5).toArray(),c);
+  };
+  // A continuous spandrel above each cut arch. Its intrados follows the
+  // bucket sweep, with individually jointed voussoirs and a deep key.
+  const radius=2.265,spring=.81,parts=25,step=Math.PI/parts;
+  const arch=new THREE.Shape();
+  arch.moveTo(-span,spring);
+  for(let i=0;i<=parts;i++)
+    arch.lineTo(-radius*Math.cos(i*step),spring+radius*Math.sin(i*step));
+  arch.lineTo(span,spring);arch.lineTo(span,lo);
+  arch.lineTo(-span,lo);arch.closePath();
+  const web=new THREE.ExtrudeGeometry(arch,{depth:.48,bevelEnabled:false});
+  const tex=web.attributes.uv;
+  for(let i=0;i<tex.count;i++)tex.setXY(i,tex.getX(i)/2.54,tex.getY(i)/2.54);
+  for(const s of [-1,1]){
+    const x=center+1.16*s,faceX=x+s*.24;
+    put("valeStone",web,x-.24*s,0,z,ash,{ry:s*Math.PI/2});
+    for(let j=0;j<parts;j++){
+      const t=(j+.5)*step,key=j===(parts-1)/2;
+      const k=key?.334:.242;
+      const voussoir=new THREE.Shape();
+      const point=(a,R)=>[R*Math.cos(a),R*Math.sin(a)];
+      const l=t-step*.483,u=t+step*.483;
+      voussoir.moveTo(...point(l,radius-.018));
+      voussoir.lineTo(...point(l,radius+k));voussoir.lineTo(...point(u,radius+k));
+      voussoir.lineTo(...point(u,radius-.018));voussoir.closePath();
+      const g=new THREE.ExtrudeGeometry(voussoir,{depth:key?.13:.078+.028*r(),bevelEnabled:false});
+      put("valeStone",g,faceX-s*.011,spring,z,key?"#e3d3ae":j%2?stone:ash,{ry:s*Math.PI/2});
+    }
+    for(const side of [-1,1]){
+      const d=side*(span+radius)*.5;
+      slab("valeStone",x,.01,d,.52,1.6,span-radius,"#756d54",{tu:2.1});
+      for(let j=0;j<6;j++){
+        const color=["#4c5343","#556249","#7b7357","#90846e",ash,stone][j];
+        slab("valeStone",x,-.685+.264*j,d,.6+.045*r(),.256,span-radius+.047*r(),color,{tu:1.64});
+      }
+      slab("valeStone",x,.779,d,.73,.124,.752,stone,{tu:2});
+      for(let j=0;j<8;j++)
+        slab("valeStone",faceX,.982+j*.303,side*(span-(j%2?.164:.205)),.159,.29,j%2?.373:.49,
+          j%2?ash:stone,{tu:1.92});
+    }
+  }
+  for(const d of [-span+.22,span-.22]){
+    slab("valeTimber",center,3.192,d,3.07,.318,.35,beech);
+    for(const s of [-1,1])bar([center+s*1.115,2.12,d],[center+s*.38,3.14,d],.188,beech);
+  }
+  // Riven stone below, pale limewash and shuttered drying loft above.
+  slab("planks",center,3.318,0,3.17,.15,span*2,"#90775d",{tu:2.86});
+  slab("valeLime",center,(lo+hi)*.5,0,3.12,hi-lo,span*2,"#d1bd9f",{tu:3.17,ao:true});
+  slab("valeStone",center,lo+.054,0,3.244,.159,span*2+.07,"#b7a487",{tu:2.15});
+  gableRoof(center-1.56,center+1.56,z-span,z+span,hi,false,.689,.34,stone,"roof","#d2bbaa","valeLime");
+  rivieraFacadeAtlas();
+  const loftWindow=(fa,u,shutters)=>{
+    rivieraPane(fa,u,3.67,null,false,1.081);
+    fbox("valeStone",fa,u,3.61,.079,1.154,.126,.224,"#e0ceb0",{tu:1.58});
+    fbox("valeStone",fa,u,4.828,.049,1.085,.16,.139,"#ad9e87",{tu:1.38});
+    for(const j of [-1,1]){
+      fbox("valeTimber",fa,u+.476*j,4.216,.052,.069,1.09,.11,"#88795c");
+      if(shutters)rivieraShutter(fa,u+j*.711,4.21,1.084,.125*j,"#54665c",.094);
+    }
+  };
+  for(const s of [-1,1]){
+    const front=face("wheelhouse",center+s*1.56,z,s,0,span*2);
+    for(const u of [-1.714,0,1.714]){
+      if(s===1&&u<0)continue;
+      loftWindow(front,u,u!==0);
+    }
+    loftWindow(face("gable",center,z+s*span,0,s,3.12),0,true);
+    slab("valeTimber",center+1.891*s,4.922,0,.124,.142,6.214,beech);
+    const eave=center+1.949*s;
+    tube([eave,4.922,-3.063],[eave,4.922,3.063],.067,iron);
+    for(let i=-5;i<=5;i++)
+      slab("valeTimber",center+s*1.662,4.935,.532*i,.415,.161,.115,"#997b5f",{rz:-s*.428});
+    for(const d of [-3.04,3.04])
+      bar([center,5.77,d],[center+s*1.89,4.92,d],.118,"#92765c");
+    const pipe=z+2.686,drain=center+s*(s===1?1.49:1.64);
+    tube([eave,4.93,2.686],[drain,4.63,2.686],.046,iron);
+    tube([drain,4.656,2.686],[drain,-.103,2.686],.05,iron);
+    for(const y of [.68,1.79,3.52,4.41])
+      put("metal",new THREE.CylinderGeometry(.071,.071,.061,8),drain,y,pipe,"#735039");
+  }
+  // Ivy follows the damp joints. Leave the angular opening around the
+  // wheel clear. The vegetation on the destructible bridge is separate.
+  groveSurfaces();
+  const moss=["#5d7639","#808d49","#637939","#9e9548"];
+  for(const [d,y,length] of [[-2.61,3.36,2.86],[-2.24,2.38,1.17],
+      [2.82,3.54,1.83],[2.55,1.21,1.47],[-1.84,3.43,1.03]]){
+    for(let j=0;j<14;j++){
+      const t=j/13,leaf=.23+.2*(1-t)+.18*r();
+      const x=3.898+.038*Math.sin(4*t);
+      const u=d+.076*Math.sin(t*6)+.133*(r()-.5);
+      for(const a of [0,.66])
+        groveSpray(0,x,y-length*t,z+u,leaf,leaf*1.04,-1.58+a,.3-r()*.62,r()-.5,moss[j%4]);
+    }
+  }
+  for(const s of [-1,1])for(const sign of [-1,1]){
+    const x=center+1.16*s,d=2.58*sign;
+    for(let j=0;j<19;j++){
+      const a=j*2.4,dx=.37*Math.cos(a),dz=.36*Math.sin(a);
+      groveSpray(0,x+Math.min(dx,6.684-x),-.466+r()*.37,z+d+dz,.45,.41,a,.51*r(),r()-.5,moss[j%4]);
+    }
+  }
+  // Slender clay flues sit on a rendered chimney beside the ridge.
+  slab("valeStone",center+.43,5.973,-1.764,.48,1.326,.66,ash,{tu:1.14});
+  slab("precast",center+.43,6.646,-1.764,.585,.11,.778,"#baa88f");
+  for(const d of [-1.907,-1.611])
+    put("valeLime",new THREE.CylinderGeometry(.099,.117,.337,9),center+.43,6.81,z+d,"#ae6f51");
+
+  // Open timber truss between genuine bearings, with the high roadway
+  // clearance independent of the moving bucket assembly and parapet.
+  const mill=WORLD_BOXES.find(b=>b.kind===2&&b.x0>7&&b.x0<=20&&z>b.z0&&z+2.36<b.z1);
+  if(mill){
+    const x0=center+1.54,x1=mill.x0+.04,w=x1-x0,cx=(x0+x1)*.5;
+    const d=1.57;
+    slab("planks",cx,3.804,d,w,.194,1.26,"#918069",{tu:2.32});
+    slab("planks",cx,4.129,d,w,.474,.56,"#ae9470",{tu:2.42});
+    gableRoof(x0,x1,z+d-.63,z+d+.63,4.88,true,.218,.159,ash,"roof","#b4a599","valeTimber");
+    const bays=8;
+    for(const s of [-1,1]){
+      const k=d+s*.546;
+      for(const y of [3.71,4.827])slab("valeTimber",cx,y,k,w,.174,.165,"#846546");
+      for(let i=0;i<=bays;i++){
+        const x=x0+.153+(w-.306)*i/bays;
+        slab("valeTimber",x,4.274,k,.137,1.048,.15,beech);
+        if(i){
+          const side=i%2===1?1:-1;
+          bar([x-(w-.306)/bays,4.27+.514*side,k],[x,4.27-.514*side,k],.115,"#c1a17f");
+        }
+        for(const y of [3.743,4.791]){
+          slab("metal",x,y,k+.09*s,.181,.216,.041,iron);
+          put("metal",new THREE.CylinderGeometry(.035,.035,.047,6),x,y,z+k+.127*s,"#967352",{rx:Math.PI/2});
+        }
+      }
+    }
+  }
+}
+
+// Coppiced alders take root on shingle at the waterline. Their short,
+// heavy trunks stay entirely inside the channel. High branches can hang
+// over the towpath without obscuring a player on either approach.
+function varnTowpath(){
+  groveSurfaces();
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const summer=["#879555","#9c9b55","#6e8643","#72814e","#899c62"];
+  const turning=["#ac9a4d","#c7aa58","#87934b","#7a8a42","#afa251"];
+  const cobble=new THREE.IcosahedronGeometry(1,0);
+  for(const [s,z,scale] of [[-1,48.12,1],[1,56.96,.92],[-1,73,1.23],[1,-56.49,1.24],
+      [1,-26.63,.98],[-1,-17.8,1.18],[1,16.7,1.22],[-1,29.62,.88]]){
+    const R=rng32(Math.round(z*172.56+73));
+    const h=scale,phase=6.28*R(),p=(dx,y,d)=>V((6.71-dx)*s,y,z+d);
+    const top=p(.46,3.18+h*.71,-.05);
+    const fork=p(.08,2.09+h*.34,.14),joint=p(-.062,.958,-.075),root=p(0,-.46,0);
+    groveLimb(root,joint,.204*h,.147*h,8);
+    groveLimb(joint,fork,.157*h,.111*h,8);
+    groveLimb(fork,top,.131*h,.048*h,7);
+    for(let i=0;i<7;i++){
+      const angle=phase+i*.897;
+      const heel=p(.25+.23*Math.cos(angle),-.501,.54*Math.sin(angle));
+      groveLimb(heel,root.clone().lerp(joint,.51),.043*h,.081*h,5);
+    }
+    for(let i=0;i<39;i++){
+      const d=1.72*(R()-.5),a=.24+R()*.42;
+      put("valeStone",cobble,...p(Math.max(.01,a-.245)+(.79-Math.abs(d)*.66)*R(),-.52+R()*.23,d).toArray(),
+        i%3?"#8d8868":"#a29270",{sx:a*.66,sy:a*.53,sz:a,ry:R()*6,rz:R()-.5});
+    }
+    for(let j=0;j<9;j++){
+      const angle=phase+j*2.4,reach=h*(j===8?.61:1.49+.72*R());
+      const dx=reach*Math.cos(angle),dz=reach*Math.sin(angle);
+      const start=fork.clone().lerp(top,.06+j*.096);
+      const level=3.71+h*(j===8?2.38:.52+.8*R());
+      const knee=p(Math.max(-.43,.16+.56*dx),level-.43-.29*R(),.55*dz);
+      const end=p(.12+dx,level,dz);
+      groveLimb(start,knee,.079*h,.052*h,6);
+      groveLimb(knee,end,.058*h,.026*h,5);
+      for(let k=0;k<5;k++){
+        const a=angle+2.41*k,tip=end.clone().add(V(.52*Math.sin(a),.83*R()-.42,.64*Math.cos(a)));
+        const origin=knee.clone().lerp(end,.2+k*.17);
+        groveLimb(origin,tip,.033*h,.009*h,4);
+        const palette=R()>.4?turning:summer;
+        for(let layer=0;layer<4;layer++){
+          const yaw=layer*1.57+a,span=(.9+.39*R())*h;
+          groveSpray(0,tip.x+.23*Math.sin(yaw),tip.y+.35*R()-.11,tip.z+.23*Math.cos(yaw),
+            span*1.19,span*.95,yaw,.94*R()-.56,R()-.5,palette[Math.floor(5*R())]);
+        }
+      }
+    }
+  }
+  // Moored alongside the tender. Both ends of each catenary meet a rope
+  // turn at the post so the line can be read from the bridge as well.
+  const ring=new THREE.TorusGeometry(.089,.015,5,12);
+  const pole=new THREE.CylinderGeometry(.079,.097,2.064,9);
+  const hoop=new THREE.CylinderGeometry(.091,.091,.062,9);
+  const hemp="#a17b53";
+  for(const [side,z,spacing] of [[-1,49.82,2.26],[1,53.32,2.84],[-1,-54.97,2.75]]){
+    let prev=null;
+    for(let j=0;j<=3;j++){
+      const x=side*6.82,h=.604+.077*Math.sin(j*2.36),d=z+spacing*j,y=h-.17;
+      put("groveBark",pole,x,h-1.032,d,"#90795a");
+      for(const v of [h-.051,-.363])put("metal",hoop,x,v,d,"#675b46");
+      for(let k=-1;k<=1;k++)put("plain",ring,x,y+k*.031,d,hemp,{rx:Math.PI/2});
+      const knot=V(x-side*.089,y,d);
+      if(prev){
+        const rope=[];
+        for(let k=0;k<=9;k++){
+          const f=k/9,v=prev.clone().lerp(knot,f);
+          v.y+=3.1*(Math.cosh((f-.5)*spacing/3.1)-Math.cosh(spacing/6.2));
+          rope.push(v);
+        }
+        put("plain",new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rope),10,.017,5,false),0,0,0,hemp);
+      }
+      prev=knot;
     }
   }
 }

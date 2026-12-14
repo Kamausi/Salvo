@@ -5,6 +5,7 @@ function rivieraDirtLane(group,aoAt,x0,x1,z0,z1,mat,tile,tint,y) {
   const start=alongX?x0:z0,center=alongX?(z0+z1)*.5:(x0+x1)*.5;
   const steps=Math.ceil(length/.62), columns=16, seed=x0*1.43+z0*.7;
   const p=[],uv=[],c=[],idx=[],base=lin(tint);
+  if(MAPID===4)tile*=.64;
   const gauge=Math.min(.79,half*.47);
   for(let row=0;row<=steps;row++){
     const d=row*length/steps, u=start+d;
@@ -32,6 +33,29 @@ function rivieraDirtLane(group,aoAt,x0,x1,z0,z1,mat,tile,tint,y) {
         else idx.push(a,i,a+1,a,i-1,i);
       }
     }
+  }
+  if(MAPID===4){
+    const paths=parishThresholds.get(SOLIDS)||[];
+    // A small splayed path from every actual gate to the lane, sharing its
+    // world UVs. No extra terrain, ramps or collision under the avatar.
+    if(alongX)for(const [x,z] of paths){
+      const r=rng32(Math.round(x*78427+z*47743));
+      const distance=Math.abs(z)-half+.89, width=.631+.145*r();
+      if(distance<.71)continue;
+      const sections=Math.ceil(distance/.31),sign=Math.sign(z), offset=r()-.5;
+      for(let row=0;row<=sections;row++){
+        const v=row/sections,centerX=x+offset*v+.084*Math.sin(v*6);
+        const pointZ=z-v*distance*sign;
+        for(let j=0;j<=6;j++){
+          const u=(j-3)/3,pointX=centerX-u*sign*(width+.36*v*v+r()*.17);
+          const k=aoAt(pointX,pointZ)*(.78+.15*r()),i=p.length/3;
+          p.push(pointX,y-.003,pointZ);uv.push(pointX/tile,-pointZ/tile);
+          c.push(k,k*.949,k*.882,.96*(1-u*u)*Math.min(1,(1-v)*6));
+          if(row&&j)idx.push(i-8,i-1,i,i-8,i,i-7);
+        }
+      }
+    }
+    if(qLevel>1)parishMargins(group,aoAt,alongX,start,length,center,half,paths);
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));

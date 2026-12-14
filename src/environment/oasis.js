@@ -15,30 +15,61 @@ function oasisMaterial(key, map, options, relief = 0) {
 // Shared desert vegetation. The cutout's spine, leaflets and tears also
 // determine the sun shadow. Build only on first visit to either desert.
 let FROND_DEPTH=null;
-function datePalmSurfaces(){
-  if(MAT.frond)return;
-  const rand=rng32(59434);
-  const bark=canvasTex(256,512,(g,w,h)=>{
-    g.fillStyle="#534036";g.fillRect(0,0,w,h);
-    for(let j=-1;j<=12;j++){
-      const y=j*h/12;
-      for(let k=-1;k<=6;k++){
-        const x=(k+(j&1)*.5)*w/6,d=w/12+rand()*3;
-        const shade=g.createLinearGradient(x,y-22,x,y+27);
-        shade.addColorStop(0,"#ddc395");shade.addColorStop(.19,"#b79976");
-        shade.addColorStop(.6,"#876246");shade.addColorStop(1,"#503d2c");
-        g.save();g.beginPath();g.moveTo(x-d,y-10);g.lineTo(x-3,y-20);g.lineTo(x+d,y-13);
-        g.lineTo(x+d-3,y+5);g.lineTo(x+3,y+30);g.lineTo(x-d,y+10);g.closePath();
-        g.fillStyle=shade;g.fill();g.clip();
-        for(let m=0;m<22;m++){
-          const a=x+(rand()-.5)*2*d,b=y-22+rand()*30;
-          g.strokeStyle=m%4?"#32201953":"#ffe8b751";g.lineWidth=.5+rand()*2;
-          g.beginPath();g.moveTo(a,b);g.lineTo(a+(x-a)*.42,b+8+rand()*37);g.stroke();
+// Date-palm petioles are pruned in a spiral, leaving uneven, layered
+// shoulders with longitudinal fibres. Wrap scars and their frayed edges
+// over the seam so each trunk can take a different turn through the sheet.
+function dateScars(g,w,h){
+  const r=rng32(75241);
+  g.fillStyle='#7f674e';g.fillRect(0,0,w,h);
+  for(let j=0;j<17;j++){
+    for(let k=0;k<9;k++){
+      const x=(k+.48*(j%2)+.37*r())*w/9;
+      const y=(j+.57*r()+k*.07)*h/17;
+      const width=(.57+r()*.21)*w/9, height=(.81+.56*r())*h/17;
+      const tilt=.67*(r()-.5),value=.7+.26*r(),chip=(r()-.5)*.6;
+      for(const X of [x-w,x,x+w])for(const Y of [y-h,y,y+h]){
+        if(X< -90||Y< -100||X>w+90||Y>h+100)continue;
+        const scar=rng32(9882+j*37+k);
+        g.save();g.translate(X,Y);g.rotate(tilt);g.scale(width,height);
+        g.beginPath();g.moveTo(-.96,-.24);g.lineTo(-.91,-.44);
+        for(let i=0;i<=9;i++)g.lineTo(-.96+i*.209,-.39-.19*scar()+.13*Math.sin(i*.55));
+        g.lineTo(.89,-.12);g.lineTo(.61,.36);
+        g.lineTo(chip+.21,.59);g.lineTo(chip-.11,.48);g.lineTo(-.6,.39);
+        g.closePath();g.globalAlpha=value;
+        const ridge=g.createLinearGradient(0,-.5,0,.63);
+        for(const [t,col] of [[0,'#e8d9b6'],[.12,'#b2a181'],[.28,'#998063'],[.64,'#8d745a'],[1,'#564332']])
+          ridge.addColorStop(t,col);
+        g.fillStyle=ridge;g.fill();g.clip();
+        for(let i=0;i<73;i++){
+          const u=scar()*2-1,v=scar()-.68;
+          const shade=i%3?'#4a331f6c':'#f9e8c29b';
+          g.lineWidth=.012+.044*scar();g.strokeStyle=shade;
+          g.beginPath();g.moveTo(u,v);
+          g.lineTo(u+(chip-u)*(.16+.27*scar()),v+.19+.58*scar());g.stroke();
         }
         g.restore();
       }
     }
-  });
+  }
+  const image=g.getImageData(0,0,w,h),data=image.data,source=data.slice();
+  const wrap=(x,n)=>(x+n)%n;
+  // Warp the fibre grain at two scales. This relief also drives the bark
+  // normal map, preserving fine splits on the shaded side of the trunk.
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const a=i*2*Math.PI/w,b=j*2*Math.PI/h;
+    const x=wrap(i+Math.round(5*Math.sin(5*b+9*a)+2*Math.cos(64*b+21*a)),w);
+    const y=wrap(j+Math.round(7*Math.sin(6*a+2*b)+2*Math.cos(43*a-17*b)),h);
+    const d=(j*w+i)*4,s=(y*w+x)*4;
+    const n=(r()-.5)*53+.7*(r()-.5)*22+11*Math.sin(2*a+5*b);
+    for(let k=0;k<3;k++)data[d+k]=source[s+k]+n;
+  }
+  g.putImageData(image,0,0);
+}
+
+function datePalmSurfaces(){
+  if(MAT.frond)return;
+  const rand=rng32(59434);
+  const bark=canvasTex(512,512,dateScars);
   const fronds=canvasTex(512,512,(g)=>{
     // Separate leaflet groups, half-ripped tips and a central yellow rib.
     for(let k=0;k<2;k++){
@@ -67,7 +98,7 @@ function datePalmSurfaces(){
   FROND_DEPTH=new THREE.MeshDepthMaterial({...leaf,depthPacking:THREE.RGBADepthPacking});
   SHARED_MATS.add(FROND_DEPTH);
   oasisMaterial('frond',fronds,{ ...leaf, roughness:.78 });
-  oasisMaterial('dateBark',bark,{roughness:1},.67);
+  oasisMaterial('dateBark',bark,{roughness:1},.53);
 }
 
 // Indexed strips. Independent reach, rise, droop and lateral twist keep the
@@ -122,6 +153,36 @@ function dateFoot(x,y,z,s,radius,lean){
   }
 }
 
+// A few lifted stubs at arm's length give broken silhouettes and grazing
+// light to the otherwise smooth trunk. Follow the same lean as the trunk.
+function dateStubs(x,y,z,s,base,H,dx,dz,lean){
+  if(qLevel<2)return;
+  const r=rng32(519+Math.floor(997*lean)),p=[],uv=[],light=[],index=[];
+  for(let j=0;j<13;j++)for(let k=0;k<6;k++){
+    if(r()<.46)continue;
+    const a=(k+(j%2)*.5+r()*.31)*Math.PI/3+lean;
+    const height=(j+.25+.43*r())*.247+.24;
+    const width=.3+.21*r(),size=.13+.076*r(),depth=.021+.021*r();
+    const start=p.length/3,u=r(),v=r();
+    function point(da,dh,dr,value){
+      const angle=a+da,lift=height+dh,t=lift/H;
+      const radius=base+s*(-.106*t+.04*(1-t)**12+dr);
+      p.push(Math.sin(angle)*radius+dx*t**3,lift,Math.cos(angle)*radius+dz*t**3);
+      light.push(value);uv.push(u+da*.094,v+dh*.43);
+    }
+    point(-width,.018,-.021,.66);point(-.14,-size,-.018,.48);
+    point(width,.01,-.018,.84);point(.032,.037,depth,1.04);
+    point(.08,.079,-.028,1.17);
+    index.push(start,start+1,start+3,start+3,start+1,start+2,
+      start,start+3,start+4,start+3,start+2,start+4);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.userData.hearthLight=light;geo.setIndex(index);geo.computeVertexNormals();
+  put('dateBark',geo,x,y,z,'#d2b78f');
+}
+
 function palm(x,z,s,lean,groundY=0){
   datePalmSurfaces();
   const r=rng32(Math.floor(hash3(x,lean,z,137)*4294967296));
@@ -129,19 +190,22 @@ function palm(x,z,s,lean,groundY=0){
   const Q=MAPID===5,H=((Q?7.82:7.94)+1.31*Math.cos(lean*3))*s;
   const baseRadius=(Q?.217:.196)*s;
   const offset=(.45+1.88*r())*s, dx=Math.cos(lean)*offset,dz=Math.sin(lean)*offset;
-  const tier=near?24:10, trunk=new THREE.CylinderGeometry(1,1,H,near?12:7,tier);
+  const tier=near?26:10, trunk=new THREE.CylinderGeometry(1,1,H,near?12:7,tier);
   const pos=trunk.attributes.position,tex=trunk.attributes.uv;
+  const light=trunk.userData.hearthLight=new Float32Array(pos.count);
   // The lower metre stays on the native tree axis. Above head height the
   // individually tapered rings lean together, avoiding gaps between sections.
   for(let i=0;i<pos.count;i++){
     const t=Math.min(1,Math.max(0,pos.getY(i)/H+.5)),bend=t*t*t;
-    const nub=(Math.round(t*tier)%2)*.018;
+    const angle=2*Math.PI*tex.getX(i);
+    const nub=.009*Math.cos(9*angle-t*99)+.007*Math.sin(7*angle+t*38);
+    light[i]=(.46+.54*Math.min(1,t*13))*(1-.56*t**6)*(.98+.081*Math.cos(4*angle-t*11));
     const radius=baseRadius+s*(-.106*t+.131*t**9+.04*(1-t)**12+nub);
     pos.setXYZ(i,radius*pos.getX(i)+dx*bend,pos.getY(i),radius*pos.getZ(i)+dz*bend);
-    tex.setXY(i,tex.getX(i)+.065*Math.sin(t*4),tex.getY(i)*4.13+.13*lean);
+    tex.setXY(i,tex.getX(i)+.063*Math.sin(t*5)+lean,tex.getY(i)*3.43+.31*lean);
   }
   trunk.computeVertexNormals();
-  put("dateBark",trunk,x,groundY+H*.5,z,"#baa689",{ao:true});
+  put("dateBark",trunk,x,groundY+H*.5,z,"#d7c8b3",{ao:true});
   const X=x+dx,Z=z+dz,Y=groundY+H;
   put("dateBark",new THREE.SphereGeometry(.34*s,9,6),X,Y-.03*s,Z,"#af8964",{sy:1.35});
   const phase=r()*Math.PI*2;
@@ -158,6 +222,7 @@ function palm(x,z,s,lean,groundY=0){
   }
   if(!near)return;
   dateFoot(x,groundY,z,s,baseRadius,lean);
+  dateStubs(x,groundY,z,s,baseRadius,H,dx,dz,lean);
   for(let j=0;j<6;j++){
     const a=phase+j*Math.PI/3;
     dateSpray(X,Y-.12*s,Z,s,a,.9+r()*.72,.12,1.69+.95*r(),j%2?"#9e783d":"#ab914f",r,true);
@@ -279,12 +344,96 @@ function soukAwning(b){
     for(const s of [-1,1])solid("wood",.05,y-b.y0,.054,u,(y+b.y0)/2,s*(D/2-.125),"#72502d");
   }
 }
+// Woven grain sacks share one natural jute texture. Threads and an
+// interrupted mill stripe run around the actual lathed bag profile.
+function harraBurlap(g,w,h){
+  const r=rng32(70553);
+  g.fillStyle='#d8bc91';g.fillRect(0,0,w,h);
+  for(let i=0;i<h;i+=3){
+    g.fillStyle=i%2?'#702f1757':'#5c2f1c3a';g.fillRect(0,i,w,1);
+    g.fillStyle='#ffeebb88';g.fillRect(0,i+1,w,1);
+  }
+  for(let j=0;j<w;j+=3){
+    for(let i=0;i<h;i+=6){
+      const y=i+(j%2)*3;
+      g.fillStyle='#61402082';g.fillRect(j,y,1,3);
+      g.fillStyle='#ffe4b2a4';g.fillRect(j+1,y,1,3);
+    }
+  }
+  const image=g.getImageData(0,0,w,h),d=image.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const k=(y*w+x)*4,grain=(r()-.5)*43;
+    const stripe=(y>104&&y<120||y>127&&y<131||y>97&&y<101)?r()*.7+.17:0;
+    d[k]=d[k]*(1-.79*stripe)+grain;d[k+1]=d[k+1]*(1-.43*stripe)+grain;
+    d[k+2]=d[k+2]*(1-.19*stripe)+grain;
+  }
+  g.putImageData(image,0,0);
+}
+
+// Shaded backcloth hangs directly behind the produce on the wall-backed
+// stands only. The open-sided counters retain their original sightlines.
+function harraDrapery(pt,front,L,D,cell,r){
+  const g=new THREE.PlaneGeometry(1,1,36,7),{position:p,uv}=g.attributes;
+  const light=g.userData.hearthLight=new Float32Array(p.count), rear=-front*(D*.5-.053);
+  function hem(x,t){
+    const fold=Math.sin(42*x+1.3*t)+.51*Math.sin(87*x-.7*t);
+    return pt((x-.5)*(L-.21),2.468-.717*t-.064*Math.sin(Math.PI*x)+.021*t*fold,
+      rear+front*(.03*fold+.029*t));
+  }
+  for(let i=0;i<p.count;i++){
+    const x=uv.getX(i),t=1-uv.getY(i),v=hem(x,t);
+    p.setXYZ(i,v.x,v.y,v.z);
+    uv.setXY(i,(cell*256+4+t*248)/512,1-(5+245*x)/512);
+    light[i]=(.53+.29*t)*(.91+.21*Math.cos(42*x+1.3*t));
+  }
+  g.userData.hearthLight=light;g.computeVertexNormals();
+  put('oasisRug',g,0,0,0,'#f5dfca');
+  for(let i=0;i<38;i++){
+    const p=hem((i+.5)/38,1);
+    seg('plain',p,p.clone().add(new THREE.Vector3(.013*r(),-.025-.048*r(),.008)),.009,i%3?'#cca371':'#863528');
+  }
+  // Peppers tied in bunches on the inside of the end posts.
+  const pepper=new THREE.SphereGeometry(1,6,4);
+  const P=pepper.attributes.position;
+  for(let i=0;i<P.count;i++){
+    const t=P.getY(i),k=.81+t*.37;
+    P.setXYZ(i,P.getX(i)*k-.34*t*t,t,P.getZ(i)*k);
+  }
+  pepper.computeVertexNormals();
+  for(const end of [-1,1]){
+    const X=end*(L*.5-.196),y=2.27-.07*r();
+    seg('plain',pt(X,2.485,0),pt(X,y-.29,0),.012,'#946837');
+    for(let i=0;i<11;i++){
+      const a=2.4*i,p=pt(X+.05*Math.cos(a),y-.028*i,.05*Math.sin(a));
+      seg('plain',pt(X,p.y+.054,0),new THREE.Vector3(p.x,p.y+.053,p.z),.009,'#80743c');
+      put('plain',pepper,p.x,p.y,p.z,i%3?'#b43719':'#812519',
+        {sx:.022,sy:.063+r()*.037,sz:.024,rz:.5*Math.sin(a),rx:.6*Math.cos(a)});
+    }
+  }
+}
+
+// Fruit skins darken at contact and dip around the stem. Smooth normals
+// cost fewer vertices than duplicating every triangle of a geodesic ball.
+function harraFruit(upper){
+  const geo=new THREE.SphereGeometry(1,upper?8:7,upper?6:4),{position:p}=geo.attributes;
+  const shade=geo.userData.hearthLight=new Float32Array(p.count);
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const radius=1+.033*Math.cos(Math.atan2(z,x)*5)+.056*y;
+    p.setXYZ(i,x*radius,y>.99?.846:y*.96,z*radius);
+    shade[i]=y>.99?.33:.32+.85*Math.max(0,.37+y*.83)+.056*x;
+  }
+  return geo;
+}
+
 // A grocer works against the back wall of the Harra souk. Position the sacks
 // under the counter and the shelf over its back edge to keep the aisle clear.
 function harraGrocer(b,cell,r){
   const {pt,L,D,solid,cloth}=marketFrame(b);
   const across=b.w>=b.d,front=across?-Math.sign(b.cz):Math.sign(b.cx);
   const stall=face("stall",b.cx,b.cz,across?0:-1,across?1:0,L);
+  oasisSurface('harraSack',256,.35,harraBurlap);
+  if(across)harraDrapery(pt,front,L,D,cell,rng32(20051+b.i));
   const bins=Math.floor((L-.1)/.5),step=(L-.12)/bins;
   const beam="#f7efe2",sun="#fff5de";
   const rough=(w,h,d,x,y,z,tint=beam)=>solid("planks",w,h,d,x,y,z,tint);
@@ -302,7 +451,13 @@ function harraGrocer(b,cell,r){
   // The weft continues down the lip, with an uneven stitched hem.
   const length=L+.80,width=D+.737;
   cloth(length,width,0,2.558,0,cell,.124,0,-front*.083);
-  for(const t of [-1,1])cloth(length,.241,0,2.558-t*front*.0415,t*width*.5,cell,.114,t);
+  for(const t of [-1,1])cloth(length,.202,0,2.558-t*front*.0415,t*width*.5,cell,.114,t);
+  const cord=rng32(603+b.i);
+  for(let i=0;i<54;i++){
+    const x=(i+.5)/54,y=2.314-.114*Math.sin(Math.PI*x),u=length*(x-.5);
+    const a=pt(u,y+.02,front*width*.5);
+    seg('plain',a,pt(u+.016*cord(),y-.035-.031*cord(),front*width*.5),.012,i%3?'#dcb37e':'#99492e');
+  }
   rough(.076,.063,width,0,2.46,0);
   for(const t of [-1,1]){
     rough(.074,.074,width,t*(length*.5-.102),2.496,0);
@@ -318,15 +473,17 @@ function harraGrocer(b,cell,r){
       [.155,.476],[.072,.522],[.055,.538],[.111,.598],[.017,.557]];
     const g=new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x*scale,y*scale)),14);
     const {position:p,uv}=g.attributes;
+    const occlusion=g.userData.hearthLight=new Float32Array(p.count);
     for(let i=0;i<p.count;i++){
       const angle=uv.getX(i)*Math.PI*2,level=p.getY(i)/scale;
+      occlusion[i]=(.35+.55*Math.min(1,level*8))*(.87+.14*Math.sin(6*angle+level*2));
       const k=1+.064*Math.sin(6*angle+level*2)+.037*Math.sin(11*angle-level*3);
       p.setXYZ(i,p.getX(i)*k+level*.052,p.getY(i)+Math.max(0,level-.44)*.15*Math.sin(4*angle),p.getZ(i)*k*.88);
-      uv.setXY(i,uv.getX(i)*5,level*2.45);
+      uv.setXY(i,uv.getX(i)*4,level*2.15);
     }
     g.computeVertexNormals();
     const P=pt(u,0,v);
-    put("oasisPowder",g,P.x,.01,P.z,color,{ao:true});
+    put("harraSack",g,P.x,.01,P.z,color,{ao:true});
     put("plain",new THREE.TorusGeometry(.063*scale,.012,5,12),P.x+.028,.535*scale+.01,P.z,"#80542f",{rx:Math.PI/2});
   };
   // Open slats, nailed corners, and three cloth sacks showing below the shelf.
@@ -342,31 +499,36 @@ function harraGrocer(b,cell,r){
   }
   for(let i=0;i<3;i++)
     sack(-front*(L*.43-.215-.38*(i%2)),front*(i<2?D*.25:-D*.21),.92+r()*.32,
-      ["#d1ac78","#ceb47c","#e7cd9c"][i]);
+      ["#f3d9b4","#d9b88a","#ffe9c8"][i]);
   const fruit=new THREE.IcosahedronGeometry(1,0);
-  const round=new THREE.IcosahedronGeometry(1,1);
+  const round=harraFruit(true),packed=harraFruit(false);
   function crate(u,v,y,base,count){
     // Keep the fruit contained even in the narrowest stall.
     const half=step*.48,depth=Math.min(.21,D*.212);
     rough(half*2,.127,depth*2,u,y+.069,v,"#69533d");
     for(const s of [-1,1]){
-      rough(half*2,.137,.021,u,y+.075,v+s*depth,sun);
-      rough(.021,.126,depth*2,u+s*half,y+.069,v);
+      for(const high of [.039,.114]){
+        rough(half*2,.062,.02,u,y+high,v+s*depth,high<.05?beam:sun);
+        rough(.021,.063,depth*2,u+s*half,y+high,v);
+        const tack=pt(u+s*(half-.038),y+high,v+front*(depth+.013));
+        put('metal',fruit,tack.x,tack.y,tack.z,'#533e29',{sx:.008,sy:.008,sz:.008});
+      }
       for(const t of [-1,1])rough(.035,.153,.037,u+s*(half-.037),y+.082,v+t*(depth-.017));
     }
     for(let j=0;j<count;j++){
       const upper=j>=12,ix=upper?(j-12)%3:j%4,iz=upper?Math.floor((j-12)/3):Math.floor(j/4);
-      const size=.049+r()*.013;
+      const size=.047+r()*.016;
       const x=u+(ix-(upper?1:1.5))*half*.435+.015*r();
       const z=v+(iz-(upper?.5:1))*depth*.535+.008*r();
-      const a=pt(x,y+(upper?.229:.156)+.012*r(),z);
-      const tint=mixHex(base,r()>.5?"#e7b450":"#652d24",.21*r());
-      put("plain",upper?round:fruit,a.x,a.y,a.z,tint,{sx:size,sy:size*.93,sz:size,ry:r()*6});
-      if(upper&&r()>.77)
+      const a=pt(x,y+(upper?.215:.145)+.021*r(),z);
+      const tint=mixHex(base,r()>.51?"#e8ad47":"#50261b",.3*r());
+      put('plain',upper?round:packed,a.x,a.y,a.z,tint,{sx:size,sy:size*(.88+r()*.21),sz:size,ry:r()*6,rz:r()*.7-.35});
+      if(upper)put('plain',fruit,a.x,a.y+size*.88,a.z,'#715225',{sx:.005,sy:.012,sz:.005,rz:.57});
+      if(upper&&r()>.66)
         put("plain",fruit,a.x+.017,a.y+size*.88,a.z,"#56712c",{sx:.033,sy:.006,sz:.012,rz:.3,ry:r()*4});
     }
   }
-  const colors=["#e98b25","#ac3622","#adc549","#d66a1e","#9b6f38"];
+  const colors=["#c17a23","#a42e23","#809137","#e38b29","#9b6f38"];
   const rear=b.w>=b.d;
   if(rear){
     rough(L-.15,.056,D*.46,0,1.267,-front*D*.25);
@@ -386,6 +548,7 @@ function oasisStall(b){
   const r=rng32(Math.round(b.cx*279+b.cz*547)),n=Math.floor((L-.1)/.5);
   // Retain one canopy and n produce draws from the original layout stream.
   const cell=(AWNINGS.indexOf(pick(AWNINGS))+(MAPID===5?2:0))%4;
+  if(MAPID===3)return harraGrocer(b,cell%2,r);
   oasisSurface("oasisPowder",64,.42,(g,w,h)=>{
     const rand=rng32(808);
     for(let i=0;i<w;i++)for(let j=0;j<h;j++){
@@ -393,7 +556,6 @@ function oasisStall(b){
       g.fillStyle=rgba(v,v,v);g.fillRect(i,j,1,1);
     }
   });
-  if(MAPID===3)return harraGrocer(b,cell%2,r);
   solid("wood",L,.088,D,0,.906,0,"#b78b57");
   for(const s of [-1,1]){
     solid("wood",L,.069,.063,0,.842,s*(D/2-.054),"#653926");
@@ -651,7 +813,12 @@ function sunbreakSouks(houses){
         point.y-=sag*drop+(.112+.051*pleat)*fold+.065*drop*pleat;
         position.setXYZ(j,point.x,point.y,point.z);
         uv.setXY(j,(cell*256+5+s*246)/1024,1-(4+1016*t)/1024);
-        light[j]=.874+.121*pleat-.24*Math.pow(2*t-1,8);
+        light[j]=.864+.151*pleat-.27*Math.pow(2*t-1,8);
+        // Stitched selvage along the free edges, sagging with the fabric.
+        if(j>cols&&(j%(cols+1)===0||j%(cols+1)===cols)){
+          const prev=P(0,0,0).fromBufferAttribute(position,j-cols-1);
+          seg('plain',prev,point,.019,'#8a5f38');
+        }
       }
       // Carry tension-line shading into the classic world batch's
       // linear vertex colours without changing the shared Batch format.

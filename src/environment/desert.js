@@ -366,6 +366,85 @@ const QARAT_STREETS=[
   [[-25,-36],[-24.89,-30],[-25.17,-18],[-25.12,-8],[-25,-3.8],[-24.82,-.25]]
 ];
 
+// Keep the unpaved continuations distinct from the dressed stone streets.
+// These run through the gates and curve between the existing grove trunks,
+// with the same access on the opposite side of the map.
+const QARAT_SPURS = [
+  [[-68,0],[-75,-.36],[-81,-.58],[-87,-.11],[-91,2],[-96,7],[-98,11]],
+  [[-72,0],[-81,-2],[-87,-8],[-89,-19],[-90,-36],[-86,-51],[-81,-57]],
+  [[-60.15,-25.65],[-51,-27],[-42,-31],[-35,-33],[-29,-34.5],[-24.7,-34.4],[-22,-33.4]],
+  [[-16,-19.4],[-15,-28],[-15.3,-31],[-16,-34.4],[-18.9,-39],[-20.8,-44],
+    [-21.5,-49],[-20.8,-54],[-22.2,-59],[-27,-64],[-31,-73],[-31,-82],[-37,-89]]
+];
+const HARRA_SPURS = [
+  [[-28.6,0],[-26.4,-2.6],[-26,-8],[-26.4,-12],[-26,-16],[-24.5,-19],[-24.8,-24],[-26,-28]],
+  [[-26,.4],[-24.1,3],[-19,4.8],[-15,5.9],[-12.4,4.8],[-8.9,4.55],[-6.5,3.8]]
+];
+
+// Periodic tread, with a rolled lip of sand along each rut. Wear is computed
+// in metres, so bends in the road don't change tyre width or track spacing.
+function oasisTrackTile(g,w,h){
+  const r=rng32(0x34fb2), pixels=g.createImageData(w,h), data=pixels.data;
+  for(let y=0;y<h;y++){
+    const v=y/h, phase=v*Math.PI*2;
+    const drift=.009*Math.sin(phase*2)+.007*Math.sin(phase*7);
+    const wash=.78+.14*Math.sin(phase*3)+.08*Math.sin(phase*11);
+    for(let x=0;x<w;x++){
+      const u=(x/w-.5)*4.2, grit=r()-.5;
+      const d=Math.abs(u+drift)-.81+.022*grit;
+      const line=Math.abs(d), track=smooth(Math.max(0,Math.min(1,(.124-line)*22)));
+      const bank=Math.max(0,1-Math.abs(line-.146)*21);
+      const cleat=Math.sin((v*46-line*5.2)*Math.PI*2);
+      const groove=Math.cos(d*78);
+      const gritBand=.5+.5*Math.sin(u*10+Math.sin(phase*4)+.28*Math.cos(phase*13));
+      const light=grit*67+gritBand*15+bank*66-track*(17+31*groove+29*cleat);
+      const fade=smooth(Math.max(0,Math.min(1,(1.86-Math.abs(u)+.28*grit+.14*gritBand)*1.46)));
+      const k=4*(y*w+x);
+      data[k]=158+light;data[k+1]=124+light*.86;data[k+2]=94+light*.69;
+      data[k+3]=(39+23*gritBand+wash*(track*113+bank*75))*fade;
+    }
+  }
+  g.putImageData(pixels,0,0);
+}
+
+// Sample the same splines for the tyre marks and for the plants and scree
+// they displace to either side. No collider edits or simulation RNG draws.
+function oasisTracks(basin,aoAt,add){
+  const p=[],uv=[],c=[],indices=[],shoulders=[],lanes=[];
+  for(const side of [-1,1])for(const points of basin?QARAT_SPURS:HARRA_SPURS){
+    const path=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x*side,0,z*side)));
+    const length=path.getLength(),rows=Math.ceil(length/.54);
+    for(let row=0;row<=rows;row++){
+      const f=row/rows,a=path.getPointAt(f),v=path.getTangentAt(f);
+      const d=length*f;
+      const weight=smooth(Math.min(1,d/4,(length-d)/5))*(.75+.17*Math.sin(d*.84)+.08*Math.sin(d*2.16));
+      // Cover exclusion is local to the map build. groundCover adds .5m
+      // padding, whereas the smaller shoulder clumps use the tighter bounds.
+      if(row%3===0){
+        const strip={x0:a.x-1,z0:a.z-1,x1:a.x+1,z1:a.z+1};
+        lanes.push(strip);
+        if(basin)COVER_AVOID.push(strip);
+        shoulders.push([a.x,a.z,-v.z,v.x]);
+      }
+      for(let col=0;col<=4;col++){
+        const offset=1.05*(col-2);
+        const x=a.x-v.z*offset,z=a.z+v.x*offset;
+        const light=aoAt(x,z)*(basin?.64:.89);
+        const k=p.length/3;
+        p.push(x,.006,z);uv.push(col*.25,d/5.45);c.push(light,light,light,weight);
+        if(row&&col)indices.push(k-6,k-5,k,k-6,k,k-1);
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(c,4));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  add('oasis-sand-tracks',geo,oasisTrackTile,true);
+  return {lanes,shoulders};
+}
+
 function oasisPaving(group,boxes,aoAt){
   // Exposed courses of red sandstone under the stalls and around the well
   // heads. The eroded edge retreats under the sand instead of floating on it.
@@ -443,41 +522,293 @@ function oasisRoads(group,aoAt,basin){
   geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,4));
   geo.setIndex(index);geo.computeVertexNormals();
   add("oasis-cart-lanes",geo,harraRoadTile,true);
-  if(basin)return;
+  const tracks=oasisTracks(basin,aoAt,add);
+  if(basin)return tracks;
 
   const size=10.2, court=groundPlane(size,size,0,24,24,size,.018,aoAt,"#ffffff");
   const {position:p,uv:tc}=court.attributes;
   for(let i=0;i<p.count;i++)tc.setXY(i,.5+p.getX(i)/size,.5-p.getZ(i)/size);
   add("harra-tower-court",court,harraFountainTile,false);
+  return tracks;
+}
+
+// Two cutouts in one atlas: wind-combed straw and a woody, sun-bleached
+// desert broom. Fine awns catch the sun above the darker thatch.
+function oasisStrawAtlas(g,w,h){
+  const r=rng32(0x58f9a);
+  function stem(x,y,X,Y,bow,width,color){
+    g.lineWidth=width;g.strokeStyle=color;g.beginPath();
+    g.moveTo(x,y);g.quadraticCurveTo(x+(X-x)*.3+bow,Y+(y-Y)*.29,X,Y);g.stroke();
+  }
+  g.lineCap='round';
+  for(const broom of [false,true]){
+    const root=broom?384:128;
+    const bark=['#4c411f','#695623','#88733c','#69582e'];
+    const straw=broom?['#716442','#897b48','#9c995e','#988755','#c2a56a']:
+      ['#886f32','#a78c48','#b59d54','#ceb975','#dfcb8c'];
+    for(let i=0;i<(broom?39:95);i++){
+      const a=2*r()-1,x=root+a*19+15*(r()-.5);
+      const y=h-(broom?193:181)*(.26+.72*r())*(1-.58*a*a);
+      const X=root+(broom?94:117)*a;
+      const bow=10*(r()-.66);
+      stem(x,h,X,y,bow,2+r()*2,bark[i%4]);
+      if(broom){
+        for(let j=0;j<9;j++){
+          const t=.34+.62*r(),q=1-t;
+          const sx=x+t*(X-x)*(.6+.4*t)+2*t*q*bow,sy=y+(h-y)*q*(q+.58*t);
+          const ex=sx+((j%2?1:-1)+a)*(4+8*r()),ey=sy-(7+18*r());
+          stem(sx,sy,ex,ey,r()*4,2.7,bark[j%4]);
+          for(let k=0;k<6;k++){
+            const bx=ex+12*(r()-.5),by=ey+9*(r()-.5);
+            stem(bx,by,bx+14*(r()-.5),by-6-r()*10,1,2+2*r(),straw[k%5]);
+          }
+        }
+      }else{
+        stem(x,h,X+1,y,bow,1.3+r()*1.6,straw[i%5]);
+        for(let j=0;j<3;j++){
+          const reach=8+r()*62;
+          stem(x,h-12,x+(j%2?1:-1)*reach,h-12-reach*r(),-9,2+r()*1.7,straw[j]);
+        }
+        if(i%6===0){
+          const top=y-31-15*r();
+          for(let k=0;k<8;k++){
+            const t=k/8,sx=X+11*t*a,sy=y+t*(top-y);
+            stem(sx,sy,sx+4*a+7*(r()-.5),sy-13,1,2.4,k%2?'#dbc584':'#f1d9a1');
+          }
+        }
+      }
+    }
+  }
+  // Store edge colour even in near-clear texels for the coarse mip levels.
+  g.globalCompositeOperation='destination-over';g.fillStyle='rgba(158,125,77,0.012)';
+  g.fillRect(0,0,w,h);
+}
+
+function oasisShrubMaterial(){
+  if(!MAT.oasisStraw){
+    const map=canvasTex(512,256,oasisStrawAtlas);
+    map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
+    const mat=new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,vertexColors:true,roughness:1,alphaTest:.31});
+    mat.onBeforeCompile=sh=>{
+      sh.uniforms.uT=GRASS_T;
+      sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        float gust = sin(uT * 1.67 + transformed.x * 0.73 + transformed.z * 0.47);
+        transformed.x += (gust + .36 * sin(3.1*uT + transformed.z)) * transformed.y * .071;
+      `);
+      // Preserve the sky-facing normal on the reverse of each cutout.
+      sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',
+        '#include <normal_fragment_begin>\nnormal=normalize(vNormal); geometryNormal=normal;');
+    };
+    SHARED_MATS.add(mat);SHARED_TEX.add(map);MAT.oasisStraw=mat;
+  }
+  return MAT.oasisStraw;
+}
+
+// Fine deflation gravel, loose chips and fallen palm fibres use the same
+// contact batch as the raised rubble. Rotate and stretch each small patch.
+function oasisScreeAtlas(g){
+  const r=rng32(0x6be9), shade=g.createRadialGradient(128,128,0,128,128,120);
+  shade.addColorStop(0,'#311809ff');shade.addColorStop(.45,'#38200dc9');
+  shade.addColorStop(1,'#44231600');g.fillStyle=shade;g.fillRect(0,0,256,256);
+  g.save();g.translate(384,128);g.lineCap='round';
+  const dust=g.createRadialGradient(0,0,0,0,0,110);
+  dust.addColorStop(0,'#51301161');dust.addColorStop(1,'#51301100');
+  g.fillStyle=dust;g.fillRect(-110,-110,220,220);
+  for(let i=0;i<560;i++){
+    const a=r()*6.28,d=109*r()**.73;
+    const x=Math.cos(a)*d,y=Math.sin(a)*d;
+    const s=(.59+4.4*r()**4)*(1.3-d*.0072);
+    g.fillStyle='#2e160ae1';g.beginPath();
+    g.ellipse(x-s*.4,y+s*.29,s*1.5,s*.91,.21,0,6.29);g.fill();
+    g.fillStyle=['#8c6a43','#b18a62','#674a32','#d6b792'][i%4];
+    g.beginPath();g.moveTo(x-s,y-s*.25);g.lineTo(x+s*.22,y-s*.88);
+    g.lineTo(x+s*1.15,y-s*.18);g.lineTo(x+s*.75,y+s*.73);
+    g.lineTo(x-s*.69,y+s*.43);g.closePath();g.fill();
+    g.fillStyle='#ffe2b3b9';g.fillRect(x,y-s*.69,s*.9,s*.42);
+  }
+  for(let i=0;i<32;i++){
+    const x=r()*138-69,y=r()*146-73,dx=(r()-.3)*31,dy=(r()-.6)*22;
+    g.lineWidth=.6+r()*1.3;g.strokeStyle=i%3?'#d4ad72ca':'#432418ed';
+    g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+.61*dx,y+.69*dy+3,x+dx,y+dy);g.stroke();
+  }
+  g.restore();
+}
+
+
+// One optional sun-aligned contact batch for the small rubble and brush,
+// which are too small for resolved shadows in the large maps' sun atlas.
+function oasisContacts(group){
+  const p=[],uv=[],indices=[],c=[];
+  const [sx,sy,sz]=THEMES[MAPID].sun, length=Math.hypot(sx,sz);
+  const dx=-sx/length,dz=-sz/length;
+  function contact(x,z,radius,height,opacity,grit=false,level=.011){
+    if(qLevel<2||radius<.036)return;
+    const drift=height*length/sy*.36;
+    const along=radius*1.54+drift, across=radius*1.51, k=p.length/3;
+    const angle=grit?6.28*hash3(x,0,z,51):0;
+    const tx=grit?Math.cos(angle):dx,tz=grit?Math.sin(angle):dz;
+    const gain=grit?(MAPID===5?.69:.87):1;
+    for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
+      const d=u*along+drift,perp=v*across*(grit?.55+.27*Math.sin(angle):1);
+      p.push(x+tx*d-tz*perp,level,z+tz*d+tx*perp);
+      uv.push((grit?.75:.25)+.247*u,.5+.49*v);
+      c.push(gain,gain,gain,opacity);
+    }
+    indices.push(k,k+1,k+2,k,k+2,k+3);
+  }
+  function base(b){
+    if(qLevel<2)return;
+    // The coarse ground AO cannot resolve stall feet or a thin ring around
+    // a stone well. Seat these details on the paving with the same atlas.
+    if(b.kind===7||b.kind===19||b.kind===4){
+      contact(b.cx,b.cz,b.w*.72,0,b.kind===7?.55:.63);
+      return;
+    }
+    if(b.kind===1&&MAPID===3&&b.y0<.1)contact(b.cx,b.cz,Math.max(b.w,b.d)*.66,0,.56);
+    if(b.kind===6){
+      const along=b.w>=b.d;
+      for(const t of [-.4,-.2,0,.2,.4]){
+        contact(b.cx+(along?t*b.w:0),b.cz+(along?0:t*b.d),Math.min(b.w,b.d)*.61,0,.59,false,.019);
+      }
+    }
+  }
+  function finish(){
+    if(!indices.length)return;
+    if(!MAT.oasisContact){
+      const map=canvasTex(512,256,oasisScreeAtlas);
+      map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
+      const mat=new THREE.MeshStandardMaterial({map,roughness:1,vertexColors:true,alphaTest:.02,transparent:true,depthWrite:false});
+      SHARED_TEX.add(map);SHARED_MATS.add(mat);MAT.oasisContact=mat;
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(c,4));
+    geo.setIndex(indices);geo.computeVertexNormals();
+    const mesh=new THREE.Mesh(geo,MAT.oasisContact);mesh.receiveShadow=true;
+    mesh.renderOrder=1;mesh.name='oasis-contact';group.add(mesh);
+  }
+  return {contact,base,finish};
+}
+
+function oasisVerge(group,boxes,aoAt,tracks,cluster,contact){
+  const r=rng32(0x349a+MAPID), basin=MAPID===5;
+  const p=[],normals=[],uv=[],c=[],indices=[];
+  const density=qLevel===1?.22:qLevel===2?.67:1;
+  function open(x,z){
+    if(Math.abs(x)>HALF-.65||Math.abs(z)>HALF-.65)return false;
+    if(basin){
+      if(Math.abs(z)<2.41&&Math.abs(x)<71)return false;
+      if(Math.abs(Math.abs(x)-25)<1.92&&x*z>0&&Math.abs(z)<36)return false;
+    }else{
+      if(Math.max(Math.abs(x),Math.abs(z))<5.2||Math.abs(x)<1.94)return false;
+      if(Math.abs(z)<2.6)return false;
+    }
+    for(const b of boxes){
+      const pad=b.kind===2?.58:b.kind===6||b.kind===7?1.05:.24;
+      if(x>b.x0-pad&&x<b.x1+pad&&z>b.z0-pad&&z<b.z1+pad)return false;
+    }
+    for(const b of tracks.lanes)
+      if(x>b.x0-.3&&x<b.x1+.3&&z>b.z0-.3&&z<b.z1+.3)return false;
+    return true;
+  }
+  function grass(x,z,h,broom){
+    const span=h*(broom?1.04:.76), phase=r()*Math.PI;
+    const shade=aoAt(x,z)*(.95+.58*r());
+    const cards=h>.26?3:2;
+    for(let i=0;i<cards;i++){
+      const angle=phase+Math.PI*i/cards;
+      const dx=Math.cos(angle)*span,dz=Math.sin(angle)*span;
+      const flip=r()<.5?1:-1, height=h*(.79+.21*r());
+      const k=p.length/3;
+      for(const [s,t] of [[-1,0],[1,0],[1,1],[-1,1]]){
+        const a=s*(.83+.17*t);
+        p.push(x+a*dx+.14*height*t,height*t-.004,z+a*dz+.07*height*t);
+        normals.push(s*.31*Math.cos(angle),.95,s*.31*Math.sin(angle));
+        uv.push((broom?.75:.25)+flip*s*.243,t);
+        const light=shade*(t?1.21:.32);
+        c.push(light*.96,light*1.09,light*.82);
+      }
+      indices.push(k,k+1,k+2,k,k+2,k+3);
+    }
+    contact(x,z,h*(broom?.64:.43),h*.62,.55);
+  }
+  function deposit(x,z,scale){
+    if(r()>density||!open(x,z))return;
+    contact(x,z,scale*(.52+.44*hash3(x,1,z,17)),0,.71,true);
+    if(r()<.78)cluster(x,z,(.081+.142*r())*scale,2+Math.floor(3*r()));
+    if(r()<.21)return;
+    const count=1+Math.floor(4*r());
+    for(let i=0;i<count;i++){
+      const a=2.4*i+r()*1.91,d=i===0?.14:(.22+r()*.73)*scale;
+      const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d*.71;
+      if(open(px,pz))grass(px,pz,Math.min(.49,scale*(.29+.24*r())*(i===0?1:.77)),i===0&&r()<.58);
+    }
+  }
+  for(const [x,z,nx,nz] of tracks.shoulders){
+    for(const sign of [-1,1]){
+      if(r()<.63)continue;
+      const d=sign*(1.54+1.13*r());
+      deposit(x+nx*d,z+nz*d,.72+.51*r());
+    }
+  }
+  for(const b of boxes){
+    if(b.kind===19||b.kind===16){
+      if(b.kind===19)contact(b.cx,b.cz,1.35,0,.8,true);
+      for(let i=0;i<(basin?7:4);i++){
+        const a=i*2.4+r(),d=.42+1.46*r();
+        deposit(b.cx+Math.cos(a)*(b.w/2+d),b.cz+Math.sin(a)*(b.d/2+d),.84+.4*r());
+      }
+    }else if(b.kind===2||b.kind===3||b.kind===23){
+      // Stay on the sun-baked corners. Never run grass across a doorstep.
+      for(const s of [-1,1])deposit(b.cx+s*(b.w/2+.71),b.cz+(r()<.5?-1:1)*(b.d/2+.67),.64+.39*r());
+    }
+  }
+  for(let i=0;i<(basin?116:34);i++)deposit(HALF*(2*r()-1),HALF*(2*r()-1),.51+.56*r());
+  if(!indices.length)return;
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+  geo.setIndex(indices);
+  const mesh=new THREE.Mesh(geo,oasisShrubMaterial());
+  mesh.name='oasis-verges';mesh.receiveShadow=true;group.add(mesh);
 }
 
 // Pebbles gather beside foundations and on the sheltered sides of trunks.
 // Keep the top below ankle height. A single indexed mesh, colored at the
 // base, avoids a separate object and shadow caster for each small stone.
-function oasisGrit(group,boxes,aoAt){
+function oasisGrit(group,boxes,aoAt,tracks){
+  const shadows=oasisContacts(group);
+  for(const b of boxes)shadows.base(b);
   const r=rng32(3909+MAPID);
   const p=[],uv=[],c=[],index=[];
   function stone(x,z,size){
     if(Math.max(Math.abs(x),Math.abs(z))>HALF-.04)return;
     const y=.007,h=Math.min(.11,size*(.39+.47*r())),phase=r()*6.28;
-    const u=r(),v=r(),shade=aoAt(x,z)*(.58+r()*.57);
+    const u=r(),v=r(),shade=aoAt(x,z)*(.32+r()*.54);
+    shadows.contact(x,z,size,h,.56);
+    const skew=.48+.57*hash3(x,size,z,19);
     const first=p.length/3;
     for(let i=0;i<5;i++){
       const a=phase+1.256637*i,R=size*(.65+r()*.46);
-      const X=Math.cos(a)*R,Z=Math.sin(a)*R;
-      p.push(x+X,y-.014,z+Z,x+.64*X,y+h*(.68+.35*r()),z+.56*Z);
+      const X=Math.cos(a)*R,Z=Math.sin(a)*R*skew;
+      p.push(x+X,y-.014,z+Z,x+.64*X+size*.14,y+h*(.51+.54*r()),z+.59*Z);
       uv.push(u+X*.53,v+Z*.53,u+X*.36,v+Z*.36);
-      c.push(shade*.23,shade*.214,shade*.18,shade,shade*.93,shade*.84);
+      c.push(shade*.24,shade*.18,shade*.13,shade,shade*.82,shade*.63);
       const k=first+i*2,j=first+(i+1)%5*2;
       index.push(k,k+1,j,k+1,j+1,j);
     }
     for(let i=1;i<4;i++)index.push(first+1,first+i*2+3,first+i*2+1);
   }
   function cluster(x,z,radius,n){
+    // Break the circular footprint into a wind-stretched fan.
+    const phase=6.28*hash3(x,n,z,9);
     for(let i=0;i<n;i++){
-      const a=i*2.41+r(),reach=(i+.5)/n;
+      const a=phase+i*2.41+r(),reach=(i+.5)/n;
       const s=radius*(.3+.84*r())*(1-.72*reach);
-      stone(x+Math.cos(a)*reach*.54,z+Math.sin(a)*reach*.37,s);
+      stone(x+Math.cos(a)*reach*.81,z+Math.sin(a)*reach*.46,s);
     }
   }
   for(const b of boxes){
@@ -505,6 +836,8 @@ function oasisGrit(group,boxes,aoAt){
     if(Math.abs(z)<1.27)continue;
     cluster(x,z,.035+.055*r(),4);
   }
+  oasisVerge(group,boxes,aoAt,tracks,cluster,shadows.contact);
+  shadows.finish();
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
@@ -516,13 +849,13 @@ function oasisGrit(group,boxes,aoAt){
 }
 
 function oasisGround(group,aoAt,boxes,backdrop){
-  oasisGrit(group,boxes,aoAt);
   const sand=oasisSandSurface(aoAt);
   oasisWindWash(sand.geometry);
   sand.receiveShadow=true;
   group.add(sand);
   oasisPaving(group,boxes,aoAt);
-  oasisRoads(group,aoAt,backdrop.basin);
+  const tracks=oasisRoads(group,aoAt,backdrop.basin);
+  oasisGrit(group,boxes,aoAt,tracks);
   oasisOutskirts(group,backdrop,sand.geometry);
 }
 
@@ -554,11 +887,20 @@ function qaratSaltbush(g,r){
       if(j>4&&r()<.31)leaf(x,y,dir,3+r(),1.6,"#dec782");
     }
   };
-  for(const [base,w,h,tier] of [[118,77,79,0],[62,45,43,0],[188,51,47,0],[126,62,56,1]]){
+  for(const [base,w,h,tier] of [[117,82,79,0],[91,54,55,0],[162,63,45,0],[126,58,56,1]]){
     for(let i=0;i<17;i++){
       const a=(i+r())/8.5-1;
-      stem(base+17*a,h*(.64+.36*r())*(1-.65*a*a),a*w,tier);
+      stem(base+11*a,h*(.61+.39*r())*(1-.61*a*a),a*w,tier);
     }
+  }
+  // Seed heads stand proud of the leafy mass. Let the outermost branches
+  // spread from shared roots, avoiding an obvious cross at grazing angles.
+  for(let j=0;j<32;j++){
+    const a=r()*2-1,x=128+63*a,y=121-r()*14;
+    const X=x+42*a,Y=128-(62+28*r())*(1-.61*a*a);
+    g.beginPath();g.lineWidth=.85+r()*.87;g.strokeStyle='#ae8e4c';
+    g.moveTo(x,y);g.quadraticCurveTo(x+7*a,Y+9,X,Y);g.stroke();
+    leaf(X,Y,a,2.2,1.34,j%2?'#dcc48b':'#bfaa6c');
   }
   g.restore();
 }
@@ -872,11 +1214,128 @@ function oasisTank(x,h,z){
   box("metal",.153,.05,.052,x+.418,h+.795,z,"#7c6f60");
 }
 
+// Keep the collision footprint intact. Pin the four wall faces to one
+// bevelled arris so the texture returns around the corner without gaps.
+function oasisShell(x,z,w,h,d,paint){
+  const nx=Math.ceil(w/1.67)+2,ny=Math.max(5,Math.ceil(h/.82)),nz=Math.ceil(d/1.67)+2;
+  const shell=new THREE.BoxGeometry(w,h,d,nx,ny,nz);
+  const {position:p,uv,normal}=shell.attributes;
+  const tile=3.98+hash3(x,h,z,889)*.88;
+  const light=shell.userData.hearthLight=new Float32Array(p.count);
+  function edge(v,size,count){
+    const j=Math.round((v/size+.5)*count);
+    if(j===0||j===count)return Math.sign(v)*size*.5;
+    return ((j-1)/(count-2)-.5)*(size-.226);
+  }
+  for(let i=0;i<p.count;i++){
+    let X=edge(p.getX(i),w,nx),Z=edge(p.getZ(i),d,nz);
+    const y=p.getY(i)+h/2,nx0=normal.getX(i),nz0=normal.getZ(i);
+    const seed=hash3(X+x,y,Z+z,273);
+    const corner=Math.abs(X)>w/2-.001&&Math.abs(Z)>d/2-.001;
+    if(corner){
+      const inset=.028+.017*seed+.012*Math.sin(8.71*y+x);
+      X-=Math.sign(X)*inset;Z-=Math.sign(Z)*inset;
+    }
+    p.setXYZ(i,X,y,Z);
+    const u=nx0?-nx0*(Z+z):(nz0||1)*(X+x);
+    uv.setXY(i,u/tile,(normal.getY(i)?Z+z:y)/tile);
+    const base=.56*Math.exp(-y*1.44),edgeShade=.17*Math.exp((y-h)*2.9);
+    light[i]=(.99-base-edgeShade+.122*(seed-.5))*(.992+.047*Math.sin(y*.73+u*.94));
+  }
+  shell.computeVertexNormals();
+  put('oasisLimewash',shell,x,0,z,paint);
+}
+
+// Wind erosion exposes broken stones in the earth wall. Shallow returns
+// stay inside the original masonry trim and clear of the player capsule.
+function oasisFooting(f,side,hue,portal){
+  const r=rng32(1+Math.floor(hash3(f.cx,side,f.cz,51)*4294967295));
+  for(let row=0;row<3;row++){
+    const n=3-row;
+    for(let j=0;j<n;j++){
+      if(j>0&&r()>.79)continue;
+      const u=side*(f.W*.5-.214-.304*j-.108*(row%2));
+      if(portal&&Math.abs(u-portal.u)<portal.width*.5+.27)continue;
+      const stone=new THREE.SphereGeometry(1,5,3,0,Math.PI);
+      const {position:p,uv}=stone.attributes;
+      const light=stone.userData.hearthLight=new Float32Array(p.count);
+      const w=.156+.09*r(),h=.114+.046*r(),depth=.046+.063*r();
+      const phase=r();
+      for(let i=0;i<p.count;i++){
+        const a=p.getX(i),b=p.getY(i),v=p.getZ(i);
+        p.setXYZ(i,a*w+b*.021,b*h,v*depth);
+        light[i]=(.73+.22*b+.08*v)*(row?.97:.78);
+        uv.setXY(i,phase+a*w*.55,phase+b*h*.6);
+      }
+      stone.computeVertexNormals();
+      fput('oasisCore',stone,f,u,.066+row*.161+.031*r(),.004,hue);
+    }
+  }
+}
+
+// Slip-painted water jars tucked against the stonework. Their small
+// handles run parallel to the wall and never project into a doorway.
+function oasisEwer(f,u,scale,tint){
+  const profile=[[.08,.01],[.108,.036],[.149,.208],[.14,.31],[.091,.37],[.06,.409],
+    [.065,.477],[.09,.487],[.086,.51],[.067,.515],[.053,.435]];
+  const geo=new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),14);
+  const {position:p,uv}=geo.attributes,shade=geo.userData.hearthLight=new Float32Array(p.count);
+  for(let i=0;i<p.count;i++){
+    const y=p.getY(i),a=uv.getX(i)*Math.PI*2;
+    shade[i]=(.57+.49*Math.min(y*5,1))*(.88+.18*Math.cos(a));
+    p.setXYZ(i,(p.getX(i)+y*.014)*scale,y*scale,p.getZ(i)*scale);
+    uv.setXY(i,uv.getX(i),y*.93);
+  }
+  const out=.15*scale;
+  fput('oasisCore',geo,f,u,.004,out,tint);
+  fput('plain',new THREE.CircleGeometry(.055*scale,14),f,u,.451*scale,out,'#312117',{rx:-Math.PI/2});
+  for(const side of [-1,1]){
+    fput('oasisCore',new THREE.TorusGeometry(.068*scale,.014*scale,4,10,Math.PI),f,
+      u+.112*scale*side,.365*scale,out,tint,{rz:-side*1.25});
+  }
+  for(const y of [.252,.281]){
+    const radius=(.149-(y-.208)*.09)*scale;
+    fput('wood',new THREE.CylinderGeometry(radius,radius+.002,.014*scale,14,1,true),
+      f,u+.004,y*scale,out,'#674528');
+  }
+}
+
+// Short solar shade with splayed braces over an exposed entrance.
+function oasisPorch(f,door,style){
+  const u=door.u,y=door.height+.51;
+  const timber='#c9a87c',dark='#846042';
+  function point(x,v,out){
+    const [X,Z]=fpoint(f,u+x,out);
+    return new THREE.Vector3(X,y+v,Z);
+  }
+  for(const side of [-1,1]){
+    const x=side*.715;
+    fbox('planks',f,u+x,y-.069,.416,.08,.113,.865,timber,{rx:.16,tu:1.9});
+    fbox('planks',f,u+x,y-.212,.07,.117,.499,.128,timber,{tu:1.7});
+    seg('planks',point(x,-.415,.072),point(x,-.147,.59),.056,dark);
+    for(let i=0;i<3;i++)fbox('plain',f,u+x,y-.13,.74+i*.02,.094,.148,.012,'#b79f7b');
+  }
+  fbox('planks',f,u,y-.15,.781,1.985,.084,.076,timber,{tu:2.2});
+  for(let i=0;i<12;i++){
+    const z=.05+i*.069;
+    fbox('planks',f,u,y+.028-z*.161,z,1.94+.069*Math.sin(i*1.73),.041,.067,
+      i%3?'#e0c58d':'#c39861',{rx:.162,tu:1.9});
+  }
+  fbox('oasisLimewash',f,u,y-.128,.841,1.99,.113,.054,style.frame,{tu:1.32});
+  oasisFrieze(f,u,y-.131,.873,1.925,.084,style.tile);
+  const x=u+(u>0?-1:1)*.947;
+  fbox('metal',f,x,y-.43,.131,.056,.048,.266,'#644230');
+  fput('metal',new THREE.CylinderGeometry(.019,.025,.116,6),f,x,y-.5,.239,'#503425');
+  fput('lamp',new THREE.CylinderGeometry(.071,.059,.15,6),f,x,y-.68,.239,'#ffd89d');
+  for(const s of [-1,1])fput('metal',new THREE.CylinderGeometry(.041,.09,.092,6),f,x,y-.68+s*.111,.239,'#88512b',{rz:s<0?Math.PI:0});
+}
+
 function adobeHouse(b, onlyFace) {
   const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, h = b.h, wall = mixHex(pick(ADOBE),MAPID===3?"#fff5e6":"#deb486",.52), paint = pick(DOOR_PAINT);
   oasisFacadeMaterials();
   const style=oasisStyle(cx,cz,paint,wall);
-  box("oasisLimewash", w, h, d, cx, h / 2, cz, wall, { tu: 3.98+hash3(cx,h,cz,889)*.88, ao: true, segH: Math.max(2, Math.ceil(h / 0.6)) });
+  if(onlyFace)box('oasisLimewash',w,h,d,cx,h/2,cz,wall,{tu:4.3,ao:true,segH:Math.ceil(h/.6)});
+  else oasisShell(cx,cz,w,h,d,wall);
   // parapet round a flat roof, with rain spouts
   const pt=.24,pc=mixHex(wall,"#ffffff",.10);
   for(const s of [-1,1]){
@@ -912,7 +1371,32 @@ function adobeHouse(b, onlyFace) {
       }
       oasisWindow(fa,u,f===0?1.25:4.15,style,RND());
     }
-    if(exposed(px,pz))oasisStreet(fa,portal,h,style);
+    if(exposed(px,pz)){
+      oasisStreet(fa,portal,h,style);
+      if(!onlyFace){
+        const grove=MAPID===5&&w<=5.1&&d<=6.1;
+        const hand=hash3(fa.cx,0,fa.cz,29)<.5?-1:1;
+        oasisFooting(fa,hand,mixHex(wall,'#eccea3',.36),portal);
+        if(grove)oasisFooting(fa,-hand,style.frame,portal);
+        if(portal&&style.tile!==2&&(grove?fa.W>=d:hash3(fa.cx,h,fa.cz,29)<.28)){
+          oasisPorch(fa,portal,style);
+          fbox('oasisCore',fa,portal.u,.033,.095,1.29,.068,.229,'#c6af8d',{tu:1.56});
+        }
+        if(portal&&MAPID===3&&toCentre&&fa.W>=4.9){
+          const side=portal.u>0?-1:1;
+          oasisEwer(fa,side*(fa.W/2-.51),1.13,'#c98a5e');
+        }
+        if(portal&&grove&&n===1){
+          const side=Math.sign(fa.cx)||1;
+          oasisWindow(fa,side*1.59,1.187,style,.28);
+          oasisEwer(fa,-side*1.55,1.22,'#bb7141');
+          oasisEwer(fa,-side*1.91,.85,'#d6ad79');
+          const x=-side*(fa.W/2-.26);
+          fput('wood',new THREE.CylinderGeometry(.04,.05,h-.32,9),fa,x,h*.5+.04,.093,'#7b4b32');
+          for(let i=0;i<3;i++)fbox('metal',fa,x,.41+i*(h-.91)/2,.081,.148,.048,.137,'#654d34');
+        }
+      }
+    }
     if(toCentre&&fa.W>5&&RND()<.35){
       const color=pick(SIGNS);
       if(!portal){
@@ -1261,6 +1745,12 @@ function well(b) {
       g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
       g.setIndex(index);g.computeVertexNormals();
       const paint=mixHex("#f6e6cf","#b4a082",offset*.53);
+      const light=g.userData.hearthLight=new Float32Array(p.length/3);
+      for(let n=0;n<light.length;n++){
+        const course=(n%2)+Math.floor(n/10);
+        const end=Math.floor(n/2)%5;
+        light[n]=(.61+.43*(j/3))*(end===0||end===4?.77:1)*(course===0?.61:1);
+      }
       put("oasisLimewash",g,x,y,z,paint);
     }
   }
@@ -1273,8 +1763,11 @@ function well(b) {
   const pole=r*.85, axis=y+1.159, front=face("well",x,z,0,1,b.w);
   for(const s of [-1,1]){
     oasisBoard(front,s*pole,y+.62,0,.148,1.373,.164,"#f0dfc5");
-    for(const cy of [y+.115,axis])
+    for(const cy of [y+.115,axis]){
       box("metal",.156,.093,.169,x+s*pole,cy,z,metal);
+      for(const v of [-1,1])put('metal',new THREE.CylinderGeometry(.023,.026,.023,6),
+        x+s*pole,cy,z+.09*v,'#a79673',{rx:Math.PI*.5});
+    }
 
   }
 
@@ -1285,9 +1778,16 @@ function well(b) {
   // A dipped pail with iron hoops and a bale suspended from the actual rope.
   const bucketZ=z+.092;
   seg("plain",new THREE.Vector3(x,axis,bucketZ),new THREE.Vector3(x,y+.656,bucketZ),.025,rope);
-  put("metal",new THREE.CylinderGeometry(.157,.126,.28,12,1,true),x,y+.405,bucketZ,"#909284");
+  put("metal",new THREE.CylinderGeometry(.157,.126,.28,16,1,true),x,y+.405,bucketZ,"#4d4740");
+  for(let j=0;j<12;j++){
+    const a=j*Math.PI/6;
+    const wood=new THREE.CylinderGeometry(.164,.131,.279,2,1,true,a+.018,Math.PI/6-.036);
+    const uv=wood.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i)*.44,(j+uv.getX(i)*.85)/13);
+    put('planks',wood,x,y+.409,bucketZ,j%3?'#c1a377':'#ab916f');
+  }
   put("plain",new THREE.CircleGeometry(.137,12),x,y+.518,bucketZ,"#302c26",{rx:-Math.PI/2});
-  for(const [cy,radius] of [[.313,.124],[.504,.142]])
+  for(const [cy,radius] of [[.312,.143],[.504,.165]])
     put("metal",new THREE.CylinderGeometry(radius,radius,.035,12),x,y+cy,bucketZ,metal);
-  put("metal",new THREE.TorusGeometry(.134,.011,4,12,Math.PI),x,y+.527,bucketZ,metal);
+  put("metal",new THREE.TorusGeometry(.166,.011,4,12,Math.PI),x,y+.497,bucketZ,metal);
 }
