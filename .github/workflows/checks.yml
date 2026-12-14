@@ -41,6 +41,7 @@ jobs:
           node-version: 22
       - run: node tools/check_three.mjs
       - run: node tools/test_studio.cjs
+      - run: node tools/studio/test_material.cjs
       - run: node tools/studio/weeds.mjs --check
       - run: node tools/test_verge.cjs
       - run: node tools/test_impact.cjs

@@ -53,6 +53,35 @@ The room pass uses the Classic floor plan, existing material batches and the sam
 
 This pass imports no third-party models or editor dependencies. The 4K check measures the render canvas. Individual sheets have their own resolutions. Movable table clutter, switch interactions and persistent wet footprints remain open.
 
+## Old Town tile material
+
+Export one repeat of the entrance floor as glTF 2.0. Use Node 22.2 or newer and a fresh output directory. The optional Blender check imports the file with factory settings, checks the dimensions, UVs and material connections, then exits without saving.
+
+```sh
+node tools/studio/material.cjs cotto /tmp/vellara-floor
+node tools/studio/test_material.cjs
+blender --background --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 --python tools/studio/check_cotto.py -- /tmp/vellara-floor/Cotto.gltf
+```
+
+The exporter runs [the game's seeded field](../src/environment/vellara-glaze.js). The 2.24 m square carries eight 28 cm tiles along each edge. Classic uploads canvas rows in reverse order, so the exporter reverses the rows once and preserves the green normal channel. The test compares all 1,048,576 texels. The geometry, base colour, normals and dry finish are portable. The map supplies contact shadows, room tint, wax reflections and weather during play.
+
+| File | Interpretation |
+| --- | --- |
+| `base.png` | sRGB, unlit clay and glass colour |
+| `normal.png` | Linear tangent-space normal, positive Y |
+| `orm.png` | Linear red occlusion, green roughness, blue metalness. This floor uses neutral occlusion and zero metalness. |
+| `material.json` | Dimensions, channel provenance, colour spaces and SHA-256 digests |
+
+For a separate asset with matching UVs, supply equal-size 8-bit greyscale or grey RGB PNGs. Packing external files also uses ImageMagick 7. Omit the occlusion or metalness flag for a neutral white or black channel respectively.
+
+```sh
+node tools/studio/material.cjs pack /tmp/packed-surface \
+  --occlusion ao.png --roughness rough.png --metalness metal.png
+```
+
+Inspect the source licence and UV sets before importing. For example, the ewer's painted finish and occlusion use different coordinates and should stay separate. Packing a sheet does not register it in the game. Run the asset checks again after adding a runtime binding.
+
 ## Cast bronze lights with Sculta
 
 The market and spring houses use an original [five-line Sculta drawing](../tools/studio/rosette.sculta). Twelve openings cut through a seven-millimetre disc with a shallow bevel. The player sees the opal glass through those openings. Walk from one side of the room to the other and check how the bronze masks the light. The opal, spun rim, fasteners and screen must leave together when the wall falls.
