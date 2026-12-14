@@ -28,6 +28,9 @@ jobs:
       - run: python3 tools/studio/rosette.py check
       - run: python3 tools/studio/brass.py check
       - run: python3 tools/studio/occlusion.py check
+      - run: python3 tools/studio/infinigen_fruit.py check
+      - run: python3 tools/studio/detailkit.py check
+      - run: python3 -m unittest tools.studio.sources_test
       - run: python3 -m unittest tools.studio.test_uv_quality tools.studio.test_fab
       - run: python3 tools/bake_environments.py
       - run: python3 tools/test_environment_lighting.py
@@ -50,6 +53,8 @@ jobs:
       - run: node tools/test_arcade_pipes.cjs
       - run: node tools/test_vellara_clock.cjs
       - run: node tools/test_vellara_glaze.cjs
+      - run: node tools/test_vellara_damp.cjs
+      - run: node tools/test_vellara_orchard.cjs
       - run: node tools/test_vellara_steps.cjs
       - run: node tools/test_vellara_exits.cjs
       - run: node tools/test_vellara_rosette.cjs

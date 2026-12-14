@@ -5,9 +5,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 if __package__:
-    from .compare_environments import match
+    from .compare_environments import build, match
 else:
-    from compare_environments import match
+    from compare_environments import build, match
 
 
 def district(i, count=3):
@@ -18,6 +18,14 @@ def district(i, count=3):
     return dict(id=i, name=name, weather=0, views=views)
 
 
+def bounce_walk():
+    area = district(0, 2)
+    for view in area['views']:
+        view.update(exposure=1.015, depthBits=24, planar=512, airMode=0,
+                    renderedTriangles=3000, drawCalls=200)
+    return area
+
+
 class CompareEnvironments(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
@@ -26,9 +34,9 @@ class CompareEnvironments(unittest.TestCase):
         self.before.mkdir()
         self.after.mkdir()
 
-    def write(self, directory, *maps, tier=3):
+    def write(self, directory, *maps, tier=3, browser='156.0'):
         build = 'a' if directory == self.before else 'b'
-        report = dict(sha256=build*64, tier=tier, failures=[], maps=maps)
+        report = dict(sha256=build*64, tier=tier, browser=browser, failures=[], maps=maps)
         (directory/'environments.json').write_text(json.dumps(report), encoding='utf-8')
 
     def test_walk_pairs_by_path_in_original_order(self):
@@ -88,6 +96,35 @@ class CompareEnvironments(unittest.TestCase):
             self.write(self.after, *maps)
             with self.subTest(maps=maps), self.assertRaises(ValueError):
                 match(self.before, self.after, walk=True)
+
+    def test_bounce_review_requires_matching_exposure_at_every_stop(self):
+        destination = self.after/'bounce.html'
+        for a, b in [(1.015, 1.025), (None, 1.015), (None, None),
+                     (0, 0), (-1, -1), (True, True), (float('inf'), float('inf'))]:
+            for directory, exposure in [(self.before, a), (self.after, b)]:
+                area = bounce_walk()
+                if exposure is None:
+                    del area['views'][1]['exposure']
+                else:
+                    area['views'][1]['exposure'] = exposure
+                self.write(directory, area)
+            with self.subTest(old=a, new=b), self.assertRaisesRegex(ValueError, 'view2'):
+                build(self.before, self.after, destination, walk=True, bounce=True)
+            self.assertFalse(destination.exists())
+
+    def test_bounce_review_requires_same_browser_passes_and_geometry(self):
+        destination = self.after/'bounce.html'
+        self.write(self.before, bounce_walk())
+        self.write(self.after, bounce_walk(), browser='155.0')
+        with self.assertRaisesRegex(ValueError, 'browsers'):
+            build(self.before, self.after, destination, walk=True, bounce=True)
+        for key in ('depthBits', 'planar', 'airMode', 'drawCalls', 'renderedTriangles'):
+            area = bounce_walk()
+            area['views'][1][key] += 1
+            self.write(self.after, area)
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                build(self.before, self.after, destination, walk=True, bounce=True)
+        self.assertFalse(destination.exists())
 
     def test_default_requires_seven_districts_with_three_views_each(self):
         maps = [district(i) for i in range(7)]

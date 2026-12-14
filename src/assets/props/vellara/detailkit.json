@@ -1,0 +1,47 @@
+{
+  "author": "DetailKit contributors",
+  "license": "CC0-1.0",
+  "source": "https://github.com/LucasQ520/DetailKit/tree/99a9a6b5c2156094492b77c0064fae8eb05677d8/extension/assets/starter",
+  "library": "native/DetailKit-Starter.blend",
+  "librarySha256": "637cb022d4ed4eb6be3991070ae52af773e4410788d1b1ded0ceb5b46f8859fd",
+  "recipeSha256": "d0dccec5b814a0b3f357e11d502d72d56e5b99438857a2faa4581e350604afa1",
+  "units": "metres",
+  "models": [
+    {
+      "name": "broken-brick",
+      "sourceId": "detailkit.prop.broken-brick",
+      "datablock": "Broken Brick",
+      "vertices": 138,
+      "indices": 138,
+      "bounds": [
+        -0.09659072756767273,
+        0.0,
+        -0.05690496042370796,
+        0.09659072756767273,
+        0.07090310007333755,
+        0.05690496042370796
+      ],
+      "bytes": 2516,
+      "sha256": "71a003cfacff8b250c11268241b22a859ac7b90130269ceb270ca2deade16001",
+      "pieces": 1
+    },
+    {
+      "name": "brick-chips",
+      "sourceId": "detailkit.prop.brick-chips",
+      "datablock": "Brick and Chips",
+      "vertices": 1338,
+      "indices": 1338,
+      "bounds": [
+        -0.13377878069877625,
+        0.0,
+        -0.11217248439788818,
+        0.13377878069877625,
+        0.07090310007333755,
+        0.11217248439788818
+      ],
+      "bytes": 24116,
+      "sha256": "0bc2ded7b8d08b87c3125d787d9080cd1cdff69da153ba3f1ff59303f30babb7",
+      "pieces": 6
+    }
+  ]
+}

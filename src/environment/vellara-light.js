@@ -108,6 +108,32 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
 
   // Keep the old slab's underside and exposed edges, including their UVs.
   // Only the upward face needs a grid. Both draws inherit the same part ID.
+  // Wet tracks start at a street-facing threshold. Reserve the entire
+  // print strip on the ground deck, including its slight sideways drift.
+  // Skip occupied entrances rather than printing over stairs or carpets.
+  const trackedDoors={4:"-z",9:"-z",10:"-x",12:"+z",14:"-z",16:"-z",
+    17:"+z",18:"+z",19:"-z"};
+  function threshold(room,feet,items){
+    const side=layoutOf(room)[0].sides.find(s=>s.f.id===trackedDoors[room.id]);
+    const door=side?.bays.find(d=>d.door);
+    if(!door)return;
+    const {f}=side,b=room.box,t=room.thickness,r=rng32(8319*room.id+39);
+    const sign=r()<.5?-1:1,lean=(r()-.5)*.16,length=1.51+.18*r();
+    const obstacles=feet.concat((items||[]).filter(p=>!p.level&&p.type==="rug"));
+    if(room.stairZone)obstacles.push(room.stairZone);
+    for(const offset of [0,.29*sign,-.29*sign]){
+      const half=.21+Math.abs(lean*length)*.5;
+      const u=door.u+offset;
+      if(Math.abs(offset)+half>door.width*.5-.035)continue;
+      const [cx,cz]=fpoint(f,u,.04+length*.5);
+      const hx=f.nx?length*.5:half,hz=f.nz?length*.5:half;
+      if(cx-hx<b.x0+t||cx+hx>b.x1-t||cz-hz<b.z0+t||cz+hz>b.z1-t)continue;
+      if(obstacles.some(p=>cx-hx<p.x1&&cx+hx>p.x0&&cz-hz<p.z1&&cz+hz>p.z0))continue;
+      const [x,z]=fpoint(f,u-lean*length*.5,.04);
+      return {x,z,f,lean,length,sign};
+    }
+  }
+
   function vellaraSlab(room,mat,w,h,d,x,y,z,col,tile,items){
     if(MAPID!==0)return box(mat,w,h,d,x,y,z,col,{tu:tile});
     const shell=new THREE.BoxGeometry(w,h,d);
@@ -124,7 +150,9 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     const a=top.attributes;
     for(let i=0;i<a.position.count;i++)
       a.uv.setXY(i,(x+a.position.getX(i))/tile,(z+a.position.getZ(i))/tile);
-    litFace(mat,top,x,y+h*.5,z,col,sources(room,y+h*.5,items),shade);
+    const light=sources(room,y+h*.5,items);
+    if(mat==="entryTiles")light.trail=threshold(room,light.feet,items);
+    litFace(mat,top,x,y+h*.5,z,col,light,shade);
   }
 
   function vellaraLitRunner(room,geo,x,y,z,items,wearAt){
@@ -159,6 +187,23 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
       const first=m.material===MAT.entryTiles&&!g.attributes.tileContact;
       if(first){
         g.setAttribute("tileContact",new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count),1,true));
+      }
+      // Use the owner's actual top-face vertices. The shell and all other
+      // decks sample the empty corner, even after expanding the index.
+      if(WEATHER===1&&m.material===MAT.entryTiles&&!g.attributes.tileTrack){
+        m.material.userData.prepareTrack?.();
+        const pos=g.attributes.position;
+        const uv=new THREE.BufferAttribute(new Float32Array(pos.count*2),2);
+        for(const run of runs){
+          if(!run.trail)continue;
+          const {x,z,f,lean,length,sign}=run.trail;
+          const start=g.index?run.vertex:run.index,end=start+(g.index?run.vertices:run.indices);
+          for(let i=start;i<end;i++){
+            const dx=pos.getX(i)-x,dz=pos.getZ(i)-z,v=dx*f.nx+dz*f.nz;
+            uv.setXY(i,.5+sign*(dx*f.tx+dz*f.tz-v*lean)/.42,v/length);
+          }
+        }
+        g.setAttribute("tileTrack",uv);
       }
       decks.push({runs,geometry:g,first});
     }

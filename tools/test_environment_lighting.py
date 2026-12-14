@@ -1,10 +1,16 @@
-"""Offline checks for Classic's floating-point to RGBA8 light atlas conversion."""
+"""Offline checks for Classic's RGBA8 light atlases and bounce control."""
+from base64 import b64encode
 import json
 import math
+from pathlib import Path
 import struct
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
+import bake_environments as gi
 from bake_environments import GRID, GROUND, LEVELS, OUT, PROBES, WIDTH, bindings, pack
+from bounce_review import control, review
 
 
 class Transport(unittest.TestCase):
@@ -49,9 +55,9 @@ class Transport(unittest.TestCase):
         for x in range(4, 7):
             for z in range(27, 31):
                 with self.subTest(x=x, z=z):
-                    # Ambient RGB only. Alpha and the biased moments are
-                    # nonzero even when a probe is completely buried.
+                    # All landing samples should contribute to the blend.
                     offset = 4*(GROUND + z*WIDTH + GRID + x)
+                    self.assertEqual(atlas[offset+3], 255)
                     self.assertTrue(any(atlas[offset:offset+3]), 'Buried Wine Street probe')
 
     def test_bindings_respect_game_ids_when_baking_one_level(self):
@@ -66,6 +72,85 @@ class Transport(unittest.TestCase):
         self.assertIn("  6: '@@SALVO_ASSET:assets/environment/lighting/varn.rgba@@'",source)
         self.assertNotIn("  1:",source)
         self.assertLess(source.find('vellara'),source.find('varn'))
+
+
+class BounceControl(unittest.TestCase):
+    def test_zero_radiance_keeps_a_valid_neighbour(self):
+        start = 4*GROUND
+        moment = start+4*PROBES
+        production = bytearray([0, 0, 0, 255])*(GROUND+2*PROBES)
+        production[start+1] = 1  # A dim room, followed by a buried sample.
+        production[moment:moment+3] = bytes([126, 130, 128])
+        gi.mask_probes(production)
+        self.assertEqual(production[start:start+8], bytes([0, 1, 0, 255, 0, 0, 0, 0]))
+        self.assertEqual(production[moment:moment+8], bytes([126, 130, 128, 255, 128, 128, 128, 255]))
+
+        # Both samples are black at zero bounces. Only the second must
+        # drop out of the interpolation. Ground texels never lose weight.
+        reference = bytearray([0, 0, 0, 255])*(GROUND+2*PROBES)
+        gi.mask_probes(reference)
+        self.assertEqual(reference[start+3], 0)
+        gi.mask_probes(reference, production)
+        self.assertEqual(reference[start:start+8], bytes([0, 0, 0, 255, 0, 0, 0, 0]))
+        self.assertEqual(reference[3::4], production[3::4])
+        self.assertEqual(reference[start-1], 255)
+        self.assertEqual(reference[moment-1], 0)
+        self.assertEqual(reference[-4:], bytes([128, 128, 128, 255]))
+
+    def test_cached_reference_checks_sky_and_mesh(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dest = root/'reference'
+            dest.mkdir()
+            record = dict(sceneSha256=gi.digest(b'scene'), environment=[[1, 2, 3]])
+            (dest/'manifest.json').write_text(json.dumps({'vellara':record}))
+            for scene, env in [(b'scene', '1 2 4'), (b'changed', '1 2 3')]:
+                (root/'vellara.scene').write_bytes(scene)
+                (root/'vellara.env').write_text(env)
+                with self.subTest(scene=scene), self.assertRaisesRegex(ValueError, 'Changed scene'):
+                    review(root, root, 960, 1)
+
+    def test_reference_cannot_overwrite_production_or_existing_manifest(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            production = root/'production'
+            (root/'manifest.json').write_text('{}')
+            with patch.object(gi, 'OUT', production):
+                for path in (production, root):
+                    with self.subTest(path=path), self.assertRaises(ValueError):
+                        gi.bake(root, path, ['vellara'], 1, reference=True)
+            self.assertFalse(production.exists())
+            self.assertEqual((root/'manifest.json').read_text(), '{}')
+
+    def test_control_requires_distinct_atlas_and_matching_transport_inputs(self):
+        # A black probe in a temporary control must retain its shipping
+        # weight during substitution, even though the raw control drops it.
+        with TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            meta = json.loads((OUT/'manifest.json').read_text())['vellara']
+            field = bytearray((OUT/'vellara.rgba').read_bytes())
+            original = b64encode(field)
+            index = next(i for i in range(4*GROUND,4*(GROUND+PROBES),4) if field[i+3])
+            field[index:index+3] = bytes(3)
+            gi.mask_probes(field)
+            (dest/'vellara.rgba').write_bytes(field)
+            meta.update(bounces=0, sha256=gi.digest(field))
+            (dest/'bindings.js').write_text(bindings({'vellara':meta}))
+            manifest = dest/'manifest.json'
+            manifest.write_text(json.dumps({'vellara':meta}))
+            field[index+3] = 255
+            self.assertEqual(control(b'a'+original+b'b', dest), b'a'+b64encode(field)+b'b')
+            with self.assertRaises(ValueError):
+                gi.verify(dest)  # A control cannot pass shipping verification.
+            for source in (b'', original+original):
+                with self.subTest(size=len(source)), self.assertRaises(ValueError):
+                    control(source, dest)
+            for key, value in [('bounces', 5), ('sceneSha256', '0'*64),
+                               ('environment', meta['environment'][:-1]),
+                               ('bvhNodes', meta['bvhNodes']+1)]:
+                manifest.write_text(json.dumps({'vellara':dict(meta, **{key:value})}))
+                with self.subTest(field=key), self.assertRaises(ValueError):
+                    control(original, dest)
 
 
 if __name__=='__main__':

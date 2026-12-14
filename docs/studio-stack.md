@@ -43,15 +43,55 @@ The room pass uses the Classic floor plan, existing material batches and the sam
 3. Align the rug's wear path to traffic. Bind [broken plaster](../src/environment/vellara-damage.js) to the wall and loose stone to the surface below it. Check the room again after losing a floor.
 4. Run [material checks and the eye-height capture](visual-targets/README.md#old-town-household-review). The [surface manifest](../src/assets/props/vellara/household.json) records the three original sRGB sheets. The tool checks the WebP container, cell dimensions, alpha requirement, runtime links and content hashes. The build consumes the checked-in sheets offline.
 
-| Reviewed reference | Application to SALVO |
-| --- | --- |
-| [Infinigen](https://github.com/princeton-vl/infinigen) and [DetailKit](https://github.com/LucasQ520/DetailKit) | Use clearance constraints for seeded dressing and connect switches to their fittings. All placement code runs in Classic. |
-| [TexWeft](https://github.com/JulietteMilo/TexWeft) | Check sheet layout and colour channels before packing. These sheets carry colour and optional coverage. Keep numerical roughness and normals in linear space. |
-| [BuildingNodes](https://github.com/Durman/BuildingNodes) and [UE5 Procedural Building](https://github.com/bendemott/UE5-Procedural-Building) | Architectural references. Preserve the authored floor plan and physical openings in the native map. |
-| [Shader Graph examples](https://github.com/UnityTechnologies/ShaderGraph_ExampleLibrary) and [advanced shader tutorials](https://github.com/Habrador/Unity-Advanced-Shaders-Tutorial) | Surface reference only. Windows must show the actual room from either side as the player moves. |
-| [Awesome Gamedev](https://github.com/FronkonGames/Awesome-Gamedev), [GameDev Toolkit](https://github.com/GameDev-Toolkit/awesome-GameDev-tool) and [Free resources](https://github.com/teamgravitydev/gamedev-free-resources) | Discovery directories. Record the licence for each candidate model or scan before importing it. |
+### Old Town produce
 
-This pass imports no third-party models or editor dependencies. The 4K check measures the render canvas. Individual sheets have their own resolutions. Movable table clutter, switch interactions and persistent wet footprints remain open.
+[Infinigen](https://github.com/princeton-vl/infinigen) generates the apple skins on the West Market stall and in the indoor baskets. The [cooker](../tools/studio/infinigen_fruit.py) uses Princeton's `FruitFactoryApple` in a standalone Blender Python process. It keeps the dimple and shoulder of each fruit, aligns Blender's vertical axis with the game and fits the fruit to the existing basket. [Three seeds](../src/assets/props/vellara/orchard.json) produce a 14,412-byte mesh library. Classic builds different resolutions for loose fruit, visible basket fruit and the bottom layer. The same peel atlas, stems, leaves, lighting and damage ownership apply to all three.
+
+Use Python 3.11 on Linux x86-64 for the isolated authoring environment. The tested versions include Infinigen 1.27.0 and Blender's bpy 4.2.0. The optional Infinigen terrain module may log an import warning. This recipe only uses its fruit generator. [Infinigen licence](../licenses/Infinigen.txt).
+
+```sh
+studio=$(mktemp -d)
+uv venv --python 3.11 "$studio/env"
+uv pip sync --python "$studio/env/bin/python" tools/studio/infinigen-requirements.txt
+"$studio/env/bin/python" tools/studio/infinigen_fruit.py verify
+```
+
+Use `cook` in place of `verify` to intentionally replace the mesh and manifest. Run the following offline checks on any machine with Python and Node. They check the asset hashes, packing envelope, seam closure, triangle winding, stem contact, atlas margins and malformed files.
+
+```sh
+python3 tools/studio/infinigen_fruit.py check
+node tools/test_vellara_orchard.cjs
+```
+
+### Bounced light review
+
+The lighting test follows the walk-and-compare method in [Building a photorealistic browser game with GPT-6.3 Astra](https://developers.openai.com/blog/building-afterlight-with-astra). Compare the shade under the market awning, the plaster behind the table and the exterior on Well Street. Look for light crossing a solid partition, a tiled floor losing its reflection near a wall or colored light changing when only the camera moves.
+
+Start with a fresh scene export. Run from the repository root with the [browser capture requirements](visual-targets/README.md), a C++17 compiler and ImageMagick with WebP support. The second command below refreshes the **shipping Vellara atlas**. Skip it when checking an unchanged map. Rebuild the browser package after any asset change.
+
+```sh
+work=$(mktemp -d)
+python3 tools/test_environments.py --source --map vellara --tier 3 --export-light --out "$work/scene"
+python3 tools/bake_environments.py --source "$work/scene" --maps vellara --threads 3
+python3 tools/bounce_review.py "$work/scene" "$work/light" --width 1920
+python3 tools/bundle.py
+```
+
+Open `$work/light/bounce.html` offline. Press **G** to alternate between zero and five diffuse bounces, **S** to split the view and the arrow keys to walk the five stops. These shortcuts belong to the review file. The game keeps its regular controls.
+
+Both runs trace the same 16,384 ground texels and 4,096 directional probes at 768 samples each. The control keeps the sky, occlusion, visible emitters and real-time sunlight. The five-bounce bake defines interpolation weights for **both** runs. A dark but valid indoor probe must keep its weight when diffuse bounces are disabled. The script rejects stale scene or sky data and mismatched exposure, camera, render settings or draw counts. It substitutes the control atlas only in a temporary build. Full-size PNGs and their capture manifests stay beside the self-contained WebP viewer.
+
+### Environment tools
+
+| Tool | What it contributes |
+| --- | --- |
+| [DetailKit](detailkit.md) | Broken brick and chips for eight damaged rooms and a rain mask on nine entrances. The game reads the cooked CC0 assets offline. |
+| [BuildingNodes](buildingnodes.md) | An editable Blender study of all 88 exterior elevations. The checker tests sightlines through each physical opening against the native layout. |
+| [TexWeft](texweft.md) | Material exchange and channel verification against published examples. Running the proprietary Windows application is an optional artist step. |
+| [Source search](sources.md) | Search three pinned catalogs and verify locally sourced textures. A catalog entry still needs an individual licence check. |
+| [UE5 Procedural Building](https://github.com/bendemott/UE5-Procedural-Building), [Shader Graph examples](https://github.com/UnityTechnologies/ShaderGraph_ExampleLibrary) and [advanced shader tutorials](https://github.com/Habrador/Unity-Advanced-Shaders-Tutorial) | Engineering references for modular facades and surface response. Classic renders the actual rooms through windows. |
+
+A 4K capture measures the render canvas. Individual asset sheets have their own resolutions. Movable table clutter, interactive switches and footprints emitted by moving players remain open.
 
 ## Old Town tile material
 

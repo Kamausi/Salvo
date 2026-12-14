@@ -79,17 +79,47 @@ function vellaraTileMaterial(){
       roughnessMap:make(finish),roughness:1,metalness:0});
     SHARED_MATS.add(m);
     m.userData.paving=true;
+    // The deck installer runs on both fresh and cached matches, before
+    // the texture readiness check. Older sealed replays skip this path.
+    let track;
+    m.userData.prepareTrack=()=>{
+      if(track)return;
+      track=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/damp.webp@@",true);
+      track.wrapS=track.wrapT=THREE.ClampToEdgeWrapping;
+      m.needsUpdate=true;
+    };
     // Legacy, non-destructible batches do not attach the live contact mask.
-    m.defaultAttributeValues={tileContact:[0]};
+    m.defaultAttributeValues={tileContact:[0],tileTrack:[0,0]};
     const compile=m.onBeforeCompile,cache=m.customProgramCacheKey;
-    m.customProgramCacheKey=()=>cache.call(m)+'|cotto-contact';
+    m.customProgramCacheKey=()=>cache.call(m)+'|cotto-contact'+(WEATHER===1&&track?'|tread':'');
     m.onBeforeCompile=(sh,r)=>{
       compile.call(m,sh,r);
       Object.assign(sh.uniforms,pavingUniforms,{uFilm:WET,uAge:{value:atmosphereTile}},SalvoShelter.uniforms);
-      sh.vertexShader="attribute float tileContact;\nvarying float vTileContact;\n"+
-        sh.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vTileContact=tileContact;');
+      // Pack the sole relief and its broader water stain as linear masks.
+      // The existing material key changes with WEATHER. Dry matches need
+      // no extra sampler, and a late texture decode is neutral (blue=1).
+      if(WEATHER===1&&track){
+        sh.uniforms.uDampPrint={value:track};
+        sh.defines={...sh.defines,VELLARA_TRACK:1};
+      }
+      sh.vertexShader=`
+        attribute float tileContact;
+        varying float vTileContact;
+        #ifdef VELLARA_TRACK
+          attribute vec2 tileTrack;
+          varying vec2 vTileTrack;
+        #endif
+      `+sh.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+        vTileContact=tileContact;
+        #ifdef VELLARA_TRACK
+          vTileTrack=tileTrack;
+        #endif`);
       sh.fragmentShader=`
         varying float vTileContact;
+        #ifdef VELLARA_TRACK
+          varying vec2 vTileTrack;
+          uniform sampler2D uDampPrint;
+        #endif
         uniform mat4 uPavingVP;
         uniform sampler2D uPavingReflection,uAge,uShelter;
         uniform float uPavingValid,uFilm,uShelterScale;
@@ -99,11 +129,20 @@ function vellaraTileMaterial(){
         vec2 weather=texture2D(uAge,floorPoint.xz*.18).rg;
         float openSky=1.-step(.0001,texture2D(uShelter,floorPoint.xz*uShelterScale+.5).r);
         float damp=uFilm*openSky*upTile;
+        float printWet=0.;
+        #ifdef VELLARA_TRACK
+          vec3 tread=texture2D(uDampPrint,vTileTrack).rgb;
+          vec2 border=abs(vTileTrack-.5);
+          float insidePrint=1.-step(.5,max(border.x,border.y));
+          printWet=clamp(.87*tread.r+.67*tread.g-2.*tread.b,0.,1.)*insidePrint*uFilm*upTile;
+        #endif
         float scuff=smoothstep(.38,.73,weather.x+.29*(weather.y-.5));
         float wax=upTile*(1.-smoothstep(.43,.83,roughnessFactor));
         diffuseColor.rgb*=1.-.14*scuff-.26*damp;
+        diffuseColor.rgb*=1.-.57*printWet;
         roughnessFactor=mix(roughnessFactor,mix(.51,.24,scuff),wax*.53);
         roughnessFactor=mix(roughnessFactor,.18,damp*.88);
+        roughnessFactor=mix(roughnessFactor,.115,printWet);
       `).replace('#include <tonemapping_fragment>',`
         if(uPavingValid>.5 && wax>.001){
           vec4 proj=uPavingVP*vec4(floorPoint,1.);
@@ -120,7 +159,7 @@ function vellaraTileMaterial(){
           // A plinth occludes the broad wax lobe even under a bright lamp.
           // Use geometry proximity alone so dark inlays retain their gleam.
           float visible=1.-vTileContact;
-          float amount=(.045+.092*scuff+.31*f+.16*damp)*wax*visible*visible;
+          float amount=(.045+.092*scuff+.31*f+.16*damp+.075*printWet)*wax*visible*visible;
           gl_FragColor.rgb=mix(gl_FragColor.rgb,gleam,amount*smoothstep(.0,.06,edge));
         }
         #include <tonemapping_fragment>`);

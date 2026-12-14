@@ -8,7 +8,7 @@ const THREE=require('./three-classic.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../src',file));
 const game=read('game.js').toString();
 const section=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
-const {SalvoRooms,ferroAssembly,facesOf,draw}=new Function('THREE',[
+const {SalvoRooms,ferroAssembly,facesOf,draw}=new Function('THREE','assetBytes',[
   section('const COLC =','const SUN ='),section('const DUMMY =','const FLOWERS ='),
   ...['floorplan','owners','piazza','stairs','facades','vellara-furnishings','vellara-stock','vellara-shelves']
     .map(name=>read('environment/'+name+'.js')),
@@ -23,7 +23,7 @@ const {SalvoRooms,ferroAssembly,facesOf,draw}=new Function('THREE',[
      return BK;
    };
    return {SalvoRooms,ferroAssembly,facesOf,draw};`
-].join('\n'))(THREE);
+].join('\n'))(THREE,require('./asset-bytes.cjs'));
 const X=new WebAssembly.Instance(new WebAssembly.Module(read('assets/sim.wasm'))).exports;
 X.sim_set_map(0);X.sim_set_mode(0);X.sim_init(1123,0,1,1,10000);
 const {rooms}=SalvoRooms.install(X,{map:0,floorplan:SalvoRooms.revision,fracture:SalvoRooms.fractureVersion(0)});

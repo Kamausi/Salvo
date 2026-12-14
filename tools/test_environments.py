@@ -252,7 +252,7 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze])=>{
     min=Math.min(min,l);max=Math.max(max,l);
   }
   if(max-min<6)throw Error('Blank or flat frame');
-  return {feet,eye:camera.position.toArray(),target:[tx,ty,tz],fov,width:canvas.width,height:canvas.height,
+  return {feet,eye:camera.position.toArray(),exposure:renderer.toneMappingExposure,target:[tx,ty,tz],fov,width:canvas.width,height:canvas.height,
      planar,depthBits,vehicles,airMode:air.airMode,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),blackSquare,png};
 }"""
 

@@ -104,8 +104,19 @@ def match(before, after, walk=False):
     return dict(builds=[first, last], quality=QUALITY, pairs=pairs, walk=walk)
 
 
-def build(before, after, destination, walk=False, labels=None):
+def build(before, after, destination, walk=False, labels=None, *, bounce=False):
     package = match(before, after, walk)
+    if bounce:
+        package['bounce'] = True
+        for pair in package['pairs']:
+            a, b = (pair[k].get('exposure') for k in ('old', 'new'))
+            require(all(type(x) in (float, int) and math.isfinite(x) and x > 0 for x in (a, b)) and a == b,
+                    f"Exposure changed for {pair['path']}")
+        require(package['builds'][0]['browser'] == package['builds'][1]['browser'], 'Mismatched browsers')
+        for pair in package['pairs']:
+            for key in ('depthBits', 'planar', 'airMode', 'drawCalls', 'renderedTriangles'):
+                require(key in pair['old'] and pair['old'][key] == pair['new'].get(key),
+                        f"{pair['path']} has different {key} values")
     if labels is not None:
         require(walk and len(labels) == len(package['pairs']), 'Supply one label per baseline view with --walk')
         for pair, label in zip(package['pairs'], labels):
@@ -355,13 +366,20 @@ const pad=n=>String(n).padStart(2,'0');
 const label=pair=>pair.label||pair.path.slice(0,-4).split('-').slice(2).filter(Boolean).map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
 const modes=Array.from(el('mode').children);
+const captions=review.bounce?['0 bounces','5 bounces']:['Before','After'];
+if(review.bounce){
+  document.querySelector('.brand span').textContent='Bounced light · Press G to switch';
+  slider.setAttribute('aria-label','Proportion showing zero diffuse bounces');
+  modes[0].textContent=el('before').textContent=captions[0];
+  modes[2].textContent=el('after').textContent=captions[1];
+}
 let active=0, split=50, generation=0;
 
 function compare(value){
   split=Math.round(Math.min(100,Math.max(0,value)));
   stage.style.setProperty('--split',split+'%');
   slider.setAttribute('aria-valuenow',String(split));
-  slider.setAttribute('aria-valuetext',split+'% before, '+(100-split)+'% after');
+  slider.setAttribute('aria-valuetext',split+'% '+captions[0]+', '+(100-split)+'% '+captions[1]);
   el('divider').hidden=split===0||split===100;
   el('before').hidden=split<22;
   el('after').hidden=split>78;
@@ -433,7 +451,7 @@ async function show(index){
   el('pending').textContent='Loading';
   const a=new Image(),b=new Image();
   a.src=pair.old.src;b.src=pair.new.src;
-  a.alt=pair.name+' '+label(pair)+' before';b.alt=pair.name+' '+label(pair)+' after';
+  a.alt=pair.name+' '+label(pair)+' '+captions[0];b.alt=pair.name+' '+label(pair)+' '+captions[1];
   try{
     // Swap both frames together. A slow decode from a previous view must never
     // appear beside the latest frame while navigating rapidly.
@@ -466,9 +484,11 @@ function details(){
       'Eye (m)     '+vector(v.eye),'Target (m)  '+vector(v.target),
       'Post '+(v.post?'on':'off')+'   ·   Vehicles '+v.vehicles,
       'Full-size WebP  ·  Quality '+review.quality+'  ·  No image adjustments');
+  if(review.bounce)row('Fixed exposure '+v.exposure,'768 samples per texel · 4,096 probes',
+      'Both views retain direct sunlight, sky visibility and emitters.');
   [pair.old,pair.new].forEach((frame,i)=>{
     const build=review.builds[i];
-    row(i?'After':'Before','Chromium '+build.browser,
+    row(captions[i],'Chromium '+build.browser,
         frame.drawCalls+' draw calls  ·  '+frame.renderedTriangles.toLocaleString()+' rendered triangles',
         'Build SHA-256  '+build.sha256,'Source PNG SHA-256  '+frame.sha256);
   });
@@ -482,6 +502,7 @@ document.onkeydown=event=>{
   if(key==='arrowleft'||key==='[')show(active-1);
   else if(key==='arrowright'||key===']')show(active+1);
   else if(!walk&&/^[1-7]$/.test(key))show(3*(Number(key)-1));
+  else if(review.bounce&&key==='g')compare(split===100?0:100);
   else if(key==='b')compare(100);
   else if(key==='a')compare(0);
   else if(key==='s')compare(50);

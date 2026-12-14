@@ -1,0 +1,54 @@
+{
+  "source": "https://pypi.org/project/infinigen/1.27.0/",
+  "factory": "infinigen.assets.objects.fruits.apple.FruitFactoryApple",
+  "versions": {
+    "infinigen": "1.27.0",
+    "bpy": "4.2.0",
+    "numpy": "1.26.4"
+  },
+  "seeds": [
+    37,
+    717,
+    1492
+  ],
+  "instance": 0,
+  "license": "BSD-3-Clause",
+  "noticeSha256": "e610a367a4cb695282366ffc5b669ed28e8b728ceac45e98f77aa77a7498559a",
+  "format": "ORC1 little-endian int16 XYZ, Y up, normalized basket radius",
+  "columns": 32,
+  "sampledRings": [
+    0,
+    1,
+    2,
+    4,
+    6,
+    8,
+    11,
+    14,
+    17,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48,
+    51,
+    54,
+    57,
+    59,
+    61,
+    62,
+    63,
+    64
+  ],
+  "quantization": 8192,
+  "seedSha256": [
+    "f8904118aa49db35a2cc64ffec209d963808b1ad93d6a239ff13ba7b9b2def32",
+    "ae87311c5b80729dd017dbb4f9d2abd9d98ad409fabec154817f89fa9afe230d",
+    "d7863c24b4cff75895c3277bd93b71405ccabf0249e5cfd567765bdbf35bc0fa"
+  ],
+  "bytes": 14412,
+  "sha256": "18e064392cb91ae56822fbfdcb93c89feb9563a905da842636f5a6d30f72a0a3"
+}

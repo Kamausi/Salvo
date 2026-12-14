@@ -29,7 +29,7 @@ const api=vm.runInNewContext([
     clear(){BK=Object.fromEntries(Object.keys(MAT).map(k=>[k,new Batch()]));WORLD_EXTRA.length=0;},
     get batches(){return BK;}
   })`
-].join('\n'),{THREE,MAT,WORLD_EXTRA,trays,renderer:{capabilities:{isWebGL2:true}}});
+].join('\n'),{THREE,MAT,WORLD_EXTRA,trays,assetBytes:require('./asset-bytes.cjs'),renderer:{capabilities:{isWebGL2:true}}});
 const x=new WebAssembly.Instance(new WebAssembly.Module(read('assets/sim.wasm'))).exports;
 x.sim_set_map(0);x.sim_set_mode(0);x.sim_set_rules(0);x.sim_init(1123,0,1,1,10000);
 api.rooms.install(x,{map:0,floorplan:api.rooms.revision,fracture:api.rooms.fractureVersion(0),cascade:1});

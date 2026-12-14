@@ -22,7 +22,7 @@ const MAT=Object.fromEntries(materials.map(k=>[k,new THREE.MeshStandardMaterial(
 const program=[
   between(game,'const COLC =','const SUN ='),between(game,'const DUMMY =','const FLOWERS ='),
   ...['floorplan','owners','room-finish','vellara-cover','vellara-stock','vellara-baggage','vellara-supper',
-    'vellara-household','vellara-damage','vellara-light'].map(env),
+    'vellara-household','vellara-damage','vellara-light','props'].map(env),
   between(env('piazza'),'const MarketProduce','const vellaraProduce'),
   env('vellara-furnishings').split('function vellaraCrust(')[0],
   between(env('stairs'),'function buildRoom(','function vellaraCabinet('),
@@ -31,14 +31,22 @@ const program=[
    function packingMaterials(){} function freightMaterial(){} function oasisWaterSkin(){} function vellaraCrust(){}
    function vellaraBoards(){} function vellaraTileMaterial(){} function vellaraCabinet(){} function vellaraRoomFinish(){}
    function vellaraFurnishings(){}
-   let entries;
+   let entries,brick;
+   const putProp=fput;
+   fput=(material,g,...args)=>{
+     if(g===propSources.get('brickChips')||g===propSources.get('brokenBrick'))
+       brick={name:g===propSources.get('brickChips')?'brick-chips':'broken-brick',
+         start:BK[material].count,count:g.attributes.position.count};
+     putProp(material,g,...args);
+   };
    function watch(type,draw){
      return (...args)=>{
        const start=Object.fromEntries(Object.entries(BK).map(([k,b])=>[k,b.count]));
+       brick=null;
        draw(...args);
        const ranges=Object.entries(BK).filter(([k,b])=>b.count>(start[k]||0))
          .map(([k,b])=>[k,start[k]||0,b.count]);
-       entries.push({type,ranges});
+       entries.push({type,ranges,brick});
      };
    }
    vellaraSupper=watch('table',vellaraSupper);
@@ -56,7 +64,7 @@ const program=[
        return {entries,batches:BK};
      }}`
 ].join('\n');
-const context={
+const context={assetBytes:require('./asset-bytes.cjs'),
   THREE,MAT,SHARED_MATS:new Set(),renderer:{capabilities:{isWebGL2:true}},
   loadSurfaceTexture(token){
     const asset=file(token.match(/^@@SALVO_ASSET:(.*)@@$/)[1]);
@@ -65,6 +73,11 @@ const context={
   }
 };
 const api=vm.compileFunction(program,Object.keys(context))(...Object.values(context));
+const clay=JSON.parse(file('assets/props/vellara/detailkit.json'));
+for(const m of clay.models){
+  const bytes=file('assets/props/vellara/'+m.name+'.bin');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),m.sha256);
+}
 
 const eps=.00001;
 function inside(a,b){
@@ -148,6 +161,18 @@ function inspect(room,hash,totals){
     const {ranges,type:drawn}=entries[index];
     assert.equal(drawn,type,label);
     const floor=room.levels[level]+(level?0:.017);
+    if(type==='chips'){
+      const {brick}=entries[index];
+      assert.equal(!!brick,item.tile===0,label+' masonry must match exposed brick');
+      if(brick){
+        totals[brick.name]++;
+        assert.equal(brick.count,clay.models.find(m=>m.name===brick.name).vertices);
+        const ys=batches.valeLime.data.position.subarray(3*brick.start,3*(brick.start+brick.count))
+          .filter((_,i)=>i%3===1);
+        assert(Math.abs(Math.min(...ys)-floor)<eps,label+' ungrounded brick');
+        assert(Math.max(...ys)-floor>.055,label+' undersized brick');
+      }
+    }
     const support=level&&room.parts.find(p=>p.role==='floor'&&Math.abs(p.h-floor)<eps&&inside(item,p));
     if(level&&type!=='table')assert(support,label+' crosses an upper deck edge');
     const owner=type==='table'?item.i+1:level?support.i+1:0;
@@ -200,10 +225,12 @@ const {rooms}=plans.install(x,{map:0,floorplan:plans.revision,fracture:plans.fra
 const boxes=()=>new Float32Array(x.memory.buffer,x.sim_boxes(),7*x.sim_box_count());
 const before=boxes().slice(),sum=x.sim_checksum();
 function run(){
-  const hash=createHash('sha256'),totals=Object.fromEntries([...Object.keys(details),'fruit'].map(k=>[k,0]));
+  const hash=createHash('sha256'),totals=Object.fromEntries([...Object.keys(details),'fruit',
+    'broken-brick','brick-chips'].map(k=>[k,0]));
   for(const room of rooms.values())inspect(room,hash,totals);
   for(const [type,count] of Object.entries(totals))assert(count>0,'Missing '+type);
-  assert.deepEqual(totals,{chips:26,flour:4,urn:2,table:7,barrel:10,rug:42,bag:26,fruit:9});
+  assert.deepEqual(totals,{chips:26,flour:4,urn:2,table:7,barrel:10,rug:42,bag:26,fruit:9,
+    'broken-brick':5,'brick-chips':3});
   assert.deepEqual(boxes(),before);
   assert.equal(x.sim_checksum(),sum);
   return {digest:hash.digest('hex'),totals};

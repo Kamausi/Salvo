@@ -440,9 +440,7 @@ const MarketProduce = (() => {
     citrus: { tile:0, palette:['#fff3ce','#ffd9a1','#fff5d5','#ffcf94'], stem:.17,
       shape:[[0,-.86],[.17,-.93],[.44,-.87],[.71,-.68],[.92,-.39],[1,.015],
         [.94,.37],[.75,.67],[.46,.85],[.23,.916],[.09,.88],[0,.84]] },
-    apple: { tile:1, palette:['#ffd6c0','#fff3d5','#ffb299','#f9ce9d'], stem:.49,
-      shape:[[0,-.65],[.23,-.73],[.45,-.79],[.66,-.7],[.88,-.35],[1,.10],
-        [.975,.41],[.80,.69],[.53,.82],[.32,.78],[.15,.65],[0,.57]] },
+    apple: { tile:1, palette:['#ffd6c0','#fff3d5','#ffb299','#f9ce9d'], stem:.49 },
     lemon: { tile:2, palette:['#ffffbd','#fff0ae','#ffec98','#f7fdb9'], stem:.13,
       shape:[[0,-1.35],[.093,-1.33],[.19,-1.18],[.54,-.95],[.82,-.64],[.97,-.29],
         [1,.09],[.92,.49],[.72,.81],[.42,1.05],[.18,1.155],[.09,1.24],[0,1.24]] },
@@ -578,14 +576,15 @@ const MarketProduce = (() => {
   }
 
   // Indexed quads in (across, along) order, with one normal across the UV wrap.
-  function grid(cols,rows,sample,loop=true) {
+  function grid(cols,rows,sample,loop=true,closedPoles=false) {
     const p=[],uv=[],ao=[],index=[],stride=cols+1;
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const [x,y,z,u,v,light]=sample(i/cols,j/rows,i,j);
       p.push(x,y,z);uv.push(u,v);ao.push(light);
       if(i&&j){
         const k=j*stride+i;
-        index.push(k-stride-1,k-stride,k,k,k-1,k-stride-1);
+        if(!closedPoles || j>1)index.push(k-stride-1,k-stride,k);
+        if(!closedPoles || j<rows)index.push(k,k-1,k-stride-1);
       }
     }
     const g=new THREE.BufferGeometry();
@@ -598,6 +597,11 @@ const MarketProduce = (() => {
         a.fromBufferAttribute(n,i).add(b.fromBufferAttribute(n,i+cols)).normalize();
         n.setXYZ(i,a.x,a.y,a.z);n.setXYZ(i+cols,a.x,a.y,a.z);
       }
+    }
+    if(closedPoles)for(let i=0;i<=cols;i++){
+      const n=g.attributes.normal;
+      n.setXYZ(i,0,-1,0);
+      n.setXYZ(rows*stride+i,0,1,0);
     }
     g.userData.hearthLight=ao;
     return g;
@@ -620,31 +624,59 @@ const MarketProduce = (() => {
       return [p.x+a.x*x+b.x*y,p.y+a.y*x+b.y*y,p.z+a.z*x+b.z*y,v*steps/11,u,.83+.17*cos(tau*u)];
     });
   }
-  function fruitParts(type,hero,lower) {
-    const key=type+(hero?'-loose':lower?'-packed':'');
+  // Infinigen mesh rings, sampled by the offline cooker. Use the original
+  // atlas, contact shading and batch owner on all three distance budgets.
+  let orchard;
+  function orchardPeel(variant,hero,lower) {
+    if(!orchard){
+      const data=new DataView(assetBytes("@@SALVO_ASSET:assets/props/vellara/orchard.bin@@"));
+      if(data.byteLength!==12+3*25*32*6 || data.getUint32(0)!==0x4f524331 ||
+         data.getUint16(4,true)!==3 || data.getUint16(6,true)!==25 ||
+         data.getUint16(8,true)!==32 || data.getUint16(10,true)!==8192)
+        throw Error("Invalid Vellara orchard geometry");
+      orchard=data;
+    }
+    const offset=12+variant*25*32*6;
+    const coord=i=>orchard.getInt16(i,true)/8192;
+    const cols=hero?32:lower?8:16;
+    const levels=hero?null:lower?[0,1,5,9,12,16,21,23,24]:[0,1,2,4,7,10,12,15,18,20,22,23,24];
+    const peel=grid(cols,levels?levels.length-1:24,(u,v,i,j)=>{
+      const ring=levels?levels[j]:j, t=ring/24;
+      const k=offset+(ring*32+(i%cols)*(32/cols))*6;
+      const ao=(.48+.52*smooth(clamp(t*1.6)))*(1-.65*t**10);
+      return [coord(k),coord(k+2),coord(k+4),.504+.492*u,.51+.48*t,ao];
+    },true,true);
+    peel.userData.stemHeight=coord(offset+24*32*6+2);
+    return peel;
+  }
+  function fruitParts(type,hero,lower,seed) {
+    const variant=type==='apple'?(seed>>>0)%3:0;
+    const key=type+variant+(hero?'-loose':lower?'-packed':'');
     if(cache.has(key))return cache.get(key);
     const {tile,shape,stem}=kinds[type];
     const pear=type==='pear', apple=type==='apple', citrus=!pear&&!apple;
     const neck=t=>pear?.208*t**4:0;
-    const top=shape[shape.length-1][1];
-    // Omit hidden latitude rings on the fruit sitting against the liner.
-    const meridian=lower?[0,2,4,5,6,shape.length-4,shape.length-2,shape.length-1]:null;
-    const contour=hero?new THREE.CatmullRomCurve3(shape.map(([w,h])=>new THREE.Vector3(w,h,0))):null;
-    const rings=hero?(shape.length-1)*2:(meridian||shape).length-1;
-    const peel=grid(hero?30:lower?10:14,rings,(u,v,i,j)=>{
-      if(meridian){j=meridian[j];v=j/(shape.length-1);}
-      const sample=hero?contour.getPoint(v):null;
-      const w=hero?sample.x:shape[j][0],h=hero?sample.y:shape[j][1],a=tau*u;
-      const lobes=cos(5*a+.46*v), irregular=.014*sin(3*a+.5)+.008*sin(7*a-.16);
-      const pole=Math.abs(v-.5)*2;
-      const bulge=(apple?.016+.038*pole:.011)*lobes+irregular;
-      const r=Math.max(.001,w*(1+bulge));
-      const height=h+w*((apple?.10*pole**2:.018)*lobes+.034*cos(a+.9));
-      // Hold a few texels back from adjacent species at oblique mip levels.
-      const U=(tile%2+.008+u*.984)*.5,V=1-((tile>>1)+.02+(1-v)*.96)*.5;
-      const ao=(.48+.52*smooth(clamp(v*1.6)))*(1-(apple?.65:.24)*v**10);
-      return [sin(a)*r+neck(v),height,cos(a)*r,U,V,ao];
-    });
+    const peel=apple?orchardPeel(variant,hero,lower):turnedPeel();
+    const top=apple?peel.userData.stemHeight:shape[shape.length-1][1];
+    function turnedPeel(){
+      // Omit hidden latitude rings on the fruit sitting against the liner.
+      const meridian=lower?[0,2,4,5,6,shape.length-4,shape.length-2,shape.length-1]:null;
+      const contour=hero?new THREE.CatmullRomCurve3(shape.map(([w,h])=>new THREE.Vector3(w,h,0))):null;
+      const rings=hero?(shape.length-1)*2:(meridian||shape).length-1;
+      return grid(hero?30:lower?10:14,rings,(u,v,i,j)=>{
+        if(meridian){j=meridian[j];v=j/(shape.length-1);}
+        const sample=hero?contour.getPoint(v):null;
+        const w=hero?sample.x:shape[j][0],h=hero?sample.y:shape[j][1],a=tau*u;
+        const lobes=cos(5*a+.46*v), irregular=.014*sin(3*a+.5)+.008*sin(7*a-.16);
+        const bulge=.011*lobes+irregular;
+        const r=Math.max(.001,w*(1+bulge));
+        const height=h+w*(.018*lobes+.034*cos(a+.9));
+        // Hold a few texels back from adjacent species at oblique mip levels.
+        const U=(tile%2+.008+u*.984)*.5,V=1-((tile>>1)+.02+(1-v)*.96)*.5;
+        const ao=(.48+.52*smooth(clamp(v*1.6)))*(1-.24*v**10);
+        return [sin(a)*r+neck(v),height,cos(a)*r,U,V,ao];
+      });
+    }
     const stemPath=t=>new THREE.Vector3(neck(1)+(.065*t+.084*t*t)*(pear?1.43:1),
       top-.031+stem*t,.023*sin(t*4));
     const twig=rod(hero?5:2,hero?7:5,stemPath,t=>.055-.019*t);
@@ -669,7 +701,7 @@ const MarketProduce = (() => {
   function fruit(x,y,z,radius,seed,type,cluster,point,onTable=false,keys=batches) {
     materials();
     const hero=!cluster, indoor=keys===counterBatches;
-    const r=rng32(seed), {palette}=kinds[type], {peel,twig,calyx,leaf,base}=fruitParts(type,hero,point?.lower);
+    const r=rng32(seed), {palette}=kinds[type], {peel,twig,calyx,leaf,base}=fruitParts(type,hero,point?.lower,seed);
     const citrus=type==='citrus'||type==='lemon';
     const tilt=hero?.46:type==='lemon'?1.44:type==='pear'?1.01:1.34;
     const pose={sx:radius,sy:radius*(.933+.13*r()),sz:radius*(.95+.083*r()),

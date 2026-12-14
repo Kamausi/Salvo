@@ -18,6 +18,10 @@ SALVO is a first-person shooter you can play offline in a browser with WebGL 2.
 
 Both views come from the player camera in a local Team Deathmatch. The capture tool placed the player on each side of the window. Move sideways to see the shelves shift behind the frame. All 28 panes in the current local layout look into actual rooms. [See the window checks and repeat the walk](docs/vertical-access.md#old-town-window-checks).
 
+**Market Street in the rain.** Follow the damp shoe prints across the grocer’s tiled threshold. Each print leaves less water than the last. Nine entrances have these rain marks. Look for three [Infinigen apple shapes](docs/studio-stack.md#old-town-produce) on the stall and in the baskets indoors. Eight damaged rooms have [broken brick and chips](docs/detailkit.md) beneath the exposed masonry.
+
+**Check the light.** [Compare the two East Arcade frames](docs/map-reviews.md) or [reproduce the five-stop lighting comparison](docs/studio-stack.md#bounced-light-review) and press **G** in the offline viewer to switch bounced light on and off at the same exposure. The walk goes from a shaded stall to the sunlit street. [Inspect the facades in Blender](docs/buildingnodes.md) or [check the texture channels](docs/texweft.md) separately.
+
 ### Inside the homes of Old Town
 
 [![Water jars by the stairs, a breakfast table, the market barrel and an upstairs room in Vellara](docs/visual-targets/frames/vellara-household.webp)](docs/visual-targets/frames/vellara-household.webp)

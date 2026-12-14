@@ -106,9 +106,42 @@ function vellaraWallWear(room,side,storey){
   }
 }
 
+// The exposed brick course drops fired clay, unlike the shallower lime
+// scars. Both DetailKit shapes share the existing tiled mineral material.
+function vellaraBrickFall({f,u,base,w,d,seed}){
+  const cluster=d>.4 && (seed&8)!==0;
+  const key=cluster?"brickChips":"brokenBrick";
+  if(!propSources.has(key)){
+    const source=cluster?"@@SALVO_ASSET:assets/props/vellara/brick-chips.bin@@":
+      "@@SALVO_ASSET:assets/props/vellara/broken-brick.bin@@";
+    const g=readPropGeometry(new Uint8Array(assetBytes(source)));
+    const p=g.attributes.position,n=g.attributes.normal;
+    const gain=g.userData.hearthLight=new Float32Array(p.count);
+    for(let i=0;i<p.count;i++){
+      // The chipped end is lighter inside. Darken the bed where it meets dust.
+      const fresh=Math.max(0,n.getX(i))*.23;
+      gain[i]=(.58+.42*Math.min(1,p.getY(i)*30))*(1+fresh);
+    }
+    g.computeBoundingBox();
+    propSources.set(key,g);
+  }
+  const g=propSources.get(key),r=rng32(seed+189);
+  const ry=(r()-.5)*1.04+(r()<.5?Math.PI:0);
+  const c=Math.cos(ry),s=Math.sin(ry),scale=.84+.19*r();
+  const hx=g.boundingBox.max.x*scale,hz=g.boundingBox.max.z*scale;
+  const span=Math.abs(c)*hx+Math.abs(s)*hz,depth=Math.abs(s)*hx+Math.abs(c)*hz;
+  const x=(r()-.5)*(w-2*span)*.56,z=depth+(.18+.32*r())*(d-2*depth);
+  fput("valeLime",g,f,u+x,base,z,r()<.5?"#ca7955":"#b6684a",{ry,sx:scale,sy:scale,sz:scale});
+  return (px,pz,size)=>{
+    const dx=px-x,dz=pz-z;
+    return Math.abs(c*dx-s*dz)<hx+size && Math.abs(s*dx+c*dz)<hz+size;
+  };
+}
+
 // Build broken flakes in two courses. Larger pieces sink into the dust
 // nearest the baseboard, with a thin scatter of fragments at the toe.
-function vellaraChips({f,u,base,seed,w,d,tile}){
+function vellaraChips(site){
+  const {f,u,base,seed,w,d,tile}=site;
   const r=rng32(seed+45);
   const dust=vellaraSpall(3,w,d,seed).rotateX(-Math.PI/2);
   const edge=dust.attributes.position;
@@ -119,6 +152,7 @@ function vellaraChips({f,u,base,seed,w,d,tile}){
   }
   dust.computeVertexNormals();
   fput("vellaraSpall",dust,f,u,base+.001,d*.5,"#c8ad91");
+  const overlapsBrick=tile===0?vellaraBrickFall(site):null;
   const positions=[],uv=[],shades=[];
   function triangle(a,b,c,k){
     for(const v of [a,b,c]){
@@ -131,6 +165,7 @@ function vellaraChips({f,u,base,seed,w,d,tile}){
     const depth=(i<7?.57:.97)*r()**1.46;
     const x=(r()-.5)*(w-size*2.4)*(i<7?.74:1);
     const z=size*1.07+depth*(d-2.18*size);
+    if(overlapsBrick?.(x,z,size))continue;
     const height=size*(.23+.73*r()),az=r()*Math.PI*2;
     const top=[x+size*(r()-.5)*.39,height,z+size*(r()-.5)*.34],edges=[],n=4+Math.floor(3*r());
     for(let j=0;j<n;j++){

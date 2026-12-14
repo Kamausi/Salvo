@@ -20,7 +20,7 @@ const keys=[...wash,...fruit,'vellaraSieve','vellaraStone','vellaraSpall','plain
 const MAT=Object.fromEntries([...keys,...outdoor].map(k=>[k,new THREE.MeshStandardMaterial({vertexColors:true})]));
 Object.assign(MAT.ferroCasement,{map:{image:{width:256,height:512}},transparent:true,
   side:THREE.DoubleSide,opacity:.2,depthWrite:false});
-const context={THREE,Math,MAT,world,MAPID:0,LAMPS:[],vellaraCounterMaterials(){},freightMaterial(){},oasisWaterSkin(){},
+const context={assetBytes:require('./asset-bytes.cjs'),THREE,Math,MAT,world,MAPID:0,LAMPS:[],vellaraCounterMaterials(){},freightMaterial(){},oasisWaterSkin(){},
   renderer:{capabilities:{isWebGL2:true},extensions:{has:()=>false}}};
 function between(s,from,to){
   const a=s.indexOf(from),b=s.indexOf(to,a);

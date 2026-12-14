@@ -24,15 +24,8 @@ const indirectField=(()=>{
     const data=atob(CLASSIC_GI[id]);
     if(data.length!==raw.length)throw new Error('Invalid indirect light atlas for '+id);
     for(let i=0;i<data.length;i++)raw[i]=data.charCodeAt(i);
-    // Zero-energy taps inside solid masonry are missing samples. Keep the
-    // file immutable. In the upload only, mark those taps as zero weight
-    // and set the paired directional moment to its encoded neutral value.
-    if(id===0)for(let i=128*128*4;i<160*128*4;i+=4){
-      if(raw[i]||raw[i+1]||raw[i+2])continue;
-      raw[i+3]=0;
-      const axis=i+32*128*4;
-      raw[axis]=raw[axis+1]=raw[axis+2]=128;
-    }
+    // Alpha carries precomputed probe validity. Never discard a dark
+    // room by inferring occupancy from irradiance during upload.
     tex.needsUpdate=true;
     current=id;
   }

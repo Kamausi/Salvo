@@ -1,0 +1,17 @@
+{
+  "source": "https://github.com/LucasQ520/DetailKit/tree/adc11a9ee81156b11ce890cf0db8a7b491633bb9/extension/decals/starter",
+  "artwork": "detail_wet_sole_print.png",
+  "sourceSHA256": "4237a1f43ac2a00a753ee1302db4695e33ea11efb7dfc6f8ab2c04b7131ec28e",
+  "license": "CC0-1.0",
+  "notice": "DetailKit starter decal artwork\nSPDX-License-Identifier: CC0-1.0\n\nThe PNG artwork and associated texture maps in this directory were created\nprocedurally for DetailKit. The artwork is provided under Creative Commons\nCC0 1.0 Universal.\n\nhttps://creativecommons.org/publicdomain/zero/1.0/legalcode\n\nThe artwork includes an original bitmap alphabet drawn in the generator.\nNo external photographs, artwork, logo files, or font files are bundled in\nthis collection. The generation script is part of the GPL-licensed source\nrepository.",
+  "cook": "node tools/studio/damp.cjs /path/to/DetailKit/extension/decals/starter",
+  "asset": "damp.webp",
+  "width": 256,
+  "height": 1024,
+  "channels": [
+    "tread",
+    "moisture",
+    "unused"
+  ],
+  "linearSHA256": "ac59191b68a7750c89cdb14794eceb738eefb1c75518351432aac22cb5ed941d"
+}
