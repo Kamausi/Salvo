@@ -6,7 +6,18 @@ SALVO is a browser first-person shooter. It runs as a single offline HTML file b
 
 [Pier 07](modes/pier-07/README.md) is a separate Three.js r185 waterfront map and offline infantry match. It includes an original lightmapped district, two traversable buildings, reproducible source assets, a C++ lighting tool and browser tests. The original Relay Assault package below remains available.
 
-Run `python3 -m http.server 8931 --bind 127.0.0.1` at the repository root, then open [the waterfront](http://127.0.0.1:8931/modes/pier-07/). To make the standalone file, run `python3 modes/pier-07/tools/standalone.py SALVO-Pier-07.html`.
+Run `python3 -m http.server 8931 --bind 127.0.0.1` at the repository root, then open [SALVO](http://127.0.0.1:8931/). Choose **Pier 07** next to Settings on the main hub. The mode opens as its own document so only one renderer owns input, sound and the canvas. Choose **Main menu** before deploying, while paused, or after a match to return to the hub. You can also open [the waterfront directly](http://127.0.0.1:8931/modes/pier-07/).
+
+To ship both games for offline play, keep the following output folder together. Open `dist/index.html` after extracting the folder.
+
+```sh
+python3 tools/bundle.py src dist --pier
+python3 tools/bundle.py src dist --pier --check
+```
+
+The linked package includes a marker in the main document and a sibling `SALVO-Pier-07.html`. A classic file opened alone keeps the classic menu. To make only the waterfront game, run `python3 modes/pier-07/tools/standalone.py SALVO-Pier-07.html`.
+
+`python3 tools/test_pier_launch.py` checks the hosted menu and the linked exports using Playwright and Chromium. The offline fixture serves the exported documents through Playwright with networking disabled. Pass `--file` to exercise local file navigation when permitted. Use `CHROMIUM` to select the browser executable.
 
 ## Play
 

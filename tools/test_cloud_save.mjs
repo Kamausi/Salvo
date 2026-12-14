@@ -72,7 +72,13 @@ await new Promise((r) => api.listen(0, '127.0.0.1', r));
 await new Promise((r) => site.listen(0, '127.0.0.1', r));
 const API = `http://127.0.0.1:${api.address().port}`, SITE = `http://localhost:${site.address().port}/`;
 
-const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const mesa = !!process.env.PIER_MESA;
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || undefined,
+  headless: !mesa,
+  args: mesa ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-software-rasterizer']
+             : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']
+});
 const errors = [];
 async function device(name) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });

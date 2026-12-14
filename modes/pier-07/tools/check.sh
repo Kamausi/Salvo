@@ -11,3 +11,4 @@ node tests/environment.mjs
 node tests/movement.mjs
 node tests/take.mjs
 node tests/audio.mjs
+node tests/acoustics.mjs

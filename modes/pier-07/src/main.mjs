@@ -1,11 +1,19 @@
 import {engine} from './engine.mjs';
 import {makeGame} from './play.mjs';
 import {prepareInfantry} from './infantry.mjs';
+import {prepareAmbience} from './sound.mjs';
 import {drawHUD} from './hud.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('view'),hud=$('hud'),ctx=hud.getContext('2d');
 const args=new URLSearchParams(location.search),capture=args.has('capture'),low=args.has('low');
 const menu=$('menu'),go=$('go'),restart=$('restart'),benchmark=$('benchmark');
+// Only offer a return path when launched from SALVO. Top-level navigation
+// keeps both renderers, input handlers and audio graphs in separate documents.
+if(location.hash==='#from-salvo'){
+  const home=$('home');
+  home.href=(globalThis.pierFiles?'./':'../../')+'index.html#pier-return';
+  home.hidden=false;
+}
 const dimensions=()=>{
   const ratio=low?1:devicePixelRatio;
   return [Math.round(+args.get('w')||innerWidth*ratio),Math.round(+args.get('h')||innerHeight*ratio)];
@@ -30,7 +38,10 @@ async function boot(){
   }
   camera.position.set(.35,1.65,11.8);camera.rotation.set(.045,.245,0,'YXZ');
   resize();
-  if(!capture)window.addEventListener('resize',resize);
+  if(!capture){
+    window.addEventListener('resize',resize);
+    prepareAmbience();
+  }
   function tick(now){
     if(mode!=='play')return;
     const dt=Math.min(.25,(now-last)*.001);
@@ -87,7 +98,7 @@ async function boot(){
   window.addEventListener('keydown',e=>{
     if(capture||mode==='benchmark'||e.repeat)return;
     if(e.code==='Escape'||e.code==='KeyP'&&mode==='play')pause();
-    else if((e.code==='Enter'||e.code==='KeyP'&&mode==='pause')&&mode!=='play'&&e.target.tagName!=='BUTTON')go.click();
+    else if((e.code==='Enter'||e.code==='KeyP'&&mode==='pause')&&mode!=='play'&&!e.target.closest('button,a,input,select'))go.click();
   });
   document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)pause()});
   window.addEventListener('blur',pause);

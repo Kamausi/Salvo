@@ -22,10 +22,11 @@ jobs:
         run: |
           mkdir -p dist
           python3 tools/bundle.py src dist
-          python3 modes/pier-07/tools/standalone.py dist/SALVO-Pier-07.html
           python3 modes/pier-07/tools/review.py dist/SALVO-Pier-07-Review.html
           cmp index.html dist/index.html
           cmp modes/sublevel-five/index.html dist/modes/sublevel-five/index.html
+          python3 tools/bundle.py src dist --pier
+          python3 tools/bundle.py src dist --pier --check
       - uses: actions/upload-artifact@v4
         with:
           name: SALVO-offline

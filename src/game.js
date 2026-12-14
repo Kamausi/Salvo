@@ -14704,6 +14704,30 @@ const SalvoFront=window.SalvoFront=(()=>{
   warmRoute('home');
   const trail=document.createElement('nav');trail.id='frontTrail';trail.setAttribute('aria-label','Game navigation');trail.innerHTML='<button id="frontHome" aria-label="Main menu">⌂</button><button id="frontBack">← Back</button><span id="frontCrumb"></span>';menu.prepend(trail);
   $('frontHome').onclick=()=>open('home');$('frontBack').onclick=back;$('frontHubBack').onclick=back;
+  // This is a separate WebGL 2 document. Never assign a fictitious WASM
+  // playlist ID or start another renderer while the current match is alive.
+  const pier=$('frontPier'),returning=location.hash==='#pier-return';
+  let pierPage=null;
+  function enablePier(path){
+    pierPage=path;
+    pier.hidden=route!=='home';
+    if(returning&&view==='hub'&&route==='home'&&document.activeElement===document.body)
+      pier.focus({preventScroll:true});
+  }
+  pier.onclick=()=>{
+    if(pierPage&&view==='hub'&&route==='home'&&STATE==='menu')location.assign(pierPage+'#from-salvo');
+  };
+  if(document.documentElement.hasAttribute('data-pier-package'))enablePier('./SALVO-Pier-07.html');
+  else if(/^https?:$/.test(location.protocol)){
+    // Hosted source trees include the small shell. Reject absent modules
+    // and servers that answer unknown paths with the main application.
+    const shell='./modes/pier-07/index.html';
+    fetch(shell,{mode:'same-origin',redirect:'error'}).then(async response=>{
+      if(!response.ok||+response.headers.get('content-length')>32768)return;
+      const text=await response.text();
+      if(text.includes('<meta name="salvo-mode" content="pier-07">'))enablePier(shell);
+    }).catch(()=>{});
+  }
   $('frontSettings').onclick=()=>{returnHub=route;view='lobby';menu.dataset.front='lobby';hub.hidden=true;setTab('settings');};
   $('frontStart').onclick=start;
   const brief=document.createElement('div');brief.id='frontBrief';brief.className='front-brief';$('plCard').before(brief);
@@ -14732,6 +14756,7 @@ const SalvoFront=window.SalvoFront=(()=>{
     warmRoute(route,true);
     if(!routes[route]){
       view='hub';menu.dataset.front='hub';hub.hidden=false;gate.hidden=true;hub.dataset.family=route;
+      pier.hidden=route!=='home'||!pierPage;
       $('frontHubBack').hidden=route==='home';$('frontHubEyebrow').textContent='SALVO / '+(route==='home'?'OPERATIONS':route.toUpperCase());
       $('frontHubTitle').textContent=route==='home'?'Choose your fight':route==='multiplayer'?'Multiplayer':'Survival';
       $('frontHubDesc').textContent=route==='home'?'Four fronts. One operator.':route==='multiplayer'?'Choose your rules of engagement.':'Two threats. Two ways to survive.';
@@ -14811,7 +14836,9 @@ const SalvoFront=window.SalvoFront=(()=>{
     if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();back();return;}
     if(view==='hub'){
       if(['KeyQ','KeyE'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();return;}
-      const buttons=[...$('frontChoices').querySelectorAll('button')],index=buttons.indexOf(document.activeElement),delta=['ArrowRight','ArrowDown'].includes(e.key)?1:['ArrowLeft','ArrowUp'].includes(e.key)?-1:0;
+      const buttons=[...$('frontChoices').querySelectorAll('button')];
+      if(!pier.hidden)buttons.push(pier);
+      const index=buttons.indexOf(document.activeElement),delta=['ArrowRight','ArrowDown'].includes(e.key)?1:['ArrowLeft','ArrowUp'].includes(e.key)?-1:0;
       if(delta){e.preventDefault();e.stopImmediatePropagation();buttons[(Math.max(0,index)+delta+buttons.length)%buttons.length].focus();}
       if(e.code==='Enter'&&!e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation();buttons[0].focus();}return;
     }
@@ -14961,7 +14988,14 @@ const SalvoFront=window.SalvoFront=(()=>{
     const f=FINISHES[chosen],owned=unlocked(CFG.wpn,chosen);$('storeDetail').innerHTML=`<div class="card opts"><span class="lbl">All weapons / finish</span><div class="store-swatch large" style="background:${f.sw}"></div><h3>${f.name}</h3><p class="store-note">Cosmetic finish. Weapon damage and handling are unchanged.</p><b>${owned?'Owned':f.cost.toLocaleString()+' earned credits'}</b><button class="btn2 primary" id="storeUnlock" ${!owned&&(PROG.cr||0)<f.cost?'disabled':''}>${owned?'Equip on current primary':'Unlock finish'}</button><span class="lbl">${owned?'Available on all weapons':'Balance after unlock: '+Math.max(0,(PROG.cr||0)-f.cost).toLocaleString()+' CR'}</span></div>`;
     $('storeUnlock').onclick=()=>{if(!unlocked(CFG.wpn,chosen)){if((PROG.cr||0)<f.cost)return;PROG.cr-=f.cost;PROG.own=PROG.own||{};PROG.own.camo=PROG.own.camo||[];PROG.own.camo.push(chosen);}PROG.fin[CFG.wpn]=chosen;saveProg();applyFinish(CFG.wpn);renderRank();renderFinishes();renderStore();toast(f.name+' equipped');};
   }
-  function boot(){if(failed||BOOT_FAILED)return;ready=true;$('frontStart').disabled=false;$('frontStart').firstChild.textContent='Press any button to start';$('frontBootStatus').textContent='';$('frontStart').focus({preventScroll:true});}
+  function boot(){if(failed||BOOT_FAILED)return;ready=true;
+    if(returning){
+      open('home',false);
+      if(!pier.hidden)pier.focus({preventScroll:true});
+      try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+      return;
+    }
+    $('frontStart').disabled=false;$('frontStart').firstChild.textContent='Press any button to start';$('frontBootStatus').textContent='';$('frontStart').focus({preventScroll:true});}
   function failure(message){failed=true;ready=false;$('frontBootStatus').textContent=message;$('frontStart').disabled=false;$('frontStart').firstChild.textContent='Reload game';$('frontStart').focus({preventScroll:true});}
   if(BOOT_FAILED)failure($('frontBootStatus').textContent||'Loading stopped. Select Reload game to try again.');
   return{open,back,refresh,changed,onTab:tab,remember,arrived,boot,failure,pad,season,filterSettings,renderStore,artStatus,

@@ -6,12 +6,7 @@ const durations={step:.25,shot:.65,enemy:.72,hit:.19,kill:.39,miss:.29,damage:.5
   reload:1.65,ready:.21,win:1.61,time:1.2};
 const randomSource=s=>()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
 const cache=new Map();
-export function cue(type,variant=0){
-  if(!Object.hasOwn(durations,type))throw new Error('Unknown cue '+type);
-  const id=Object.keys(durations).indexOf(type)*3+(variant%3);
-  if(cache.has(id))return cache.get(id);
-  const rand=randomSource(9901+id*76117);
-  const pcm=new Float32Array(Math.round(durations[type]*sampleRate));
+function resonances(pcm,sampleRate,rand){
   // A low- and high-cut pair with independent attack and decay constants.
   function grit(at,volume,lo,hi,decay,rise=.0005){
     const a=1-exp(-tau*lo/sampleRate),b=1-exp(-tau*hi/sampleRate);
@@ -39,6 +34,16 @@ export function cue(type,variant=0){
       bend*=fall;volume*=rate;fade*=start;
     }
   }
+  return {grit,ring};
+}
+
+export function cue(type,variant=0){
+  if(!Object.hasOwn(durations,type))throw new Error('Unknown cue '+type);
+  const id=Object.keys(durations).indexOf(type)*3+(variant%3);
+  if(cache.has(id))return cache.get(id);
+  const rand=randomSource(9901+id*76117);
+  const pcm=new Float32Array(Math.round(durations[type]*sampleRate));
+  const {grit,ring}=resonances(pcm,sampleRate,rand);
   function clack(at,v){
     const f=1+rand()*.23;
     grit(at,v*.81,810,9900,.009);
@@ -115,16 +120,31 @@ export function cue(type,variant=0){
 }
 
 const buses=new WeakMap();
+const masterLevel=.76;
+
 function bus(audio){
   if(buses.has(audio))return buses.get(audio);
-  const output=audio.createGain();
-  output.gain.value=.76;output.connect(audio.destination);
-  const state={output,buffers:new Map(),counts:{},water:null};
-  buses.set(audio,state);return state;
+  const output=audio.createGain(),effects=audio.createGain();
+  effects.connect(output);
+  output.gain.value=masterLevel;output.connect(audio.destination);
+  const state={output,effects,buffers:new Map(),counts:{},active:new Set(),air:null};
+  buses.set(audio,state);
+  return state;
+}
+
+export function setAudioVolume(audio,volume){
+  if(!audio||audio.state==='closed'||!Number.isFinite(volume))return;
+  const param=bus(audio).output.gain,level=min(1,max(0,volume))*masterLevel;
+  const now=audio.currentTime,from=param.value;
+  param.cancelScheduledValues(now);
+  if(audio.state==='running'){
+    param.setValueAtTime(from,now);
+    param.linearRampToValueAtTime(level,now+.018);
+  }else param.setValueAtTime(level,now);
 }
 
 export function playCue(audio,type,pan=0,gain=1){
-  const {output,buffers,counts}=bus(audio);
+  const {output,effects,buffers,counts,active}=bus(audio);
   const variant=counts[type]??0;
   counts[type]=(variant+1)%3;
   const pcm=cue(type,variant);
@@ -134,31 +154,229 @@ export function playCue(audio,type,pan=0,gain=1){
   }
   const source=audio.createBufferSource(),p=audio.createStereoPanner(),v=audio.createGain();
   source.buffer=buffers.get(pcm);p.pan.value=max(-1,min(1,pan));v.gain.value=gain;
-  source.connect(p).connect(v).connect(output);
-  source.onended=()=>{source.disconnect();p.disconnect();v.disconnect()};
+  // Keep feedback tones and the match result out of the room returns.
+  const dry=type==='win'||type==='time'||type==='hit'||type==='kill'||type==='damage';
+  source.connect(p).connect(v).connect(dry?output:effects);
+  source.onended=()=>{
+    active.delete(source);
+    source.disconnect();p.disconnect();v.disconnect();source.onended=null;
+  };
+  active.add(source);
   source.start();
 }
 
-// Two independent shoreline washes with periodic envelopes. Crossfade the
-// filter history at the seam so pausing/resuming never resets the sound bed.
-export function startAmbience(audio){
-  const state=bus(audio);
-  if(state.water)return;
-  const sr=16000,n=sr*11,overlap=sr>>2;
-  const b=audio.createBuffer(2,n,sr),rand=randomSource(4974);
-  for(let side=0;side<2;side++){
-    const pcm=b.getChannelData(side);
-    let breeze=0,surf=0,rumble=0;
-    for(let i=0;i<n+overlap;i++){
-      const phase=tau*i/n;
-      const swell=.68+.19*sin(3*phase+side)+.13*sin(5*phase+side*3);
-      breeze+=.66*(rand()*2-1-breeze);
-      surf+=.19*(breeze-surf);rumble+=.028*(surf-rumble);
-      const value=(surf-rumble)*swell*.076+(breeze-surf)*.013*swell**2;
-      if(i<n)pcm[i]=value;
-      else pcm[i-n]=value+(pcm[i-n]-value)*(i-n)/overlap;
-    }
+// One six-channel transport holds an independent stereo weather bed and four
+// local sources. All events are rendered into the loop at initialization.
+// No timers, new emitters or stochastic work run during play.
+const shoreRate=16000,shoreFrames=shoreRate*17,channels=6;
+let prepared;
+export function prepareAmbience(){
+  // Optional prewarm at boot. No audio device or permission is requested.
+  if(prepared||typeof AudioBuffer!=='function')return;
+  try{
+    prepared=waterfront(new AudioBuffer({numberOfChannels:channels,
+      length:shoreFrames,sampleRate:shoreRate}));
+  }catch{
+    // Older browsers may support only the context.createBuffer factory.
   }
-  const waves=audio.createBufferSource();
-  waves.buffer=b;waves.loop=true;waves.connect(state.output);waves.start();state.water=waves;
+}
+function waterfront(buffer){
+  const sr=shoreRate,n=shoreFrames,overlap=sr>>2;
+  for(let channel=0;channel<channels;channel++){
+    const pcm=buffer.getChannelData(channel),rand=randomSource(4974+channel*3539);
+    const {grit,ring}=resonances(pcm,sr,rand);
+    if(channel<2||channel===3){
+      let high=0,mid=0,bass=0,air=0,wave=0;
+      for(let i=0;i<n+overlap;i++){
+        if(i%32===0){
+          const phase=tau*i/n;
+          air=.55+.31*sin(2*phase)+.14*sin(7*phase+1.2);
+          wave=.64+.23*sin(5*phase+channel)+.13*sin(8*phase+channel*3);
+        }
+        high+=.66*(rand()*2-1-high);
+        mid+=.19*(high-mid);
+        bass+=.028*(mid-bass);
+        const value=channel===3?
+          ((mid-bass)*.071+(high-mid)*.032)*air*air:
+          (mid-bass)*wave*.082+(high-mid)*.013*wave*wave;
+        // Splice the extra filter history into the start at equal power.
+        if(i<n)pcm[i]=value;
+        else{
+          const k=i-n,blend=k/overlap;
+          pcm[k]=value*Math.sqrt(1-blend)+pcm[k]*Math.sqrt(blend);
+        }
+      }
+    }
+    if(channel===2){
+      // An uneven slap at the coping, then the shorter air pockets breaking.
+      for(let t=.38;t<15.65;t+=.7+rand()*1.35){
+        const v=.045+rand()*.068;
+        grit(t,v,80,480,.093,.013);
+        grit(t+.027,.42*v,315,3140,.127,.049);
+        for(let j=0;j<13;j++){
+          const hz=292+rand()**2*1090;
+          ring(t+.046+rand()*.32,v*(.021+.05*rand()),hz,.016,-.13,.004);
+        }
+      }
+    }
+    if(channel===3){
+      // Dry leaves join the gust at different times along the crown.
+      for(let j=0;j<40;j++){
+        const t=.32+rand()*15.19;
+        grit(t,.011+rand()*.018,890,4820,.074+rand()*.075,.042);
+      }
+    }
+    if(channel===4){
+      // Short stretches under load, with a low rasp from the fibres.
+      for(const t of [2.2,8.9,13.1]){
+        const hz=123+rand()*42;
+        grit(t,.043,89,1050,.146,.094);
+        for(let j=0;j<6;j++){
+          const at=t+.041*j+.009*rand();
+          const strength=.004+rand()*.006;
+          ring(at,strength,hz*(1+j*.027),.041,-.1,.009);
+          ring(at,strength*.33,hz*2.76,.03,.14,.007);
+        }
+      }
+    }
+    if(channel===5){
+      for(const t of [1.18,1.43,6.34,10.13,10.48,14.72]){
+        const v=.006+.008*rand();
+        grit(t,2.13*v,430,4540,.014);
+        ring(t,v,802,.124);
+        ring(t,.51*v,1251,.088);
+        ring(t,.19*v,2429,.037);
+      }
+    }
+    // Keep the intermittent channels silent across the seam.
+    if(channel>=2&&channel!==3)for(let j=0;j<overlap;j++)pcm[n-1-j]*=j/overlap;
+  }
+  return buffer;
+}
+
+// Schedule only meaningful changes. The browser smooths the AudioParam on
+// the audio thread, independently of movement steps and fluctuating frame rate.
+function control(param,tolerance=.001,slew=.07){
+  let last=Infinity;
+  return (value,now,reset)=>{
+    if(reset){
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(value,now);
+    }else if(Math.abs(last-value)>=tolerance){
+      param.setTargetAtTime(value,now,slew);
+    }else return;
+    last=value;
+  };
+}
+
+function room(audio,input,output,cutoff,first,second,side){
+  const filter=audio.createBiquadFilter(),early=audio.createDelay(.12),late=audio.createDelay(.12);
+  const left=audio.createStereoPanner(),right=audio.createStereoPanner();
+  const fade=audio.createGain(),wet=audio.createGain();
+  filter.type='lowpass';filter.frequency.value=cutoff;filter.Q.value=.42;
+  early.delayTime.value=first;late.delayTime.value=second-first;
+  left.pan.value=-side;right.pan.value=side;fade.gain.value=.56;
+  input.connect(filter).connect(early);
+  early.connect(left).connect(wet);
+  early.connect(late).connect(right).connect(fade).connect(wet);
+  wet.connect(output);
+  return control(wet.gain);
+}
+
+function emitter(audio,split,channel,output,x,z,radius,width){
+  const gain=audio.createGain(),stereo=audio.createStereoPanner();
+  split.connect(gain,channel);gain.connect(stereo).connect(output);
+  const level=control(gain.gain),pan=control(stereo.pan,.004,.039);
+  return (px,pz,c,s,amp,now,reset)=>{
+    const dx=x-px,dz=z-pz;
+    const dist2=dx*dx+dz*dz;
+    level(amp/(1+dist2/(radius*radius)),now,reset);
+    pan(width*(dx*c-dz*s)/Math.sqrt(3+dist2),now,reset);
+  };
+}
+
+function soundscape(audio,state){
+  const split=audio.createChannelSplitter(channels),wash=audio.createChannelMerger(2);
+  const bed=audio.createGain(),filter=audio.createBiquadFilter(),fade=audio.createGain();
+  split.connect(wash,0,0);split.connect(wash,1,1);
+  wash.connect(bed).connect(filter);
+  filter.type='lowpass';filter.Q.value=.45;
+  filter.connect(fade).connect(state.output);
+  // Return paths roughly follow the two room widths and the heights of the
+  // trusses. The taller store has brighter, longer-separated early taps.
+  return {
+    split,buffer:prepared??waterfront(audio.createBuffer(channels,shoreFrames,shoreRate)),
+    fade,source:null,started:-1,
+    wash:control(bed.gain),cutoff:control(filter.frequency,24,.088),
+    slap:emitter(audio,split,2,filter,0,-19.1,10,.42),
+    tree:emitter(audio,split,3,filter,3.86,8,6.4,.7),
+    rope:emitter(audio,split,4,filter,-3.43,8.21,4.5,.67),
+    rigging:emitter(audio,split,5,filter,-8.91,-21.7,13,.63),
+    shop:room(audio,state.effects,state.output,2470,.013,.037,.39),
+    hall:room(audio,state.effects,state.output,4280,.021,.064,-.53)
+  };
+}
+
+function blend(x){
+  const t=min(1,max(0,x));
+  return t*t*(3-2*t);
+}
+
+function locate(air,x,z,yaw,now,reset){
+  // Distances in metres to the four walls of each footprint in architecture.mjs.
+  // Feather a little beyond each threshold, then deepen into the room.
+  const shop=blend((.64+min(x+10.82,-3.78-x,z+3.82,12.82-z))/1.8);
+  const hall=blend((.64+min(x-4.68,10.82-x,z+8.82,12.82-z))/1.8);
+  const quay=blend((-z-6.5)/11.7);
+  const outside=1-.71*shop-.56*hall;
+  const c=Math.cos(yaw),s=sin(yaw);
+  air.shop(.116*shop,now,reset);
+  air.hall(.14*hall,now,reset);
+  air.cutoff(7820-6230*shop-5280*hall,now,reset);
+  air.wash((.64+.5*quay)*outside,now,reset);
+  air.slap(x,z,c,s,(.26+.74*quay)*outside,now,reset);
+  air.tree(x,z,c,s,.86*outside,now,reset);
+  air.rope(x,z,c,s,.97*outside,now,reset);
+  air.rigging(x,z,c,s,(.29+.71*quay)*outside,now,reset);
+}
+
+// A buffer source can start only once. A retry rewinds by replacing only
+// that source. The six-channel PCM, filters, taps and output remain shared.
+function rewind(audio,air,x,z,yaw){
+  const now=audio.currentTime;
+  locate(air,x,z,yaw,now,true);
+  if(air.started===now)return;
+  if(air.source){air.source.stop();air.source.disconnect()}
+  const source=audio.createBufferSource();
+  source.buffer=air.buffer;source.loop=true;source.connect(air.split);
+  air.fade.gain.cancelScheduledValues(now);
+  air.fade.gain.setValueAtTime(0,now);
+  air.fade.gain.linearRampToValueAtTime(1,now+.082);
+  source.start(now);
+  air.source=source;air.started=now;
+}
+
+export function startAmbience(audio){
+  if(!audio||audio.state==='closed')return;
+  const state=bus(audio);
+  if(!state.air){
+    state.air=soundscape(audio,state);
+    rewind(audio,state.air,.35,11.8,.245);
+  }
+}
+
+export function updateAmbience(audio,x,z,yaw=0){
+  const air=buses.get(audio)?.air;
+  if(air&&audio.state==='running'&&Number.isFinite(x+z+yaw))
+    locate(air,x,z,yaw,audio.currentTime,false);
+}
+
+export function resetAudio(audio,x=.35,z=11.8,yaw=.245){
+  const state=buses.get(audio);
+  if(!state||audio.state==='closed')return;
+  for(const source of state.active){
+    source.stop();source.onended?.();
+  }
+  state.counts={};
+  if(state.air)rewind(audio,state.air,x,z,yaw);
 }

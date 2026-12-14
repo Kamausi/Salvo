@@ -25,6 +25,8 @@ Open [Pier 07](http://127.0.0.1:8931/) in a current desktop browser supporting W
 
 Without pointer lock, drag to look and click to fire. F also fires. The browser's reduced-motion preference reduces camera movement. The live match is local and uses a 120 Hz movement loop. The SALVO r128 shell and its 60 Hz WebAssembly game remain separate. There is no multiplayer, cloud save or progression in this slice.
 
+The ambient mix follows the listener. Seawater, wind, branches and rigging are strongest outdoors. The workshop and boathouse have separate early reflections. Pausing suspends the audio context and restarting clears the previous effects and resets the shoreline loop. No microphone or network access is used.
+
 ## Graphics and measurement
 
 The default uses the window's physical drawing-buffer dimensions. Append a query string to the game URL for a controlled run.

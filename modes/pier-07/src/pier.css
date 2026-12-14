@@ -22,3 +22,7 @@ footer b{color:white;border-bottom:1px solid #ffffff80;padding-bottom:.25em;marg
 #benchmark{background:#0b141aac;color:white;border:1px solid #fffa;font-size:clamp(10px,.86vw,14px);padding:1em 1.35em}
 #benchmark:hover{background:#13212b}
 @media(max-width:450px){#actions{gap:8px}button{padding:.8em 1em}#go:after{margin-left:.65em}#kicker{letter-spacing:.11em}}
+
+#home{margin-left:auto;color:#fff;text-decoration:none;text-shadow:0 1px 4px #000;font-size:clamp(10px,1vw,14px);padding:10px;background:#0d171fbf;letter-spacing:.09em}
+#home:hover,#home:focus-visible{color:#ffd28c;outline:2px solid currentColor}
+@media(max-width:490px){header:has(#home:not([hidden])) span{display:none}}

@@ -6,7 +6,7 @@ const clip = (v, lo, hi) => Math.min(hi,Math.max(lo,v));
 const ease = (x,target,rate,dt) => x+(target-x)*(1-Math.exp(-rate*dt));
 import {infantry} from './infantry.mjs';
 import {viewmodel} from './viewmodel.mjs';
-import {playCue,startAmbience} from './sound.mjs';
+import {playCue,startAmbience,resetAudio,updateAmbience,setAudioVolume} from './sound.mjs';
 
 // Midpoint x,z, lateral patrol extent, pace, offset. The intervals lie in
 // the clear lane, with narrower paths where the workshops meet the crates.
@@ -93,6 +93,7 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
   });
   const targets=squad.map(agent=>agent.body);
   const eye=new T.Vector3(), chest=new T.Vector3(), enemyRay=new T.Ray();
+  let volume=1;
   let reserve,health,damage,damageYaw,kill,hurtAt,nextAttack,engaged;
   const events=[],pressed=new Set();
   let active=false,interactive=false,done=false,t=0,ammo=capacity,hits=0,score=0,combo=0,lastHit=-10;
@@ -127,7 +128,7 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
   function enable(){
     if(!interactive)return;
     try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}
-    try{audio??=new win.AudioContext();audio.resume().catch(()=>{});startAmbience(audio)}catch{}
+    try{audio??=new win.AudioContext();audio.resume().catch(()=>{});startAmbience(audio);setAudioVolume(audio,volume)}catch{}
   }
   const handlers=[];
   function listen(o,k,fn){if(!o?.addEventListener)return;o.addEventListener(k,fn);handlers.push(()=>o.removeEventListener(k,fn))}
@@ -329,6 +330,7 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
     clear();enable();fx.reset();events.length=0;device.visible=true;
     player.set(.35,0,11.8);motion.reset();lastJump=false;
     yaw=.245;pitch=.045;
+    if(audio)resetAudio(audio,player.x,player.z,yaw);
     t=score=combo=hits=beat=bob=kick=flash=hit=aim=roll=air=remaining=reloading=fireReady=lean=ending=0;
     ammo=capacity;lastHit=-10;
     health=100;reserve=120;kill=damage=damageYaw=nextAttack=engaged=0;hurtAt=-10;
@@ -385,9 +387,14 @@ export function makeGame({scene,camera,canvas,colliders=[],onState=()=>{}}){
         sound(hits===targets.length?'win':'time');release();
       }
     }
+    if(audio)updateAmbience(audio,player.x,player.z,yaw);
     animateSquad(t);notify();
   }
   return {start,step,events,targets,
+    setVolume(level){
+      if(!Number.isFinite(level))return;
+      volume=clip(level,0,1);if(audio)setAudioVolume(audio,volume);
+    },
     pause(){active=false;release();audio?.suspend()?.catch(()=>{})},
     resume(){if(!done&&!active){clear();active=true;enable()}},
     dispose(){
