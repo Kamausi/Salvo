@@ -1215,7 +1215,10 @@ const vellaraFurnishings=(()=>{
         if(site)FerroOwners.withId(site.wall.i+1,()=>
           vellaraCoatRail(site.f,site.u,floor,room.id*1609));
       }
-      if(bed)vellaraLimewash.pictureMark(room,storey,vellaraWallpaper(room,storey),used);
+      if(bed){
+        const covered=vellaraWallpaper(room,storey,used);
+        vellaraLimewash.pictureMark(room,storey,covered,used);
+      }
       rafters(room,storey,tint);
     }
   };

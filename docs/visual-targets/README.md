@@ -288,6 +288,8 @@ python3 tools/upper_review.py compare "$work/before" "$work/after" --bedrooms --
 
 The comparison checks all 18 routes, actual foot and eye positions, aim and field of view, all 70 openings and image digests. Omit `--bedrooms` on all three commands for the original 22 landing views including both floors of each bell tower. The paired walks cover both sides of the square.
 
+For the peeling paper, look along the wall above the washstands in both Arcade shops, both Bakers’ Row shops and the east Tanners’ Lane house. A sheet should lie flat under the shelf and curl into the room only on an exposed seam. Run `node tools/test_vellara_keepsakes.cjs` to check the lifted edges against the fitted shelves, coat rails and picture frames. Run `node tools/test_vellara_wallpaper.cjs` to check both sides of each roll, its supporting wall and the window openings.
+
 For native 3840 × 2160 detail checks, each `--room` takes a building ID, floor, an XZ turn, an XZ stopping point and a world XYZ target. Repeat with `--rain` and a separate destination to check wet weather.
 
 ```sh

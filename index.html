@@ -15893,7 +15893,10 @@ const vellaraFurnishings=(()=>{
         if(site)FerroOwners.withId(site.wall.i+1,()=>
           vellaraCoatRail(site.f,site.u,floor,room.id*1609));
       }
-      if(bed)vellaraLimewash.pictureMark(room,storey,vellaraWallpaper(room,storey),used);
+      if(bed){
+        const covered=vellaraWallpaper(room,storey,used);
+        vellaraLimewash.pictureMark(room,storey,covered,used);
+      }
       rafters(room,storey,tint);
     }
   };
@@ -18740,7 +18743,7 @@ function vellaraDamask(g,w,h){
   g.putImageData(data,0,0);
 }
 
-function vellaraWallpaper(room,storey){
+function vellaraWallpaper(room,storey,fittings=[]){
   if(storey.level!==1||room.map!==0)return;
   const bed=room.parts.find(p=>p.role==="bed");
   if(!bed)return;
@@ -18771,8 +18774,8 @@ function vellaraWallpaper(room,storey){
   const plate=[5,9,10,16,19,20].includes(room.id)?880:16;
 
   // Moisture opens a seam beside the bed or at the window return.
-  // Keep the loose edge away from the gallery, switches and lamp fittings.
-  const candidates=[];
+  // Sheets can run behind cabinets. Only let them peel on uncovered drops.
+  const fixed=fittings.filter(p=>p.f===f),candidates=[];
   for(const d of drops){
     if(d.b-d.a<.36||d.hi-d.lo<.87)continue;
     for(const sign of [-1,1]){
@@ -18782,7 +18785,8 @@ function vellaraWallpaper(room,storey){
           lamps.some(p=>p.run.f===f&&Math.abs(p.run.u-mid)<.29))continue;
       const reveal=Math.min(1,...bays.map(b=>Math.abs(Math.abs(mid-b.u)-b.width*.5-.39)));
       const score=Math.abs(Math.abs(mid-pivot)-1.26)+.67*reveal+rand()*.34;
-      candidates.push({d,sign,edge,score});
+      if(!fixed.some(p=>p.u+p.w*.5>d.a-.01&&p.u-p.w*.5<d.b+.01))
+        candidates.push({d,sign,edge,score});
     }
   }
   candidates.sort((a,b)=>a.score-b.score);

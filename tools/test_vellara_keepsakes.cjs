@@ -23,7 +23,7 @@ const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   game.split('\n').find(line=>line.startsWith('function rng32(')),
   ...['floorplan','owners','room-finish','vellara-keepsakes','vellara-household','vellara-damage',
-      'vellara-overcoat','vellara-limewash','vellara-notices','vellara-baggage'].map(env),
+      'vellara-overcoat','vellara-limewash','vellara-notices','vellara-baggage','vellara-wallpaper'].map(env),
   // Run the shelf allocator but omit unrelated shelf contents, rafters and work lights.
   env('vellara-furnishings').replace('return function vellaraFurnishings(',
     'fittings=()=>({shelves(){},counter(){},clock(){}});rafters=stairReturn=()=>{};return function vellaraFurnishings('),
@@ -33,11 +33,12 @@ const kit=vm.runInNewContext([
    function vellaraWallWear(){} function vellaraWainscot(){} function vellaraRoomDoor(){}
    function vellaraRoomWindow(){} function vellaraRoomStairs(){} function vellaraRosette(){}
    function vellaraPatterns(){} function vellaraDresser(){}
-   function vellaraWallpaper(room){return room.parts.find(p=>p.role==="bed").face;}
    const marks=[],mark=vellaraLimewash.pictureMark;
    vellaraLimewash.pictureMark=(room,s,covered,used)=>{
      const ghost=mark(room,s,covered,used);
-     if(ghost)marks.push({room,s,covered,used,ghost});
+     const b=BK.vellaraDamask;
+     if(ghost)marks.push({room,s,covered,used,ghost,paper:b.data.position.slice(0,b.count*3)});
+     BK.vellaraDamask=new Batch();
    };
    const vellaraBench={underShelf(){}},vellaraCellar={casework(){},dress(){}};
    let rows,active,railContext;
@@ -66,7 +67,7 @@ const kit=vm.runInNewContext([
    };
    function build(plan){
      rows=[];LAMPS.length=0;
-     BK=Object.fromEntries(['valeTimber','wood','metal','plain','lamp','vellaraRoomPrint','vellaraDuck'].map(k=>[k,new Batch()]));
+     BK=Object.fromEntries(['valeTimber','wood','metal','plain','lamp','vellaraRoomPrint','vellaraDuck','vellaraDamask'].map(k=>[k,new Batch()]));
      for(const room of plan.rooms.values()){
        const {tables,items}=vellaraHousehold(room);
        ferroAssembly(room,()=>vellaraFurnishings(room,{},vellaraRoomFinish(room,{}),tables,items));
@@ -161,7 +162,7 @@ for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[curr
     assert.deepEqual(ids('album'),apartments);
     assert.deepEqual(ids('rail'),[4,5,8,10,12,14,15,18,19,21]);
     assert.deepEqual(Array.from(kit.marks,p=>p.room.id),apartments);
-    for(const {room,s,covered,used,ghost} of kit.marks){
+    for(const {room,s,covered,used,ghost,paper} of kit.marks){
       const {wall,u,y,w,h,f}=ghost;
       assert(wall.role==='wall'&&wall.face===f.id&&f.id!==covered);
       assert(y-h*.5>s.floor+s.rail&&y+h*.5<s.top);
@@ -171,6 +172,21 @@ for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[curr
       const x=f.cx+u*f.tx,z=f.cz+u*f.tz;
       const edge=f.nx?z:x,k=f.nx?'z':'x';
       assert(wall[k+'0']<edge-w/2&&wall[k+'1']>edge+w/2,room.name+' wear crosses a seam');
+      // Test actual lifted vertices against shelf and coat rail projections,
+      // including the unprinted backs, with all the fittings allocated.
+      const face=s.sides.find(side=>side.f.id===covered).f;
+      const fittings=used.concat(s.dressing).filter(o=>o.f===face);
+      let lift=0;
+      for(let i=0;i<paper.length;i+=3){
+        const dx=paper[i]-face.cx,dz=paper[i+2]-face.cz;
+        const depth=dx*face.nx+dz*face.nz;
+        if(depth<.007)continue;
+        lift=Math.max(lift,depth);
+        const along=dx*face.tx+dz*face.tz;
+        for(const o of fittings)
+          assert(Math.abs(o.u-along)>o.w*.5,room.name+' wallpaper intersects a wall fitting');
+      }
+      assert(lift>.025,room.name+' lost the peeled edge');
     }
   }else{
     assert.equal(kit.marks.length,0);
