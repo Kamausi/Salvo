@@ -9,7 +9,7 @@ function rivieraAdvance(draws) {
 
 // One evergreen atlas for airy branches, distant crowns, clipped hedges
 // and cypress sprays. Interior hedge leaves retain their damage identifier.
-let groveDepth=null, hedgeDepth=null;
+let groveDepth=null, hedgeDepth=null, piazzaDepth=null;
 function groveSurfaces(){
   if(MAT.groveLeaf)return;
   const r=rng32(83451);
@@ -112,6 +112,264 @@ function groveLimb(a,b,r0,r1,n){
   DUMMY.scale.set(1,1,1);DUMMY.updateMatrix();
   BK.groveBark.add(g,DUMMY.matrix,"#dbc7aa",true);
 }
+// The four pollarded plane trees carry individual folded leaves along their
+// outer shoots. The original dense sprays still fill the interior. Keep the
+// same alpha silhouette in the colour, depth and reflection passes.
+function piazzaTreeSurfaces(){
+  if(MAT.piazzaBark)return;
+  groveSurfaces();
+  // Glancing light hits hundreds of differently tilted leaves within a
+  // single tuft. Keep the coarse card from reflecting one solid streak.
+  const crown=MAT.piazzaCrown=std({map:MAT.groveLeaf.map,roughness:.86,
+    side:THREE.DoubleSide,alphaTest:MAT.groveLeaf.alphaTest});
+  const compile=crown.onBeforeCompile;
+  crown.onBeforeCompile=sh=>{
+    compile(sh);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+      reflectedLight.directSpecular*=.048;`);
+  };
+  crown.customProgramCacheKey=()=>'vellara-crown-'+WEATHER;
+  SHARED_MATS.add(crown);
+  const r=rng32(3496);
+  const bark=canvasTex(256,512,(g,w,h)=>{
+    g.fillStyle="#8b7b5d";g.fillRect(0,0,w,h);
+    const plates=["#6d644f","#998e73","#716d55","#aa9e7f","#a28f69","#897c65"];
+    for(let k=0;k<1080;k++){
+      const x=w*r(),y=h*r(),scale=.06+r()**3,rx=19*scale,ry=(16+r()*30)*scale;
+      const path=new Path2D(),phase=r()*6.28;
+      for(let j=0;j<24;j++){
+        const a=phase+j*Math.PI/12,d=.79+.16*Math.sin(3*a)+.27*r();
+        path.lineTo(rx*d*Math.cos(a),ry*d*Math.sin(a));
+      }
+      path.closePath();
+      g.fillStyle=plates[k%plates.length];g.lineWidth=.9*scale;
+      g.strokeStyle=k%2?"#34291a69":"#ddcd9e94";
+      for(let v=y-h;v<h+62;v+=h)for(let u=x-w;u<w+28;u+=w){
+        if(u< -28||v< -62)continue;
+        g.save();g.translate(u,v);g.fill(path);g.stroke(path);g.restore();
+      }
+    }
+    const image=g.getImageData(0,0,w,h),bytes=image.data;
+    for(let k=0;k<bytes.length;k+=4){
+      const n=(r()-.5)*36;
+      bytes[k]+=n;bytes[k+1]+=n;bytes[k+2]+=n;
+    }
+    g.putImageData(image,0,0);
+  });
+  const veins=canvasTex(128,128,g=>{
+    g.fillStyle="#dedfce";g.fillRect(0,0,128,128);
+    const vein=(x,y,u,v,w)=>{
+      g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);
+      g.strokeStyle="#fff8ce";g.stroke();
+    };
+    for(const sign of [-1,1]){
+      for(let j=0;j<10;j++)vein(64,108-8*j,64+sign*35,83-9*j,.85);
+      vein(64,114,64+sign*60,51,2);
+      vein(64,114,64+sign*51,106,1.5);
+    }
+    vein(64,128,64,3,2.2);
+  });
+  const finish=reliefMaps(bark,.27);
+  MAT.piazzaBark=std({map:bark,normalMap:finish.n,roughnessMap:finish.r});
+  MAT.piazzaVine=std({map:veins,roughness:.8,side:THREE.DoubleSide});
+  const plane=loadSurfaceTexture("@@SALVO_ASSET:assets/foliage/plane.webp@@");
+  plane.wrapS=plane.wrapT=THREE.ClampToEdgeWrapping;
+  const cutout={map:plane,alphaTest:.36,side:THREE.DoubleSide};
+  piazzaDepth=new THREE.MeshDepthMaterial({...cutout,depthPacking:THREE.RGBADepthPacking});
+  SHARED_MATS.add(piazzaDepth);
+  const leaf=MAT.piazzaLeaf=std({...cutout,roughness:.78});
+  leaf.color.setRGB(1.54,1.56,2.2);
+  // Feed a green-weighted fraction of the light through the back of
+  // the leaf. The renderer has already sampled its shadow at this point.
+  // Only the distal part flutters. Hold the stem at the woody branch and
+  // sample the shared clock in both the shadow and visible material.
+  for(const m of [leaf,piazzaDepth]){
+    const prior=m.onBeforeCompile;
+    m.customProgramCacheKey=()=>'vellara-leaf-'+m.type+WEATHER;
+    m.onBeforeCompile=sh=>{
+      prior(sh);
+      sh.uniforms.vellaraTime=GRASS_T;
+      sh.vertexShader='uniform float vellaraTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        float phase=dot(position.xz,vec2(1.35,-.48))-vellaraTime*2.7;
+        float flutter=sin(phase)+.53*sin(phase*2.6+position.y*11.);
+        transformed+=normal*(.009*uv.y*uv.y*flutter);
+      `);
+    };
+  }
+  const surface=leaf.onBeforeCompile;
+  leaf.onBeforeCompile=sh=>{
+    surface(sh);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
+      `#include <lights_physical_pars_fragment>
+      void piazzaDirect(const in IncidentLight lamp, const in GeometricContext geom,
+          const in PhysicalMaterial mat, inout ReflectedLight energy){
+        RE_Direct_Physical(lamp,geom,mat,energy);
+        float through=max(0.,-dot(geom.normal,lamp.direction));
+        energy.directDiffuse+=mat.diffuseColor*lamp.color*vec3(.45,.52,.21)*through;
+      }
+      #undef RE_Direct
+      #define RE_Direct piazzaDirect
+      `);
+  };
+  for(const mat of ["piazzaBark","piazzaLeaf","piazzaVine"]){
+    BK[mat]=new Batch();SHARED_MATS.add(MAT[mat]);
+  }
+  for(const t of [bark,finish.n,finish.r,veins])SHARED_TEX.add(t);
+}
+
+// Sweep connected, tapering rings through each knot. Project the previous
+// ring's radial axis onto the new cross section to keep the grain continuous.
+function piazzaBranch(path,radii,sides,tint){
+  if(sides>=6){
+    const curve=new THREE.CatmullRomCurve3(path);
+    path=curve.getPoints(2*(path.length-1));
+    radii=path.map((_,i)=>i%2?(radii[(i-1)/2]+radii[(i+1)/2])*.5:radii[i/2]);
+  }
+  const p=[],uv=[],indices=[],t=new THREE.Vector3(),b=t.clone(),a=new THREE.Vector3(1,0,0);
+  let distance=0;
+  for(let i=0;i<path.length;i++){
+    const at=path[i],prev=path[Math.max(0,i-1)];
+    distance+=at.distanceTo(prev);
+    t.subVectors(path[Math.min(i+1,path.length-1)],prev).normalize();
+    if(Math.abs(a.dot(t))>.98)a.set(Math.abs(t.x)<.7?1:0,0,Math.abs(t.x)<.7?0:1);
+    b.crossVectors(t,a).normalize();a.crossVectors(b,t);
+    for(let j=0;j<=sides;j++){
+      const u=j/sides,theta=u*2*Math.PI;
+      const radius=radii[i]*(1+.062*Math.sin(3*theta+.7*i)+.052*Math.cos(5*theta+.4*i));
+      const knot=at.clone().addScaledVector(a,radius*Math.cos(theta)).addScaledVector(b,radius*Math.sin(theta));
+      p.push(knot.x,knot.y,knot.z);uv.push(u,.59*distance);
+      if(i&&j){
+        const k=i*(sides+1)+j,l=k-sides-1;
+        indices.push(l-1,l,k,k,k-1,l-1);
+      }
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(indices);g.computeVertexNormals();
+  const normal=g.attributes.normal;
+  for(let k=0;k<normal.count;k+=sides+1){
+    a.fromBufferAttribute(normal,k).add(b.fromBufferAttribute(normal,k+sides)).normalize();
+    normal.setXYZ(k,a.x,a.y,a.z);normal.setXYZ(k+sides,a.x,a.y,a.z);
+  }
+  put("piazzaBark",g,0,0,0,tint,{ao:true});
+}
+
+// Shared templates curl around the main vein. The base remains at (0,0,0)
+// so every petiole meets a real point on the woody shoot.
+const piazzaBlades=[];
+function piazzaBlade(i){
+  if(piazzaBlades[i])return piazzaBlades[i];
+  // Keep the petiole at the shoot and cup the blade along its central vein.
+  // Only the drawn outline contributes to the canopy or its shadow.
+  const p=[],uv=[],index=[],light=[];
+  for(let row=0;row<=3;row++)for(let col=0;col<=2;col++){
+    const u=col*.5,v=row/3,edge=col-1,k=3*row+col;
+    const x=(u-.492)*(1.23+i*.057);
+    p.push(x+.045*(i-1)*v*v,(v-.023)*1.13,
+      (i-1)*v*v*.215+edge*v*.076-Math.abs(edge)*(.136-.029*i));
+    uv.push(u,v);
+    light.push(.76+.31*v+(col===1?.09:0));
+    if(row&&col)index.push(k-4,k-3,k, k-4,k,k-1);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.userData.hearthLight=light;
+  g.setIndex(index);g.computeVertexNormals();
+  return piazzaBlades[i]=g;
+}
+function piazzaVineBlade(){
+  if(piazzaBlades[3])return piazzaBlades[3];
+  const edge=[[0,0],[-.43,.27],[-.38,.66],[0,1.04],[.38,.66],[.43,.27]];
+  const p=[0,.29,.045],uv=[.5,.33],index=[];
+  edge.forEach(([u,v],j)=>{
+    p.push(u,v,.38*v*v+.12*u*v-.22*u*u);
+    uv.push(.5+u*.65,.093+v*.86);
+    index.push(0,j+1,(j+1)%edge.length+1);
+  });
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(index);g.computeVertexNormals();
+  return piazzaBlades[3]=g;
+}
+
+function piazzaTree(x,y,z,s){
+  const r=rng32(hash3(x,0,z,729)*4294967296);
+  piazzaTreeSurfaces();
+  const V=(u,h,v)=>new THREE.Vector3(x+u*s,y+h*s,z+v*s);
+  const grow=(origin,a,length,rise)=>{
+    const tip=origin.clone().addScaledVector(new THREE.Vector3(length*Math.cos(a),rise,length*Math.sin(a)),s);
+    // Prune clear of the tiled corners. Keep new growth over the paving
+    // outside the roof drip line, including the span of a mature leaf.
+    // The central sightline serves both clocks. Fold the terminal growth
+    // back into the crown as it nears the edge of this opening.
+    const width=Math.abs(tip.x);
+    if(width<2.23)tip.x=Math.sign(x)*(1.83+.4*Math.exp((width-2.23)/.4));
+    const edge=smooth(Math.max(0,Math.min(1,(Math.abs(tip.x)-3.68)/.46)));
+    tip.z+=Math.sign(z)*edge*Math.max(0,3.66-Math.abs(tip.z));
+    return tip;
+  };
+  const trunk=[V(0,0,0),V(.01,.24,.015),V(-.03,.71,.023),V(.014,1.32,.006),
+    V(0,1.82,0),V(-.035,2.16,-.02),V(-.02,2.62,.04),V(.015,2.98,.02)];
+  piazzaBranch(trunk,[.254,.192,.152,.143,.169,.14,.1,.055],14,"#f2e5d0");
+  for(let i=0;i<6;i++){
+    const a=i*Math.PI/3+r()*.3;
+    piazzaBranch([trunk[2],grow(trunk[1],a,.127,0),grow(trunk[0],a+.18,.249,.086),
+      grow(trunk[0],a,.379,.021)],[.054,.073,.049,.022],6,"#d6c7a9");
+  }
+  const green=["#e2ebdf","#c4d6ee","#f3efd2","#c7eac2","#d4e7eb","#c5bcae"];
+  function spray(root,angle,tip){
+    const mid=grow(root,angle,.21,-.1+.33*r());
+    const end=grow(mid,angle+r()-.5,.18+.24*r(),.105-r()*.58);
+    end.y=Math.max(2.93,end.y);
+    piazzaBranch([root,mid,end],[.012,.007,.002],3,"#bda782");
+    const base=green[Math.floor(r()*green.length)];
+    for(let j=0;j<9;j++){
+      const a=angle+j*2.4+r()*.42,t=(j+1)*2/9;
+      const p=t<1?root.clone().lerp(mid,t):mid.clone().lerp(end,t-1);
+      const size=s*(.149+r()*.08)*(j>6?.87:1);
+      const tint=tip&&j>6?"#fff7cf":r()<.56?base:green[Math.floor(r()*green.length)];
+      put("piazzaLeaf",piazzaBlade(r()*3|0),p.x,p.y,p.z,tint,
+        {ry:a,rx:1.07+1.55*r(),rz:r()-.5,sx:size,sy:size,sz:size});
+    }
+  }
+  function crown(path,yaw,count){
+    for(let j=0;j<count;j++){
+      const k=Math.max(0,path.length-1-Math.floor(j*.68));
+      const start=path[k],a=yaw+(j%2?1:-1)*(.39+r()*.96);
+      const bend=grow(start,a,.18+.18*r(),-.12+r()*.43);
+      const end=grow(bend,a+.64*(r()-.5),.25+.21*r(),.22-r()*.41);
+      end.y=Math.max(3.28,end.y);
+      piazzaBranch([start,bend,end],[.029,.018,.005],4,"#ebdaba");
+      for(let n=0;n<4;n++){
+        const p=n?bend.clone().lerp(end,n/3):bend;
+        spray(p,a+(n%2?-1:1)*(.53+r()*1.05),n===3);
+      }
+    }
+  }
+  // Keep the original leader positions and interior clusters. An extra
+  // fork on the southeast tree follows the open space over the fountain.
+  if(x>0&&z<0){
+    const sweep=[trunk[4],V(-.35,2.18,.13),V(-.88,2.52,.27),V(-1.27,2.8,.32),
+      V(-1.52,3.06,.61),V(-1.65,3.24,1.08)];
+    piazzaBranch(sweep,[.124,.12,.103,.091,.055,.012],9,"#e2d6b9");
+    crown(sweep,Math.PI-.43,5);
+  }
+  return (base,knee,end,angle)=>{
+    const start=trunk[4+Math.round(((base.y-y)/s-1.82)/.38)];
+    const shoulder=start.clone().lerp(knee,.46);
+    shoulder.y+=.08;
+    const limb=[start,shoulder,knee,end];
+    piazzaBranch(limb,[.08,.069,.052,.018],7,"#eaddc8");
+    crown(limb,angle,4);
+  };
+}
+
 const groveColors=[
   ["#7d963d","#6a7839","#9dad51","#b2b877","#94a951"], // silvery Vellara olive
   ["#677044","#777d47","#878852","#9a9963","#686e45"], // Kestrel sunlit oak
@@ -120,6 +378,7 @@ const groveColors=[
 function groveTree(x,y,z,s,far){
   groveSurfaces();
   const r=groveSeed(x,z,far ? RIVIERA_FAR_DRAWS : 6*(4+14*8));
+  const plane=MAPID===0&&!far?piazzaTree(x,y,z,s):null;
   const cols=groveColors[MAPID===0?0:MAPID===4?1:2];
   const phase=r()*6.28;
   const width=s*(far?.89+r()*.42:1.06);
@@ -129,7 +388,7 @@ function groveTree(x,y,z,s,far){
   const root=V(0,0,0),fork=V(0,1.82*height,0);
   const top=V(Math.cos(phase)*s*.16,2.82*height,Math.sin(phase)*s*.16);
   if(far)groveLimb(root,top,radius,.062*s,6);
-  else{
+  else if(!plane){
     groveLimb(root,fork,radius,.104*s,9);
     groveLimb(fork,top,.115*s,.05*s,7);
   }
@@ -143,7 +402,8 @@ function groveTree(x,y,z,s,far){
     if(!far){
       const stem=fork.clone().lerp(top,.06+r()*.68);
       const knee=V(reach*X*.57,level*.80,reach*Z*.57);
-      groveLimb(stem,knee,s*.076,s*.05,5);groveLimb(knee,end,s*.052,s*.016,5);
+      if(plane)plane(stem,knee,end,a);
+      else{groveLimb(stem,knee,s*.076,s*.05,5);groveLimb(knee,end,s*.052,s*.016,5);}
     }else if(j<3)groveLimb(fork,end,s*.085,s*.037,4);
     const spread=width*(.77+.29*r());
     const lift=s*(far?1.05:.9);
@@ -210,9 +470,10 @@ function rivieraNoise(x,z,s){
 // A sequence of watersheds separated by cuts and saddles. Sampling the same
 // field for every face and every tree root keeps the four corners seamless.
 function rivieraHeight(x,z){
+  if(MAPID===0)return vellaraHeight(x,z);
   const r=Math.max(Math.abs(x),Math.abs(z))-HALF;
-  const town=MAPID===0,river=MAPID===6,seed=991+MAPID*13;
-  const rise=rivieraEase((r-(town?62:0))/(town?36:44));
+  const river=MAPID===6,seed=991+MAPID*13;
+  const rise=rivieraEase(r/44);
   const noise=(scale,offset)=>rivieraNoise(x/scale,z/scale,seed+offset)-.5;
   const swale=noise(61,1),ridge=noise(39,6),detail=noise(14,27);
   // Warp the watershed ridges independently. A higher-frequency, subdued
@@ -289,7 +550,7 @@ function rivieraOrchards(group){
 function rivieraHills(group){
   if(qLevel>=2)rivieraOrchards(group);
   const town=MAPID===0,river=MAPID===6;
-  const N=qLevel>1?(town?152:176):96,M=qLevel>1?76:46;
+  const N=qLevel>1?(town?224:176):96,M=qLevel>1?(town?56:76):46;
   const pos=[],colors=[],uv=[],idx=[];
   if(!MAT.rivieraMeadow){
     const map=canvasTex(512,512,(c,w,h)=>{
@@ -308,12 +569,14 @@ function rivieraHills(group){
   const olive=lin(town?"#8a9363":river?"#647e68":"#717f46");
   const straw=lin(town?"#c3b67b":river?"#a9b584":"#beaa6d");
   const forest=lin(river?"#485850":"#445744");
-  const middle=lin(river?"#43565c":"#4a5960"),far=lin("#536776");
-  const crag=lin(river?"#8f9083":"#a49881");
+  const middle=lin(river?"#43565c":town?"#3f5355":"#4a5960"),far=lin(town?"#415677":"#536776");
+  const crag=lin(river?"#8f9083":town?"#938a76":"#a49881");
   for(let side=0;side<4;side++){
     const first=pos.length/3;
     for(let j=0;j<=M;j++){
-      const r=HALF+1.46*j+(town?250:340)*(j/M)**2;
+      // Spend samples on the folded ridges, with a single quad spanning
+      // the flat strip beneath Old Town's outer buildings.
+      const r=town?(j===0?HALF:94+303*(j-1)/(M-1)):HALF+1.46*j+340*(j/M)**2;
       for(let i=0;i<=N;i++){
         const t=i*2/N-1,d=r*(river&&side%2===0?t*(.33+.67*t*t):t);
         const x=[d,r,-d,-r][side],z=[r,-d,-r,d][side],y=rivieraHeight(x,z);
@@ -360,6 +623,65 @@ function rivieraSpandrel(f,width,rise,thick,spring,tint){
   const g=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:false});
   fput(MAPID===0?"valeLime":"stone",g,f,0,spring,-thick*.5,tint);
 }
+// Folded bougainvillea bracts in groups of three along each trailing stem.
+let piazzaBloom;
+function piazzaCascade(f,u,width,r){
+  piazzaTreeSurfaces();
+  if(!piazzaBloom){
+    // Three paper-thin bracts fold back from the small white flowers.
+    // Rounded rims and a dark throat keep the sprays readable from below.
+    const p=[],idx=[],light=[];
+    for(let k=0;k<3;k++){
+      const a=k*2*Math.PI/3,c=Math.cos(a),s=Math.sin(a),base=p.length/3;
+      for(const [h,w,depth,fold,shade] of [
+        [0,.025,0,0,.42],[.28,.246,.204,.086,.67],[.628,.36,.294,.127,.91],
+        [.856,.205,.23,.08,1.15],[1,.006,.14,.002,1.28]]){
+        for(const j of [-1,0,1]){
+          const x=w*j+.112*h*h,y=h*(1-.041*k);
+          p.push(x*c-y*s,y*c+x*s,depth+Math.abs(j)*fold+h*.085*k);
+          light.push(shade*(j===0?.8:1));
+          const m=p.length/3-1;
+          if(j!==-1&&m>=base+3)idx.push(m-4,m-3,m,m-4,m,m-1);
+        }
+      }
+    }
+    piazzaBloom=new THREE.BufferGeometry();
+    piazzaBloom.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+    piazzaBloom.userData.hearthLight=light;
+    piazzaBloom.setIndex(idx);piazzaBloom.computeVertexNormals();
+  }
+  const blooms=["#a92b5d","#ba3657","#d54373","#a32152","#e95f8c","#82253d"];
+  const leaves=["#49591e","#657639","#425822","#6e813f"];
+  const point=(t,h,d)=>{
+    const [x,z]=fpoint(f,t,d);return new THREE.Vector3(x,h,z);
+  };
+  const hearts=new THREE.IcosahedronGeometry(.009,0);
+  const n=Math.ceil(width*10),phase=6.28*r();
+  for(let i=0;i<n;i++){
+    const t=u+width*((i+r())/n-.5),splay=r()-.5;
+    const depth=.661+.14*r(),sag=.17+.24*r()+.36*Math.max(0,Math.sin(9*t+phase));
+    const a=point(t,3.57,.49),b=point(t+splay*.14,3.69+.2*r(),depth),
+          c=point(t+splay*.25,3.6-.36*sag,depth+.08),d=point(t+splay*.42,3.64-sag,depth+.12);
+    piazzaBranch([a,b,c,d],[.013,.011,.008,.002],3,"#aaa25c");
+    // The darker trailing stems grow behind the individual flowers. Reuse
+    // the window-box cutouts to fill the shaded heart of each planter.
+    if(i%2===0)valeBlossom(f,4+(i%3),t,3.74+.13*r(),depth-.02,.37+.17*r(),sag+.23,
+      splay*.81,splay*.44);
+    const flowering=r()<.72;
+    for(let j=0;j<=12;j++){
+      const p=j<4?a.clone().lerp(b,j/4):j<8?b.clone().lerp(c,j/4-1):c.clone().lerp(d,j/4-2);
+      const size=.092+.078*r(),yaw=f.yaw+(j%2?-1:1)*(.39+1.26*r());
+      put("piazzaVine",piazzaVineBlade(),p.x,p.y,p.z,leaves[r()*4|0],{
+        ry:yaw,rx:(j<4?.41:1.31)+r(),rz:r()-.5,sx:size*.8,sy:size,sz:size*.72});
+      if(j<3||(!flowering&&j<10))continue;
+      const flower=.041+.036*r(),turn=f.yaw+(r()-.5)*1.96;
+      put("fabric",piazzaBloom,p.x,p.y,p.z,blooms[r()*blooms.length|0],
+        {ry:turn,rx:r()*.81-.19,rz:6.28*r(),sx:flower,sy:flower,sz:flower});
+      if(j%3===1)put("plain",hearts,p.x+.016*Math.sin(turn),p.y-.008,p.z+.016*Math.cos(turn),"#fbebaf");
+    }
+  }
+}
+
 function rivieraLoggia(b){
   const s=Math.sign(b.cx);
   const pillars=[-2.75,-.95,.85,2.65].map(z=>s===1?-z:z);
@@ -390,14 +712,7 @@ function rivieraLoggia(b){
     fbox("valeLime",ledge,u,3.458,.481,w,.201,.233,"#b56845",{tu:.65});
     fbox("valeLime",ledge,u,3.546,.481,w+.045,.053,.271,"#d98f65",{tu:.55});
     fbox("plain",ledge,u,3.577,.487,w-.018,.016,.191,"#392814");
-    for(let i=0;i<w*3;i++){
-      const x=u+.77*w*(r()-.5);
-      fput("foliage",new THREE.PlaneGeometry(.53,.515),ledge,x,3.621,.484,'#789959',
-        {ry:r()-.5,rz:r()*.62-.31});
-      valeBlossom(ledge,4+(r()*3|0),x,3.714,.642,.412+r()*.19,.46+r()*.56,r()-.5,r()*.44-.22);
-    }
-    valeGeraniums(ledge,u,3.559,.531,w,r()*1e6|0);
-    valeGeraniums(ledge,u,3.457,.672,w,r()*1e6|0);
+    piazzaCascade(ledge,u,w,r);
   }
 }
 

@@ -30,6 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node tools/test_vellara_trees.cjs
       - name: Syntax-check standalone scripts
         run: |
           for f in src/cloud-save.js src/supabase-config.js tools/test_cloud_save.mjs; do

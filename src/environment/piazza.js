@@ -9,184 +9,422 @@ function oasisWaterSkin(key,w,h,draw,roughness,metalness) {
   if(!BK[key]) BK[key]=new Batch();
 }
 
-// The eight nozzles strike a common radius. Fold the water into eight
-// sectors to locate the nearest disturbance in one sample. The wave train
-// dies out before the sector boundary. The raised bowl gets small wavelets.
-function vellaraRipples(material,reach) {
+// Each blue-ground cartouche fills one full architectural bay. Draw the
+// winding stems first, then the glaze, firing variation and recessed joints.
+function vellaraMajolica(g,w,h){
+  const rand=rng32(72314),tau=2*Math.PI;
+  const deep="#385658",lagoon="#437b80",cream="#f4d9b6",gold="#eab45c",amber="#b47834";
+  g.fillStyle=deep;g.fillRect(0,0,w,h);
+  g.fillStyle=lagoon;g.fillRect(21,21,w-42,h-42);
+  for(const [margin,width,ink] of [[6,5,amber],[12,7,gold],[23,3,cream]]){
+    g.strokeStyle=ink;g.lineWidth=width;
+    g.strokeRect(margin,margin,w-2*margin,h-2*margin);
+  }
+  g.save();g.translate(w/2,h/2);
+  function rosette(x,y,size){
+    g.save();g.translate(x,y);g.scale(size,size);
+    for(let i=0;i<8;i++){
+      g.rotate(tau/8);
+      g.fillStyle=i%2?cream:"#ca764a";
+      g.beginPath();g.moveTo(0,20);g.bezierCurveTo(-34,53,-10,79,0,82);
+      g.bezierCurveTo(9,79,34,53,0,20);g.fill();
+      g.fillStyle=gold;g.fillRect(33,73,9,9);
+    }
+    for(const [r,c] of [[23,gold],[17,"#aa4c2f"],[8,cream]]){
+      g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,tau);g.fill();
+    }
+    g.restore();
+  }
+  // One connected scroll. The curves broaden into ochre acanthus leaves
+  // at the turns. The scale follows the 4:1 proportions of the inset.
+  const branch=new Path2D("M87 0 C159 -12 168 89 272 85 C423 77 433 -90 302 -87 C218 -85 220 11 278 11 C310 9 310 -34 288 -33");
+  const leaf=new Path2D("M0 0 Q20 -3 23 -25 L27 -16 Q39 -40 63 -36 Q54 -32 48 -15 Q35 17 0 0");
+  for(const s of [-1,1]){
+    g.save();g.scale(s,1);
+    for(const t of [-1,1]){
+      g.save();g.scale(1,t);
+      g.strokeStyle=gold;g.lineCap="round";g.lineWidth=13;g.stroke(branch);
+      for(const [x,y,a] of [[101,0,-.49],[167,32,-.09],[225,75,.31],[319,-85,1.63],[437,-10,-.04],[474,-63,-2.79]]){
+        g.save();g.translate(x,y);g.rotate(a);
+        g.fillStyle=gold;g.fill(leaf);
+        g.strokeStyle=amber;g.lineWidth=3;g.beginPath();
+        g.moveTo(1,0);g.quadraticCurveTo(27,3,42,-22);g.stroke();
+        g.restore();
+      }
+      rosette(132,75,.29);
+      g.restore();
+    }
+    rosette(417,0,.42);
+    g.restore();
+  }
+  rosette(0,0,1.17);
+  g.restore();
+  // Local changes in kiln temperature and hairline fractures survive in the
+  // close view. The wider, imperfect seams still read at the far arcade.
+  for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=32){
+    const dx=x+rand(),dy=y+rand();
+    g.fillStyle=rand()<.52?"#f7d7911a":"#20414928";g.fillRect(dx,dy,32,32);
+    g.fillStyle="#2a242590";g.fillRect(dx,dy,32,1.6);g.fillRect(dx,dy,1.6,32);
+    g.fillStyle="#fff8cb61";g.fillRect(dx,dy+2,32,1);
+    if(rand()>.16)continue;
+    g.strokeStyle="#1526297a";g.lineWidth=.85;
+    g.beginPath();g.moveTo(dx+12,dy);g.lineTo(dx+21,dy+18);
+    g.lineTo(dx+15,dy+32);g.moveTo(dx+21,dy+18);g.lineTo(dx+32,dy+13);g.stroke();
+  }
+  // The lime at the edge of the recess has flaked off onto the glaze.
+  for(let i=0;i<90;i++){
+    const x=rand()*w,y=i%2?0:h;
+    const width=1+19*rand()**2,len=rand()**2*59;
+    g.fillStyle=i%3?"#d3c8a563":"#6c5b3a59";
+    for(let j=0;j<8;j++)g.fillRect(x+rand()*width,y,rand()*6,(y?-1:1)*len*rand());
+  }
+  const falloff=g.createLinearGradient(0,0,0,h);
+  for(const [at,c] of [[0,"#241d12af"],[.14,"#241d1200"],[.8,"#241d1200"],[1,"#30261d5c"]])
+    falloff.addColorStop(at,c);
+  g.fillStyle=falloff;g.fillRect(0,0,w,h);
+  for(let i=0;i<2800;i++){
+    g.fillStyle=i%4?"#ccb18c8c":"#452f1cc4";
+    g.fillRect(rand()*w,rand()*h,1+rand()**3*6,.8+rand()*3);
+  }
+}
+
+// Use the same stone scan as the arcades. Water changes the surface locally:
+// thin carbonate rims follow the pool line, patina below each tap and algae
+// rising irregularly up the foot. Leave the shared town material untouched.
+function vellaraFountainTiles(){
+  oasisWaterSkin("vellaraFrieze",1024,256,vellaraMajolica,.52,.01);
+  const tile=MAT.vellaraFrieze;
+  if(!tile.normalMap){
+    const relief=reliefMaps(tile.map,.105,.51,.98);
+    tile.normalMap=relief.n;tile.roughnessMap=relief.r;
+    SHARED_TEX.add(relief.n);SHARED_TEX.add(relief.r);
+    const base=tile.onBeforeCompile,key=tile.customProgramCacheKey;
+    tile.customProgramCacheKey=()=>key()+"|majolica";
+    tile.onBeforeCompile=sh=>{
+      base(sh);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        vec3 pos=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
+        vec2 wall=vec2(pos.x+pos.z,pos.y);
+        vec3 glaze=texture2D(uSkyField,wall*vec2(.42,.099)+.2*pos.z).rgb;
+        vec3 grain=texture2D(uSkyField,wall*vec2(1.7,.5)).rgb;
+        float lime=smoothstep(.52,.73,glaze.r+.56*(grain.g-.5));
+        float ash=1.-smoothstep(.162,.258,pos.y);
+        diffuseColor.rgb*=1.+.63*(glaze.g-.5)-.46*ash;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.37,.25),lime*.49);
+        roughnessFactor+=.18*lime;
+      `);
+    };
+  }
+  // Cast fittings share the limestone scan at a much finer scale.
+  if(!MAT.vellaraBrass){
+    const bronze=std({map:MAT.vellaraStone.map,normalMap:MAT.vellaraStone.normalMap,
+      normalScale:new THREE.Vector2(.19,.19),roughness:.51,metalness:.48});
+    bronze.color.copy(MAT.vellaraStone.color);
+    MAT.vellaraBrass=bronze;SHARED_MATS.add(bronze);BK.vellaraBrass=new Batch();
+  }
+  if(!MAT.vellaraTravertine){
+    const scan=MAT.vellaraStone;
+    const m=std({map:scan.map,normalMap:scan.normalMap,normalScale:new THREE.Vector2(.47,.47),roughness:.78});
+    m.color.copy(scan.color);
+    const base=m.onBeforeCompile,key=m.customProgramCacheKey;
+    m.customProgramCacheKey=()=>key()+"|vellara-travertine";
+    m.onBeforeCompile=sh=>{
+      base(sh);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        vec3 point=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
+        float span=max(abs(point.x),abs(point.z));
+        float run=min(abs(point.x),abs(point.z));
+        vec2 wall=vec2(point.x+point.z,point.y);
+        vec3 stain=texture2D(uSkyField,.54*point.xz+.115*point.y).rgb;
+        vec3 pits=texture2D(uSkyField,vec2(.94,.31)*wall+.07*stain.rg).rgb;
+        vec3 grain=texture2D(uSkyField,wall*vec2(2.3,1.37)+.04*pits.gb).rgb;
+        float drops=stain.r*.32+pits.g*.28+pits.b*.17+grain.g*.23;
+        float h=point.y+.35*(drops-.48)+.072*(grain.r-.5);
+        float inside=1.-smoothstep(1.58,1.72,span);
+        float under=1.-smoothstep(.505,.605,h);
+        float tap=(1.-smoothstep(.008,.084,run+.096*(grain.r-.5)+.22*(pits.b-.5)))*
+                  (1.-smoothstep(1.38,1.49,point.y));
+        float base=1.-smoothstep(.045,.247,h);
+        float moss=smoothstep(.441,.546,drops+.28*(grain.b-.5))*base;
+        float flake=smoothstep(.59,.68,grain.g+.67*(pits.b-.5));
+        float drips=step(1.56,span)*smoothstep(.49,.659,drops+.63*(grain.r-.5));
+        float mineral=inside*(1.-smoothstep(.011,.044,abs(h-.525)));
+        float streak=inside*tap*smoothstep(.41,.64,pits.g+.44*(grain.b-.5));
+        float wet=clamp(inside*under+streak+.75*base+.42*smoothstep(.42,.65,stain.g)+.8*drips,0.,1.);
+        // Light limestone beneath an uneven damp film.
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.69,.61)*vColor,.31);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.55,.56,.52),wet);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.42,.55,.50),streak);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.27,.31,.14),moss);
+        diffuseColor.rgb*=1.+.51*(grain.r-.5)-.32*flake;
+        diffuseColor.rgb+=vec3(.135,.114,.074)*mineral;
+        roughnessFactor=mix(roughnessFactor,.24+.13*pits.r,wet);
+      `);
+    };
+    MAT.vellaraTravertine=m;SHARED_MATS.add(m);
+    BK.vellaraTravertine=new Batch();
+  }
+}
+
+// The pool sits above the pavement mirror. Trace the nearby limestone rim
+// and the pillar analytically in the disturbed surface to avoid projecting
+// the street's reflection through the basin or allocating a second capture.
+function vellaraRipples(material,reach,level){
   if(material.userData.fountain)return;
   material.userData.fountain=true;
   material.customProgramCacheKey=()=>'vellara-water';
   material.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,{
-      clockWater:GRASS_T,flowField:{value:atmosphereTile},waterSky:WET_SKY,
-      jetRadius:{value:reach}
+      clockWater:GRASS_T,flowField:{value:atmosphereTile},
+      waterSky:{value:hemi.color},jetRadius:{value:reach},waterLine:{value:level}
     });
     sh.fragmentShader=`
-      uniform float clockWater,jetRadius;
+      uniform float clockWater,jetRadius,waterLine;
       uniform vec3 waterSky;
       uniform sampler2D flowField;
     `+sh.fragmentShader.replace('#include <map_fragment>',`
       vec3 poolWorld=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
       vec2 p=poolWorld.xz;
-      vec2 a=texture2D(flowField,p*.91+clockWater*vec2(.036,.047)).gb;
-      vec2 b=texture2D(flowField,p*1.64-clockWater*vec2(.082,.032)).rg;
-      vec2 wave=a+b-1.;
-      vec2 octant=abs(p);
-      float azimuth=step(.41421356*max(octant.x,octant.y),min(octant.x,octant.y));
-      vec2 cardinal=step(octant.yx,octant.xy);
-      vec2 jet=sign(p)*mix(cardinal,vec2(.70710678),azimuth)*jetRadius;
-      vec2 radial=p-jet;
+      vec3 a=texture2D(flowField,p*.69+clockWater*vec2(.036,.047)).rgb;
+      vec3 b=texture2D(flowField,p*1.38-clockWater*vec2(.082,.032)).rgb;
+      vec2 wave=a.gb+b.rg-1.;
+      vec2 axis=abs(p);
+      vec2 spout=sign(p)*step(axis.yx,axis.xy);
+      vec2 radial=p-jetRadius*spout;
       float radius=length(radial);
-      float energy=(1.-smoothstep(.04,.48,radius))*(1.-step(1.,poolWorld.y));
-      float phase=radius*67.-clockWater*15.+wave.x*1.7;
+      float phase=radius*71.-clockWater*14.+wave.x*3.5+dot(spout,vec2(2.,5.));
+      float energy=1.-smoothstep(.031,.56,radius);
       float ring=cos(phase)*energy;
-      vec2 slope=wave*.38+.087*ring*radial/max(.02,radius);
-      vec4 tiles=texture2D(map,vUv+.038*slope);
+      float rim=max(axis.x,axis.y);
+      float nearWall=min(1.57-rim,rim-.35);
+      vec2 slope=wave*.32+.112*ring*radial/max(.014,radius);
+      vec3 waterNormal=normalize(vec3(slope.x,1.,slope.y));
+      vec3 viewDir=normalize(vViewPosition)*mat3(viewMatrix);
+      vec3 bent=refract(-viewDir,waterNormal,.75);
+      // The bright tile floor is visible through a shallow layer of water.
+      vec2 bottom=p+bent.xz*min(.2,.54*max(.0,nearWall))/max(.45,-bent.y);
+      vec4 tiles=texture2D(map,.5+vec2(1.,-1.)*bottom/3.14);
       diffuseColor*=mapTexelToLinear(tiles);
-      diffuseColor.rgb*=.72+.21*ring+.44*wave.y;
+      float focus=1.-smoothstep(.015,.092,abs(wave.x+.14*ring));
+      diffuseColor.rgb*=(.68+.43*focus+.27*wave.y)*mix(.44,1.,smoothstep(.0,.25,nearWall));
     `).replace('#include <normal_fragment_maps>',`
-      normal=normalize(mat3(viewMatrix)*vec3(slope.x,1.,slope.y));
+      normal=mat3(viewMatrix)*waterNormal;
     `).replace('#include <tonemapping_fragment>',`
-      vec3 viewDir=normalize(vViewPosition);
-      vec3 reflectedRay=reflect(-viewDir,normal)*mat3(viewMatrix);
-      float fresnel=.022+.978*pow(1.-clamp(dot(viewDir,normal),0.,1.),5.);
-      float opening=smoothstep(.08,.62,reflectedRay.y+.25*abs(reflectedRay.z));
-      vec3 arch=mix(vec3(.19,.139,.086),waterSky,opening);
-      float foam=energy*smoothstep(.02,.39,ring+.7*wave.y);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,arch,.12+.75*fresnel);
-      gl_FragColor.rgb+=.22*foam;
+      vec3 ray=reflect(-viewDir,waterNormal);
+      vec2 ends=2.*step(vec2(0.),ray.xz)-1.;
+      vec2 inv=ends/max(abs(ray.xz),vec2(.0001));
+      vec2 front=(-.35*ends-p)*inv,back=(.35*ends-p)*inv;
+      float hit=max(front.x,front.y);
+      // Fade the reflected profile through the bevel and contact penumbra.
+      float pierY=waterLine+hit*ray.y;
+      float crossing=min(back.x,back.y)-hit;
+      float column=step(.0,hit)*smoothstep(-.045,.14,crossing)*(1.-smoothstep(2.06,2.33,pierY));
+      vec2 times=(1.57*ends-p)*inv;
+      float wallY=waterLine+min(times.x,times.y)*ray.y;
+      float sky=smoothstep(.16,.71,ray.y);
+      vec3 reflected=mix(vec3(.23,.18,.136),waterSky,sky);
+      float wall=1.-smoothstep(.65,.72,wallY);
+      reflected=mix(reflected,vec3(.31,.23,.16),wall);
+      float facing=step(front.x,front.y);
+      vec2 phi=p+ray.xz*hit;
+      float seamX=abs(mix(phi.y,phi.x,facing));
+      float streak=(1.-smoothstep(.02,.11,seamX))*(1.-smoothstep(1.32,1.51,pierY));
+      float stone=.64+.27*smoothstep(.602,.91,pierY)+wave.y*.32;
+      reflected=mix(reflected,vec3(.146,.104,.073)*stone*(1.-.45*streak),column);
+      float fresnel=.024+.976*pow(1.-clamp(dot(viewDir,waterNormal),0.,1.),5.);
+      float foam=(1.-smoothstep(.025,.21,radius+.062*wave.x))*smoothstep(.21,.66,a.r+.24*ring);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected,.15+.78*fresnel);
+      gl_FragColor.rgb+=vec3(.32,.36,.36)*foam;
       #include <tonemapping_fragment>
     `);
   };
 }
-// Vellara. The centrepiece fits the old 3.8 m basin and column, with the
-// carved lip outside the stem kept clear of the original circulation lanes.
+
+function vellaraPoolBed(g,w,h){
+  const random=rng32(897);
+  g.fillStyle="#464c43";g.fillRect(0,0,w,h);
+  for(let x=0;x<w;x+=16)for(let y=0;y<h;y+=16){
+    g.fillStyle=["#526660","#6e796a","#6a7870","#617070"][Math.floor(random()*4)];
+    g.fillRect(x+.5,y+.5,15,15);
+    g.fillStyle="#f1e8ac59";g.fillRect(x+1,y+1,14,1);
+  }
+  for(let i=0;i<4600;i++){
+    g.fillStyle=i%4?"#1033333c":"#e7ebc936";
+    g.fillRect(random()*w,random()*h,random()*4,random()*3);
+  }
+}
+
+// The stream and its splash share a transparent draw. Store the stream's
+// time of flight in UV.x. Droplets use UV.y>1 for a launch direction and
+// UV.x as a private clock offset, so nothing is spawned or freed per frame.
+function vellaraSpring(level,reach){
+  const start=.555,height=1.43,gravity=9.81;
+  const flight=Math.sqrt(2*(height-level)/gravity),speed=(reach-start)/flight;
+  const random=rng32(799),streams=new Batch(),identity=new THREE.Matrix4();
+  const faces=facesOf({x0:-.305,x1:.305,z0:-.305,z1:.305});
+  for(const fa of faces){
+    // A cast bronze flower fixed to the face with a turned outlet.
+    const bronze="#6d5642",verdigris="#425445";
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5;
+      fput("vellaraBrass",new THREE.SphereGeometry(1,8,5),fa,.082*Math.cos(a),height+.082*Math.sin(a),.006,
+        i%3?"#574e39":verdigris,{sx:.051,sy:.031,sz:.026,rz:a});
+    }
+    for(const [z0,z1,r0,r1,tint] of [[0,.04,.092,.08,verdigris],[.038,.066,.079,.057,"#ac8859"],
+        [.065,.216,.048,.036,bronze],[.211,.23,.042,.051,verdigris],[.229,.249,.05,.048,bronze]]){
+      fput("vellaraBrass",new THREE.CylinderGeometry(r1,r0,z1-z0,16),fa,0,height,(z0+z1)/2,tint,{rx:Math.PI/2});
+    }
+    fput("vellaraBrass",new THREE.TorusGeometry(.045,.005,5,16),fa,0,height,.248,"#b89059");
+    fput("plain",new THREE.CircleGeometry(.033,14),fa,0,height,.2495,"#182221");
+
+    // Sample at equal travel times. Horizontal speed stays constant. The
+    // cross-section decreases as the stream gains vertical speed (A*v=Q).
+    const points=[],normals=[],uv=[],idx=[],steps=23,sides=8;
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,fall=gravity*flight*t,v=Math.hypot(speed,fall),r=.026*Math.sqrt(speed/v);
+      for(let j=0;j<=sides;j++){
+        const theta=j*2*Math.PI/sides,s=Math.sin(theta),c=Math.cos(theta);
+        const x=fa.tx*c+fa.nx*s*fall/v,y=s*speed/v,z=fa.tz*c+fa.nz*s*fall/v;
+        const d=start+(reach-start)*t;
+        points.push(fa.nx*d+r*x,height-(height-level)*t*t+r*y,fa.nz*d+r*z);
+        normals.push(x,y,z);
+        uv.push(t,j/sides-fa.yaw*.1);
+        const k=i*(sides+1)+j;
+        if(i&&j)idx.push(k-sides-2,k-sides-1,k,k,k-1,k-sides-2);
+      }
+    }
+    const jet=new THREE.BufferGeometry();
+    jet.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+    jet.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
+    jet.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+    jet.setIndex(idx);
+    streams.add(jet,identity,"#ffffff",false);
+    const at=new THREE.Matrix4().makeTranslation(reach*fa.nx,level,reach*fa.nz);
+    for(let j=0;j<40;j++){
+      const drop=new THREE.IcosahedronGeometry(.003+random()**2*.01,0);
+      const phase=random(),angle=random()*Math.PI*2;
+      for(let v=0;v<drop.attributes.uv.count;v++)drop.attributes.uv.setXY(v,phase,2+angle);
+      streams.add(drop,at,"#ffffff",false);
+    }
+  }
+  const material=new THREE.MeshStandardMaterial({transparent:true,depthWrite:false,roughness:.18});
+  material.customProgramCacheKey=()=>"vellara-jet";
+  material.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,{uJetClock:GRASS_T,uJetNoise:{value:atmosphereTile},uJetFlight:{value:flight}});
+    const header=`
+      varying vec2 vFlow;
+      uniform float uJetClock,uJetFlight;
+    `;
+    sh.vertexShader=header+sh.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vFlow=uv;
+      if(uv.y>1.5){
+        float duration=.101+.227*fract(uv.x*17.);
+        float t=fract(uv.x+uJetClock/duration)*duration;
+        float angle=uv.y-2.;
+        transformed.xz+=vec2(cos(angle),sin(angle))*t*(.22+.48*fract(uv.x*24.));
+        transformed.y+=4.905*t*(duration-t);
+      }else{
+        float phase=uv.x-uJetClock/uJetFlight;
+        float swell=.43*sin(phase*37.+position.x*17.)+.57*sin(phase*23.+position.z*15.);
+        transformed+=normal*(.001+.004*uv.x)*swell;
+      }
+    `);
+    sh.fragmentShader=header+'uniform sampler2D uJetNoise;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      vec2 flow=vec2(vFlow.x-uJetClock/uJetFlight,vFlow.y);
+      vec3 churn=texture2D(uJetNoise,flow*vec2(.76,.19)).rgb;
+      vec3 frothGrain=texture2D(uJetNoise,flow*vec2(2.2,.4)).rgb;
+      vec3 bend=mat3(viewMatrix)*(churn-.5);
+      normal=normalize(normal+bend*(.5+vFlow.x));
+      float edge=1.-clamp(dot(normal,normalize(vViewPosition)),.0,1.);
+      float froth=step(1.5,vFlow.y);
+      float bubble=smoothstep(.55,.75,frothGrain.g+.6*(churn.r-.5));
+      float gloss=edge*.44+.2*churn.b+.46*bubble;
+      diffuseColor=vec4(mix(vec3(.14,.19,.20),vec3(.58,.74,.78),churn.g),
+                        clamp(.085+gloss+.33*froth,.04,.95));
+      totalEmissiveRadiance+=vec3(.11,.13,.14)*(.4+edge+2.5*froth+6.4*bubble);
+    `);
+  };
+  const spray=streams.mesh(material,false);
+  spray.name="Vellara / spring and spray";
+  WORLD_EXTRA.push(spray);
+}
+
+// The stonework follows native cover. Outside of rim ±1.90, top .70.
+// The central pilaster is .70 square and the top of the orb is at 2.40.
 function fountain(){
-  const ivory="#ecdfbf",cream="#d7bd93",brass="#b38d4a",patina="#497060",TAU=2*Math.PI,R=rng32(897);
-  // A ceramic frieze with ochre borders, separate tesserae, mineral runoff
-  // and damp joints. Scatter uses an isolated stream, independent of spray.
-  oasisWaterSkin("vellaraFrieze",1024,128,(g,w,h)=>{
-    const rand=rng32(72314),ring=(r,c,d)=>{
-      g.strokeStyle=c;g.lineWidth=d;g.beginPath();g.arc(0,0,r,0,TAU);g.stroke();
-    };
-    g.fillStyle="#306466";g.fillRect(0,0,w,h);
-    for(const y of [7,117]){
-      g.fillStyle="#b88c49";g.fillRect(0,y,w,5);
-      g.fillStyle="#dfc48d";g.fillRect(0,y+2,w,1);
+  const level=.518,reach=1.248;
+  const pale="#f7eedb",warm="#e4d4bc",brass="#937244",stone="vellaraTravertine";
+  const rng=rng32(17802);
+  vellaraFountainTiles();
+  oasisWaterSkin("vellaraPool",512,512,vellaraPoolBed,.30,.01);
+  vellaraRipples(MAT.vellaraPool,reach,level);
+  put("vellaraPool",new THREE.PlaneGeometry(3.16,3.16),0,level,0,"#ffffff",{rx:-Math.PI/2});
+  vellaraSpring(level,reach);
+
+  // Project each of the box's three-segment faces onto a filleted core.
+  // Equal world texture pitch, fresh quarry cuts and a shallow bevel keep
+  // courses separate without expanding the collision silhouette.
+  function stoneBlock(w,h,d,x,y,z,ry,tint,r){
+    const g=new THREE.BoxGeometry(2,2,2,3,3,3);
+    const {position:p,normal:n,uv}=g.attributes;
+    const du=rng(),dv=rng(),dir=new THREE.Vector3();
+    for(let i=0;i<p.count;i++){
+      const a=p.getX(i),b=p.getY(i),c=p.getZ(i);
+      dir.set(Math.abs(a)===1?a:0,Math.abs(b)===1?b:0,Math.abs(c)===1?c:0).normalize();
+      const X=Math.sign(a)*(w/2-r)+dir.x*r,Y=Math.sign(b)*(h/2-r)+dir.y*r,Z=Math.sign(c)*(d/2-r)+dir.z*r;
+      const u=n.getX(i)?-n.getX(i)*Z:X,v=n.getY(i)?-n.getY(i)*Z:Y;
+      uv.setXY(i,du+u*.63,dv+v*.63);
+      p.setXYZ(i,X,Y,Z);n.setXYZ(i,dir.x,dir.y,dir.z);
     }
-    for(let j=0;j<10;j++){
-      g.save();g.translate(j*102.4+51.2,64);
-      ring(48,"#dfb876",4);ring(43,"#254b4b",3);
-      for(let k=0;k<8;k++){
-        g.rotate(Math.PI/4);g.fillStyle=k%2?"#7c9c8a":"#d3b27b";
-        g.beginPath();g.moveTo(0,41);g.bezierCurveTo(-12,20,-11,18,0,8);g.bezierCurveTo(11,18,12,20,0,41);g.fill();
-        g.fillStyle="#d9cda4";g.fillRect(48,44,6,6);
-      }
-      ring(10,"#e1b058",4);ring(5,"#a46841",7);g.restore();
-    }
-    for(let y=0;y<h;y+=8)for(let x=0;x<w;x+=8){
-      g.fillStyle=rand()<.55?"#efdeb419":"#1a272533";g.fillRect(x,y,8,8);
-      g.fillStyle="#2a242564";g.fillRect(x,y,8,.75);g.fillRect(x,y,.75,8);
-    }
-    const falloff=g.createLinearGradient(0,0,0,h);
-    falloff.addColorStop(0,"#21190ec0");falloff.addColorStop(.16,"#21190e00");falloff.addColorStop(1,"#16261a75");
-    g.fillStyle=falloff;g.fillRect(0,0,w,h);
-    for(let i=0;i<72;i++){
-      const x=w*rand(),l=h*rand()**2;
-      g.fillStyle="#edd6b31e";g.fillRect(x,0,rand()*9,l);
-      g.fillStyle="#43352141";g.fillRect(x,h-l*.56,rand()*14,l);
-    }
-  },.42,.02);
-  const reach=1.333;
-  oasisWaterSkin("vellaraPool",512,512,(g,w,h)=>{
-    g.fillStyle="#303e3a";g.fillRect(0,0,w,h);
-    for(let x=0;x<w;x+=16)for(let y=0;y<h;y+=16){
-      g.fillStyle=["#536d63","#768474","#678681","#608079"][Math.floor(R()*4)];
-      g.fillRect(x+.5,y+.5,15,15);
-    }
-    // Distort the sunlit caustic strands with two crossing wave fronts.
-    for(let j=0;j<1220;j++){
-      let x=R()*w,y=R()*h;
-      g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+7,y-8*R(),x+17,y+7*R(),x+26*R(),y+2);
-      g.strokeStyle=j%3?"#ccfff564":"#093d554c";g.lineWidth=.5+R()*1.5;g.stroke();
-    }
-    const shade=g.createRadialGradient(256,256,0,256,256,320);
-    shade.addColorStop(0,"#103335b8");shade.addColorStop(.6,"#1a273012");shade.addColorStop(1,"#142730b2");
-    g.fillStyle=shade;g.fillRect(0,0,w,h);
-    for(let i=0;i<8;i++){
-      const a=i*TAU/8,x=256+reach*Math.cos(a)*w/3.14,y=256+reach*Math.sin(a)*w/3.14;
-      for(let j=0;j<23;j++){
-        g.strokeStyle=j%2?"#fff9dd9c":"#9ce9dfc9";g.lineWidth=1+2*R();g.beginPath();
-        const t=R()*TAU;g.arc(x,y,6+R()*37,t,t+R()*2.9);g.stroke();
-      }
-    }
-  },.27,.03);
-  vellaraRipples(MAT.vellaraPool,reach);
-  box("vellaraPool",3.14,.03,3.14,0,.556,0,"#ffffff",{stretch:true});
+    put(stone,g,x,y,z,tint,{ry});
+  }
+  function course(width,lo,hi,c,r){
+    stoneBlock(width,hi-lo,width,0,(lo+hi)/2,0,0,c,r);
+  }
+
+  // Recess the tiles within each opening. Mortar behind the coping stones
+  // also closes the inner edge all the way down to the water.
   for(const fa of facesOf({x0:-1.9,x1:1.9,z0:-1.9,z1:1.9})){
-    for(const [y,h,d,out,c] of [[.088,.176,.418,-.146,"#897a58"],[.21,.072,.365,-.149,"#b7ab8a"],[.427,.398,.293,-.151,cream],[.632,.059,.358,-.139,ivory],[.675,.041,.391,-.142,cream],[.742,.093,.427,-.156,ivory]])
-      fbox("vellaraStone",fa,0,y,out,3.44,h,d,c,{tu:1.15,ao:y<.25});
+    function piece(u,lo,hi,out,width,d,tint,r){
+      const [x,z]=fpoint(fa,u,out);
+      stoneBlock(width,hi-lo,d,x,(lo+hi)/2,z,fa.yaw,tint,r);
+    }
+    fbox(stone,fa,0,.34,-.184,3.476,.674,.28,"#b5a68f",{tu:1.34});
+    piece(0,0,.138,-.159,3.16,.316,warm,.012);
+    piece(0,.133,.169,-.169,3.16,.323,pale,.006);
+    piece(0,.537,.592,-.163,3.16,.302,warm,.008);
+    piece(0,.154,.562,-.149,.264,.294,pale,.014);
+    fput("vellaraBrass",new THREE.TorusGeometry(.031,.007,6,16),fa,0,.404,-.002,brass);
+    fput("vellaraBrass",new THREE.SphereGeometry(.025,8,5),fa,0,.404,-.008,"#45534a",{sz:.66});
     for(const side of [-1,1]){
-      fbox("vellaraFrieze",fa,side*.896,.424,.002,1.411,.335,.021,"#ffffff",{stretch:true});
-      fbox("vellaraStone",fa,side*.896,.213,.029,1.44,.053,.058,"#867653",{tu:.77});
+      fput("vellaraFrieze",new THREE.PlaneGeometry(1.455,.372),fa,side*.857,.353,-.027,
+        rng()<.5?"#ffffff":"#edeff3");
+      for(let j=0;j<2;j++)piece(side*(.392+j*.782),.589,.697+rng()*.003,-.179,.779,.358,
+        j?warm:pale,.012);
     }
-    for(const [y,h,w,d,col] of [[.125,.25,.5,.2,"#847254"],[.398,.38,.332,.17,ivory],
-       [.62,.087,.445,.196,cream],[.744,.157,.491,.243,ivory]]){
-      fbox("vellaraStone",fa,0,y,-.002,w,h,d,col,{tu:.958});
-    }
-    fput("metal",new THREE.TorusGeometry(.048,.012,6,16),fa,0,.47,.084,patina);
-    fput("metal",new THREE.CylinderGeometry(.033,.036,.122,9),fa,0,.469,.123,"#593f29",{rx:Math.PI/2});
-    for(const s of [-1,1])fbox("metal",fa,0,.424+s*.165,.008,3.19,.016,.014,brass);
   }
   for(const sx of [-1,1])for(const sz of [-1,1]){
-    const x=sx*1.72,z=sz*1.72;
-    put("vellaraStone",new THREE.CylinderGeometry(.219,.233,.776,12),x,.388,z,ivory);
-    put("metal",new THREE.CylinderGeometry(.226,.23,.057,12),x,.619,z,brass);
-    put("vellaraStone",new THREE.CylinderGeometry(.221,.245,.106,12),x,.748,z,ivory);
-    put("metal",new THREE.CylinderGeometry(.114,.123,.019,16),x,.806,z,patina);
-  }
-  const turn=(profile,c,mat="vellaraStone")=>put(mat,new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),40),0,0,0,c);
-  turn([[.445,.545],[.445,.661],[.375,.708],[.367,.79],[.284,.86],[.227,1.28],[.256,1.36],[.35,1.408],[.35,1.47],[.26,1.5]],ivory);
-  turn([[.29,1.467],[.397,1.49],[.524,1.573],[.727,1.633],[.854,1.74],[.866,1.803],[.922,1.833],[.923,1.896],[.832,1.896],[.817,1.84]],ivory);
-  turn([[.227,1.86],[.225,1.941],[.156,1.98],[.115,2.171],[.216,2.211],[.266,2.276],[.264,2.305],[.046,2.307]],cream);
-  for(const [h,r,th] of [[.715,.375,.022],[1.37,.258,.024],[1.553,.492,.018],[1.811,.872,.013],[1.948,.213,.018],[2.296,.258,.017]])
-    put("metal",new THREE.TorusGeometry(r,th,6,40),0,h,0,brass,{rx:Math.PI/2});
-  put("vellaraPool",new THREE.CircleGeometry(.831,40),0,1.873,0,"#ffffff",{rx:-Math.PI/2});
-  put("metal",new THREE.SphereGeometry(.112,16,12),0,2.451,0,patina,{sy:1.46});
-  for(let i=0;i<16;i++){
-    const a=i*TAU/16,X=Math.cos(a),Z=Math.sin(a);
-    put("vellaraStone",new THREE.SphereGeometry(1,7,5),X*.253,1.098,Z*.253,ivory,{sx:.041,sy:.256,sz:.041,ry:-a,rz:.111});
-    put("vellaraStone",new THREE.SphereGeometry(1,8,6),X*.662,1.634,Z*.662,cream,{sx:.232,sz:.096,sy:.048,ry:-a,rz:.398});
-    put("metal",new THREE.SphereGeometry(1,6,5),X*.098,2.452,Z*.098,i%2?brass:patina,{sx:.024,sz:.022,sy:.132,ry:-a});
-  }
-  // Constant gravitational acceleration gives a curved throw from each
-  // brass spout. One flowing UV sheet covers all eight streams and spray.
-  const streams=new Batch(),identity=new THREE.Matrix4();
-  const flow=canvasTex(128,32,(g,w,h)=>{
-    g.fillStyle="#a4bcaf";g.fillRect(0,0,w,h);
-    for(let i=0;i<175;i++){
-      g.fillStyle=i%4?"#ecffff98":"#377a8599";g.fillRect(R()*w,R()*h,2+R()*21,1+R()*2);
-    }
-  });
-  flow.userData={scoped:true};
-  for(let i=0;i<8;i++){
-    const a=i*TAU/8,x=Math.cos(a),z=Math.sin(a),pos=(r,y)=>new THREE.Vector3(x*r,y,z*r);
-    put("metal",new THREE.SphereGeometry(.098,12,8),x*.853,1.775,z*.853,patina);
-    seg("metal",pos(.875,1.775),pos(.999,1.768),.084,brass);
-    const curve=new THREE.QuadraticBezierCurve3(pos(.988,1.768),pos((.988+reach)/2,2.048),pos(reach,.569));
-    const tube=new THREE.TubeGeometry(curve,20,.016,6,false);
-    streams.add(tube,identity,"#ffffff",false);
-    const hit=pos(reach,.572);
-    for(let j=0;j<18;j++){
-      const angle=R()*TAU,d=R()*.126;
-      streams.add(new THREE.IcosahedronGeometry(.012+R()*.019,0),
-        new THREE.Matrix4().makeTranslation(hit.x+Math.cos(angle)*d,.579+R()**2*.097,hit.z+Math.sin(angle)*d),"#ffffff",false);
+    for(const [size,lo,hi,r] of [[.32,0,.155,.011],[.304,.148,.559,.015],[.32,.55,.604,.009],[.34,.599,.7,.012]]){
+      stoneBlock(size,hi-lo,size,sx*1.73,(lo+hi)/2,sz*1.73,0,pale,r);
     }
   }
-  const spray=streams.mesh(new THREE.MeshStandardMaterial({map:flow,roughness:.18,transparent:true,opacity:.65,depthWrite:false}),false);
-  const prior=spray.onBeforeRender;
-  spray.onBeforeRender=function(){prior.apply(this,arguments);flow.offset.x=-(GRASS_T.value*1.42%1);};
-  WORLD_EXTRA.push(spray);
+  for(const args of [
+    [.7,.46,.622,warm,.016],[.659,.616,.714,pale,.01],[.632,.706,.801,warm,.014],
+    [.61,.785,1.862,pale,.019],[.65,1.845,1.898,warm,.009],[.672,1.891,1.982,pale,.018],
+    [.7,1.975,2.044,warm,.013],[.448,2.038,2.072,pale,.009],
+  ])course(...args);
+  for(const fa of facesOf({x0:-.305,x1:.305,z0:-.305,z1:.305})){
+    for(const s of [-1,1]){
+      const [x,z]=fpoint(fa,s*.259,0);
+      stoneBlock(.04,1.084,.035,x,1.321,z,fa.yaw,warm,.007);
+    }
+  }
+  put("vellaraBrass",new THREE.CylinderGeometry(.097,.151,.067,24),0,2.103,0,brass);
+  put(stone,new THREE.SphereGeometry(.15,32,16),0,2.25,0,pale);
 }
 
 // Wicker, painted linen and hand-lettered timber placards for the fruit market.
@@ -435,37 +673,8 @@ function vellaraStreet(f,b,S) {
     }
   }
   if(Math.abs(f.cx*f.nx+f.cz*f.nz)>22)return;
-  const spot=rand(), u=-a+.59;
-  if(spot<.45&&f.W>4.1&&b.h>=5){
-    if(!MAT.vellaraStreets){
-      oasisWaterSkin("vellaraStreets",512,512,(g,w,h)=>{
-        const rng=rng32(174);
-        const titles=["PIAZZA DELLA FONTE","VIA CAMPANA","VIA DEI LIMONI","VICO DEI MOLI"];
-        g.textAlign="center";
-        for(let i=0;i<4;i++){
-          const y=i*128;
-          g.fillStyle="#32271e";g.fillRect(0,y,w,128);
-          g.fillStyle="#183846";g.fillRect(4,y+4,w-8,120);
-          g.strokeStyle="#d0bc91";g.lineWidth=3;g.strokeRect(11,y+11,w-22,106);
-          g.font="bold 20px serif";g.fillStyle="#ecbf76";g.fillText("C I T T À    D I    V E L L A R A",256,y+43);
-          g.font="bold 40px serif";g.fillStyle="#f2e1c4";g.fillText(titles[i],256,y+92,448);
-          for(const x of [24,w-24]){
-            g.fillStyle="#ac8956";g.beginPath();g.arc(x,y+64,6,0,2*Math.PI);g.fill();
-            g.fillStyle="#221206";g.fillRect(x-4,y+63,8,2);
-          }
-          for(let j=0;j<1600;j++){
-            g.fillStyle=rng()<.5?"#c2b08060":"#29170a38";
-            g.fillRect(rng()*w,y+3+rng()*121,rng()*3,rng()*1.9);
-          }
-        }
-      },.45,.18);
-    }
-    const street=f.nx?(Math.abs(f.cx)<9?0:1):(Math.abs(f.cz)<12?2:3);
-    const plate=new THREE.PlaneGeometry(.909,.229),uv=plate.attributes.uv;
-    for(let i=0;i<uv.count;i++)uv.setY(i,(3-street+.016+.968*uv.getY(i))/4);
-    fbox("metal",f,u,2.863,.057,.93,.241,.041,iron);
-    fput("vellaraStreets",plate,f,u,2.863,.079,"#ffffff");
-  }
+  const spot=rand();
+  if(spot<.45&&f.W>4.1&&b.h>=5)f.plateExclusions=[];
   if(spot>.55 && b.h>=5){
     const x=a-.346;
     wallLamp(f,x,2.992);
@@ -492,6 +701,48 @@ function vellaraStreet(f,b,S) {
       }
     }
   }
+}
+
+// Label an exposed corner only after its first-floor fixtures are known.
+// Leave a gap for the downpipe, its couplings and the quoins on either end.
+// If both bays are signed, omitting the plaque beats hiding it behind glass.
+function vellaraStreetPlate(f){
+  const margin=.36+.465;
+  const u=[margin-f.W*.5, f.W*.5-margin].find(x=>{
+    if(f.plateExclusions.some(([pos,r])=>Math.abs(x-pos)<r+.5))return false;
+    if(f.lampLocations?.some(pos=>Math.abs(x-pos)<.71))return false;
+    return exposed(...fpoint(f,x,.31));
+  });
+  if(u===undefined)return;
+  const iron="#413e34";
+  if(!MAT.vellaraStreets){
+    oasisWaterSkin("vellaraStreets",512,512,(g,w,h)=>{
+      const rng=rng32(174);
+      const titles=["PIAZZA DELLA FONTE","VIA CAMPANA","VIA DEI LIMONI","VICO DEI MOLI"];
+      g.textAlign="center";
+      for(let i=0;i<4;i++){
+        const y=i*128;
+        g.fillStyle="#32271e";g.fillRect(0,y,w,128);
+        g.fillStyle="#183846";g.fillRect(4,y+4,w-8,120);
+        g.strokeStyle="#d0bc91";g.lineWidth=3;g.strokeRect(11,y+11,w-22,106);
+        g.font="bold 20px serif";g.fillStyle="#ecbf76";g.fillText("C I T T À    D I    V E L L A R A",256,y+43);
+        g.font="bold 40px serif";g.fillStyle="#f2e1c4";g.fillText(titles[i],256,y+92,448);
+        for(const x of [24,w-24]){
+          g.fillStyle="#ac8956";g.beginPath();g.arc(x,y+64,6,0,2*Math.PI);g.fill();
+          g.fillStyle="#221206";g.fillRect(x-4,y+63,8,2);
+        }
+        for(let j=0;j<1600;j++){
+          g.fillStyle=rng()<.5?"#c2b08060":"#29170a38";
+          g.fillRect(rng()*w,y+3+rng()*121,rng()*3,rng()*1.9);
+        }
+      }
+    },.45,.18);
+  }
+  const street=f.nx?(Math.abs(f.cx)<9?0:1):(Math.abs(f.cz)<12?2:3);
+  const plate=new THREE.PlaneGeometry(.909,.229),uv=plate.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setY(i,(3-street+.016+.968*uv.getY(i))/4);
+  fbox("metal",f,u,2.863,.057,.93,.241,.041,iron);
+  fput("vellaraStreets",plate,f,u,2.863,.079,"#ffffff");
 }
 
 function vellaraDrain(f,u,h) {

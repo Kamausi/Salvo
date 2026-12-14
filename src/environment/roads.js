@@ -180,20 +180,122 @@ function vellaraGutter(g,w,h){
   }
 }
 
+// A mortar bed follows the curves of the compass. The drains use their
+// own iron and limestone profiles. Keep the same height signal in the
+// visible pigment, the tangent-space slopes and the water-retention mask.
+function vellaraRelief(map,rose){
+  const {width:w,height:h}=map.image,ctx=map.image.getContext('2d');
+  const image=ctx.getImageData(0,0,w,h),pixels=image.data;
+  const height=new Float32Array(w*h),normal=new Uint8Array(4*w*h);
+  const random=rng32(rose?314072:426915);
+  const tau=2*Math.PI,innerRadius=431;
+  const joints=new Float32Array(128);
+  for(let i=0;i<joints.length;i++)joints[i]=random();
+  const frac=x=>x-Math.floor(x);
+  const edge=q=>Math.abs(frac(q)-.5)*-2+1;
+  const soft=x=>smooth(Math.max(0,Math.min(1,x)));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const p=y*w+x,i=p*4;
+    if(!pixels[i+3])continue;
+    let lip=1,pigment=1,depth=0;
+    const grit=random()-.5;
+    if(rose){
+      const dx=x-w/2+.5,dy=y-h/2+.5;
+      const r=Math.sqrt(dx*dx+dy*dy);
+      // The annulus follows staggered curved courses of hand-cut tesserae.
+      // Keep the four cardinal plaques and the stars free of radial stripes.
+      const angle=Math.atan2(dy,dx)/tau;
+      const field=r<innerRadius;
+      const course=field?6.75:5.35;
+      const v=(r-166+.32*grit)/course;
+      const row=Math.floor(v),shift=joints[row&127];
+      const n=Math.max(1,Math.round(tau*(166+(row+.5)*course)/(course*1.22)));
+      const u=angle*n+shift+.044*grit;
+      const plaque=Math.hypot(Math.min(Math.abs(dx),Math.abs(dy)),Math.max(Math.abs(dx),Math.abs(dy))-459)<31;
+      const gap=Math.min(edge(u)*1.18,edge(v));
+      const chip=joints[(Math.floor(u)*31+row*17)&127];
+      const nick=chip<.028?.42:.24;
+      lip=plaque?.97:soft((gap-.012)/nick);
+      pigment=plaque?1:.89+.2*chip;
+      depth=.31*(chip-.5)+.55*(lip-1);
+      if(r>496){
+        const worn=soft((r-496)/12);
+        pigment*=1-.14*worn;
+        depth-=.25*worn;
+      }
+    }else{
+      const channel=x>=49&&x<=102;
+      const drain= y>=181&&y<255 ? y-181 : y>=257&&y<331 ? y-257 : -1;
+      if(channel&&drain>=0){
+        const slot=x>=53&&x<98&&drain>=6&&drain<68;
+        lip=slot&&drain%8>2?0:1;
+        depth=lip*.99;
+      }else if(channel){
+        const radial=(x-75.5)/26.5;
+        lip=radial*radial;
+        depth=lip*1.98;
+      }else{
+        lip=soft(Math.min(edge(y/32)*6,Math.abs(x-34),Math.abs(x-102),Math.abs(x-49)));
+        depth=.92*lip;
+        pigment=.92+.13*joints[Math.floor(y/32)];
+      }
+    }
+    height[p]=depth+.057*grit;
+    const gain=pigment*(.74+.26*lip);
+    for(let j=0;j<3;j++)pixels[i+j]=Math.min(255,pixels[i+j]*gain);
+    normal[i+3]=Math.round(255*(1-lip));
+  }
+  ctx.putImageData(image,0,0);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x, offset=4*i;
+    const above=y?i-w:rose?i:i+(h-1)*w;
+    const below=y<h-1?i+w:rose?i:i-(h-1)*w;
+    // Texture upload flips the canvas rows. The vertical gradient follows V.
+    const nx=(height[x?i-1:i]-height[x<w-1?i+1:i])*.5;
+    const ny=(height[below]-height[above])*.5;
+    const scale=127/Math.sqrt(1+nx*nx+ny*ny);
+    normal[offset]=128+Math.round(nx*scale);
+    normal[offset+1]=128+Math.round(ny*scale);
+    normal[offset+2]=128+Math.round(scale);
+  }
+  const relief=new THREE.DataTexture(normal,w,h,THREE.RGBAFormat);
+  relief.flipY=true;relief.generateMipmaps=true;
+  relief.minFilter=THREE.LinearMipmapLinearFilter;relief.magFilter=THREE.LinearFilter;
+  relief.wrapS=map.wrapS;relief.wrapT=map.wrapT;
+  relief.anisotropy=ANISO;relief.needsUpdate=true;
+  return relief;
+}
+
+// Build the two fixed-size maps once per client. Their shaders use the
+// current map's GI and reflection uniforms even after leaving and returning.
+const vellaraStoneMats=new Map();
+function vellaraPaving(rose){
+  if(vellaraStoneMats.has(rose))return vellaraStoneMats.get(rose);
+  const map=rose?canvasTex(1024,1024,vellaraRose):canvasTex(128,512,vellaraGutter);
+  map.wrapS=THREE.ClampToEdgeWrapping;
+  if(rose)map.wrapT=THREE.ClampToEdgeWrapping;
+  const relief=vellaraRelief(map,rose);
+  const material=new THREE.MeshStandardMaterial({map,normalMap:relief,
+    normalScale:new THREE.Vector2(.92,.92),roughness:.84,vertexColors:true,
+    alphaTest:rose?.5:0,polygonOffset:true,polygonOffsetUnits:-4,polygonOffsetFactor:-3});
+  material.userData.civic=true;
+  material.onBeforeCompile=atmosphereSurface;
+  material.customProgramCacheKey=()=>'vellara-paving';
+  markPaving(material);
+  SHARED_TEX.add(map);SHARED_TEX.add(relief);SHARED_MATS.add(material);
+  vellaraStoneMats.set(rose,material);
+  return material;
+}
+
 function vellaraStonework(group,aoAt){
-  function receiver(name,geometry,map,cutout){
-    map.userData={scoped:true};map.wrapS=THREE.ClampToEdgeWrapping;
-    if(cutout)map.wrapT=THREE.ClampToEdgeWrapping;
-    const material=new THREE.MeshStandardMaterial({map,normalMap:MAT.rivieraFlag.normalMap,
-      normalScale:new THREE.Vector2(.52,.52),roughness:.87,vertexColors:true,
-      alphaTest:cutout?.5:0,polygonOffset:true,polygonOffsetUnits:-4,polygonOffsetFactor:-3});
-    markPaving(material);
-    const m=new THREE.Mesh(geometry,material);m.name=name;m.receiveShadow=true;group.add(m);
+  function receiver(name,geometry,rose){
+    const m=new THREE.Mesh(geometry,vellaraPaving(rose));
+    m.name=name;m.receiveShadow=true;group.add(m);
   }
   const d=8.93, g=groundPlane(d,d,0,24,24,d,.011,aoAt,"#e6e5e1");
   const {position:p,uv}=g.attributes;
   for(let i=0;i<p.count;i++)uv.setXY(i,.5+p.getX(i)/d,.5-p.getZ(i)/d);
-  receiver("vellara-rosa-dei-venti",g,canvasTex(1024,1024,vellaraRose),true);
+  receiver("vellara-rosa-dei-venti",g,true);
   const points=[],index=[],colors=[],coords=[];
   const steps=Math.ceil(4*HALF);
   for(const sign of [-1,1])for(let row=0;row<=steps;row++){
@@ -211,5 +313,5 @@ function vellaraStonework(group,aoAt){
   trim.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
   trim.setAttribute("uv",new THREE.Float32BufferAttribute(coords,2));
   trim.setIndex(index);trim.computeVertexNormals();
-  receiver("vellara-gutters",trim,canvasTex(128,512,vellaraGutter),false);
+  receiver("vellara-gutters",trim,false);
 }

@@ -47,7 +47,7 @@
   worldGroup.traverseVisible(obj=>{
     const m=obj.material,g=obj.geometry;
     if(!obj.isMesh||obj.isInstancedMesh||!g||g.isInstancedBufferGeometry||
-       !m?.isMeshStandardMaterial||m.transparent||m.alphaTest||m.userData.blades)return;
+       !m?.isMeshStandardMaterial||m.transparent||m.alphaTest||m.userData.blades||m===MAT.vellaraLinen)return;
     const {position,bid,color}=g.attributes;
     const albedo=pigment(m),emission=m.emissive.toArray().map(v=>v*m.emissiveIntensity);
     const idx=g.index?.array;

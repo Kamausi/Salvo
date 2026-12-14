@@ -35,7 +35,37 @@ def reproduce(cache, item, packed, target):
         raise ValueError(f"Rebuild differs from {packed.name}. Check ImageMagick and libwebp versions.")
 
 
-def check(cache=None):
+def foliage(code, repack=False):
+    """Check original art separately from the paired third-party PBR textures."""
+    folder = ROOT / 'art/foliage'
+    specs = json.loads((folder / 'manifest.json').read_text())
+    packed = SRC / 'assets/foliage'
+    for name, item in specs.items():
+        if not re.fullmatch(r'[a-z0-9_]+', name):
+            raise ValueError('Invalid foliage identifier')
+        src, target = folder / (name+'.png'), packed / (name+'.webp')
+        token = '@@SALVO_ASSET:' + target.relative_to(SRC).as_posix() + '@@'
+        if code.count(token) != 1 or digest(src) != item['sourceSHA256']:
+            raise ValueError('Missing binding or changed source for '+name)
+        if repack:
+            size = str(item['size'])
+            with tempfile.TemporaryDirectory() as temp:
+                candidate = Path(temp) / target.name
+                subprocess.run([shutil.which('magick') or 'convert', src, '-resize', size+'x'+size,
+                                '-strip', '-quality', str(item['quality']), '-define', 'webp:method=6',
+                                candidate], check=True)
+                if digest(candidate) != item['sha256']:
+                    raise ValueError(f'Rebuild differs for {name}. Check ImageMagick and libwebp versions.')
+                packed.mkdir(exist_ok=True)
+                shutil.copyfile(candidate, target)
+        if digest(target) != item['sha256']:
+            raise ValueError('Changed foliage texture '+name)
+    if set(specs) != {file.stem for file in packed.glob('*.webp')}:
+        raise ValueError('Unlisted foliage texture')
+    print('Verified', len(specs), 'foliage cutouts')
+
+
+def check(cache=None, repack=False):
     game = (SRC / "game.js").read_text()
     modules = sorted((SRC / "environment").glob("*.js"))
     for module in modules:
@@ -43,6 +73,7 @@ def check(cache=None):
         if game.count(token) != 1:
             raise ValueError(f"Expected one entry for {module.name} in game.js")
     code = "\n".join(m.read_text() for m in modules)
+    foliage(code, repack)
     packed = set()
     total = 0
     with tempfile.TemporaryDirectory() as temp:
@@ -77,4 +108,6 @@ def check(cache=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--originals", type=Path, help="Directory of original JPGs named as in materials.json")
-    check(parser.parse_args().originals)
+    parser.add_argument('--repack-foliage', action='store_true', help='Build the foliage cutouts from the included original art')
+    args = parser.parse_args()
+    check(args.originals, args.repack_foliage)

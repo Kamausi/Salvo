@@ -109,6 +109,31 @@ LOAD = """async ([map,tier,weather])=>{
     if(!Number.isFinite(r)||r<0)throw Error('Invalid mesh bound');
   });
   if(!(triangles>0&&bytes>0))throw Error('No geometry');
+  if(map===0 && typeof piazzaTree==='function'){
+    const leaves=worldGroup.children.find(o=>o.material===MAT.piazzaLeaf);
+    const depth=leaves?.customDepthMaterial;
+    if(!depth || !depth.alphaTest || depth.alphaTest!==leaves.material.alphaTest ||
+       depth.map!==leaves.material.map)throw Error('Canopy cutout and shadow disagree');
+    const base=WORLD_BOXES.find(b=>b.kind===7), column=WORLD_BOXES.find(b=>b.kind===11);
+    if(!base||!column||!worldGroup.getObjectByName('Vellara / spring and spray'))
+      throw Error('Missing native fountain or water');
+    // Check the visible masonry and water against the native collision solids.
+    // Ignore the decorative outlets over the pool and the moving droplets.
+    for(const key of ['vellaraTravertine','vellaraFrieze','vellaraPool']){
+      const mesh=worldGroup.children.find(o=>o.material===MAT[key]);
+      if(!mesh)throw Error('Missing fountain batch '+key);
+      const p=mesh.geometry.attributes.position,eps=.00001;
+      let top=0;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),y=p.getY(i),z=p.getZ(i),b=y>base.h+eps?column:base;
+        if(x<b.x0-eps||x>b.x1+eps||z<b.z0-eps||z>b.z1+eps||y>b.h+eps)
+          throw Error(key+' outside the native fountain at '+[x,y,z]);
+        top=Math.max(top,y);
+      }
+      if(key==='vellaraTravertine' && Math.abs(top-column.h)>eps)
+        throw Error('Fountain column height changed');
+    }
+  }
   return {id:map,name:MAPS[map],weather:WEATHER,half:HALF,boxes:count,meshes,gi,
           geometries:geometries.size,vertices,triangles,geometryBytes:bytes};
 }"""
@@ -161,16 +186,27 @@ SHOT = """([x,z,tx,ty,tz,fov])=>{
   if(error||gl.isContextLost()||!info.render.triangles||!info.render.calls)
     throw Error('WebGL failure '+error+' '+JSON.stringify(info.render));
   const mini=document.createElement('canvas');mini.width=64;mini.height=36;
-  const ctx=mini.getContext('2d');ctx.drawImage(canvas,0,0,64,36);
+  const ctx=mini.getContext('2d');ctx.imageSmoothingQuality='high';
+  ctx.drawImage(canvas,0,0,64,36);
   const pixels=ctx.getImageData(0,0,64,36).data;
-  let min=255,max=0;
+  // A shader can poison the bloom pyramid while the remaining picture
+  // still has full contrast and the driver reports NO_ERROR. Find the
+  // largest solid near-black square. Isolated shadows don't fill a square.
+  let min=255,max=0,blackSquare=0;
+  const above=new Uint8Array(65);
+  let diagonal=0;
   for(let i=0;i<pixels.length;i+=4){
+    const col=(i/4)%64+1,old=above[col];
+    const black=Math.max(pixels[i],pixels[i+1],pixels[i+2])<=2;
+    above[col]=black?1+Math.min(old,above[col-1],col===1?0:diagonal):0;
+    blackSquare=Math.max(blackSquare,above[col]);
+    diagonal=old;
     const l=(pixels[i]+pixels[i+1]*2+pixels[i+2])/4;
     min=Math.min(min,l);max=Math.max(max,l);
   }
   if(max-min<6)throw Error('Blank or flat frame');
   return {feet,eye:camera.position.toArray(),target:[tx,ty,tz],fov,width:canvas.width,height:canvas.height,
-     planar,depthBits,vehicles,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),png};
+     planar,depthBits,vehicles,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),blackSquare,png};
 }"""
 
 
@@ -399,6 +435,10 @@ def main():
                             pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)
                             image.write_bytes(pixels)
                             record['views'].append(dict(path=image.name,sha256=sha256(pixels).hexdigest(),**data))
+                            # Calibrated for the eight outdoor Old Town cameras only.
+                            # Keep the PNG and stats on a failure for diagnosis.
+                            if key=='vellara' and not args.view and not args.rain and data['blackSquare']>=5:
+                                failure(f"{image.name} contains a {data['blackSquare']}-cell blackout on a 64x36 grid")
                             print(image,data['drawCalls'],'calls',flush=True)
                         except Exception as exc:
                             failure(f'{key}/{label}: {exc}')

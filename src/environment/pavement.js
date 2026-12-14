@@ -39,7 +39,8 @@ function markPaving(material) {
   const compile=material.onBeforeCompile;
   const key=material.customProgramCacheKey.bind(material);
   const apron=material===MAT.workingApron;
-  material.customProgramCacheKey=()=>key()+(apron?'|apron':'|paving');
+  const town=material===MAT.rivieraFlag||material===MAT.rivieraCobble||material.userData.civic;
+  material.customProgramCacheKey=()=>key()+(apron?'|apron':town?'|piazza':'|paving');
   material.onBeforeCompile=function(sh,r){
     compile.call(this,sh,r);
     Object.assign(sh.uniforms,pavingUniforms,{
@@ -65,8 +66,23 @@ function markPaving(material) {
       ${apron?'spray=max(spray,ferroDrainage(xz,flow,edges));':''}
       float damp=max(spray,uStandingWater);
       float pockets=flow.r*.57+edges.r*.33+edges.g*.10;
+      ${town?`
+      // Runoff collects in the two iron channels on either side of the
+      // square. Stop before the underpass and keep the shop streets dry.
+      float channel=1.-smoothstep(.093,.27+.17*edges.b,abs(abs(xz.x)-5.66));
+      float run=channel*(1.-smoothstep(4.,12.,abs(xz.y)+1.8*flow.b));
+      float mortarPocket=${material.userData.civic?'texture2D(normalMap,vUv).a':'0.'};
+      damp=max(damp,run*.94);
+      pockets+=run*.096+mortarPocket*.073;
+      `:''}
       float wet=damp*smoothstep(.28,.48,pockets);
       float mirror=wet*smoothstep(.425,.538,pockets+.05*(edges.b-.5));
+      ${town?`
+      // A deep film bridges the grout, suppressing sharp normal-map
+      // highlights while preserving the ripples in the reflected view.
+      normal=normalize(mix(normal,viewMatrix[1].xyz,mirror*(.52+.23*mortarPocket)));
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.69,.72),run*(.72+.28*edges.r));
+      `:''}
       diffuseColor.rgb*=1.-.40*wet-.19*mirror;
       roughnessFactor=mix(roughnessFactor,.34-.19*mirror,wet);
     `).replace('#include <tonemapping_fragment>',`

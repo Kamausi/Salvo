@@ -681,8 +681,10 @@ function house(b, S, onlyFace, ridgeX) {
       if (MAPID===0 && exposed(qx,qz)) vellaraDrain(fa,ue,h);
       else if (exposed(qx, qz)) fput("metal", new THREE.CylinderGeometry(0.055, 0.055, h - 0.1, 6), fa, ue, (h - 0.1) / 2, 0.09, "#8b8a82");
     }
+    if(fa.plateExclusions)vellaraStreetPlate(fa);
   }
   roofFor(b, S, ridgeX);
+  if(MAPID===0)vellaraEaves(b,S,onlyFace,ridgeX);
 }
 
 // ---------- props built on the simulation's collision boxes ----------
@@ -732,6 +734,7 @@ const PRODUCE = ["#e8892a", "#c8302a", "#7fae3a", "#f2c440", "#6d2a5a", "#e6d6a8
 
 
 @@SALVO_INCLUDE:environment/piazza.js@@
+@@SALVO_INCLUDE:environment/old-town.js@@
 function sagPoints(a, b, sag, n) {
   const out = [];
   for (let i = 0; i <= n; i++) { const t = i / n, p = a.clone().lerp(b, t); p.y -= sag * 4 * t * (1 - t); out.push(p); }
@@ -1531,7 +1534,7 @@ function buildWorld() {
   worldGroup = new THREE.Group();
   for (const k of Object.keys(BK)) {
     const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass");
-    if (m) { const dm = { foliage: FOLIAGE_DEPTH, valeBloom: valeBloomDepth, groveLeaf: groveDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
+    if (m) { const dm = { foliage: FOLIAGE_DEPTH, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH, vellaraLinen: vellaraLinenDepth }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
     if (m && m.geometry.attributes.bid) { makeCollapsible(m.material); m.customDepthMaterial = m.customDepthMaterial ? makeCollapsible(m.customDepthMaterial) : COLLAPSE_DEPTH; }
     if (m) worldGroup.add(m);
   }
@@ -1614,18 +1617,7 @@ function townContent(boxes) {
     else if (b.kind === 10) planter(b);
   }
 
-  // life strung between the buildings
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const mirrorPairs = (a, b, fn) => { fn(a, b); fn(V(-a.x, a.y, -a.z), V(-b.x, b.y, -b.z)); };
-  mirrorPairs(V(-18, 4.4, 11), V(-13, 4.4, 11.6), laundry);
-  mirrorPairs(V(-17, 4.8, -11.5), V(-13, 4.8, -12), laundry);
-  mirrorPairs(V(-11.5, 4.6, 16), V(-11, 4.6, 22), laundry);
-  mirrorPairs(V(-20, 4.2, 16), V(-20.5, 4.2, 20), laundry);
-  mirrorPairs(V(-9, 4.5, -15), V(-8.5, 4.5, -25), laundry);
-  mirrorPairs(V(-7, 5.93, 12.5), V(6, 6.15, 12.5), bunting);
-  mirrorPairs(V(-6, 5.4, 23), V(-2, 6.4, 21), bunting);
-  bunting(V(-6, 5.55, -5.75), V(6, 6.27, .25));
-
+  vellaraWashing();
   rivieraTownHorizon();
   // streets: cobbles everywhere, flagstones on the long central square
   const foot = [];
@@ -1649,10 +1641,10 @@ function townContent(boxes) {
 
 // ---------- sky and lighting themes ----------
 const THEMES = [
-  { // Vellara: clear noon
-    sun: [-0.62, 0.72, 0.33], sunCol: "#ffebd1", sunI: 2.87, hemiSky: "#c8dbf6", hemiGround: "#ac947b", hemiI: .816, bounceCol: "#e3caae", bounceI: .47,
-    fog: "#aec2ce", fogNear: 58, fogFar: 412, exposure: 1.0, top: "#3a6fb3", mid: "#86afd6", hz: "#d5dfe1", glow: "#fff0d4", glowPow: 6, glowAmt: 0.55,
-    sunSize: 113, cloud: "#fcfdff", cloudOp: 0.42, vmSun: "#ffe7c7", vmHemi: "#d7e3ee",
+  { // Vellara: late morning, cross-light from the east arcade
+    sun: [.46, .71, .54], sunCol: "#fff0da", sunI: 3.37, hemiSky: "#b2d2fc", hemiGround: "#ab968b", hemiI: .885, bounceCol: "#e4cfc2", bounceI: .362,
+    fog: "#97b4d6", fogNear: 43, fogFar: 400, exposure: 1.015, top: "#286abe", mid: "#699ff2", hz: "#d5e6fb", glow: "#fff0d4", glowPow: 6, glowAmt: 0.38,
+    sunSize: 113, cloud: "#fcfdff", cloudOp: 0.22, vmSun: "#ffe7c7", vmHemi: "#d7e3ee",
   },
   { // Ferro Yard: dusk, low orange sun
     sun: [-0.8, 0.2, 0.56], sunCol: "#ffa862", sunI: 2.7, hemiSky: "#8492c0", hemiGround: "#5e4b3f", hemiI: 0.68, bounceCol: "#d98a5a", bounceI: 0.5,
@@ -1706,6 +1698,9 @@ function disposeTree(root) {
 function applyTheme(t) {
   atmosphereCoverage.value = THEMES.includes(t) ? t.cloudOp : 0;
   SUN.set(...t.sun).normalize();
+  // Keep short shadows attached to eaves and planter lips in the sunny piazza.
+  sun.shadow.bias=t===THEMES[0]?-.00017:-.0003;
+  sun.shadow.normalBias=t===THEMES[0]?.023:.04;
   sun.color.copy(lin(t.sunCol)); sun.intensity = t.sunI; sun.position.copy(SUN).multiplyScalar(100);
   hemi.color.copy(lin(t.hemiSky)); hemi.groundColor.copy(lin(t.hemiGround)); hemi.intensity = t.hemiI;
   bounce.color.copy(lin(t.bounceCol)); bounce.intensity = t.bounceI; bounce.position.set(-SUN.x, 0.25, -SUN.z).multiplyScalar(50);

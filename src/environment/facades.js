@@ -117,8 +117,9 @@ const RIVIERA_SHOPS=[
   ["ALIMENTARI","FRUTTA  E  VERDURA","#205048","#3b7963"],
   ["LIBRERIA","LIBRI  •  STAMPE","#22435d","#335f76"]
 ];
-function rivieraFacadeAtlas() {
-  if(MAT.rivieraGlass)return;
+function rivieraFacadeAtlas(interiors=false) {
+  const key=interiors?"vellaraGlass":"rivieraGlass";
+  if(MAT[key])return;
   const rng=rng32(913227);
   const atlas=canvasTex(1024,1024,(g,w,h)=>{
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
@@ -185,7 +186,8 @@ function rivieraFacadeAtlas() {
       }
       g.fillStyle="#e7f8ff5c";g.beginPath();g.moveTo(94,0);g.lineTo(140,0);g.lineTo(0,H);g.lineTo(-45,H);g.fill();g.restore();
     }
-    for(let i=0;i<4;i++){
+    if(interiors)vellaraInteriors(g,rng,rect,oval,shade,stock);
+    else for(let i=0;i<4;i++){
       const [name,tag,ink,canvas]=RIVIERA_SHOPS[i];
       g.save();g.translate(256*i,0);g.beginPath();g.rect(0,0,256,448);g.clip();
       rect(0,0,256,448,"#332116");shade(9,12,238,415,"#1f1711","#9a5724");
@@ -246,9 +248,168 @@ function rivieraFacadeAtlas() {
     g.putImageData(data,0,0);
   });
   atlas.wrapS=atlas.wrapT=THREE.ClampToEdgeWrapping;
-  MAT.rivieraGlass=std({map:atlas,roughness:.61});
-  SHARED_TEX.add(atlas);SHARED_MATS.add(MAT.rivieraGlass);BK.rivieraGlass=new Batch();
+  MAT[key]=interiors?vellaraGlassMaterial(atlas):std({map:atlas,roughness:.61});
+  SHARED_TEX.add(atlas);SHARED_MATS.add(MAT[key]);BK[key]=new Batch();
 }
+
+// Old Town. The sign painter's stock palette also supplies two different
+// display cases per trade. Keep the room backgrounds free of painted sky,
+// street reflections and muntins. Those belong to the actual glass surface.
+function vellaraInteriors(g,rng,rect,oval,shade,stock) {
+  function pool(x,y,r,color){
+    const l=g.createRadialGradient(x,y,0,x,y,r);
+    l.addColorStop(0,color);l.addColorStop(1,"#ffb34b00");
+    rect(x-r,y-r,2*r,2*r,l);
+  }
+  function display(trade,variant){
+    rect(0,0,256,320,"#170f0a");
+    for(let i=0;i<3;i++){
+      const y=111+i*93;
+      shade(5,y-84,246,84,"#251610","#98633d");
+      pool(variant?164:87,y-46,118,"#fbc56660");
+      const featured=i===1&&variant;
+      if(featured&&trade===3){
+        // One illustrated book on a stand with stacked clothbound volumes.
+        for(const x of [13,166]){
+          for(let k=0;k<3;k++){
+            const left=x+rng()*6,top=y-16*(k+1);
+            rect(left,top,68,15,k===1?"#48332a":"#1e4147");
+            rect(left+2,top+4,61,7,"#c6ad86");
+          }
+        }
+        rect(96,y-77,60,77,"#35251a");rect(96,y-77,55,75,"#c5aa73");
+        rect(99,y-73,49,67,"#633e2a");rect(102,y-70,43,61,"#224757");
+        rect(108,y-63,31,4,"#e0c080");rect(113,y-56,21,2,"#dbc795");
+        oval(124,y-33,12,13,"#b79e5f");oval(124,y-34,10,11,"#bcd6c4");
+        oval(124,y-28,8,4,"#647043");
+      }else if(featured&&trade===1){
+        // Corked demijohns distinguish the oil counter from the wine rack.
+        for(let j=0;j<4;j++){
+          const x=38+60*j,c=j%2?"#383e1f":"#241b12";
+          rect(x-6,y-67,12,34,c);rect(x-7,y-71,14,8,"#ad7540");
+          oval(x,y-25,24,29,c);oval(x-11,y-34,4,9,"#fef4d570",.37);
+          rect(x-23,y-24,46,21,"#a27138");
+          for(let k=0;k<4;k++)rect(x-22,y-7-4*k,44,2,"#d7ad6c");
+          rect(x-12,y-25,24,19,"#ede2c8");oval(x,y-17,5,6,"#844a33");
+        }
+      }else stock(trade,y,variant?(i+1)%3:i);
+      shade(7,y-19,242,19,"#1a111000","#21150991");
+      rect(4,y,248,10,"#36221a");rect(4,y,248,2,"#c88d46");
+      rect(4,y+3,248,2,"#875b32");
+      const x=27+Math.floor(rng()*141);
+      rect(x,y-5,24,13,"#efdbae");rect(x+5,y-2,14,2,"#713d23");
+    }
+    // The overhead lamps illuminate the shelving, staying behind the glass.
+    for(const x of [52,204]){
+      pool(x,34,95,"#ffbc4e6b");
+      rect(x-16,27,32,6,"#f9b964");rect(x-12,31,24,3,"#fff2bf");
+    }
+    shade(0,0,256,30,"#170c09","#23191000");
+  }
+  function room(i){
+    const lit=i===1||i===6;
+    shade(0,0,256,192,lit?"#21190e":"#101318",lit?"#946033":"#4a4238");
+    if(lit){
+      const x=i===1?164:93;
+      pool(x,91,101,"#f9ae598b");
+      rect(x-1,0,2,81,"#362721");
+      oval(x,82,17,12,"#573420");
+      oval(x,88,17,4,"#ffe3a3");oval(x,90,8,5,"#fff4d6");
+    }
+    rect(0,149,256,7,"#412c1c");
+    for(const x of [18,56,91,174,205,231]){
+      const h=9+25*rng();
+      rect(x,149-h,7+9*rng(),h,"#201f19");
+    }
+    if(i===3||i===7){
+      const bottom=i===3?179:88;
+      for(let y=4;y<bottom;y+=8){
+        shade(4,y,248,7,"#48372b","#bfa77d");
+        rect(4,y+6,248,1,"#dbc499");
+      }
+      for(const x of [34,217])rect(x,0,3,bottom,"#695746");
+    }else{
+      // Draw the curtain in strips. Vertically varying tension gathers the
+      // pleats at the ties and lets the fabric flare out over the sill.
+      const width=[108,66,95,0,117,46,98][i];
+      const tone=[1,.92,.84,0,.78,.54,.96][i],tie=(i===0||i===6)?.11:.47;
+      const cloth=document.createElement("canvas");
+      cloth.width=256;cloth.height=192;
+      const ctx=cloth.getContext("2d"),layer=ctx.createImageData(256,192),pixels=layer.data;
+      for(const side of [0,1]){
+        const half=width*(.84+.21*rng());
+        for(let y=0;y<192;y++){
+          const w=half*(1-tie*Math.sin(2.5*y/192)**2);
+          for(let u=0;u<w;u++){
+            const f=u/w;
+            const v=tone*(.78+.17*Math.sin(36*f)+.084*Math.cos(72*f))
+              *(.74+.25*f)*(1-.14*Math.cos(y*.71)*Number(y>153&&y<164));
+            const k=4*(256*y+(side?255-u:u));
+            pixels[k]=184*v;pixels[k+1]=166*v;pixels[k+2]=139*v;pixels[k+3]=237;
+          }
+        }
+      }
+      ctx.putImageData(layer,0,0);g.drawImage(cloth,0,0);
+    }
+    shade(0,0,256,64,"#130f0ce3","#1a151100");
+    shade(0,163,256,29,"#25160e00","#25160eba");
+  }
+  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+    const shop=row<2,h=shop?320:192;
+    g.save();g.translate(col*256,shop?row*h:640+(row-2)*h);
+    g.beginPath();g.rect(0,0,256,h);g.clip();
+    if(shop)display(col,row);else room(4*(row-2)+col);
+    const edge=g.createLinearGradient(0,0,256,0);
+    for(const [x,c] of [[0,"#130f0cee"],[.15,"#170f0c00"],[.85,"#170f0c00"],[1,"#130f0cee"]])edge.addColorStop(x,c);
+    rect(0,0,256,h,edge);g.restore();
+  }
+}
+
+// A shallow, opaque display cavity avoids crossing the collision boundary
+// or adding a transparency pass. The pane sees the same HDR sky as the
+// street. Only the stock behind the glass moves in pane space.
+function vellaraGlassMaterial(atlas){
+  const mat=std({map:atlas,roughness:.2,metalness:.018,envMap:ENV,envMapIntensity:.62});
+  const base=mat.onBeforeCompile,key=mat.customProgramCacheKey;
+  mat.customProgramCacheKey=()=>key.call(mat)+'|vellara-glass';
+  mat.onBeforeCompile=(sh,r)=>{
+    base.call(mat,sh,r);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
+      float isShop=step(.375,vUv.y);
+      vec2 panelSize=vec2(.25,mix(.1875,.3125,isShop));
+      vec2 cells=(vUv-vec2(0.,.375*isShop))/panelSize;
+      vec2 frame=fract(cells);
+      vec3 ray=-normalize(vViewPosition)*mat3(viewMatrix);
+      vec3 faceN=normalize(vNormal)*mat3(viewMatrix);
+      float incidence=max(.18,-dot(ray,faceN));
+      vec2 slope=vec2(dot(ray.xz,vec2(faceN.z,-faceN.x)),ray.y)/incidence;
+      vec2 hit=frame+slope*vec2(.082,.049);
+      vec2 gap=min(hit,1.-hit);
+      // Mask the walls instead of clamping UVs. Constant derivatives on
+      // the corners can give invalid anisotropic LODs on Mesa.
+      float back=smoothstep(.008,.036,min(gap.x,gap.y));
+      vec2 sampleUv=vUv+panelSize*(hit-frame);
+      vec3 tint=mapTexelToLinear(texture2D(map,sampleUv)).rgb;
+      vec2 reveal=min(frame,1.-frame);
+      float seal=smoothstep(.01,.059,min(reveal.x,reveal.y));
+      vec3 room=mix(vec3(.032,.018,.013),tint,back)*(.46+.54*seal);
+      diffuseColor.rgb*=room*mix(.19,.34,isShop);
+      totalEmissiveRadiance+=room*mix(.14,.53,isShop);
+    `);
+  };
+  return mat;
+}
+
+function vellaraPane(f,u,y,out,w,h,col,row){
+  rivieraFacadeAtlas(true);
+  const pane=new THREE.PlaneGeometry(w,h),uv=pane.attributes.uv;
+  const height=row<2?320:192,top=row<2?row*320:640+(row-2)*192;
+  for(let k=0;k<uv.count;k++){
+    uv.setXY(k,(256*col+2+252*uv.getX(k))/1024,1-(top+2+(1-uv.getY(k))*(height-4))/1024);
+  }
+  fput("vellaraGlass",pane,f,u,y,out,"#ffffff");
+}
+
 function rivieraPanel(f,u,y,out,w,h,x0,y0,dx,dy,scallop=false){
   const p=new THREE.PlaneGeometry(w,h,scallop?60:1,1),v=p.attributes.position,uv=p.attributes.uv;
   for(let k=0;k<uv.count;k++){
@@ -289,7 +450,8 @@ function rivieraStock(f,u,w,id){
   const frames=w>1.8?2:1;
   for(let j=0;j<frames;j++){
     const x=u+w*((j+.5)/frames-.5),width=w/frames-.125;
-    rivieraPanel(f,x,1.408,.154,width,1.852,(id+j)*256,40,j?-256:256,408);
+    if(MAPID===0)vellaraPane(f,x,1.408,.154,width,1.852,id,j);
+    else rivieraPanel(f,x,1.408,.154,width,1.852,(id+j)*256,40,j?-256:256,408);
     fbox("wood",f,x,.246,.158,width,.325,.042,shade);
     fbox("wood",f,x,.246,.19,width-.093,.222,.039,paint);
     if(j)fbox("wood",f,u,1.4,.169,.067,1.86,.053,paint);
@@ -315,6 +477,7 @@ function shopAt(f,u,sp,S) {
     return;
   }
   const w=Math.min(sp-.55,2.27),id=f.trade ?? Math.floor(use*4);
+  f.plateExclusions?.push([u,w*.5+.083]);
   rivieraStock(f,u,w,id);
   rivieraSign(f,u,2.687,w+.046,id);
   if(f.awning)rivieraShade(f,u,3.385,w+.16,id);
@@ -365,7 +528,14 @@ function rivieraFront(f,b,S) {
       if(S.shutters||seed<.71)for(const s of [-1,1])
         rivieraShutter(f,x+s*.73,y+h*.5,h,s*.092,S.shutter,.071);
       if(seed>.33||h<.9||f.vines)continue;
-      fbox("plain",f,x,y+.068,.24,.83,.184,.202,"#ad5e3d");
+      if(MAPID===0){
+        fbox("valeTimber",f,x,y+.068,.24,.83,.184,.202,"#9b593a",{stretch:true});
+        fbox("plain",f,x,y+.156,.24,.852,.031,.221,"#b26c46");
+        for(const s of [-1,1]){
+          fbox("metal",f,x+s*.259,y+.074,.35,.026,.166,.018,"#413a32");
+          fbox("metal",f,x+s*.259,y-.041,.21,.026,.034,.294,"#413a32");
+        }
+      }else fbox("plain",f,x,y+.068,.24,.83,.184,.202,"#ad5e3d");
       valeGeraniums(f,x,y+.155,.358,.83,seed*4294967296);
     }
   }
@@ -382,13 +552,52 @@ function rivieraFront(f,b,S) {
 
 }
 function rivieraPane(f,u,yb,S,tall,h=tall?2.15:1.45){
-  const i=Math.floor(hash3(f.cx+u,yb,f.cz,19)*4);
   fbox("wood",f,u,yb+h*.5,.027,.95,h,.056,"#463a2e");
-  rivieraPanel(f,u,yb+h*.5,.063,.87,h-.079,i*256,704,256,256);
+  if(MAPID===0){
+    const [x,z]=fpoint(f,u,0);
+    const i=Math.floor(hash3(x,yb,z,19)*8);
+    vellaraPane(f,u,yb+h*.5,.063,.87,h-.079,i%4,2+(i>>2));
+  }else{
+    const i=Math.floor(hash3(f.cx+u,yb,f.cz,19)*4);
+    rivieraPanel(f,u,yb+h*.5,.063,.87,h-.079,i*256,704,256,256);
+  }
   fbox("wood",f,u,yb+h*.5,.077,.048,h-.045,.036,"#7c6249");
   for(const y of [.333,.667])fbox("wood",f,u,yb+h*y,.075,.869,.029,.031,"#694833");
 }
+// Weathered louvre cassettes with open relief. The black recess, blades
+// and stiles still fit inside the two hinges of each original shutter.
+function vellaraShutter(f,x,y,h,angle,ink,out){
+  const faded=hash3(f.cx+x,f.cz,y,162);
+  const paint=mixHex(ink,"#465143",.33),edge=mixHex(paint,"#a29679",.08+.16*faded);
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  function bar(mat,dx,dy,dz,width,height,depth,col){
+    fbox(mat,f,x+cos*dx+sin*dz,y+dy,out+cos*dz-sin*dx,width,height,depth,col,{stretch:true,ry:angle});
+  }
+  bar("plain",0,0,-.012,.427,h-.015,.025,"#242723");
+  const blades=Math.max(6,Math.round((h-.15)/.082)),span=(h-.15)/blades;
+  const g=new THREE.PlaneGeometry(.36,h-.15,1,blades*2);
+  const {position:p,normal:n}=g.attributes;
+  const shade=g.userData.hearthLight=new Float32Array(p.count);
+  for(let i=0;i<=blades*2;i++){
+    const lip=i%2===1;
+    const depth=lip?.034:.004;
+    const height=(h-.15)*.5-span*(Math.floor(i/2)+(lip?.83:0));
+    for(const j of [2*i,2*i+1]){
+      p.setY(j,height);p.setZ(j,depth);
+      n.setXYZ(j,0,.36,.933);
+      shade[j]=lip?1.2:.23;
+    }
+  }
+  fput("valeTimber",g,f,x,y,out,edge,{ry:angle});
+  for(const s of [-1,1]){
+    bar("valeTimber",s*.198,0,.011,.052,h,.068,edge);
+    bar("valeTimber",0,s*(h/2-.037),.011,.36,.074,.068,edge);
+    bar("metal",0,s*.39*h,.046,.379,.022,.015,"#3e3930");
+  }
+}
+
 function rivieraShutter(f,x,y,h,angle,ink,out=.057){
+  if(MAPID===0)return vellaraShutter(f,x,y,h,angle,ink,out);
   fbox("slats",f,x,y,out,.448,h,.054,mixHex(ink,"#474239",.3),{stretch:true,ry:angle});
   for(const s of [-1,1]){
     fbox("valeTimber",f,x+Math.sin(angle)*.036,y+s*h*.39,out+Math.cos(angle)*.036,.433,.049,.042,ink,{ry:angle});
@@ -399,6 +608,12 @@ function rivieraShutter(f,x,y,h,angle,ink,out=.057){
 function flowerBox(fa, u, yb, ww) {
   fbox("wood", fa, u, yb + 0.06, 0.2, ww, 0.18, 0.22, "#7a5636", { tu: 1 });
   for (const s of [-1, 1]) fput("foliage", new THREE.PlaneGeometry(.569,.361), fa,u+s*.209,yb+.224,.234,"#719548",{ry:s*.36});
+  if(MAPID===0){
+    // The original seven flowers consumed radius, three offsets and color.
+    rivieraAdvance(35);
+    valeGeraniums(fa,u,yb+.154,.296,ww,hash3(fa.cx+u,yb,fa.cz,695)*4294967296);
+    return;
+  }
   for (let k = 0; k < 7; k++) {
     const r = 0.08 + RND() * 0.06;
     fput("leaf", new THREE.IcosahedronGeometry(r*.56, 0), fa, u - ww / 2 + 0.1 + RND() * (ww - 0.2), yb + 0.2 + RND() * 0.08, 0.2 + (RND() - 0.5) * 0.12, k < 3 ? pick(GREENS) : pick(FLOWERS));
@@ -441,14 +656,37 @@ function balconyAt(fa, u, yf, S) {
   }
 }
 
+// In the port the lantern glass is brighter at its wick and amber around
+// the collar. The same basic material still handles all lights in one batch.
+function vellaraLantern(f,u,y){
+  const glass=new THREE.CylinderGeometry(.096,.077,.208,6,4);
+  const p=glass.attributes.position,light=glass.userData.roomRadiance=new Float32Array(3*p.count);
+  for(let k=0;k<p.count;k++){
+    const heat=Math.exp(-338*(p.getY(k)-.008)**2);
+    light[3*k]=1.21+3.67*heat;
+    light[3*k+1]=.63+2.2*heat;
+    light[3*k+2]=.22+.81*heat;
+  }
+  fput("lamp",glass,f,u,y-.204,.327,"#ffdd9f");
+  fput("metal",new THREE.CylinderGeometry(.129,.135,.017,6),f,u,y-.102,.327,"#906637");
+  fput("metal",new THREE.TorusGeometry(.062,.008,4,12,Math.PI*1.68),f,u,y-.04,.161,
+    "#4a3825",{ry:Math.PI*.5,rz:.55});
+}
+
 // Lanterns and closed timber doors are wall details, never open passages.
 function wallLamp(f,u,y){
+  if(MAPID===0){
+    // Some street plates already have a lamp directly beside the doorway.
+    if(f.lampLocations?.some(x=>Math.abs(x-u)<1.42))return;
+    (f.lampLocations??=[]).push(u);
+  }
   const iron="#34332d",bronze="#8e6a42";
   fbox("metal",f,u,y,.03,.092,.314,.08,iron);
   fbox("metal",f,u,y+.037,.198,.039,.042,.387,iron);
   fbox("metal",f,u,y-.018,.16,.036,.028,.268,iron,{rx:-.46});
   fput("metal",new THREE.CylinderGeometry(.048,.145,.107,6),f,u,y-.049,.327,iron);
-  fput("lamp",new THREE.CylinderGeometry(.096,.077,.208,6),f,u,y-.204,.327,"#ffdf97");
+  if(MAPID===0)vellaraLantern(f,u,y);
+  else fput("lamp",new THREE.CylinderGeometry(.096,.077,.208,6),f,u,y-.204,.327,"#ffdf97");
   for(let k=0;k<6;k++){
     const a=Math.PI*k/3;
     fbox("metal",f,u+.088*Math.sin(a),y-.202,.327+.088*Math.cos(a),.014,.218,.015,iron);
@@ -486,6 +724,84 @@ function valeFanlight(f,u,S){
     fput("valeLime",band,f,u,y,.067,S.stone);
   }
 }
+// The twin campanili mirror one another across the square. Read from
+// either front door, the left route reaches Tanners' Lane and the right
+// route reaches Little Square. The bronze edging stays on the wall.
+function vellaraBellDoor(f,u){
+  const port=f.cz>0;
+  oasisWaterSkin("vellaraArms",512,512,g=>{
+    const r=rng32(81936),gold="#d3aa68",ivory="#ebdfbd",tau=Math.PI*2;
+    function line(points,w){
+      g.strokeStyle=gold;g.lineWidth=w;g.beginPath();
+      for(const [x,y] of points)g.lineTo(x,y);
+      g.stroke();
+    }
+    function border(y,w,h,c){
+      g.fillStyle=c;g.fillRect(0,y,w,h);
+      for(const inset of [8,14]){
+        g.strokeStyle=gold;g.lineWidth=inset===8?4:1.5;
+        g.strokeRect(inset,y+inset,w-2*inset,h-2*inset);
+      }
+    }
+    g.lineJoin="round";g.lineCap="round";g.textAlign="center";
+    for(const harbor of [true,false]){
+      g.save();g.translate(harbor?0:256,0);
+      border(0,256,256,harbor?"#1a3a46":"#343f2e");
+      g.translate(128,94);g.lineWidth=3;
+      g.beginPath();g.arc(0,0,63,0,tau);g.stroke();
+      if(harbor){
+        g.beginPath();g.arc(0,-35,9,0,tau);g.stroke();
+        line([[0,-25],[0,39]],7);line([[-21,-15],[21,-15]],5);
+        for(const s of [-1,1]){
+          line([[0,39],[s*18,32],[s*36,11]],6);
+          line([[s*23,12],[s*38,7],[s*39,21]],5);
+        }
+      }else{
+        line([[-26,41],[-1,6],[26,-36]],4);
+        for(let i=0;i<6;i++){
+          const s=i%2?1:-1;
+          g.fillStyle=gold;g.beginPath();
+          g.ellipse(i*7-18+s*15,21-i*9,5,17,s===1?1.19:.02,0,tau);g.fill();
+        }
+        for(const [x,y] of [[-19,7],[9,15],[18,-5]]){
+          g.fillStyle=ivory;g.beginPath();g.ellipse(x,y,6,9,.25,0,tau);g.fill();
+        }
+      }
+      g.fillStyle=ivory;g.font="bold 20px serif";g.fillText("T O R R E",0,93);
+      g.font="bold 32px serif";g.fillText(harbor?"DEL PORTO":"DELL’OLIVO",0,130,206);
+      g.restore();
+    }
+    border(256,512,256,"#323430");
+    g.fillStyle=ivory;g.font="bold 34px serif";
+    g.fillText("VIA DEI CONCIATORI",282,348,362);
+    g.fillText("PIAZZETTA",182,449);
+    line([[38,384],[474,384]],2);
+    for(const [x,y,d] of [[38,337,1],[474,438,-1]]){
+      line([[x+d*44,y],[x,y]],6);line([[x+d*18,y-16],[x,y],[x+d*18,y+16]],6);
+    }
+    for(let i=0;i<8600;i++){
+      g.fillStyle=i%2?"#baa87847":"#5e45374d";
+      g.fillRect(512*r(),512*r(),.4+2.9*r(),1.7*r());
+    }
+  },.47,.14);
+  const x=u-1.143;
+  for(const [y,h,row] of [[1.85,.706,0],[1.279,.352,1]]){
+    const geo=new THREE.PlaneGeometry(.706,h),uv=geo.attributes.uv;
+    for(let j=0;j<uv.count;j++){
+      const s=uv.getX(j),t=uv.getY(j);
+      uv.setXY(j,row?.005+.99*s:((port?0:1)+.01+.98*s)/2,(1-row+.015+.97*t)/2);
+    }
+    fbox("metal",f,x,y,.035,.733,h+.027,.063,"#6e5134");
+    fput("vellaraArms",geo,f,x,y,.069,"#ffffff");
+  }
+  for(const s of [-1,1]){
+    const dx=u+s*.249;
+    fbox("metal",f,dx,.233,.111,.466,.184,.023,"#7d633c");
+    for(const k of [-1,1])
+      fput("metal",new THREE.SphereGeometry(.013,6,4),f,dx+k*.199,.238,.125,"#a58854");
+  }
+}
+
 const parishThresholds=new WeakMap();
 function doorAt(f,u,S){
   if(MAPID===4&&f.nz&&f.nz*f.cz<0&&Math.abs(f.cz)<10){
@@ -494,7 +810,10 @@ function doorAt(f,u,S){
   }
   const aged=hash3(f.cx,u,f.cz,533),arched=!S.tower&&(aged<.67||f.vines&&u<0);
   const h=arched?2.134:2.29, stain=mixHex(S.door,'#342d23',.32);
-  const paint=f.vines&&MAPID===4?mixHex(S.door,'#98beaa',.93)
+  const bell=MAPID===0&&S.tower;
+  if(bell)vellaraBellDoor(f,u);
+  const paint=bell?(f.cz>0?'#355a5e':'#576147')
+    :f.vines&&MAPID===4?mixHex(S.door,'#98beaa',.93)
     :mixHex(S.door,aged>.61?'#8c694b':'#759481',.41);
   fbox("plain",f,u,h*.5,.022,1.11,h,.063,"#211d17");
   for(const side of [-1,1]){
@@ -519,7 +838,10 @@ function doorAt(f,u,S){
     fput("metal",new THREE.SphereGeometry(.029,7,4),f,u+side*.083,1.16,.126,"#ad8753");
     fput("metal",new THREE.TorusGeometry(.046,.01,4,10),f,u+side*.083,1.111,.143,"#a78055");
   }
-  if(arched)valeFanlight(f,u,S);
+  if(arched){
+    f.plateExclusions?.push([u,.43]);
+    valeFanlight(f,u,S);
+  }
   else{
     fbox("valeLime",f,u,h+.076,.079,1.367,.148,.176,S.stone,{tu:1.63});
     fbox("valeLime",f,u,h+.17,.121,1.458,.063,.231,S.trim,{tu:1.39});
@@ -528,7 +850,7 @@ function doorAt(f,u,S){
   fbox("valeTimber",f,u,h-.009,.104,1.036,.061,.091,paint,{stretch:true});
   fbox("valeLime",f,u,.053,.195,1.384,.11,.421,S.stone,{tu:1.42});
   const x=u+(u>0?-1:1)*.948;
-  if(RND()<.5)wallLamp(f,x,2.75);
+  if(RND()<.5||bell)wallLamp(f,x,2.75);
   if(RND()<.25){
     fbox("plain",f,x,1.783,.027,.187,.134,.053,"#e8e1d0");
     rivieraNumber(f,x,1.783,.056);
@@ -633,7 +955,8 @@ function valeBlossom(f,i,x,y,z,w,h,yaw,tilt){
     }
     g.computeVertexNormals();g.translate(0,-.5,0);
   }
-  fput("valeBloom",g,f,x,y,z,"#ffffff",{sx:w,sy:h,sz:w,ry:yaw,rz:tilt});
+  const tint=MAPID===0?mixHex("#936e63","#f2d6c7",hash3(f.cx+x,y,f.cz,464)):"#ffffff";
+  fput("valeBloom",g,f,x,y,z,tint,{sx:w,sy:h,sz:w,ry:yaw,rz:tilt});
 }
 
 // Iron stands support the window boxes. The shoots alternate direction, so
@@ -718,8 +1041,16 @@ function valeGarden(f,b){
         valeBlossom(f,Math.floor(4*r()),u+k*.058,v+.157*r(),.398+k*.24,.224+.24*r(),size,
                     (r()-.5)*1.4,(r()-.5)*.39);
       }
+    }else if(MAPID===0){
+      // Vary the sprays by stem instead of trimming the vine to one strip.
+      const rose=4+(r()*3|0),yaw=r()-.5,tilt=(r()-.5)*.42;
+      const cluster=hash3(f.cx+u,v,f.cz,242);
+      if(cluster<.28)continue;
+      const len=.194+drop*(.31+.35*cluster);
+      valeBlossom(f,rose,u,v+.126+.13*cluster,.412+.164*cluster,.33,len,1.45*yaw,tilt);
+      if(cluster>.82)valeBlossom(f,rose,u+.07,v+.082,.522,.215,len*.71,yaw-1.18,-tilt);
     }else{
-      valeBlossom(f,MAPID===0?4+(r()*3|0):7,u,v+.27,.562,.439,.296+drop*.54,r()-.5,(r()-.5)*.42);
+      valeBlossom(f,7,u,v+.27,.562,.439,.296+drop*.54,r()-.5,(r()-.5)*.42);
     }
   }
   // Trained climbing tips avoid the shutter opening at eye level.

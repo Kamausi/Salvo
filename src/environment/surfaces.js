@@ -62,6 +62,7 @@ function rivieraSurfaces(){
   }
 }
 function surfaceMaterial(k){
+  if(MAPID===0 && k==="groveLeaf" && MAT.piazzaCrown)return MAT.piazzaCrown;
   if(MAPID===1 && k==="conc")return MAT.precast;
   if(MAPID===0||MAPID===4||MAPID===6){
     if(k==="roof")return MAT.rivieraRoof;
