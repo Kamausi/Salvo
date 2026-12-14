@@ -11,7 +11,7 @@
       const dx=f.nx?.38:w, dz=f.nz?.38:w;
       const bounds=new THREE.Box3(new THREE.Vector3(x-dx,bottom+.08,z-dz),
         new THREE.Vector3(x+dx,top-.095,z+dz));
-      volumes.push({bounds,window:!!d.top,glazed:false,label:r.id+d.face+' @ '+bottom});
+      volumes.push({bounds,window:!!d.top,owner:d.i+1,triangles:0,label:r.id+d.face+' @ '+bottom});
     }
   }
   const tri=new THREE.Triangle(), aabb=new THREE.Box3();
@@ -20,6 +20,8 @@
     if(!o.isMesh || o.isInstancedMesh || o.geometry.isInstancedBufferGeometry)return;
     const g=o.geometry, p=g.attributes.position, idx=g.index?.array;
     const mat=Object.keys(MAT).find(k=>MAT[k]===o.material) || o.name || o.material.type;
+    if(MAPID===0 && ['vellaraGlass','rivieraGlass'].includes(mat))
+      throw Error('Scenery atlas rendered in Old Town');
     const pane=mat==='ferroCasement';
     if(pane && (!o.material.transparent || o.material.opacity>.32 || o.material.opacity<=0 ||
         o.material.side!==THREE.DoubleSide || o.material.depthWrite))throw Error('Incorrect pane material');
@@ -31,14 +33,27 @@
     for(let i=0, n=idx?idx.length:p.count; i<n; i+=3){
       read(tri.a,i);read(tri.b,i+1);read(tri.c,i+2);
       aabb.makeEmpty().expandByPoint(tri.a).expandByPoint(tri.b).expandByPoint(tri.c);
+      let matched=false;
       for(const v of local){
-        if(v.bounds.intersectsBox(aabb) && v.bounds.intersectsTriangle(tri))
-          if(v.window && pane)v.glazed=true;
-          else if(!v.window||mat!=="ferroMullion")problems.add(v.label+' '+mat);
+        if(!v.bounds.intersectsBox(aabb)||!v.bounds.intersectsTriangle(tri))continue;
+        if(v.window && pane){
+          v.triangles++;
+          matched=true;
+          if(MAPID===0&&floorplan.destructible){
+            for(let k=i;k<i+3;k++)
+              if(g.attributes.bid?.getX(idx?idx[k]:k)!==v.owner)
+                problems.add('Mismatched glass owner '+v.label);
+          }
+        }else if(!v.window||mat!=="ferroMullion")problems.add(v.label+' '+mat);
       }
+      if(MAPID===0 && pane && !matched)problems.add('Unregistered glazing');
     }
   });
-  if(MAPID===1||floorplan.destructible)for(const v of volumes)if(v.window&&!v.glazed)problems.add('Missing glass '+v.label);
+  if(MAPID===1||floorplan.destructible)for(const v of volumes){
+    if(!v.window)continue;
+    if(!v.triangles)problems.add('Missing glass '+v.label);
+    if(MAPID===0&&v.triangles!==2)problems.add('Expected one sheet '+v.label);
+  }
   // Read the packed model's final world positions, not its input transform.
   // The matched Well Street counters must carry both vessels with them.
   if(MAPID===0&&floorplan.destructible){

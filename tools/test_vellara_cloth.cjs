@@ -8,6 +8,7 @@ const read=name=>fs.readFileSync(path.join(__dirname,'../src',name),'utf8');
 const game=read('game.js');
 const between=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
 const world=[], material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide});
+const MAT={vellaraLinen:material,wood:material,metal:material};
 const {cloth,rooms,build,ferroAssembly,facesOf,vellaraRoomLayout,vellaraWainscot,
   vellaraDrain,BK,Batch}=vm.runInNewContext([
   ...['const DUMMY =','const _v =','const smooth =','const AOF =','const COLC =','function lin(',
@@ -15,16 +16,16 @@ const {cloth,rooms,build,ferroAssembly,facesOf,vellaraRoomLayout,vellaraWainscot
     .map(prefix=>game.split('\n').find(l=>l.startsWith(prefix))),
   between('class Batch {','// deterministic randomness'),
   between('function face(id,','const FLOWERS ='),
-  ...['floorplan','owners','cloth','room-finish','old-town','piazza'].map(f=>read('environment/'+f+'.js')),
+  ...['floorplan','owners','cloth','vellara-curtains','room-finish','old-town','piazza'].map(f=>read('environment/'+f+'.js')),
   `let RND,floorplan;
    function build(plan){
      floorplan=plan;RND=rng32(7);
      for(const key of ['wood','metal','valeTimber','vellaraStone'])BK[key]=new Batch();
      for(const room of plan.rooms.values()){
        ferroAssembly(room,()=>{
-         for(const {sides} of vellaraRoomLayout(room))
+         for(const {sides,floor} of vellaraRoomLayout(room))
            for(const {f,bays} of sides)for(const d of bays)
-             if(!d.door)vellaraRoomWindow(f,d,'#987654');
+             if(!d.door)vellaraRoomWindow(f,d,'#987654',floor);
        });
      }
      vellaraWashing();
@@ -32,7 +33,8 @@ const {cloth,rooms,build,ferroAssembly,facesOf,vellaraRoomLayout,vellaraWainscot
    }
    ({cloth:SalvoCloth,rooms:SalvoRooms,build,ferroAssembly,facesOf,vellaraRoomLayout,
      vellaraWainscot,vellaraDrain,BK,Batch})`
-].join('\n'),{THREE,Math,WORLD_EXTRA:world,LAMPS:[],MAT:{vellaraLinen:material,wood:material,metal:material}});
+].join('\n'),{THREE,Math,WORLD_EXTRA:world,LAMPS:[],MAT,SHARED_TEX:new Set(),SHARED_MATS:new Set(),
+  std:options=>new THREE.MeshStandardMaterial({vertexColors:true,...options})});
 const sim=new WebAssembly.Module(fs.readFileSync(path.join(__dirname,'../src/assets/sim.wasm')));
 function layout(fracture){
   const X=new WebAssembly.Instance(sim).exports;
@@ -95,6 +97,50 @@ cloth.rewind();
 step(2,30,near);
 sheets.forEach((m,i)=>assert.deepEqual(coords(m),moved[i],'render cadence changed shape'));
 cloth.rewind();
+// Check the entire clear width, including the edges outside the portal
+// probe's safety margin. All vertices of a panel must stay on the same
+// side, so even the interiors of triangles are clear of the opening.
+const windows=[];
+for(const room of plan.rooms.values())for(const {floor,sides} of vellaraRoomLayout(room)){
+  for(const {f,bays} of sides)for(const hole of bays){
+    if(!hole.door)windows.push({f,hole,floor,sides:new Set(),walls:room.parts
+      .filter(p=>p.role==='wall'&&p.face===f.id).map(p=>p.i)});
+  }
+}
+function curtain(m,k,cols,start){
+  assert.equal(m.material,MAT.vellaraVoile);
+  const [owner]=owners(m);
+  const bay=windows.find(w=>w.walls.includes(owner)&&
+    Math.abs(w.hole.top+.106-start[3*k+1])<.001);
+  assert(bay,'panel is supported by a different wall');
+  const {f,hole,floor}=bay;
+  const along=(v,i)=>(v[i]-f.cx)*f.tx+(v[i+2]-f.cz)*f.tz-hole.u;
+  const sign=Math.sign(along(start,k*3));
+  bay.sides.add(sign);
+  const hem=k+cols*16;
+  const breadth=i=>Math.abs(along(start,3*i)-along(start,3*(i+cols-1)));
+  assert(breadth(k+cols*9)<.7*breadth(k),'tieback did not gather the folds');
+  assert(breadth(hem)>breadth(k),'hem did not flare');
+  for(let i=hem;i<hem+cols;i++)
+    assert(start[i*3+1]-floor<.072,'drape stops above the baseboard');
+  const p=coords(m);
+  function clear(){
+    for(let i=3*k;i<3*(hem+cols);i+=3){
+      assert(p[i+1]>=floor+.007,'panel through the floor');
+      assert(along(p,i)*sign>hole.width*.5,'curtain inside window');
+      const depth=(p[i]-f.cx)*f.nx+(p[i+2]-f.cz)*f.nz;
+      assert(depth>.031&&depth<.27,'drape buried in trim or overhanging a walkway');
+    }
+  }
+  clear();
+  const vantage={x:start[3*hem]+.18*f.nx,y:floor,z:start[3*hem+2]+.18*f.nz};
+  step(7,60,vantage);
+  clear();
+  cloth.impulse({...vantage,y:floor+.33},1.4,5);
+  step(11,60,far);
+  clear();
+  cloth.rewind();
+}
 const pos=new THREE.Vector3();
 let tied=0,banners=0,laundry=0;
 for(const [i,m] of sheets.entries()){
@@ -109,7 +155,11 @@ for(const [i,m] of sheets.entries()){
     let cols=0;
     while(uv.getY(k+cols)===1)cols++;
     const rows=Math.round(1/(1-uv.getY(k+cols)));
-    if(rows===8){tied++;assert.equal(owners(m).length,1);}
+    if(rows===16){
+      tied++;
+      assert.equal(owners(m).length,1);
+      curtain(m,k,cols,start);
+    }
     else if(rows===4)banners++;
     else {assert.equal(rows,6);laundry++;}
     const end=k+cols*(rows+1);
@@ -122,11 +172,11 @@ for(const [i,m] of sheets.entries()){
       assert.notDeepEqual(p,start,'impact did not wake affected fabric');
     }
     for(let j=k;j<end;j++){
-      if(uv.getY(j)===1 || (rows===8&&uv.getY(j)===.25))
+      if(uv.getY(j)===1 || (rows===16&&uv.getY(j)===.4375))
         assert.deepEqual(p.slice(3*j,3*j+3),start.slice(3*j,3*j+3),'pin drift');
       assert(m.geometry.boundingSphere.containsPoint(pos.fromBufferAttribute(position,j)));
       assert(Math.abs(pos.fromBufferAttribute(normal,j).length()-1)<.0001,'invalid normal');
-      if(rows===8){
+      if(rows===16){
         const tangentX=Math.abs(start[3*k]-start[3*(k+cols-1)])>.1;
         const side=3*j+(tangentX?0:2),depth=3*j+(tangentX?2:0);
         assert(Math.abs(p[side]-start[side])<.02301,'fold crossed a jamb');
@@ -143,7 +193,13 @@ for(const [i,m] of sheets.entries()){
   cloth.rewind();
   assert.deepEqual(p,start,'replay retained damage');
 }
-assert.equal(tied,44,'window dressing missing');
+assert.equal(tied,56,'window dressing missing');
+for(const bay of windows)assert.equal(bay.sides.size,2,'missing a curtain');
+const voile=MAT.vellaraVoile;
+assert(voile.transparent&&!voile.depthWrite&&voile.side===THREE.DoubleSide);
+const mask=voile.map.image.data.filter((_,i)=>i%4===3);
+assert(mask.some(v=>v===0)&&mask.some(v=>v>0&&v<225)&&mask.some(v=>v>248),
+  'lace, voile or reinforced hem missing');
 assert.equal(banners,68,'pennant strip missing');
 assert(laundry>35,'washing lines missing');
 assert(sheets.length<tied+banners+laundry,'individual panel draw calls');
@@ -153,6 +209,7 @@ cloth.reset();
 assert.equal(disposed,sheets.length,'shared geometry disposal mismatch');
 world.length=0;
 build(layout(undefined));
+assert.equal(MAT.vellaraVoile,voile,'duplicate weave allocated on rebuild');
 assert(world.length>0 && world.every(m=>m.userData.salvoCloth&&!owners(m).length),
   'legacy rooms acquired destructible supports');
 cloth.reset();

@@ -1,0 +1,122 @@
+// node tools/test_vellara_steps.cjs — check the final batched positions
+// against the installed native stair, wall and divider handles.
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const assert=require('node:assert/strict');
+const THREE=require('../src/vendor/three-r128.js');
+const file=f=>fs.readFileSync(path.join(__dirname,'../src',f));
+const env=f=>file('environment/'+f+'.js').toString();
+const game=file('game.js').toString();
+const X=new WebAssembly.Instance(new WebAssembly.Module(file('assets/sim.wasm'))).exports;
+const layout=vm.runInNewContext(env('floorplan')+'\nSalvoRooms');
+X.sim_set_map(0);X.sim_set_mode(0);X.sim_spectate(0);X.sim_set_rules(0);
+X.sim_init(1123,0,1,1,10000);
+const plan=layout.install(X,{map:0,fracture:layout.fractureVersion(0),cascade:1,floorplan:layout.revision});
+const world=[...plan.rooms.values()];
+const parts=new Map(world.flatMap(r=>r.parts.map(p=>[p.i,p])));
+const keys=['vellaraStone','valeStone','wood','valeTimber','metal','plaster','vellaraTrades','vellaraRoomPrint','ferroCasement'];
+const MAT=Object.fromEntries(keys.map(k=>[k,new THREE.MeshStandardMaterial({vertexColors:true})]));
+Object.assign(MAT.ferroCasement,{map:{image:{width:256,height:512}},transparent:true,
+  side:THREE.DoubleSide,opacity:.2,depthWrite:false});
+const context={THREE,Math,MAT,world,MAPID:0,LAMPS:[],oasisWaterSkin(){},
+  renderer:{capabilities:{isWebGL2:true},extensions:{has:()=>false}}};
+function between(s,from,to){
+  const a=s.indexOf(from),b=s.indexOf(to,a);
+  assert(a>=0&&b>a,'missing geometry helper '+from);
+  return s.slice(a,b);
+}
+const furniture=env('vellara-furnishings');
+const script=[
+  ...['const DUMMY =','const _v =','const smooth =','const AOF =','const COLC =','function lin(',
+     'let CUR_BID =','const IDENT =','const hash3 =','function mixHex(']
+    .map(a=>game.split('\n').find(l=>l.startsWith(a))),
+  between(game,'class Batch {','// deterministic randomness'),
+  between(game,'function face(id,','const FLOWERS ='),
+  env('owners'),env('room-finish'),
+  between(env('terminal'),'function terminalPanel(','function terminalBoard('),
+  between(env('terminal'),'function ferroCasement(','function terminalOfficeLights('),
+  between(furniture,'  const brass=','  const spines='),
+  between(furniture,'  function tradePrints(','  // Align the beams'),
+  `for(const k in MAT)BK[k]=new Batch();
+   for(const r of world)ferroAssembly(r,()=>{
+     const trade=VELLARA_PRINTS.findIndex(([key])=>r.name.includes(key));
+     for(const s of vellaraRoomLayout(r)){
+       vellaraRoomStairs(r,s,'#9a6257');
+       for(const side of s.sides)vellaraWallWear(r,side,s);
+     }
+     if(trade>=0)stairReturn(r,trade);
+     for(const w of r.windows){
+       const f=facesOf(r.box).find(f=>f.id===w.face);
+       FerroOwners.withId(w.i+1,()=>ferroCasement(f,w.u,(w.top+w.bottom)*.5,
+         w.width-.008,w.top-w.bottom-.008,-r.thickness*.5));
+     }
+   });
+   return {BK,facesOf,fpoint};`].join('\n');
+const {BK,facesOf,fpoint}=vm.compileFunction(script,Object.keys(context))(...Object.values(context));
+const group=new THREE.Group(),seen=new Map();
+let triangles=0;
+for(const key of keys){
+  const m=BK[key].mesh(MAT[key]);
+  assert(m,'missing '+key);
+  group.add(m);
+  const {attributes:a,index}=m.geometry;
+  triangles+=index.count/3;
+  if(key==='ferroCasement')continue;
+  for(const field of Object.values(a))assert(field.array.every(Number.isFinite),'invalid '+key);
+  for(let i=0;i<index.count;i+=3){
+    const id=a.bid.getX(index.getX(i));
+    for(const d of [1,2])assert.equal(a.bid.getX(index.getX(i+d)),id,'triangle spans supports');
+  }
+  for(let i=0;i<a.position.count;i++){
+    const part=parts.get(a.bid.getX(i)-1);
+    assert(part,'missing native support '+key);
+    const {role,x0,x1,z0,z1,y0,h}=part;
+    const x=a.position.getX(i),y=a.position.getY(i),z=a.position.getZ(i);
+    const dx=Math.max(x0-x,0,x-x1),dz=Math.max(z0-z,0,z-z1);
+    const id=part.i;
+    if(!seen.has(id))seen.set(id,new Set());
+    const tags=seen.get(id);
+    if(role==='step'){
+      assert(Math.max(dx,dz)<.061&&y<=h+.008&&y>=Math.max(-.001,y0-.306),'stair clearance '+id);
+      if(key==='vellaraStone'&&y>h+.001&&a.normal.getY(i)>.93)tags.add('tread');
+      if(key==='wood'&&y<y0-.03)tags.add('stringer');
+      if(key==='valeStone'&&y>.18)tags.add('side');
+    }else if(role==='landing'){
+      assert(Math.max(dx,dz)<.001&&y<=y0+.001&&y>=y0-.16,'landing frame '+id);
+      tags.add('header');
+    }else{
+      assert(['wall','divider'].includes(role),'fittings attached to '+role);
+      assert(Math.max(dx,dz)<.106&&y>=y0-.001&&y<h+.001,'wall fixture '+id);
+      if(key==='metal')tags.add('bracket');
+      if(key==='vellaraRoomPrint'){
+        const u=a.uv.getX(i)*1024,v=(1-a.uv.getY(i))*1024;
+        assert(u>512&&u<1024&&v>832&&v<896,'market slip sampled a wayfinding sign');
+        tags.add('orders');
+      }
+    }
+  }
+}
+let treads=0,open=0;
+for(const r of world){
+  const divider=r.parts.find(p=>p.role==='divider');
+  const wall=r.parts.find(p=>p.role==='wall'&&p.face===r.edge);
+  if(r.name.includes('Market'))assert(seen.get(wall.i)?.has('orders'),'missing market slips');
+  if(divider)assert(seen.get(divider.i)?.has('bracket'),'missing return rail');
+  if(wall)assert(seen.get(wall.i)?.has('bracket'),'missing wall rail');
+  for(const p of r.parts){
+    const tags=seen.get(p.i);
+    if(p.role==='step'){
+      assert(tags?.has('tread'),'missing upward face '+p.i);
+      assert(tags.has(divider?'stringer':'side'),'unsupported step '+p.i);
+      treads++;if(divider)open++;
+    }
+    if(p.role==='landing')assert(tags?.has('header'),'unsupported landing '+p.i);
+  }
+}
+const test=fs.readFileSync(path.join(__dirname,'check_portals.js'),'utf8');
+const portals=vm.compileFunction('return ('+test+')();',
+  ['THREE','MAPID','MAT','floorplan','worldGroup','facesOf','fpoint']);
+// This isolated pass has the glass and stairs, without the separate counter props.
+const count=portals(THREE,0,MAT,{rooms:plan.rooms,destructible:false},group,facesOf,fpoint);
+assert.equal(count,world.reduce((sum,r)=>sum+r.windows.length+r.doors.length,0));
+console.log('Vellara stairs verified, '+treads+' treads, '+open+' open steps, '+count+' openings, '+triangles+' triangles.');

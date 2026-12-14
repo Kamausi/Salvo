@@ -42,7 +42,15 @@ const SalvoRooms = (() => {
   };
   const supports = id => Number.isInteger(id) && Object.hasOwn(maps,id);
   // Local replay geometry is immutable for a given (map, fracture) pair.
-  const fractureVersion = map => map===0 ? 2 : map===1 ? 1 : undefined;
+  const fractureVersion = map => map===0 ? 3 : map===1 ? 1 : undefined;
+  const hasFracture = (map,v) => v!==undefined && (v===fractureVersion(map) || (map===0&&v===2));
+  // These street-facing bays have clear access from both sides. The pair on
+  // each block uses the same tangent coordinate under a half-turn of the map.
+  const shopWindows = new Map([
+    [10,["-x",3]], [11,["+x",3]],
+    [12,["+z",-3]], [13,["-z",-3]],
+    [16,["+z",1.5]], [17,["-z",1.5]]
+  ]);
   const capacity = 700, nativeBase = 180448 / 4;
 
   function addStraight(room,edge,reverse,maxRise=.222) {
@@ -291,7 +299,11 @@ const SalvoRooms = (() => {
     const room={id,map,name,box:b,doors,levels,edge,reverse,thickness:.18,ceiling:b.h-.16,
       parts:[],routes:[],windows:[],stairZone:null};
     if(levels.length>1) {
-      if(!addStraight(room,edge,reverse,map===0 && fracture ? .239 : .222) && !addReturnStairs(room,edge,reverse))
+      // Six more openings require 18 extra native wall pieces. In v3 use
+      // fewer risers on straight flights while retaining their end points.
+      // Tanners’ Lane and the towers keep their turning stair geometry.
+      const maxRise = map!==0 || !fracture ? .222 : fracture===3 && id<22 ? .259 : .239;
+      if(!addStraight(room,edge,reverse,maxRise) && !addReturnStairs(room,edge,reverse))
         throw Error("No stair fits "+name);
       // Keep the original sideboard order for earlier replays.
       if(map===1 || !fracture)fitGallery(room);
@@ -309,6 +321,10 @@ const SalvoRooms = (() => {
         room.windows.push({...bay,bottom,top});
       }
       if(fracture)fitGallery(room);
+    }
+    if(map===0&&fracture===3&&shopWindows.has(id)){
+      const [face,u]=shopWindows.get(id);
+      room.windows.push({face,u,width:1.4,bottom:1,top:2.24});
     }
     addWalls(room);
     return room;
@@ -354,7 +370,7 @@ const SalvoRooms = (() => {
     const f=new Float32Array(X.memory.buffer), kinds=new Int32Array(f.buffer);
     const destructible=h.fracture!==undefined;
     if(h.cascade!==undefined&&(!destructible||h.cascade!==1))throw Error("Unknown structural dynamics");
-    if(destructible && h.fracture!==fractureVersion(h.map))throw Error("Unknown structural layout");
+    if(destructible && !hasFracture(h.map,h.fracture))throw Error("Unknown structural layout");
     let required=count,nextPane=capacity;
     // Physics stores six floats and an int, while sim_boxes exposes seven
     // floats. Guard the pinned sim ABI and preflight every room before writes.
@@ -365,7 +381,7 @@ const SalvoRooms = (() => {
       for(let j=0;j<6;j++)if(f[row+j]!==f[body+j])throw Error("Building bounds mismatch "+i);
       const [x0,y0,z0,x1,top,z1]=f.subarray(row,row+6);
       const box={i,kind,x0,y0,z0,x1,h:top,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,w:x1-x0,d:z1-z0};
-      const room=build(h.map,box,record,destructible);
+      const room=build(h.map,box,record,h.fracture);
       if(box.w>40 || box.d>40 || room.levels.some((y,k)=>(room.levels[k+1]??top)-.16-y<1.9))
         throw Error("Insufficient headroom "+room.name);
       for(const p of room.parts) {
@@ -412,5 +428,5 @@ const SalvoRooms = (() => {
     }
     return "";
   }
-  return {revision,supports,fractureVersion,install,locate};
+  return {revision,supports,fractureVersion,hasFracture,install,locate};
 })();

@@ -506,13 +506,28 @@ function terminalCasementMaterials(){
     sheet.customProgramCacheKey=()=>cache.call(sheet)+'|casement';
     sheet.onBeforeCompile=(sh,r)=>{
       compile.call(sheet,sh,r);
-      sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`
+      // The same glass batch survives a map change. Read the current map
+      // at draw time so old wood glazing never carries over to the sheds.
+      sh.uniforms.townGlass={get value(){return MAPID===0?1:0;}};
+      sh.fragmentShader='uniform float townGlass;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
         float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
         float glaze=.04+.96*edge*edge*edge*edge*edge;
         float glint=dot(reflectedLight.directSpecular,vec3(.2126,.7152,.0722));
         reflectedLight.directSpecular/=1.+glint/(.48+glaze*2.);
         diffuseColor.a*=.61+.56*glaze;
+        if(townGlass>.5){
+          // Accumulated mineral residue near the putty, clear in the centre.
+          // Use the sheet's own streaks. No view of a room or street is baked in.
+          vec2 border=min(vUv,1.-vUv);
+          float d=min(border.x,border.y);
+          float salt=1.-smoothstep(.034,.124,d);
+          float streak=clamp(dot(diffuseColor.rgb,vec3(.34,.56,.1)),0.,1.);
+          float film=salt*(.42+streak)+.12*streak;
+          float sky=clamp(.28-inverseTransformDirection(normalize(vViewPosition),viewMatrix).y,0.,1.);
+          totalEmissiveRadiance+=vec3(.19,.215,.24)*(.14+film+.78*glaze+sky*.32);
+          diffuseColor.a=min(.32,diffuseColor.a+.12*film+.025*edge);
+        }
       `);
     };
     MAT.ferroMullion=std({metalness:.57,roughness:.36});

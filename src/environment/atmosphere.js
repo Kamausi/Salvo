@@ -40,13 +40,17 @@ function atmosphereDome(t){
   // Initial applyTheme runs before WEATHER, THEMES_NOW and quality are set.
   const site=THEMES.indexOf(t),rain=site<0,desert=site===3||site===5;
   const dusk=site===1;
+  // Dry daylight only. Keep cloud projection on buildings at the original
+  // theme strength so the new high deck leaves the baked lighting intact.
+  vellaraAir.value=site===0?1:0;
   const material=new THREE.ShaderMaterial({
     side:THREE.BackSide,fog:false,depthWrite:false,
+    defines:site===0?{VELLARA_SKY:1}:{},
     uniforms:{
       field:{value:atmosphereTile}, sunAxis:{value:SUN.clone()},
       zenith:{value:lin(t.top)},middle:{value:lin(t.mid)},edge:{value:lin(t.hz)},
       haze:{value:lin(t.fog)},sunTint:{value:lin(t.glow)},bank:{value:lin(t.cloud)},
-      cloudCover:{value:t.cloudOp},halo:{value:t.glowAmt},
+      cloudCover:{value:site===0 ? .80 : t.cloudOp},halo:{value:t.glowAmt},
       // Frost, dust and rain attenuate both the disc and the surrounding glare.
       disc:{value:rain?0:site===2?.18:desert?.70:site===6?.62:1},
       sunset:{value:dusk?1:0},mistBand:{value:rain?.21:desert?.18:site===6?.155:.128}
@@ -78,6 +82,30 @@ function atmosphereDome(t){
         float inner=1./(1.+delta*131.);
         c=mix(c,sunTint,halo*forward*(.44+.20*sunset));
 
+        #ifdef VELLARA_SKY
+        // Low salt-air banks and ragged streaks above them. Project onto a
+        // horizontal layer so the bands shorten in the distance. Keep the
+        // weather anchored in world directions for mirrors and replays.
+        vec2 p=d.xz*(.175/(up+.064))+.23*sunAxis.xz+vec2(.70,0.);
+        vec3 high=texture2D(field,p*vec2(.84,2.75)).rgb;
+        vec2 q=p+(high.gb-.5)*.052;
+        vec3 low=texture2D(field,q).rgb;
+        vec2 fringeUV=mat2(.8,-.6,.6,.8)*q*2.34+vec2(.17,.53);
+        float grain=texture2D(field,fringeUV).g;
+        float density=.89*low.r+.055+.21*(high.r-.5)+.09*(low.b-.5)+.24*(grain-.5);
+        float threshold=.775-.34*cloudCover;
+        float cloud=smoothstep(threshold-.045,threshold+.092,density);
+        cloud*=smoothstep(.04,.18,up)*(1.-smoothstep(.39,.80,up));
+        float towards=texture2D(field,q+.049*sunAxis.xz).r;
+        float light=clamp(.63+3.5*(low.r-towards)-.18*cloud,0.,1.);
+        vec3 deck=bank*mix(vec3(.75,.87,1.06),vec3(2.1,2.04,1.93),light);
+        float fringe=1.-smoothstep(threshold,threshold+.11,density);
+        float facing=max(0.,dot(d,sunAxis));
+        deck+=sunTint*(.24+fringe)*(.12+pow(facing,5.));
+        float veil=smoothstep(.51,.79,high.g)*.21;
+        c=mix(c,vec3(1.25,1.33,1.46),veil);
+        c=mix(c,deck,.94*cloud);
+        #else
         // Two apparent heights. Stretch the high layer across the wind and
         // sample the lower layer towards the key for a soft, darker underside.
         vec2 p=d.xz*(.132/(up+.064))+.23*sunAxis.xz;
@@ -96,6 +124,7 @@ function atmosphereDome(t){
         c=mix(c,deck,cloud*(.55+.44*cloudCover));
         // HDR values are confined to the corona and disc. Existing post
         // extraction can pick them up without lifting the whole sky.
+        #endif
         float angular=length(d-sunAxis);
         float core=1.-smoothstep(.003,.007+.002*sunset,angular);
         c+=sunTint*(.45*inner*halo+core*5.*disc)*(1.-.85*cloud);
@@ -123,9 +152,10 @@ function atmosphereSurface(sh){
   sh.uniforms.uSkySun={value:SUN};
   sh.uniforms.uSkyGround={value:hemi.groundColor};
   sh.uniforms.uSkyAmount=atmosphereCoverage;
+  sh.uniforms.uVellaraAir=vellaraAir;
   sh.fragmentShader=GI_GLSL+`uniform sampler2D uSkyField;
     uniform vec3 uSkySun,uSkyGround;
-    uniform float uSkyAmount;
+    uniform float uSkyAmount,uVellaraAir;
   `+sh.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
     vec3 sitePoint=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
     reflectedLight.indirectDiffuse*=classicIndirect(sitePoint,normal*mat3(viewMatrix));
@@ -142,6 +172,44 @@ function atmosphereSurface(sh){
     float seam=side*(1.-smoothstep(.015,.34,height));
     float bounce=side*(1.-smoothstep(.12,2.8,height));
     reflectedLight.indirectDiffuse*=(1.-.28*seam)*(vec3(1.)+.17*bounce*uSkyGround);
+  `).replace('#include <fog_fragment>',`
+    #if defined(USE_FOG) && !defined(FOG_EXP2)
+    // Retain r128 fog for the streets and every other theme. Use one
+    // extinction calculation per distant surface, without stacking fog.
+    if(uVellaraAir>.5 && length(sitePoint.xz)>110.){
+      float belt=length(sitePoint.xz);
+      float range=length(vViewPosition);
+      float eye=max(0.,cameraPosition.y);
+      float y=max(0.,sitePoint.y);
+      float rise=abs(y-eye)*.049;
+      float meanAir=exp(-min(eye,y)*.049)*
+        (rise<.001 ? 1.-.5*rise : (1.-exp(-rise))/rise);
+      float sunward=max(0.,dot((sitePoint-cameraPosition)/range,uSkySun));
+      vec3 airColor=mix(vec3(.209,.314,.494),vec3(.764,.644,.525),pow(sunward,5.2));
+      float optical=range*(.00105+.00140*meanAir);
+      // A broken ribbon below the crests, shaped in world space. The
+      // irregular top and bottom expose both the terraces and the peaks.
+      vec3 drift=texture2D(uSkyField,sitePoint.xz*.0039).rgb;
+      vec2 ribbon=sitePoint.xz*.011+vec2(.042,-.026)*y+.12*drift.gb;
+      vec3 fleck=texture2D(uSkyField,ribbon).rgb;
+      float level=43.+(drift.r-.5)*35.+(fleck.b-.5)*12.;
+      float h=(y-level)/(4.6+4.*drift.b);
+      float mist=exp(-h*h)*smoothstep(.36,.65,.65*drift.g+.35*fleck.r);
+      mist*=smoothstep(164.,209.,belt);
+      vec3 coast=mix(gl_FragColor.rgb,airColor,1.-exp(-optical));
+      coast=mix(coast,vec3(.79,.83,.90),.64*mist);
+      // Close the far belt into the same horizon tint as the dome.
+      coast=mix(coast,fogColor,smoothstep(.78*fogFar,fogFar,range));
+      vec3 street=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,fogDepth));
+      gl_FragColor.rgb=mix(street,coast,smoothstep(110.,174.,belt));
+    }else
+    #endif
+    {
+      #include <fog_fragment>
+    }
   `);
 }
+// Materials can be compiled on a different map and reused across weather
+// changes. Keep the theme flag live rather than baking it into those shaders.
+const vellaraAir={value:0};
 const atmosphereCoverage={value:0};

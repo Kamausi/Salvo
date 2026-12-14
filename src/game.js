@@ -620,9 +620,12 @@ const GREENS = ["#3f6230", "#4a6e35", "#365428", "#557538"];
 @@SALVO_INCLUDE:environment/destruction.js@@
 let destruction=null;
 let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=null;
+@@SALVO_INCLUDE:environment/vellara-glaze.js@@
+@@SALVO_INCLUDE:environment/vellara-curtains.js@@
 @@SALVO_INCLUDE:environment/room-finish.js@@
 @@SALVO_INCLUDE:environment/counter.js@@
 @@SALVO_INCLUDE:environment/vellara-stock.js@@
+@@SALVO_INCLUDE:environment/vellara-shelves.js@@
 @@SALVO_INCLUDE:environment/vellara-cellar.js@@
 @@SALVO_INCLUDE:environment/vellara-tailor.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
@@ -740,6 +743,9 @@ function buildHouse(b,S,onlyFace,ridgeX,room) {
       if (MAPID===0 && exposed(qx,qz)) vellaraDrain(fa,ue,h);
       else if (exposed(qx, qz)) fput("metal", new THREE.CylinderGeometry(0.055, 0.055, h - 0.1, 6), fa, ue, (h - 0.1) / 2, 0.09, "#8b8a82");
     }
+    // First reserve the displays that survived the door and window cuts.
+    // Only then plant along the base, so ivy cannot grow through the stock.
+    if(MAPID===0&&room)vellaraPlinth(fa,b,S);
     if(fa.plateExclusions)vellaraStreetPlate(fa);
   }
   FerroOwners.withId(room?.roof?.i+1,()=>{
@@ -1581,6 +1587,7 @@ function crossingContent(boxes) {
 }
 @@SALVO_INCLUDE:environment/surfaces.js@@
 @@SALVO_INCLUDE:environment/stores.js@@
+@@SALVO_INCLUDE:environment/vellara-cover.js@@
 @@SALVO_INCLUDE:environment/ferro-detail.js@@
 function buildWorld() {
   views();
@@ -1702,12 +1709,8 @@ function townContent(boxes) {
   }
 
   for (const b of boxes) {
-    if (b.kind === 1) {
-      shippingCase(b);
-    } else if (b.kind === 3) {
-      box("stone", b.w, b.h - 0.1, b.d, b.cx, (b.h - 0.1) / 2, b.cz, "#cfc4ae", { tu: 1.6, ao: true });
-      box("stone", b.w + 0.1, 0.1, b.d + 0.1, b.cx, b.h - 0.05, b.cz, "#e6ddcb", { tu: 1.6 });
-    } else if (b.kind === 4) {
+    if (vellaraCover(b)) continue;
+    if (b.kind === 4) {
       vellaraColumn(b.cx,b.cz);
     } else if (b.kind === 5) {
       box("stone", b.w, b.h - b.y0, b.d, b.cx, (b.y0 + b.h) / 2, b.cz, "#e3d9c6", { tu: 1.6 });
@@ -1716,7 +1719,6 @@ function townContent(boxes) {
     } else if (b.kind === 6) stall(b);
     else if (b.kind === 7) fountain();
     else if (b.kind === 8) cart(b);
-    else if (b.kind === 9) barrel(b);
     else if (b.kind === 10) planter(b);
   }
 
@@ -5956,7 +5958,10 @@ function mountDestruction(h){
 function matchHeader(spectate) {
   if (([10,11,19,20,26].includes(CFG.mode)) && CFG.map < 4) CFG.map = 4; // never a large-scale mode on a small arena
   if (CFG.mode === 13 && CFG.map >= 4) CFG.map = 0; // and never a two-on-two on a 200 m map
-  return { v: REPLAY_V, build: BUILD_ID, cascade: !spectate&&SalvoRooms.fractureVersion(CFG.map)?1:undefined, fracture: spectate ? undefined : SalvoRooms.fractureVersion(CFG.map), floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
+  // The town in the menu is the same district seen after deployment.
+  // Recorded and remote headers bypass this local match factory.
+  const fracture = spectate && CFG.map !== 0 ? undefined : SalvoRooms.fractureVersion(CFG.map);
+  return { v: REPLAY_V, build: BUILD_ID, cascade: fracture ? 1 : undefined, fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoMissionReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -10627,7 +10632,7 @@ function unpackReplay(txt) {
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
   if(o.hdr.cascade!==undefined&&(o.hdr.cascade!==1||o.hdr.fracture===undefined))throw new Error("Unknown collapse dynamics");
-  if (o.hdr.fracture!==undefined && (o.hdr.fracture!==SalvoRooms.fractureVersion(o.hdr.map)||
+  if (o.hdr.fracture!==undefined && (!SalvoRooms.hasFracture(o.hdr.map,o.hdr.fracture)||
       o.hdr.floorplan!==SalvoRooms.revision||o.capture||o.hdr.remoteAppearance))
     throw new Error("Unknown structural replay");
   if (o.hdr.floorplan!==undefined && (o.hdr.floorplan!==SalvoRooms.revision ||

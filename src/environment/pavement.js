@@ -3,7 +3,7 @@
 // ground plane for the whole street, including separate road overlays.
 const pavingUniforms = {
   uPavingReflection: {value:null}, uPavingValid: {value:0},
-  uPavingVP: {value:new THREE.Matrix4()}, uFountain: {value:0}
+  uPavingVP: {value:new THREE.Matrix4()}, uFountain: {value:0}, uGateDrain:{value:0}
 };
 let streetMirror=null;
 
@@ -13,13 +13,24 @@ function pavement(map,weather) {
   pavingUniforms.uPavingValid.value=0;
   pavingUniforms.uPavingReflection.value=null;
   pavingUniforms.uFountain.value=map===0 ? 1 : 0;
+  pavingUniforms.uGateDrain.value=HALF-.48;
   if (map!==0 && map!==1 && !(weather && map===4)) return;
   streetMirror=createMapReflection(worldGroup,.006,(o,m)=>{
     if (m.userData.paving || m.isShaderMaterial || m.userData.blades || (m.transparent&&!m.alphaTest)) return false;
     const g=o.geometry;
     if(!g.boundingBox)g.computeBoundingBox();
     return g.boundingBox.max.y-g.boundingBox.min.y>.18;
-  },cam=>map===1 || weather===1 || cam.position.x**2+cam.position.z**2<16**2);
+  },cam=>{
+    if(map===1 || weather===1 || cam.position.x**2+cam.position.z**2<16**2)return true;
+    // Keep the one capture through a shop threshold. Above the first
+    // landing or beyond the facade use the cheaper static lighting.
+    if(map!==0||cam.position.y>3.15)return false;
+    if(Math.abs(cam.position.x)>HALF-8)return true;
+    const {x,z}=cam.position;
+    for(const {box:b} of floorplan.rooms.values())
+      if(x>b.x0-2.5&&x<b.x1+2.5&&z>b.z0-2.5&&z<b.z1+2.5)return true;
+    return false;
+  });
 }
 
 function captureSurface(now) {
@@ -50,7 +61,7 @@ function markPaving(material) {
       uniform mat4 uPavingVP;
       uniform sampler2D uRunoff,uPavingReflection;
       uniform vec3 uOvercast;
-      uniform float uFountain,uStandingWater,uPavingValid,uSeconds;
+      uniform float uFountain,uStandingWater,uPavingValid,uSeconds,uGateDrain;
       ${apron?ferroDrainageGLSL:''}
     `+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       vec3 groundPos = (-vViewPosition - viewMatrix[3].xyz)*mat3(viewMatrix);
@@ -71,6 +82,15 @@ function markPaving(material) {
       // square. Stop before the underpass and keep the shop streets dry.
       float channel=1.-smoothstep(.093,.27+.17*edges.b,abs(abs(xz.x)-5.66));
       float run=channel*(1.-smoothstep(4.,12.,abs(xz.y)+1.8*flow.b));
+      // Along each gate street, isolated pools collect in the low
+      // channel and feather out onto the cobbles. Keep a dry crown.
+      float bank=abs(xz.x)-uGateDrain;
+      float trace=abs(bank+.28*(flow.g-.5));
+      float depth=smoothstep(.31,.64,flow.b*.66+edges.b*.34);
+      float stream=1.-smoothstep(.08,.28+1.42*depth,trace);
+      float stains=1.-smoothstep(.23,1.41+.83*flow.b,trace);
+      run=max(run,uFountain*stream*(.23+.77*depth));
+      diffuseColor.rgb*=1.-.19*uFountain*stains;
       float mortarPocket=${material.userData.civic?'texture2D(normalMap,vUv).a':'0.'};
       damp=max(damp,run*.94);
       pockets+=run*.096+mortarPocket*.073;

@@ -9,7 +9,7 @@ Classic runs a 60 Hz C++/WebAssembly simulation with Three.js r128. Its release 
 | Local map | Where to go | What works |
 | --- | --- | --- |
 | [Ferro Yard](docs/visual-targets/frames/ferro.webp) | Follow the dispatch clock or the raised loading shutters. | 8 buildings, 16 entrances, 8 upper floors and 60 transparent window openings. The two dispatch blocks have three levels. The loading curtains respond to wind and player contact. |
-| [Vellara Old Town](docs/visual-targets/frames/vellara.webp) | Turn into the wine shops or climb the two bell towers beside the square. | 22 buildings, 42 entrances, 22 upper floors and 22 breakable panes. Follow the shop signs through the arcade to the market. Laundry and curtains respond to wind, movement and lost supports. |
+| [Vellara Old Town](docs/visual-targets/frames/vellara.webp) | Turn into the wine shops or climb the two bell towers beside the square. | 22 buildings, 42 entrances, 22 upper floors and 28 breakable panes. Follow the shop signs through the arcade to the market. Laundry and curtains respond to wind, movement and lost supports. |
 | [Vellara Pier 07](modes/pier-07/README.md) | Choose the waterfront from the main hub. | Separate offline match with two walkable buildings. |
 
 Look for stair chevrons on the minimap. The HUD names the building and floor. Classic stores a layout revision with local replays. Online matches retain the dedicated host’s collision layout. The other five Classic districts have baseline layout checks and await their interior passes. See [building access and coverage](docs/vertical-access.md) for the full scope.
@@ -32,7 +32,13 @@ Visit the four tree beds by the fountain and the ivy along the limestone walls. 
 
 The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, unwrap lighting UVs with Foil, bake materials in Blender, and verify them offline. The [SALVO studio skill](.agents/skills/salvo-studio/SKILL.md) covers the optional local Blender bridge. The Blender tools and the Three.js r187 plant generator run during authoring only. Players need no add-ons or downloads.
 
-Compare **19 player views** against the [Old Town study](docs/visual-targets/vellara-study.png) and [skyline and shop references](docs/visual-targets/vellara-horizon.png). Check the [collapse reference](docs/visual-targets/vellara-collapse.png) separately against 18 in-engine frames. See the [camera list](docs/visual-targets/vellara-views.json) and [reproduction commands](docs/map-reviews.md).
+**Visual review is still open.** Old Town has yet to match the waterfront across the entire walk. Check both gates, stall details, rear courts and rooms after damage. Traversal, collision and collapse tests are separate from the art review.
+
+**Street windows.** The menu tour uses the same Old Town layout as a new local match. Deploy in Old Town and visit Bakers’ Row, Well Street or Market Street. Each has an east and west window at street height. Sidestep beside the frame to see the actual counter and room, then look back out onto the street. All 28 panes are transparent. Breaking a pane leaves the timber frame and brass fittings attached to the surrounding masonry. Solid walls carry closed timber shutters or open shelves with modelled goods. See the [window checks](docs/vertical-access.md#old-town-window-checks).
+
+At the gates, follow the runoff along the kerb. Inside, light from the door and hanging lamps reflects in worn terracotta tiles. Check the fitted limestone steps, the cupboards underneath and the pendulum in the tower. Curtain pairs move independently on either side of 28 clear windows. Fittings and local pools of light leave with their supports.
+
+Compare **29 player views** with [Pier 07’s in-engine stills](modes/pier-07/docs/stills), the [Old Town study](docs/visual-targets/vellara-study.png) and [skyline and shop references](docs/visual-targets/vellara-horizon.png). Check the [collapse reference](docs/visual-targets/vellara-collapse.png) separately against 18 in-engine frames. See the [camera list](docs/visual-targets/vellara-views.json) and [reproduction commands](docs/map-reviews.md).
 
 ## Compare maps with Pier 07
 
@@ -67,6 +73,16 @@ node tools/test_shelter.cjs
 node tools/test_dust.cjs
 node tools/test_impact.cjs
 node tools/test_vellara_clock.cjs
+node tools/test_vellara_steps.cjs
+node tools/test_vellara_glaze.cjs
+node tools/test_vellara_fronts.cjs
+node tools/test_vellara_cover.cjs
+node tools/test_vellara_skies.cjs
+node tools/test_vellara_bays.cjs
+node tools/test_vellara_shelves.cjs
+node tools/test_vellara_layouts.cjs
+node tools/test_vellara_horizon.cjs
+python3 tools/test_district_benchmark.py
 node tools/test_vellara_tailor.cjs
 node tools/test_vellara_collapse.cjs
 python3 tools/vendor_rapier.py

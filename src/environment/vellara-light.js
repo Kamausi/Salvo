@@ -1,21 +1,34 @@
 // Old Town floor bounce. Reuse the material batches and the authored shop
 // openings. Direct sun and moving shadows still come from the shadow map.
-const {vellaraSlab,vellaraDeckLighting}=(()=>{
+const {vellaraSlab,vellaraSoffit,vellaraDeckLighting}=(()=>{
   const layouts=new WeakMap(), ranges=new WeakMap();
 
-  function sources(room,h){
+  function layoutOf(room){
     let layout=layouts.get(room);
     if(!layout){
       layout=vellaraRoomLayout(room);
       layouts.set(room,layout);
     }
-    // Half-landings see the upper portions of the downstairs openings.
-    let storey=layout[0];
-    for(const s of layout)if(s.floor<=h+.01)storey=s;
+    return layout;
+  }
+  function lighting(storey,pendant,h){
     const lamps=storey.lamps.filter(l=>l.y>h+.38).map(l=>({
       x:l.x,z:l.z,owner:FerroOwners.at(l.x,l.y,l.z)-1,
       invRadius:1/Math.max(1.05,(l.y-h)*.72)**2
     }));
+    if(pendant){
+      const {x,y,z}=pendant;
+      lamps.push({x,z,owner:FerroOwners.at(x,storey.top+.009,z)-1,
+        invRadius:1/Math.max(1.08,(y-h)*.58)**2,power:1.72});
+    }
+    return lamps;
+  }
+  function sources(room,h){
+    // Half-landings see the upper portions of the downstairs openings.
+    const layout=layoutOf(room);
+    let storey=layout[0];
+    for(const s of layout)if(s.floor<=h+.01)storey=s;
+    const lamps=lighting(storey,vellaraRafterPlan(room,storey)?.pendant,h);
     const holes=[];
     for(const {f,bays} of storey.sides){
       const facing=-(f.nx*SUN.x+f.nz*SUN.z);
@@ -34,15 +47,14 @@ const {vellaraSlab,vellaraDeckLighting}=(()=>{
     // shapes for treads, walls, rails and furniture.
     const feet=room.parts.filter(o=>o.y0<h+.025&&o.h>h+.06)
       .map(({x0,x1,z0,z1,i})=>({x0,x1,z0,z1,i}));
-    const ids=Array.from(new Set(feet.map(o=>o.i).concat(lamps.map(l=>l.owner))));
-    return {lamps,holes,feet,ids,missing:new Uint8Array(ids.length),rain:WEATHER};
+    return {lamps,holes,feet};
   }
 
   function penumbra(v){
     const x=Math.max(0,Math.min(1,.5+v*1.92));
     return x*x*(3-2*x);
   }
-  function shade(run,positions,colors,indexed,feet,lamps){
+  function shade(run,positions,colors,indexed,feet,lamps,contact){
     const {holes,tint}=run;
     const start=indexed?run.vertex:run.index,end=start+(indexed?run.vertices:run.indices);
     const sunlight=run.rain ? .08 : 1;
@@ -56,11 +68,12 @@ const {vellaraSlab,vellaraDeckLighting}=(()=>{
       }
       // Broad bounce occlusion, then a much closer shadow at the plinth.
       const ao=1-.38*Math.exp(-dist2*6.8)-.42*Math.exp(-dist2*98);
+      if(contact)contact[i]=Math.round((1-ao)*255);
       for(let k=0;k<lamps.length;k++){
         const l=lamps[k];
         const dx=x-l.x,dz=z-l.z;
         const r2=(dx*dx+dz*dz)*l.invRadius;
-        warm+=1/((1+r2)*(1+.34*r2));
+        warm+=(l.power||1)/((1+r2)*(1+.34*r2));
       }
       for(const a of holes){
         const {f}=a,dx=x-f.cx,dz=z-f.cz;
@@ -80,9 +93,9 @@ const {vellaraSlab,vellaraDeckLighting}=(()=>{
       }
       sun*=sunlight;
       sky=Math.min(1.5,sky);
-      colors[j]  =tint.r*ao*(1.18+1.63*warm+.92*sky+1.09*sun);
-      colors[j+1]=tint.g*ao*(1.15+1.02*warm+1.02*sky+.82*sun);
-      colors[j+2]=tint.b*ao*(1.09+.47*warm+1.17*sky+.48*sun);
+      colors[j]  =tint.r*ao*(.84+1.71*warm+1.28*sky+1.09*sun);
+      colors[j+1]=tint.g*ao*(.85+1.01*warm+1.51*sky+.82*sun);
+      colors[j+2]=tint.b*ao*(.87+.43*warm+1.87*sky+.48*sun);
     }
   }
 
@@ -104,12 +117,19 @@ const {vellaraSlab,vellaraDeckLighting}=(()=>{
     const a=top.attributes;
     for(let i=0;i<a.position.count;i++)
       a.uv.setXY(i,(x+a.position.getX(i))/tile,(z+a.position.getZ(i))/tile);
+    litFace(mat,top,x,y+h*.5,z,col,sources(room,y+h*.5),shade);
+  }
+
+  function litFace(mat,geo,x,y,z,col,sources,paint){
     const batch=BK[mat],vertex=batch.count,index=batch.used;
-    put(mat,top,x,y+h*.5,z,col);
+    put(mat,geo,x,y,z,col);
     if(vertex===batch.count)return;
-    const run={...sources(room,y+h*.5),tint:lin(col),vertex,index,
+    const {feet,lamps}=sources;
+    const ids=Array.from(new Set(feet.map(o=>o.i).concat(lamps.map(l=>l.owner))));
+    const run={...sources,paint,tint:lin(col),vertex,index,ids,
+      missing:new Uint8Array(ids.length),rain:WEATHER,
       vertices:batch.count-vertex,indices:batch.used-index};
-    shade(run,batch.data.position,batch.data.color,true,run.feet,run.lamps);
+    paint(run,batch.data.position,batch.data.color,true,feet,lamps);
     // Each rebuild creates new batches. Retain only ranges, never a second
     // copy of the geometry. Shared stone trim outside these ranges is inert.
     if(!batch.vellaraRanges){
@@ -123,14 +143,21 @@ const {vellaraSlab,vellaraDeckLighting}=(()=>{
     const decks=[];
     for(const m of group.children){
       const runs=ranges.get(m.material);
-      if(runs)decks.push({runs,geometry:m.geometry});
+      if(!runs)continue;
+      const g=m.geometry;
+      const first=m.material===MAT.entryTiles&&!g.attributes.tileContact;
+      if(first){
+        g.setAttribute("tileContact",new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count),1,true));
+      }
+      decks.push({runs,geometry:g,first});
     }
     function update(removed){
-      for(const {runs,geometry} of decks){
-        const {position,color}=geometry.attributes;
+      for(const deck of decks){
+        const {runs,geometry}=deck;
+        const {position,color,tileContact}=geometry.attributes;
         let dirty=false;
         for(const run of runs){
-          let changed=run.rain!==WEATHER;
+          let changed=deck.first||run.rain!==WEATHER;
           run.rain=WEATHER;
           for(let i=0;i<run.ids.length;i++){
             const missing=removed?.has(run.ids[i])?1:0;
@@ -142,14 +169,105 @@ const {vellaraSlab,vellaraDeckLighting}=(()=>{
           // replay seeks and after the indexed WebGL1 fallback expands.
           const feet=removed?run.feet.filter(p=>!removed.has(p.i)):run.feet;
           const lamps=removed?run.lamps.filter(l=>!removed.has(l.owner)):run.lamps;
-          shade(run,position.array,color.array,!!geometry.index,feet,lamps);
+          run.paint(run,position.array,color.array,!!geometry.index,feet,lamps,tileContact?.array);
           dirty=true;
         }
-        if(dirty)color.needsUpdate=true;
+        deck.first=false;
+        if(dirty){
+          color.needsUpdate=true;
+          if(tileContact)tileContact.needsUpdate=true;
+        }
       }
     }
     update();
     return update;
   }
-  return {vellaraSlab,vellaraDeckLighting};
+
+  // Resolve both shoulders of each 124 mm joist with a short penumbra
+  // sample beyond the timber. Keep the coarser spacing between joists.
+  const shoulder=.062;
+  function gridAxis(origin,size,center,plan){
+    const a=origin-size*.5,b=origin+size*.5;
+    const knots=[a,b];
+    if(plan){
+      for(let i=0;i<plan.rows;i++){
+        const row=center+plan.depth*((i+.5)/plan.rows-.5);
+        for(const offset of [-.126,-shoulder,shoulder,.126]){
+          const pos=row+offset;
+          if(pos>a+.008&&pos<b-.008)knots.push(pos);
+        }
+      }
+      knots.sort((p,q)=>p-q);
+    }
+    const points=[a-origin];
+    for(let i=1;i<knots.length;i++){
+      const start=knots[i-1],width=knots[i]-start,count=Math.ceil(width/.18);
+      for(let k=1;k<=count;k++)points.push(start-origin+width*k/count);
+    }
+    return points;
+  }
+
+  // Ceiling returns and hanging fittings share the live light owner list
+  // with the floor. A severed joist only shades its own slab.
+  function shadeVault(run,positions,colors,indexed,walls,lamps){
+    const {sides,plan,tint}=run;
+    const start=indexed?run.vertex:run.index,end=start+(indexed?run.vertices:run.indices);
+    for(let i=start;i<end;i++){
+      const j=3*i,x=positions[j],z=positions[j+2];
+      let sky=0,warm=0,edge2=4;
+      for(const {f,bays} of sides){
+        const dx=x-f.cx,dz=z-f.cz;
+        for(const bay of bays){
+          const u=dx*f.tx+dz*f.tz-bay.u,v=dx*f.nx+dz*f.nz;
+          sky+=1/(1+2.4*u*u+v*v);
+        }
+      }
+      for(const o of walls){
+        const dx=Math.max(o.x0-x,0,x-o.x1),dz=Math.max(o.z0-z,0,z-o.z1);
+        edge2=Math.min(edge2,dx*dx+dz*dz);
+      }
+      let ao=1-.48*Math.exp(-5*Math.sqrt(edge2));
+      if(plan){
+        const {alongX,rows,depth,center,clear,b}=plan;
+        const u=alongX?x-b.cx:b.cz-z,across=alongX?z-b.cz:x-b.cx;
+        const bay=depth/rows,index=across/bay+rows*.5;
+        const side=Math.max(0,bay*Math.abs(index-Math.floor(index)-.5)-shoulder);
+        const endGap=Math.max(0,Math.abs(u-center)-clear*.5);
+        ao*=1-.58*Math.exp(-12*Math.sqrt(side*side+endGap*endGap));
+      }
+      for(const l of lamps){
+        const d2=(x-l.x)**2+(z-l.z)**2;
+        warm+=l.power?.92/(1+2.7*d2):.64/(1+2.8*d2);
+      }
+      colors[j]=tint.r*ao*(.95+sky*.53+warm*1.29);
+      colors[j+1]=tint.g*ao*(.92+sky*.64+warm*.64);
+      colors[j+2]=tint.b*ao*(.9+sky*.79+warm*.22);
+    }
+  }
+
+  // The original structural volume stays a single part. Grid only its
+  // underside to pick up doorway spill, pendant bounce and beam shadows.
+  function vellaraSoffit(room,w,h,d,x,y,z,col){
+    const top=y-h*.5,b=room.box;
+    const storey=layoutOf(room).find(s=>Math.abs(s.top-top)<.003);
+    if(!storey)return box("plaster",w,h,d,x,y,z,col,{tu:2.15});
+    const plan=vellaraRafterPlan(room,storey);
+    const g=new THREE.BoxGeometry(w,h,d),n=g.attributes.normal;
+    g.setIndex(Array.from(g.index.array).filter(i=>n.getY(i)>-.5));
+    put("valeLime",g,x,y,z,col);
+    const xs=gridAxis(x,w,b.cx,!plan?.alongX&&plan);
+    const zs=gridAxis(z,d,b.cz,plan?.alongX&&plan);
+    const vault=new THREE.PlaneGeometry(w,d,xs.length-1,zs.length-1).rotateX(Math.PI/2);
+    const {position:p,uv}=vault.attributes;
+    for(let i=0;i<p.count;i++){
+      const px=xs[i%xs.length],pz=zs[zs.length-1-Math.floor(i/xs.length)];
+      p.setXYZ(i,px,0,pz);
+      uv.setXY(i,(x+px)*.24,(z+pz)*.24);
+    }
+    const lamps=lighting(storey,plan?.pendant,storey.floor);
+    const feet=room.parts.filter(o=>o.role==="wall"&&o.y0<top&&o.h>=top-.025);
+    litFace("valeLime",vault,x,top,z,"#eddab9",{sides:storey.sides,feet,lamps,plan},shadeVault);
+  }
+
+  return {vellaraSlab,vellaraSoffit,vellaraDeckLighting};
 })();

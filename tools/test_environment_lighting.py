@@ -1,9 +1,10 @@
 """Offline checks for Classic's floating-point to RGBA8 light atlas conversion."""
+import json
 import math
 import struct
 import unittest
 
-from bake_environments import GRID, GROUND, LEVELS, PROBES, WIDTH, bindings, pack
+from bake_environments import GRID, GROUND, LEVELS, OUT, PROBES, WIDTH, bindings, pack
 
 
 class Transport(unittest.TestCase):
@@ -36,8 +37,32 @@ class Transport(unittest.TestCase):
         with self.assertRaises(ValueError):
             pack(self.ground,self.sh,self.sky)
 
+    def test_vellara_wine_street_upper_probes(self):
+        # The old 2.5 m pitch put the second slice at 3.0 m, inside the
+        # 2.94–3.10 m deck. The shop's upper air samples now sit at 2.2 m.
+        manifest = json.loads((OUT/'manifest.json').read_text())
+        grid, origin, step = manifest['vellara']['environment'][:3]
+        self.assertEqual(grid, [GRID, LEVELS, GRID])
+        self.assertEqual((origin[1], step[1]), (.5, 1.7))
+        self.assertEqual((OUT/'bindings.js').read_text(), bindings(manifest))
+        atlas = (OUT/'vellara.rgba').read_bytes()
+        for x in range(4, 7):
+            for z in range(27, 31):
+                with self.subTest(x=x, z=z):
+                    # Ambient RGB only. Alpha and the biased moments are
+                    # nonzero even when a probe is completely buried.
+                    offset = 4*(GROUND + z*WIDTH + GRID + x)
+                    self.assertTrue(any(atlas[offset:offset+3]), 'Buried Wine Street probe')
+
     def test_bindings_respect_game_ids_when_baking_one_level(self):
-        source=bindings({'varn':{},'vellara':{}})
+        profiles = {key: dict(environment=[[32,4,32],[-29,.5,-29],[2,step,2]])
+                    for key,step in [('varn',2.5),('vellara',1.7)]}
+        source=bindings(profiles)
+        self.assertIn('probeY: {"0": [0.5, 1.7], "6": [0.5, 2.5]}',source)
+        for invalid in (0, -1, math.inf, math.nan):
+            profiles['vellara']['environment'][2][1]=invalid
+            with self.assertRaises(ValueError):
+                bindings(profiles)
         self.assertIn("  6: '@@SALVO_ASSET:assets/environment/lighting/varn.rgba@@'",source)
         self.assertNotIn("  1:",source)
         self.assertLess(source.find('vellara'),source.find('varn'))

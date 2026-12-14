@@ -1,7 +1,8 @@
 // Structural surfaces use the simulation's exact stair and landing extents.
 // Recessed details are shallow enough to keep the standing lane clear.
 function crossesBay(f,u,radius,y) {
-  return f.openings?.some(d=>(y===0?d.height:d.top) && Math.abs(d.u-u)<radius+d.width*.5+.12);
+  return f.openings?.some(d=>(y===0 ? d.height||d.bottom<2.38 : d.top>y) &&
+    Math.abs(d.u-u)<radius+d.width*.5+.12);
 }
 function dressBay(f,u,r,y,draw) {
   if(!crossesBay(f,u,r,y))return draw();
@@ -51,6 +52,47 @@ function vellaraSill(f,room,d,jamb,ink) {
   });
 }
 
+// The sash belongs to the four surrounding masonry pieces. Only the sheet
+// is owned by the glass sensor, so losing it leaves the timber and latch.
+function vellaraSash(f,room,d,wood) {
+  const {u,bottom,top,width:w}=d,h=top-bottom,y=(bottom+top)*.5;
+  const center=-room.thickness*.5,bead=.046,lip=.011;
+  const patina=hash3(f.cx+u,bottom,f.cz,room.id);
+  const edge=mixHex(wood,"#bd9566",.19+patina*.24);
+  const bronze=mixHex("#755436","#d0a766",patina);
+  function onWall(a,b,fit) {
+    const [x,z]=fpoint(f,a,center);
+    FerroOwners.withId(FerroOwners.at(x,b,z),fit);
+  }
+  for(const sign of [-1,1]){
+    const side=u+sign*w*.5;
+    onWall(side+sign*.024,y,()=>{
+      const stile=side-sign*bead*.5;
+      fbox("valeTimber",f,stile,y,center,bead,h,.087,edge,{tu:.78,tv:1.9});
+      fbox("wood",f,side-sign*.015,y,center+.049,.021,h,.016,wood,{tu:.78,tv:1.9});
+      fbox("wood",f,side-sign*(bead+lip*.5),y,center,lip,h,.025,"#4c3929");
+      for(const v of [y-.316*h,y+.316*h]){
+        fbox("metal",f,stile,v,center-.046,.029,.082,.008,bronze);
+        fput("metal",new THREE.CylinderGeometry(.009,.009,.094,8),
+             f,side-sign*.007,v,center-.056,bronze);
+      }
+    });
+    const sill=sign<0?bottom:top;
+    onWall(u,sill+sign*.024,()=>{
+      const rail=sill-sign*bead*.5;
+      fbox("valeTimber",f,u,rail,center,w-bead*2,bead,.087,edge,{tu:1.04});
+      fbox("wood",f,u,sill-sign*.015,center+.049,w-bead*2,.021,.016,wood);
+      fbox("wood",f,u,sill-sign*(bead+lip*.5),center,w-2*(bead+lip),lip,.025,"#514333");
+      if(sign>0)return;
+      fbox("metal",f,u,rail,center-.048,.121,.032,.01,bronze);
+      for(const dx of [-.044,.044])
+        fput("metal",new THREE.CylinderGeometry(.006,.006,.006,8),f,u+dx,rail,center-.055,bronze,{rx:Math.PI/2});
+      fbox("metal",f,u,rail,center-.064,.02,.023,.032,bronze);
+      fbox("metal",f,u+.037,rail+.007,center-.084,.098,.014,.014,bronze,{rz:.14});
+    });
+  }
+}
+
 function roomFront(f,room,S) {
   const openings=f.openings,doors=openings.filter(d=>d.height).sort((a,b)=>a.u-b.u);
   const band=(y,h,d,paint,holes)=>{
@@ -80,7 +122,7 @@ function roomFront(f,room,S) {
         const tone=mixHex(S.trim,S.stone,hash3(u,k,sign,room.id));
         fbox("valeLime",f,x,bottom+(k+.5)*h/n,.052,jamb,h/n-.005,.126,tone,{tu:1.37});
       }
-      fbox("valeTimber",f,x-sign*(jamb*.5-.027),bottom+h/2,.062,.054,h,.137,wood,{stretch:true});
+      fbox("valeTimber",f,x-sign*(jamb*.5-.024),bottom+h/2,.062,.054,h,.137,wood,{stretch:true});
       if(door){
         fbox("valeStone",f,x,.096,.079,jamb+.025,.192,.173,S.stone,{tu:1});
         for(const y of [.36,top-.37])
@@ -90,13 +132,18 @@ function roomFront(f,room,S) {
     fbox("valeLime",f,u,top+.073,.052,w+2*jamb,.146,.136,S.trim,{tu:1.9});
     fbox("valeStone",f,u,top+.164,.086,w+2*jamb+.052,.047,.195,S.stone,{tu:1.4});
     if(!door){
-      if(MAPID===0&&!S.tower)vellaraSill(f,room,d,jamb,wood);
+      if(MAPID===0){
+        vellaraSash(f,room,d,wood);
+        if(!S.tower)vellaraSill(f,room,d,jamb,wood);
+      }
       // The same single sheet of glass is visible from both sides. Its
       // sensor is independent of the masonry and clear of the stair route.
-      if(Number.isInteger(d.i))FerroOwners.withId(d.i+1,()=>
-        ferroCasement(f,u,bottom+h/2,w-.008,h-.008,-room.thickness*.5,"#dae4d7"));
+      if(Number.isInteger(d.i))FerroOwners.withId(d.i+1,()=>{
+        const tint=MAPID===0 ? mixHex("#bed4ce","#e6e6da",hash3(f.cx,u,f.cz,room.id)) : "#dae4d7";
+        ferroCasement(f,u,bottom+h/2,w-.008,h-.008,-room.thickness*.5,tint);
+      });
       fbox("valeStone",f,u,bottom-.058,.054,w+2*jamb+.095,.115,.254,S.stone,{tu:1.41});
-      fbox("valeTimber",f,u,bottom-.016,.039,w,.032,.169,wood,{tu:2.08});
+      fbox("valeTimber",f,u,bottom-.009,.039,w,.032,.169,wood,{tu:2.08});
     } else if(S.tower){
       // Preserve the coat of arms on the solid pier, clear of the entrance.
       vellaraBellDoor(f,u-w*.5-.614+1.143,true);
@@ -123,44 +170,14 @@ function roomFront(f,room,S) {
   }
 }
 
-// Fired octagonal tile with small contrasting cabochons, lime grout,
-// scuffing and a glaze line. One repeat spans four 28 cm tiles.
-function entranceFloorTiles(g,w,h) {
-  const random=rng32(73093),a=w/4;
-  g.fillStyle="#756656";g.fillRect(0,0,w,h);
-  function tile(cx,cy,r,cut,paint){
-    g.beginPath();
-    for(const [x,y] of [[r,cut],[cut,r],[-cut,r],[-r,cut],[-r,-cut],[-cut,-r],[cut,-r],[r,-cut]])
-      g.lineTo(cx+x,cy+y);
-    g.closePath();g.fillStyle=paint;g.fill();
-    g.lineWidth=1.8;g.strokeStyle="#fff0cd61";g.stroke();
-    g.lineWidth=.75;g.strokeStyle="#47311cc2";g.stroke();
-  }
-  for(let j=0;j<=4;j++)for(let i=0;i<=4;i++){
-    if(i<4&&j<4)tile((i+.5)*a,(j+.5)*a,a*.484,a*.30,mixHex("#dbc7a2","#ae8f73",random()*.72));
-    tile(i*a,j*a,a*.164,0,"#435653");
-  }
-  for(let i=0;i<3600;i++){
-    const x=random()*w,y=random()*h;
-    g.fillStyle=i%3?"#5a452320":"#fff7de52";
-    g.fillRect(x,y,random()**6*9+.7,random()*2);
-  }
-  const im=g.getImageData(0,0,w,h);
-  for(let i=0;i<im.data.length;i+=4){
-    const tint=(random()+random()-1)*18;
-    for(let c=i;c<i+3;c++)im.data[c]+=tint;
-  }
-  g.putImageData(im,0,0);
-}
-
 function buildRoom(room,S) {
   const {box:b,thickness:t,ceiling,levels}=room;
-  oasisWaterSkin("entryTiles",512,512,entranceFloorTiles,.61,.045);
+  vellaraTileMaterial();
   vellaraBoards();
   const stone=S.tower, timber="#ad865f";
-  box("plaster",b.w,b.h-ceiling,b.d,b.cx,(ceiling+b.h)*.5,b.cz,S.band,{tu:2.68});
+  vellaraSoffit(room,b.w,b.h-ceiling,b.d,b.cx,(ceiling+b.h)*.5,b.cz,S.band);
   // Finish just above the street surface, without a physical threshold.
-  vellaraSlab(room,"entryTiles",b.w-t,.018,b.d-t,b.cx,b.y0+.008,b.cz,stone?"#b3aba0":"#f2e9dc",1.12);
+  vellaraSlab(room,"entryTiles",b.w-t,.018,b.d-t,b.cx,b.y0+.008,b.cz,stone?"#b3aba0":"#f2e9dc",2.24);
   for(const part of room.parts)FerroOwners.withId(part.i+1,()=>{
     const {x0,x1,z0,z1,h,y0,role}=part;
     if(role==="wall")return;
@@ -178,7 +195,7 @@ function buildRoom(room,S) {
     }
     if(role!=="step"){
       const finish=role==="landing"||stone?"valeStone":"vellaraBoards";
-      box("plaster",w,h-y0-.021,d,x,(h+y0-.021)*.5,z,S.band,{tu:2.15});
+      vellaraSoffit(room,w,h-y0-.021,d,x,(h+y0-.021)*.5,z,S.band);
       vellaraSlab(room,finish,w,.021,d,x,h-.0105,z,finish==="valeStone"?S.stone:"#ffffff",2.4);
       return;
     }

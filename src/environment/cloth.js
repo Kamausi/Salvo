@@ -59,7 +59,7 @@ const SalvoCloth = (() => {
   // Keep the authored shape, tints and UVs of sewn panels. Batch only
   // pieces with the same material and destructible supports. Each solver
   // writes directly into its own range of the shared GPU-facing buffers.
-  function pattern(geometry,{material,color,wind,seed,partIds=[],tieRow=0}){
+  function pattern(geometry,{material,color,wind,seed,partIds=[],tieRow=0,floor=.02}){
     if(Batch.omit)return;
     const {position}=geometry.attributes;
     const stride=geometry.parameters.widthSegments+1;
@@ -78,7 +78,7 @@ const SalvoCloth = (() => {
     const phase=.36*x-.22*z+.31*Math.sin(seed);
     sheets.push({offset:draw.count*3,count:position.count*3,pin:stride*3,
       tie:tieRow*stride*3,idx:geometry.index.array,bounds,
-      nx:-dz/w,nz:dx/w,floor:.02,wind,phase});
+      nx:-dz/w,nz:dx/w,floor,wind,phase});
     draw.add(geometry,IDENT,color,false);
   }
 

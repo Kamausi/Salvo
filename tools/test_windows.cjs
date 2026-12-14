@@ -163,7 +163,8 @@ function checkMap(map, doors, windows) {
         }
       }
       result[group]++;
-      result.fixtures.push({room:room.id,group,face:hole.face,u:hole.u,floor,open,control});
+      result.fixtures.push({room:room.id,group,face:hole.face,u:hole.u,floor,open,control,
+        width:hole.width,bottom:hole.bottom,top:hole.top});
     }
   }
   assert.equal(result.doors,doors,'Door count changed on map '+map);
@@ -173,7 +174,7 @@ function checkMap(map, doors, windows) {
 }
 
 try {
-  const maps=[checkMap(0,42,22),checkMap(1,16,60)];
+  const maps=[checkMap(0,42,28),checkMap(1,16,60)];
   if(process.argv[2]) fs.writeFileSync(process.argv[2],JSON.stringify({revision:plans.revision,maps},null,2)+'\n');
 } catch(e) {
   console.error(e.message);

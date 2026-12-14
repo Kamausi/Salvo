@@ -98,7 +98,11 @@ const townVerge=(()=>{
     // Constrain a climber to a tall, unbroken panel and one structural owner.
     if(p.h>2.02&&half>1&&r()<.32&&clear(near,.45)){
       const [x,z]=fpoint(f,near,.015);
-      if(exposed(x,z))grow("ivy",x,.099,z,f.yaw,.62+.22*r(),"#c0d290");
+      if(exposed(x,z)){
+        const scale=.62+.22*r();
+        if(!f.shopSpans?.some(([u,radius])=>Math.abs(u-near)<radius+.45))
+          grow("ivy",x,.099,z,f.yaw,scale,"#c0d290");
+      }
     }
     for(let i=0;i<3;i++){
       const u=near+sign*(i*.179-.148);

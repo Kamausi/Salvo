@@ -45,6 +45,16 @@ jobs:
       - run: node tools/test_vellara_tailor.cjs
       - run: node tools/test_arcade_pipes.cjs
       - run: node tools/test_vellara_clock.cjs
+      - run: node tools/test_vellara_glaze.cjs
+      - run: node tools/test_vellara_steps.cjs
+      - run: node tools/test_vellara_fronts.cjs
+      - run: node tools/test_vellara_horizon.cjs
+      - run: node tools/test_vellara_cover.cjs
+      - run: node tools/test_vellara_skies.cjs
+      - run: node tools/test_vellara_bays.cjs
+      - run: node tools/test_vellara_shelves.cjs
+      - run: node tools/test_vellara_layouts.cjs
+      - run: python3 tools/test_district_benchmark.py
       - run: node tools/test_dust.cjs
       - run: node tools/test_shelter.cjs
       - run: node tools/test_vellara_cloth.cjs

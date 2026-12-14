@@ -1,0 +1,209 @@
+// node tools/test_vellara_bays.cjs
+// Exercise the real Old Town bay selection and glazing without a browser.
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const THREE=require('../src/vendor/three-r128.js');
+const read=file=>fs.readFileSync(path.join(__dirname,'../src',file));
+const env=name=>read('environment/'+name+'.js').toString();
+const game=read('game.js').toString();
+function part(from,to){
+  const i=game.indexOf(from),j=game.indexOf(to,i);
+  assert(i>=0&&j>i,'Missing game section '+from);
+  return game.slice(i,j);
+}
+const sim=new WebAssembly.Module(read('assets/sim.wasm'));
+const noop=()=>{};
+class Batch {static omit=false;}
+const MAT={},bands=[[0,40],[448,704],[960,1024]]; // Numbers, signs, valances
+const onEnamel=(top,bottom)=>bands.some(([a,b])=>top>=a&&bottom<=b);
+
+// Observe atlas paint before any sampling. Record the full-height backgrounds
+// for both legacy display cases and curtains. No font rasterizer is needed.
+function canvasTex(width,height,paint){
+  const map={image:{width,height},painted:new Set()};
+  if(width!==1024||height!==1024)return map;
+  const stack=[];
+  let offset=0;
+  const gradient=()=>({addColorStop:noop});
+  paint({
+    save(){stack.push(offset);},restore(){offset=stack.pop();},translate(x,y){offset+=y;},
+    fillRect(x,y,w,h){
+      if(h<4)return; // Distress flecks may overhang a sign by one texel.
+      y+=offset;
+      if(y<448&&y+h>40)map.painted.add('stock');
+      if(y<960&&y+h>704)map.painted.add('curtains');
+    },
+    createLinearGradient:gradient,createRadialGradient:gradient,getImageData:()=>({data:[]}),
+    scale:noop,beginPath:noop,clip:noop,rect:noop,ellipse:noop,fill:noop,strokeRect:noop,
+    fillText:noop,lineTo:noop,moveTo:noop,quadraticCurveTo:noop,putImageData:noop
+  },width,height);
+  return map;
+}
+
+const cases=new Set(),sheets=new Set(),visited=new Set();
+let decals=0,legacy=0;
+const layer=f=>f.openings?'house':'perimeter';
+function submit(material,f,x,y,out,box,options={},geometry){
+  if(Batch.omit)return;
+  if(ctx.MAPID!==0){
+    if(material==='rivieraGlass')legacy++;
+    return;
+  }
+  assert(!['glass','towers','rivieraGlass','vellaraGlass'].includes(material),
+    `Scenery sheet ${material} at ${f.id} ${x},${y}`);
+  if(material==='vellaraEnamel'){
+    // Require each sampled rectangle to fit a single permitted atlas band.
+    const uv=geometry.attributes.uv;
+    let top=1024,bottom=0;
+    for(let i=0;i<uv.count;i++){
+      const row=1024*(1-uv.getY(i));
+      top=Math.min(top,row);bottom=Math.max(bottom,row);
+    }
+    assert(onEnamel(top,bottom),'Scenery UVs on the enamel batch');
+    decals++;
+  }
+  if(!f.openings?.length&&material!=='ferroCasement')return;
+  const {rx=0,ry=0,rz=0,sx=1,sy=1,sz=1}=options;
+  const m=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz,'YXZ'));
+  box.applyMatrix4(m.scale(new THREE.Vector3(sx,sy,sz)).setPosition(x,y,out));
+  const {min,max}=box;
+  const openings=f.openings||[];
+  if(material==='ferroCasement'){
+    const d=openings.find(d=>d.i+1===ctx.ownerId());
+    assert(d?.role==='glass'&&!sheets.has(d.i),'Pane missing, duplicated or incorrectly owned');
+    assert(Math.abs(x-d.u)<.001&&Math.abs(y-(d.bottom+d.top)/2)<.001);
+    assert(Math.abs(max.x-min.x-d.width)<.01&&Math.abs(max.y-min.y-d.top+d.bottom)<.01);
+    assert(Math.abs(out+.09)<.001,'Pane not in the wall reveal');
+    sheets.add(d.i);
+    return;
+  }
+  // Same inner clearance as check_portals.js, measured along the wall.
+  if(min.z>.46||max.z<-.30)return;
+  for(const d of openings){
+    if(max.x<=d.u-d.width/2+.15||min.x>=d.u+d.width/2-.15)continue;
+    const lo=d.bottom??0,hi=d.top??d.height;
+    if(max.y<=lo+.08||min.y>=hi-.095)continue;
+    // Plinths and irregular weathering can straddle the bounding box.
+    const aperture=new THREE.Box3(new THREE.Vector3(d.u-d.width/2+.15,lo+.08,-.3),
+      new THREE.Vector3(d.u+d.width/2-.15,hi-.095,.46));
+    const tri=new THREE.Triangle(),g=geometry||new THREE.BoxGeometry(1,1,1);
+    const p=g.attributes.position,idx=g.index;
+    const point=(v,i)=>v.fromBufferAttribute(p,idx?idx.getX(i):i).applyMatrix4(m);
+    for(let i=0;i<(idx?.count??p.count);i+=3){
+      point(tri.a,i);point(tri.b,i+1);point(tri.c,i+2);
+      assert(!aperture.intersectsTriangle(tri),
+        `${material} obstructs ${f.id} opening at ${f.cx},${f.cz} u=${d.u} y=${lo}`);
+    }
+  }
+}
+function fput(mat,g,f,x,y,z,color,o){
+  if(!g.boundingBox)g.computeBoundingBox();
+  submit(mat,f,x,y,z,g.boundingBox.clone(),o,g);
+}
+const cube=new THREE.Box3(new THREE.Vector3(-.5,-.5,-.5),new THREE.Vector3(.5,.5,.5));
+function fbox(mat,f,x,y,z,w,h,d,color,o){
+  submit(mat,f,x,y,z,cube.clone(),{...o,sx:w,sy:h,sz:d});
+}
+const ctx=vm.createContext({
+  THREE,MAPID:0,MAT,BK:{},Batch,LAMPS:[],SHARED_MATS:new Set(),SHARED_TEX:new Set(),
+  canvasTex,std:o=>new THREE.MeshStandardMaterial(o),fbox,fput,put:noop,box:noop,
+  townVerge:{joint:noop},oasisWaterSkin:noop,rivieraSurfaces:noop,vellaraStreet:noop,
+  vellaraStreetPlate:noop,vellaraDrain:noop,vellaraEaves:noop,gableRoof:noop,
+  vellaraShopShelves(f,u,w){
+    if(Batch.omit)return;
+    cases.add(layer(f)+'.shop');
+    fbox('shelf footprint',f,u,1.212,.115,w,2.42,.23);
+  }
+});
+vm.runInContext([
+  part('function rng32(','function fbox('),
+  part('const fpoint =','@@SALVO_INCLUDE:environment/floorplan.js'),
+  ...['floorplan','owners','room-finish','stairs','landmarks','terminal','facades'].map(env),
+  part('function roofFor(','@@SALVO_INCLUDE:environment/landmarks'),
+  part('function house(b,','// ---------- props built'),
+  part('function townContent(boxes)','for (const b of boxes) {')+'}',
+  `let CUR_BID=0;
+   function ownerId(){return CUR_BID;}
+   function rivieraAdvance(n){while(n--)RND();}
+   function build(boxes){RND=rng32(7);townContent(boxes);}
+   this.rooms=SalvoRooms;`
+].join('\n'),ctx);
+// Do not build the rest of the world. Keep roomFront, dressBay and the
+// decorative bay code intact, including RNG draws for omitted decorations.
+for(const name of ['buildRoom','rivieraShell','rivieraSteeple','valeGarden','valeGeraniums','valeBlossom'])
+  ctx[name]=noop;
+// A second settlement may have populated the shared material cache first.
+const probe={cx:1,cz:1};
+for(const map of [4,6]){
+  ctx.MAPID=map;
+  ctx.rivieraFacadeAtlas();
+  ctx.rivieraPane(probe,0,1,{},false);
+  ctx.rivieraStock(probe,0,1.6,0);
+}
+assert.equal(legacy,4);
+assert.deepEqual(MAT.rivieraGlass.map.painted,new Set(['stock','curtains']));
+ctx.MAPID=0;
+const pane=ctx.rivieraPane,front=ctx.roomFront;
+const sash=ctx.vellaraSash;
+let frames=0;
+ctx.vellaraSash=(f,room,d,wood)=>{
+  const mounts=new Set(),post=ctx.fbox;
+  ctx.fbox=(...args)=>{
+    const owner=ctx.ownerId();
+    assert(room.parts.some(p=>p.i+1===owner&&p.role==='wall'),
+      'Sash is floating or attached to glass '+room.id+' '+d.face+' '+owner);
+    mounts.add(owner);
+    return post(...args);
+  };
+  try { sash(f,room,d,wood); } finally { ctx.fbox=post; }
+  assert.equal(mounts.size,4,'Expected four separate masonry supports '+room.id+' '+d.face);
+  frames++;
+};
+ctx.roomFront=function(f,room,style){
+  for(const d of f.openings)visited.add(d);
+  return front(f,room,style);
+};
+ctx.rivieraPane=function(f,u,yb,style,tall,h){
+  const type=h!==undefined?'loft':tall?'balcony':yb===1?'ground':'upper';
+  if(!Batch.omit)cases.add(layer(f)+'.'+type);
+  return pane(f,u,yb,style,tall,h);
+};
+// Replays retain the older window layout. Repeat the same street walk on
+// the current layout with a fresh native world but the same material cache.
+for(const fracture of new Set([2,ctx.rooms.fractureVersion(0)])){
+  const X=new WebAssembly.Instance(sim).exports;
+  X.sim_set_map(0);X.sim_set_mode(0);X.sim_init(1123,0,1,1,30);
+  ctx.HALF=X.sim_half();
+  ctx.floorplan=ctx.rooms.install(X,{map:0,fracture,floorplan:ctx.rooms.revision});
+  const rooms=[...ctx.floorplan.rooms.values()].sort((a,b)=>a.id-b.id);
+  const windows=rooms.flatMap(r=>r.windows),doors=rooms.flatMap(r=>r.doors);
+  assert.equal(windows.filter(w=>w.bottom>3).length,22);
+  const shops=rooms.filter(r=>r.windows.some(w=>w.bottom<3)).map(r=>r.id);
+  assert.deepEqual(shops,fracture===3?[10,11,12,13,16,17]:[],'Street-level shop glazing changed');
+  assert.equal(doors.length,42);
+  frames=0;decals=0;cases.clear();sheets.clear();visited.clear();
+  const before=X.sim_checksum();
+  ctx.build(rooms.map(r=>r.box));
+  assert.equal(X.sim_checksum(),before);
+  assert.equal(frames,windows.length);
+  assert.equal(Batch.omit,false);
+  assert(decals>0&&MAT.vellaraEnamel!==MAT.rivieraGlass,'Missing separate Old Town enamel');
+  assert.equal(MAT.vellaraEnamel.map.painted.size,0,'Scenery painted into the Old Town atlas');
+  assert.deepEqual(visited,new Set([...windows,...doors]));
+  assert.deepEqual(sheets,new Set(windows.map(w=>w.i)));
+  for(const site of ['house','perimeter'])for(const type of ['shop','ground','upper','loft','balcony'])
+    assert(cases.has(site+'.'+type),'Unexercised bay '+site+'.'+type);
+  console.log(`Vellara v${fracture}: ${cases.size} bay paths, ${decals} enamel pieces, ${sheets.size} panes, ${doors.length} clear doorways`);
+}
+const glass=MAT.ferroCasement;
+assert(glass.transparent&&glass.opacity>0&&glass.opacity<=.32&&!glass.depthWrite&&glass.side===THREE.DoubleSide);
+
+// The same glass material can be reused on other maps before another visit.
+const sh={...THREE.ShaderLib.standard,uniforms:{}};
+glass.onBeforeCompile(sh);
+for(const map of [0,1,4,6,0]){
+  ctx.MAPID=map;
+  assert.equal(sh.uniforms.townGlass.value,map===0?1:0);
+}
+assert(sh.fragmentShader.includes('float film=')&&sh.fragmentShader.includes('if(townGlass>'));

@@ -54,9 +54,17 @@ def digest(data):
 
 
 def bindings(manifest):
-    return "{\n"+''.join(
-        f"  {i}: '@@SALVO_ASSET:assets/environment/lighting/{key}.rgba@@',\n"
-        for i,key in enumerate(MAPS) if key in manifest)+"}\n"
+    rows, levels = [], {}
+    for i, key in enumerate(MAPS):
+        if key not in manifest:
+            continue
+        env = manifest[key]['environment']
+        origin, step = env[1][1], env[2][1]
+        if not isfinite(origin) or not isfinite(step) or step <= 0:
+            raise ValueError('Invalid vertical light probe spacing for '+key)
+        levels[i] = [origin, step]
+        rows.append(f"  {i}: '@@SALVO_ASSET:assets/environment/lighting/{key}.rgba@@',\n")
+    return "{\n"+''.join(rows)+"  probeY: "+json.dumps(levels)+"\n}\n"
 
 
 def verify(dest):

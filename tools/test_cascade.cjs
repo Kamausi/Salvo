@@ -19,7 +19,7 @@ const cx=p=>(p.x0+p.x1)/2,cz=p=>(p.z0+p.z1)/2;
 function setup(map,{x=new WebAssembly.Instance(sim).exports,mode=0,team=1,legacy=false}={}){
   x.sim_set_map(map);x.sim_set_mode(mode);x.sim_set_rules(0);x.sim_spectate(0);
   x.sim_init(seed,team-1,team,1,10000);x.sim_set_time_limit(0);x.sim_set_view(0);
-  const header={map,fracture:map===0?2:1,floorplan:rooms.revision};
+  const header={map,fracture:rooms.fractureVersion(map),floorplan:rooms.revision};
   assert.throws(()=>rooms.install(x,{...header,cascade:2}),/Unknown structural dynamics/);
   assert.throws(()=>rooms.install(x,{...header,fracture:undefined,cascade:1}),/Unknown structural dynamics/);
   const plan=rooms.install(x,legacy?header:{...header,cascade:1});

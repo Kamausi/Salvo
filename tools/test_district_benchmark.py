@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Check Pier 07 benchmark provenance and viewer state offline, without a browser."""
+from base64 import b64decode
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import district_review as review
+import window_review as windows
+
+
+class WindowReview(unittest.TestCase):
+    def test_shop_walk_checks_opposite_sides_and_half_turns(self):
+        fixtures = []
+        for room, u, faces, centre, step in [
+            (10, 3, ('-x','+x'), (-23.91,-8.5), (-.64,0)),
+            (12, -3, ('+z','-z'), (-22.5,-22.09), (0,.64)),
+            (16, 1.5, ('+z','-z'), (-8.5,15.91), (0,.64)),
+        ]:
+            for i, face in enumerate(faces):
+                sign = 1 if i == 0 else -1
+                line = dict(u=u)
+                for side, d in [('inside',-1), ('outside',1)]:
+                    line[side] = [sign*(p+d*s) for p, s in zip(centre, step)]
+                fixtures.append(dict(room=room+i, face=face, group='windows', u=u,
+                                     floor=0, width=1.4, bottom=1, top=2.24, open=line))
+        district = dict(windows=6, doors=0, trials=24, fixtures=fixtures)
+        shots = windows.marks(district, all_shops=True)
+        self.assertEqual(len(shots), 16)
+        for start, axis, direction in [(4,0,1), (6,1,1), (8,1,-1), (10,1,1), (12,1,-1)]:
+            (_, outside), (_, inside) = shots[start:start+2]
+            self.assertEqual(outside[2:], inside[2:])
+            self.assertAlmostEqual(direction*(outside[axis]-inside[axis]), 2.84)
+        for west, east in [(6,8), (7,9), (10,12), (11,13)]:
+            a, b = shots[west][1], shots[east][1]
+            self.assertEqual(b, [-a[0], -a[1], -a[2], a[3], -a[4]])
+        with self.assertRaisesRegex(ValueError, 'Missing ground window 17'):
+            windows.marks(dict(district, fixtures=fixtures[:-1], windows=5, trials=20), all_shops=True)
+
+    def test_window_coverage_and_parallax(self):
+        def fixture(room, face, u, inside, outside):
+            return dict(room=room, face=face, group='windows', u=u, floor=0,
+                        width=1.4, bottom=1, top=2.24, open=dict(u=u, inside=inside, outside=outside))
+        district = dict(windows=2, doors=0, trials=8, fixtures=[
+            fixture(10, '-x', 3, [-23.27, -8.5], [-24.55, -8.5]),
+            fixture(12, '+z', -3, [-22.5, -22.73], [-22.5, -21.45])])
+        with self.assertRaisesRegex(ValueError, 'Incomplete'):
+            windows.marks(dict(district, trials=7))
+        shots = windows.marks(district)
+        self.assertEqual(len(shots), 7)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            views = []
+            for i, (_, v) in enumerate(shots, start=1):
+                path = root/f'0-vellara-view{i}.png'
+                path.write_bytes(bytes([i]))
+                x, z = v[:2]
+                views.append(dict(path=path.name, width=1280, height=720, fov=65,
+                                  sha256=review.digest(path.read_bytes()), eye=[x, 1.62, z],
+                                  feet=[x, 0, z], target=v[2:], blackSquare=0, renderedTriangles=123))
+            data = dict(sha256='a'*64, tier=3, failures=[], maps=[dict(
+                id=0, weather=0, portals=2, views=views)])
+
+            def run():
+                (root/'environments.json').write_text(json.dumps(data))
+                windows.review(root, district, shots, None, False)
+
+            run()
+            page = root/'windows.html'
+            initial = page.read_bytes()
+            self.assertEqual(initial.count(b'data:image/png;base64,'), 7)
+            views[2]['eye'][1] += .1
+            with self.assertRaisesRegex(ValueError, 'elevated'):
+                run()
+            views[2]['eye'][1] = 1.62
+            for key in ('feet','eye'):
+                views[0][key][2] += .02
+            with self.assertRaisesRegex(ValueError, 'sidestep'):
+                run()
+            self.assertEqual(page.read_bytes(), initial)
+
+
+class DistrictBenchmark(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        preset = json.loads((review.DOCS/'vellara-views.json').read_text(encoding='utf-8'))
+        _, names = review.camera_args('vellara', preset)
+        cls.run_data = dict(name='Vellara', build='0'*64, weather=0, tier=preset['tier'],
+                            board='study', detailBoard='detail', frames=[
+                                dict(v, path=name, src=name) for v, name in zip(preset['views'], names)])
+        review.add_pier(cls.run_data)
+
+    def test_every_stop_has_a_published_pier_still(self):
+        data = self.run_data
+        self.assertEqual(len(data['frames']), 29)
+        self.assertEqual(set(review.VELLARA_PAIRS), {v['label'] for v in data['frames']})
+        self.assertEqual(set(data['pier']), {'entry', 'lane', 'inland', 'quay', 'warehouse',
+                                             'workshop', 'bench', 'plans', 'boat', 'slip'})
+        for frame in data['frames']:
+            self.assertTrue(frame['cue'])
+            self.assertIn(frame['pier'], data['pier'])
+        for key, still in data['pier'].items():
+            path = review.PIER/'docs/stills'/f'{key}.jpg'
+            self.assertEqual(review.ROOT/still['path'], path)
+            mime, raw = still['src'].split(',')
+            self.assertEqual(mime, 'data:image/jpeg;base64')
+            original = path.read_bytes()
+            self.assertEqual(still['sha256'], review.digest(original))
+            self.assertEqual(b64decode(raw, validate=True), original)
+
+    def test_rejects_unknown_camera_or_hud_substitution(self):
+        with self.assertRaisesRegex(ValueError, 'Missing Pier'):
+            review.add_pier(dict(frames=[dict(label='Missing view')]))
+        with patch.dict(review.VELLARA_PAIRS, {'New shot': ('gameplay', 'HUD')}):
+            with self.assertRaisesRegex(ValueError, 'Missing Pier'):
+                review.add_pier(dict(frames=[dict(label='New shot')]))
+
+    def test_rebuild_rejects_incomplete_run_without_replacing_review(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(subprocess, 'run') as launcher:
+            out = Path(tmp)
+            (out/'review.html').write_text('original')
+            (out/'environments.json').write_text(json.dumps(dict(
+                failures=[], tier=3, sha256='0'*64, maps=[dict(id=0, weather=0, portals=1, views=[])])))
+            with self.assertRaises(ValueError):
+                review.capture('vellara', out, review=True)
+            launcher.assert_not_called()
+            self.assertEqual((out/'review.html').read_text(), 'original')
+
+    def test_capture_forwards_rain_only_when_requested(self):
+        # Stop at the launch boundary and inspect the exact CLI. No game runs.
+        with tempfile.TemporaryDirectory() as tmp:
+            for rain in (False, True):
+                argv = ['district_review.py', '--capture', 'vellara', '--source', '--out', tmp]
+                if rain:
+                    argv.append('--rain')
+                with self.subTest(rain=rain), patch('sys.argv', argv), \
+                        patch.object(subprocess, 'run', side_effect=StopIteration) as launch:
+                    with self.assertRaises(StopIteration):
+                        review.main()
+                    command = launch.call_args.args[0]
+                    self.assertEqual(command.count('--rain'), int(rain))
+                    self.assertEqual(command.count('--view')+command.count('--landing'), 29)
+
+    def test_custom_board_cli_keeps_positional_arguments(self):
+        for rain in (False, True):
+            argv = ['district_review.py', 'board.png', 'captures', 'review.html',
+                    '--labels', 'A', 'B', 'C', 'D', 'E', 'F']
+            if rain:
+                argv.append('--rain')
+            with self.subTest(rain=rain), patch('sys.argv', argv), patch.object(review, 'build') as build:
+                review.main()
+                self.assertEqual(build.call_args.args[:3], tuple(map(Path, argv[1:4])))
+                self.assertEqual(build.call_args.kwargs['rain'], rain)
+
+    def test_weather_validation(self):
+        for rain in (False, True):
+            review.verify_weather({'weather': int(rain)}, rain)
+            for observed in (int(not rain), None, 2, str(int(rain)), rain, float(rain)):
+                with self.subTest(rain=rain, observed=observed), self.assertRaisesRegex(ValueError, 'weather'):
+                    review.verify_weather({'weather': observed}, rain)
+
+    def test_review_checks_weather_before_processing_cached_images(self):
+        preset = json.loads((review.DOCS/'vellara-views.json').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(subprocess, 'run') as launcher:
+            out = Path(tmp)
+            (out/'review.html').write_text('original')
+            for observed in (0, 1):
+                level = dict(id=0, weather=observed, portals=1, views=[dict(path='wrong')]*len(preset['views']))
+                (out/'environments.json').write_text(json.dumps(dict(
+                    failures=[], tier=3, sha256='0'*64, maps=[level])))
+                for rain in (False, True):
+                    argv = ['district_review.py', '--review', 'vellara', '--out', tmp]
+                    if rain:
+                        argv.append('--rain')
+                    # With matching weather this incomplete fixture will fail
+                    # on camera paths. Mismatched weather must fail earlier.
+                    with self.subTest(observed=observed, rain=rain), patch('sys.argv', argv), \
+                            patch('argparse.ArgumentParser.error', side_effect=ValueError) as error:
+                        with self.assertRaises(ValueError):
+                            review.main()
+                        message = error.call_args.args[0]
+                        self.assertIn('camera' if observed==rain else 'weather', message)
+                        self.assertEqual((out/'review.html').read_text(), 'original')
+            launcher.assert_not_called()
+
+    def test_page_navigation(self):
+        # Run the real inline viewer with only the DOM operations it uses.
+        # The JPEGs are verified above. Use short source markers for Node.
+        data = dict(self.run_data, pier={k: dict(v, src=k) for k, v in self.run_data['pier'].items()})
+        script = review.PAGE.split('<script>')[1].split('</script>')[0]
+        dom = r"""
+const assert=require('node:assert/strict');
+const node=(dataset={})=>({dataset,style:{},classList:{toggle(){}},append(){},contains(){return false},
+  setAttribute(k,v){this[k]=v}});
+const nodes=new Map(),handlers={},getNode=s=>{
+  if(!nodes.has(s))nodes.set(s,node());
+  return nodes.get(s);
+};
+class Image{}
+const document={querySelector:getNode,createElement:()=>node(),addEventListener:(k,f)=>handlers[k]=f,
+  querySelectorAll:s=>s==='[data-ref]'?['board','detailBoard','pier'].map(ref=>node({ref})):[]};
+"""
+        check = r"""
+const press=key=>handlers.keydown({key,preventDefault(){}});
+assert.equal(sheet.src,'study');
+assert.equal(get('#place').textContent,'Vellara · '+(run.weather?'Rain':'Dry'));
+assert(document.title.includes(get('#place').textContent));
+refs[2].onclick();
+for(const v of frames){
+  assert.equal(get('#capture').src,v.path);
+  assert.equal(get('#benchmark').src,v.pier);
+  assert.equal(get('#benchmark').hidden,false);
+  assert.equal(get('#cue').textContent,v.cue);
+  assert.equal(crop.hidden,true);
+  assert.equal(refs[2]['aria-pressed'],true);
+  get('#next').onclick();
+}
+assert.equal(index,0);
+press('ArrowLeft');
+assert.equal(get('#benchmark').src,frames.at(-1).pier);
+buttons[7].onclick();
+assert.equal(get('#benchmark').src,'slip');
+press('p');
+assert.equal(sheet.src,'detail');
+assert.equal(crop.hidden,false);
+assert.equal(get('#benchmark').hidden,true);
+refs[0].onclick();
+assert.equal(sheet.src,'study');
+get('#next').onclick();
+assert.equal(refs[1].hidden,true);
+press('p');
+assert.equal(get('#benchmark').src,'slip');
+assert(get('#hashes').textContent.includes(run.pier.slip.sha256));
+"""
+        for weather in (0, 1):
+            data['weather'] = weather
+            program = dom+"getNode('#run').textContent="+json.dumps(json.dumps(data))+";\n"+script+check
+            subprocess.run(['node', '-'], input=program, text=True, check=True)
+
+
+if __name__ == '__main__':
+    unittest.main()

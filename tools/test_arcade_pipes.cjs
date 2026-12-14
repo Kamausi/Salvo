@@ -24,7 +24,7 @@ function setup(map,mode){
   const x=new WebAssembly.Instance(sim).exports;
   x.sim_set_map(map);x.sim_set_mode(mode);x.sim_set_rules(0);x.sim_spectate(0);
   x.sim_init(1123,0,1,1,10000);x.sim_set_time_limit(0);x.sim_set_view(0);
-  const header={map,fracture:map===0?2:1,floorplan:rooms.revision,cascade:1,seed:1123};
+  const header={map,fracture:rooms.fractureVersion(map),floorplan:rooms.revision,cascade:1,seed:1123};
   const plan=rooms.install(x,header);
   Object.assign(c,{X:x,F:new Float32Array(x.memory.buffer),floorplan:plan,MAPID:map});
   rebuildProps();BRK.g.updateMatrixWorld(true);

@@ -78,17 +78,25 @@ Use the level key in place of `vellara` for another Classic location. For Sublev
 
 The same BVH tracer as [Pier 07](../../modes/pier-07/tools/bake.cpp) reads an optional seven-line environment file. In order it supplies lattice counts, origin, spacing, sun direction, sun intensity in linear RGB, horizon and zenith. Defaults keep the separate Pier 07 bake unchanged. Each Classic bake uses 768 samples and five diffuse bounces, for 15,728,640 primary paths. The 128 × 128 horizontal irradiance map occupies the first 128 rows of a 128 × 192 linear RGBA8 texture. Rows 128–159 store four 32 × 32 probe slices at 0.5, 3, 5.5 and 8 m. Rows 160–191 store the signed first-order luminance moments. RGB is measured relative to the upward open sky integral. The shader blends bilinearly within each slice and between neighboring heights, deflecting the lookup away from walls. The result modulates the existing indirect diffuse term on textured opaque surfaces.
 
+Old Town samples light at heights of 0.5, 2.2, 3.9 and 5.6 m. A 3 m plane would cut through several decks. The renderer reads the vertical spacing from the bake record, discounts zero-energy probes in masonry and lets the sky take over above the grid.
+
 Only the current level's 96 KiB atlas is decoded. The [manifest](../../src/assets/environment/lighting/manifest.json) records which levels have a bake, the mesh and output hashes, solar parameters and receiver counts. A level without a bake uses the existing ambient term. These are coarse probes. Expect less precise darkness near narrow openings than in the dedicated waterfront scene, which has per-face charts. Canvas texture rasterization and compiler floating-point differences may affect data hashes across machines.
 
 ## Vellara Old Town district and collapse reviews
 
-Use [six target compositions](vellara-study.png) and the [four skyline and interior studies](vellara-horizon.png) for the [19 stops](vellara-views.json). Check the copper seams and towers from both the long view and the lamp corner. Compare the hanging fabric and bottle racks from the sewing table and wine shop. Compare the arcades from opposite directions. Look for shadow contact under the trees, fruit baskets at the stalls and reflected light on the shop counters. Check all three staircase stops from the [walkthrough](../vertical-access.md#vellara-old-town-on-foot). In the [collapse study](vellara-collapse.png), compare damaged plaster and the debris silhouette from both sides of Market Street.
+Use [six target compositions](vellara-study.png) and the [four skyline and interior studies](vellara-horizon.png) for the [29 stops](vellara-views.json). The route covers 26 ground views and three upper landings. Stops 17–26 cover the two gates, both ends of Well Street, the east courtyard, tower rear, laundry alley and three shop interiors. Check the copper seams and towers from both the long view and the lamp corner. Compare the hanging fabric and bottle racks from the sewing table and wine shop. Compare the arcades from opposite directions. Look for shadow contact under the trees, fruit baskets at the stalls and reflected light on the shop counters. Check all three staircase stops from the [walkthrough](../vertical-access.md#vellara-old-town-on-foot). In the [collapse study](vellara-collapse.png), compare damaged plaster and the debris silhouette from both sides of Market Street.
 
 ```sh
 python3 tools/district_review.py --capture vellara --out /tmp/vellara-review --entry index.html
+# Rebuild the viewer from that same set of captures without rerunning the game.
+python3 tools/district_review.py --review vellara --out /tmp/vellara-review --entry index.html
+python3 tools/district_review.py --capture vellara --rain --out /tmp/vellara-rain --entry index.html
+python3 tools/window_review.py --entry index.html --out /tmp/vellara-glass
 python3 tools/test_environments.py index.html --map vellara --tier 3 --collapse --out /tmp/vellara-collapse
 python3 tools/collapse_review.py /tmp/vellara-collapse /tmp/vellara-collapse/review.html
 ```
+
+Open `/tmp/vellara-review/review.html` offline. Select **Pier 07** or press **P**. The left pane now shows a comparable in-engine waterfront shot. The right pane keeps the current Old Town view. Use the arrow keys to compare the next pair and **G** to inspect the district in full. Switch back to **Study** or **Detail** for the original composition. The two districts have different geometry. Judge light falloff, grounding, scale and material response across comparable subjects. Pixel differences between districts have no pass threshold.
 
 The collapse test removes the ground-floor supports of market shop 16 and checks house 14 across the lane. Follow all three cameras in the six phases described below. Watch the downpipes, projecting trim, laundry anchors, shelves and light pools as their supports fall. Compare restored glazing and cabinet contents after reset. Use `node tools/test_vellara_collapse.cjs` to exercise all 22 buildings. See the [studio workflow](../studio-stack.md) for counter and plant assets.
 

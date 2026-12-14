@@ -6,12 +6,20 @@ count across each row, starting at 1. The HTML contains all of its assets.
 
 python3 tools/district_review.py --capture ferro --out /tmp/ferro --entry index.html
 python3 tools/district_review.py --capture ferro --out /tmp/ferro --source
+python3 tools/district_review.py --review vellara --out /tmp/vellara
+python3 tools/district_review.py --capture vellara --rain --out /tmp/vellara-rain
+python3 tools/district_review.py --review vellara --rain --out /tmp/vellara-rain
 python3 tools/district_review.py BOARD CAMERA_DIR OUTPUT.html --labels A B C D E F
 
 Presets use docs/visual-targets/<district>-views.json. List ground views [x,z]
 before landings [building,floor]. Each target is a world-space [x,y,z] point.
 Optionally name a 2×2 detailBoard and give selected views a detail number (1–4).
 These open on the detail with the original study available for comparison.
+The Vellara preset also offers the Pier 07 in-engine benchmark (P). To rebuild
+a review from an existing complete preset capture, use --review instead of
+--capture. Supplying --entry also checks the recorded build against that file.
+Keep dry and rainy captures in separate directories. Both commands expect dry
+weather by default. Include --rain for both capture and review of a rainy run.
 """
 import argparse
 from base64 import b64encode
@@ -24,7 +32,70 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from visual_review import DOCS, KEYS, ROOT, digest, encode
+from visual_review import DOCS, KEYS, PIER, ROOT, digest, encode
+
+
+# Match by shot, never by position in the gallery. Compare the treatment
+# of similar subjects, even where the two locations differ architecturally.
+VELLARA_PAIRS = {
+    'Fountain Square': ('inland', 'Canopy shadows and paving contact'),
+    'Opposite arcade': ('lane', 'Arcade depth and shadow detail'),
+    'Stone tree beds': ('entry', 'Foliage edges and stonework'),
+    'Market alley': ('lane', 'Street depth and overhead lines'),
+    'Fruit stall': ('entry', 'Awning shade and focal contrast'),
+    'Under the awning': ('workshop', 'Open shade against bright streets'),
+    'Citrus baskets': ('bench', 'Small props and contact shadows'),
+    'Cantina': ('slip', 'Shelf detail across a deep interior'),
+    'Wine Street stairs': ('slip', 'Light falloff and route clarity'),
+    'Market Street grocer': ('bench', 'Counter wear and prop scale'),
+    'Well Street counter': ('bench', 'Glaze and metal highlights'),
+    'Bakers’ Row': ('bench', 'Surface grain and object contact'),
+    'Shop 16 · Before collapse': ('inland', 'Facade depth and corner joints'),
+    'Tanners’ Lane': ('plans', 'Wall displays and local lighting'),
+    'Belfries': ('quay', 'Skyline silhouettes and distant haze'),
+    'Lantern corner': ('entry', 'Wall lanterns against daylight'),
+    'East Gate · first steps': ('entry', 'First sightline and landmarks'),
+    'West Gate · spawn': ('lane', 'Sunlit route and shaded entries'),
+    'West Well Street': ('inland', 'Street enclosure and paving scale'),
+    'East Well Street': ('lane', 'Facade rhythm and distant detail'),
+    'East courtyard · return': ('inland', 'Courtyard enclosure and shade'),
+    'Bell Tower · rear': ('entry', 'Secondary facades and wall wear'),
+    'West Laundry Alley': ('lane', 'Overhead lines and alley depth'),
+    'East Well Street · back room': ('workshop', 'Dim walls and bright openings'),
+    'East Bakers’ Row · interior': ('warehouse', 'Threshold light and stone texture'),
+    'West Market Street · interior': ('slip', 'Shelf shadows and floor bounce'),
+    'Upstairs tailor': ('boat', 'Window light on a furnished work area'),
+    'Clock tower · Floor I': ('warehouse', 'Stone relief at bright openings'),
+    'Clock tower · Floor II': ('boat', 'Window light and timber structure'),
+}
+
+
+def add_pier(run):
+    # Only the standing camera stops in the published walk qualify. This
+    # excludes archival renders, before images and the match with HUD.
+    plan = (PIER/'docs/walk.js').read_text(encoding='utf-8')
+    views = json.loads(plan.split('const pierWalk=', 1)[1].strip().removesuffix(';'))['views']
+    names = {v['id']: v['title'] for v in views}
+    stills = {}
+    for frame in run['frames']:
+        pair = VELLARA_PAIRS.get(frame['label'])
+        if not pair or pair[0] not in names:
+            raise ValueError('Missing Pier 07 comparison for '+frame['label'])
+        key, cue = pair
+        frame.update(pier=key, cue=cue)
+        if key in stills:
+            continue
+        path = PIER/'docs/stills'/f'{key}.jpg'
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Missing Pier 07 still '+path.name)
+        raw = path.read_bytes()
+        if not raw.startswith(b'\xff\xd8\xff') or not raw.endswith(b'\xff\xd9'):
+            raise ValueError('Invalid Pier 07 still '+path.name)
+        # Embed each original JPEG once. Its SHA-256 also identifies the
+        # exact file viewed offline, without a second lossy conversion.
+        stills[key] = dict(title=names[key], path=path.relative_to(ROOT).as_posix(),
+                           sha256=digest(raw), src='data:image/jpeg;base64,'+b64encode(raw).decode('ascii'))
+    run['pier'] = stills
 
 
 def webp(path):
@@ -61,7 +132,7 @@ def vector(v, n):
             all(type(x) in (int, float) and math.isfinite(x) for x in v))
 
 
-def camera_args(key, preset):
+def camera_args(key, preset, rain=False):
     """Match the ground-first ordering and file numbering of test_environments.py."""
     views = preset['views']
     if not isinstance(views, list) or any(not isinstance(v, dict) for v in views):
@@ -73,6 +144,8 @@ def camera_args(key, preset):
             or not 0 < preset['fov'] < 180 or type(preset['portals']) is not bool):
         raise ValueError('Invalid preset dimensions, tier, field of view or portal flag')
     args = ['--map', key]
+    if rain:
+        args.append('--rain')
     for k in ('width','height','tier','fov'):
         args.extend(['--'+k, str(preset[k])])
     if preset['portals']:
@@ -103,9 +176,16 @@ def camera_args(key, preset):
     return args, paths
 
 
-def verify_preset(report, level, preset, paths, entry_hash):
-    if (entry_hash and report['sha256'] != entry_hash) or report['tier'] != preset['tier'] or level['weather']:
-        raise ValueError('Capture build, tier or weather does not match the requested run')
+def verify_weather(level, rain):
+    observed = level.get('weather')
+    if type(observed) is not int or observed != int(rain):
+        raise ValueError(f'Expected {"rain" if rain else "dry"} weather, got {observed!r}')
+
+
+def verify_preset(report, level, preset, paths, entry_hash, rain=False):
+    verify_weather(level, rain)
+    if (entry_hash and report['sha256'] != entry_hash) or report['tier'] != preset['tier']:
+        raise ValueError('Capture build or tier does not match the requested run')
     if preset['portals'] and (type(level.get('portals')) is not int or level['portals'] <= 0):
         raise ValueError('Missing portal checks')
     if [v['path'] for v in level['views']] != paths:
@@ -132,32 +212,36 @@ def preset_board(name):
     return board
 
 
-def capture(key, directory, entry=None, source=False):
+def capture(key, directory, entry=None, source=False, review=False, rain=False):
     preset = json.loads((DOCS/f'{key}-views.json').read_text(encoding='utf-8'))
-    args, paths = camera_args(key, preset)
+    args, paths = camera_args(key, preset, rain)
     board = preset_board(preset['board'])
     detail_board = preset_board(preset['detailBoard']) if 'detailBoard' in preset else None
+    check_entry = not source and (not review or entry is not None)
     entry = (entry or ROOT/'index.html').resolve()
     output = directory/'review.html'
     if not source and output.resolve() == entry:
         raise ValueError('Choose an output directory separate from the entry HTML')
-    entry_hash = None if source else digest(entry.read_bytes())
+    entry_hash = digest(entry.read_bytes()) if check_entry else None
     directory.mkdir(parents=True, exist_ok=True)
     # Isolate this run from old files. Publish the review last, after all
     # requested frames have passed the camera, PNG and digest checks.
     with TemporaryDirectory(dir=directory) as scratch:
         stage = Path(scratch)
-        subprocess.run([sys.executable, str(ROOT/'tools/test_environments.py'),
-                        '--source' if source else str(entry), '--out', scratch, *args], check=True)
-        build(board, stage, stage/output.name, [v['label'] for v in preset['views']],
-              [v['cell'] for v in preset['views']], expected=(preset, paths, entry_hash),
-              detail_board=detail_board, details=detail_cells(preset))
-        for name in [*paths, 'environments.json', output.name]:
-            (stage/name).replace(directory/name)
+        if not review:
+            subprocess.run([sys.executable, str(ROOT/'tools/test_environments.py'),
+                            '--source' if source else str(entry), '--out', scratch, *args], check=True)
+        build(board, directory if review else stage, stage/output.name, [v['label'] for v in preset['views']],
+              [v['cell'] for v in preset['views']], expected=(preset, paths, entry_hash), rain=rain,
+              detail_board=detail_board, details=detail_cells(preset), pier=key=='vellara')
+        if not review:
+            for name in [*paths, 'environments.json']:
+                (stage/name).replace(directory/name)
+        (stage/output.name).replace(output)
     print(output)
 
 
-def load_run(directory, labels, cells, expected=None):
+def load_run(directory, labels, cells, expected=None, *, rain=None):
     report = json.loads((directory/'environments.json').read_text(encoding='utf-8'))
     if report['failures'] != [] or len(report['maps']) != 1:
         raise ValueError('Supply one passing district run')
@@ -170,7 +254,9 @@ def load_run(directory, labels, cells, expected=None):
         cells = list(range(1, 7))
     validate_coverage(len(views), labels, cells)
     if expected is not None:
-        verify_preset(report, level, *expected)
+        verify_preset(report, level, *expected, rain=bool(rain))
+    elif rain is not None:
+        verify_weather(level, rain)
     if not re.fullmatch('[0-9a-f]{64}', report['sha256']) or report['tier'] not in (1,2,3):
         raise ValueError('Invalid build digest or graphics tier')
     seen = set()
@@ -209,12 +295,15 @@ def add_board(run, key, path):
     run[key] = webp(board)
 
 
-def build(board, directory, out, labels, cells=None, *, expected=None, detail_board=None, details=None):
+def build(board, directory, out, labels, cells=None, *, expected=None, detail_board=None,
+          details=None, pier=False, rain=None):
     directory = directory.resolve(strict=True)
     if out.suffix.lower() != '.html' or out.is_symlink():
         raise ValueError('Choose a separate .html output file')
     validate_details(len(labels), detail_board, details)
-    run = load_run(directory, labels, cells, expected)
+    run = load_run(directory, labels, cells, expected, rain=rain)
+    if pier:
+        add_pier(run)
     add_board(run, 'board', board)
     if detail_board is not None:
         add_board(run, 'detailBoard', detail_board)
@@ -237,6 +326,7 @@ PAGE = r"""<!doctype html>
 <style>
 :root{color-scheme:dark;--paper:#f1eee7;--sub:#b6bdbe;--gold:#f4c374;--rule:#3c4244;--ground:#14181a}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--ground);color:var(--paper);font:15px/1.4 system-ui,sans-serif}
 main{max-width:2250px;margin:auto;padding:0 clamp(15px,3vw,64px) 22px}
 header,.head,figcaption,.pager,.modes,footer,.brand{display:flex;align-items:center;gap:14px}
@@ -270,10 +360,15 @@ figcaption{margin-bottom:8px}
 .frame{display:grid;place-items:center;width:100%;aspect-ratio:16/9;overflow:hidden;background:#090b0c;cursor:zoom-in}
 .pair:not([data-mode=both]) .frame{cursor:zoom-out}
 .frame img{display:block}
-#capture{width:100%;height:100%;object-fit:contain;min-height:0}
+#capture,#benchmark{width:100%;height:100%;object-fit:contain;min-height:0;min-width:0}
+#cue{color:var(--gold)}
+.pair[data-mode=game]+#meta #cue{display:none}
+#metrics{margin-left:auto}
+@media(max-width:1060px){.has-pier #referenceLabel{display:none}.has-pier #cell{letter-spacing:0;font-size:10px}}
 #crop{display:block;position:relative;overflow:hidden}
 #sheet{position:absolute;width:200%;max-width:none}
-#meta{margin:13px 0 19px;color:var(--sub);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+#meta{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px 14px;
+ margin:13px 0 19px;color:var(--sub);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
 nav{display:flex;gap:12px;overflow-x:auto;padding:9px 5px 12px;margin:0 -5px;scrollbar-width:thin;scroll-snap-type:x proximity}
 nav button{flex:1 0 clamp(116px,10vw,200px);min-width:0;text-align:left;scroll-snap-align:start;align-self:start}
 nav img{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#0f1113;display:block}
@@ -291,6 +386,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
  .head{margin:17px 0}
  .modes{width:100%}.modes button{flex:1;padding:8px 4px}
  #meta{text-align:left;font-size:12px;margin:10px 0}
+ #metrics{margin-left:0}
+ #refs button{padding-inline:6px}
+ .pair.has-pier figcaption{flex-wrap:wrap}
  .pager{gap:9px}header{padding:11px 0}strong{font-size:20px}
 }
 </style>
@@ -303,30 +401,34 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 <div class="head">
  <div><div id="place" class="mono"></div><h1 aria-live="polite"></h1></div>
  <div class="modes" role="group" aria-label="Comparison layout">
-  <button data-layout="both">Compare</button><button data-layout="art">Art target</button>
+  <button data-layout="both">Compare</button><button data-layout="art">Reference</button>
   <button data-layout="game">In game</button>
  </div>
 </div>
 <section class="pair" aria-label="Image comparison" data-mode="both">
  <figure class="art">
-  <figcaption><b>Art target</b>
-   <span id="refs" role="group" aria-label="Art reference" hidden>
+  <figcaption><b id="referenceLabel">Art target</b>
+   <span id="refs" role="group" aria-label="Comparison reference" hidden>
     <button data-ref="board">Study</button><button data-ref="detailBoard">Detail</button>
+    <button data-ref="pier" id="pier" hidden>Pier 07</button>
    </span>
    <span id="cell" class="sub"></span>
   </figcaption>
-  <button class="frame" data-focus="art"><span id="crop"><img id="sheet" alt=""></span></button>
+  <button class="frame" data-focus="art">
+   <span id="crop"><img id="sheet" alt=""></span>
+   <img id="benchmark" alt="" hidden>
+  </button>
  </figure>
  <figure class="game">
-  <figcaption><b>In game</b><span id="size" class="sub"></span></figcaption>
+  <figcaption><b id="gameLabel">In game</b><span id="size" class="sub"></span></figcaption>
   <button class="frame" data-focus="game"><img id="capture" alt=""></button>
  </figure>
 </section>
-<div id="meta"></div>
+<div id="meta"><span id="cue"></span><span id="metrics"></span></div>
 <nav aria-label="Choose a camera view"></nav>
 <footer>
  <span id="build"></span>
- <span class="keys">← → Browse &nbsp; · &nbsp; A Art &nbsp; · &nbsp; G Game &nbsp; · &nbsp; Esc Compare</span>
+ <span class="keys">← → Browse &nbsp; · &nbsp; A Reference &nbsp; · &nbsp; G Game<span id="pierHint" hidden> &nbsp; · &nbsp; P Pier 07</span> &nbsp; · &nbsp; Esc Compare</span>
 </footer>
 <details><summary>Original files · SHA-256</summary><pre id="hashes"></pre></details>
 <noscript>Enable JavaScript to browse this offline review.</noscript>
@@ -341,15 +443,21 @@ const modes=[...document.querySelectorAll('[data-layout]')];
 const photos=[...document.querySelectorAll('[data-focus]')];
 const refs=[...document.querySelectorAll('[data-ref]')];
 const number=n=>String(n).padStart(2,'0');
-let index=0;
-document.title='SALVO · '+run.name+' · Environment review';
-get('#place').textContent=run.name;
+let index=0,showPier=false;
+const locationLabel=run.name+' · '+(run.weather===1?'Rain':'Dry');
+document.title='SALVO · '+locationLabel+' · Environment review';
+get('#place').textContent=locationLabel;
 get('#build').textContent='Build '+run.build.slice(0,12)+' · Tier '+run.tier+' · HUD hidden';
 get('#build').title='SHA-256 '+run.build;
 get('#hashes').textContent=['Build   '+run.build,'Board   '+run.boardHash,
   ...(run.detailBoardHash?['Detail  '+run.detailBoardHash]:[]),
-  ...frames.map(v=>v.path+'   '+v.sha256)].join('\n');
-pair.classList.toggle('has-details',!!run.detailBoard);
+  ...frames.map(v=>v.path+'   '+v.sha256),
+  ...(run.pier?['','Pier 07 · WebGL stills · 1.65 m eye · HUD and actors hidden',
+    'Captured with modes/pier-07/tools/stills.py from the documented walk',
+    ...Object.values(run.pier).map(v=>v.path+'   '+v.sha256)]:[])].join('\n');
+pair.classList.toggle('has-details',!!run.detailBoard||!!run.pier);
+pair.classList.toggle('has-pier',!!run.pier);
+get('#pierHint').hidden=get('#pier').hidden=!run.pier;
 sheet.onload=()=>{
   const rows=sheet.dataset.board==='detailBoard'?2:3;
   const ratio=sheet.naturalWidth*rows/(sheet.naturalHeight*2);
@@ -371,13 +479,34 @@ function layout(mode){
   pair.dataset.mode=mode;
   modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===mode));
   photos.forEach(b=>b.setAttribute('aria-label',mode==='both'?
-    (b.dataset.focus==='art'?'Enlarge art target':'Enlarge game capture'):'Return to comparison'));
+    (b.dataset.focus==='art'?'Enlarge reference':'Enlarge game capture'):'Return to comparison'));
 }
 function reference(key){
-  const v=frames[index], detail=key==='detailBoard', rows=detail?2:3;
+  const v=frames[index],photo=get('#benchmark');
+  showPier=key==='pier';
+  get('#refs').hidden=!v.detail&&!run.pier;
+  refs.forEach(b=>{
+    if(b.dataset.ref==='detailBoard')b.hidden=!v.detail;
+    b.setAttribute('aria-pressed',b.dataset.ref===key);
+  });
+  crop.hidden=showPier;
+  photo.hidden=!showPier;
+  get('#referenceLabel').textContent=showPier?'Benchmark':'Art target';
+  get('#gameLabel').textContent=showPier?run.name:'In game';
+  get('#cue').textContent=showPier?v.cue:'';
+  if(showPier){
+    const ref=run.pier[v.pier];
+    get('#cell').textContent=ref.title;
+    photo.alt='Pier 07 · '+ref.title+' · in-engine capture';
+    photo.title=ref.path;
+    if(photo.dataset.id!==v.pier){
+      photo.dataset.id=v.pier;
+      photo.src=ref.src;
+    }
+    return;
+  }
+  const detail=key==='detailBoard', rows=detail?2:3;
   const cell=(detail?v.detail:v.cell)-1;
-  get('#refs').hidden=!v.detail;
-  refs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.ref===key));
   get('#cell').textContent=(v.detail?'':'Board ')+number(cell+1)+' / '+number(rows*2);
   sheet.style.height=rows*100+'%';
   sheet.style.left=-(cell%2)*100+'%';
@@ -394,10 +523,10 @@ function select(n){
   get('h1').textContent=v.label;
   get('#count').textContent=number(index+1)+' / '+number(frames.length);
   get('#size').textContent=v.width+' × '+v.height;
-  reference(v.detail?'detailBoard':'board');
+  reference(showPier?'pier':v.detail?'detailBoard':'board');
   const capture=get('#capture');
   capture.src=v.src;capture.alt=v.label+' · in-game capture';capture.title=v.path;
-  get('#meta').textContent='Eye height '+v.eye+' m · Floor '+v.floor+' m · '+v.fov+
+  get('#metrics').textContent='Eye height '+v.eye+' m · Floor '+v.floor+' m · '+v.fov+
     '° vertical FOV · '+v.calls+' draw calls';
   buttons.forEach((b,i)=>b.setAttribute('aria-current',i===index));
   const b=buttons[index];
@@ -414,6 +543,9 @@ document.addEventListener('keydown',event=>{
   const key=event.key.toLowerCase();
   if(key==='arrowleft'||key==='arrowright'){
     event.preventDefault();select(index+(key==='arrowleft'?-1:1));
+  }else if(key==='p'&&run.pier&&!event.repeat){
+    if(pair.dataset.mode==='game')layout('both');
+    reference(!showPier?'pier':frames[index].detail?'detailBoard':'board');
   }else if(key==='escape'||key==='a'||key==='g'){
     const mode=key==='a'?'art':key==='g'?'game':'both';
     if(pair.contains(document.activeElement)&&mode!=='both')modes.find(b=>b.dataset.layout===mode).focus();
@@ -436,23 +568,30 @@ def main():
     cli.add_argument('--detail-board', type=Path, help='Supplementary 2×2 board for existing captures')
     cli.add_argument('--details', type=int, nargs='+', choices=range(5),
                      help='Detail cell per view, 0 for the main study alone')
-    cli.add_argument('--capture', choices=[key for key in KEYS if (DOCS/f'{key}-views.json').is_file()])
+    presets = [key for key in KEYS if (DOCS/f'{key}-views.json').is_file()]
+    action = cli.add_mutually_exclusive_group()
+    action.add_argument('--capture', choices=presets)
+    action.add_argument('--review', choices=presets, help='Rebuild the viewer using an existing preset run')
+    cli.add_argument('--rain', action='store_true', help='Capture or require rain (default dry)')
     cli.add_argument('--out', type=Path, help='Directory for review.html, environments.json and camera PNGs')
     mode = cli.add_mutually_exclusive_group()
     mode.add_argument('--entry', type=Path, help='Capture a packaged HTML file (default index.html)')
     mode.add_argument('--source', action='store_true', help='Capture the current src/ bundle')
     args = cli.parse_args()
     try:
-        if args.capture:
+        if args.capture or args.review:
             if not args.out or args.board or args.labels or args.cells or args.detail_board or args.details:
-                cli.error('Use --capture DISTRICT --out DIR with optional --entry HTML or --source')
-            capture(args.capture, args.out, args.entry, args.source)
+                cli.error('Use --capture or --review DISTRICT --out DIR')
+            if args.review and args.source:
+                cli.error('Use --entry to check a saved build or omit it for a recorded run')
+            capture(args.capture or args.review, args.out, args.entry, args.source,
+                    review=bool(args.review), rain=args.rain)
         else:
             if args.out or args.entry or args.source or not args.output or not args.labels:
                 cli.error('Supply BOARD CAMERA_DIR OUTPUT.html --labels ... with optional --cells ...')
             details = [n or None for n in args.details] if args.details else None
             build(args.board, args.camera_dir, args.output, args.labels, args.cells,
-                  detail_board=args.detail_board, details=details)
+                  detail_board=args.detail_board, details=details, rain=args.rain)
     except (ValueError, OSError, TypeError, IndexError, KeyError, OverflowError, subprocess.CalledProcessError) as exc:
         cli.error(str(exc))
 

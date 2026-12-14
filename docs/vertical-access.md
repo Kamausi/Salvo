@@ -4,7 +4,7 @@ Choose a local match and look for the paired gold chevrons on the minimap. They 
 
 | District | Playable buildings | Street entrances | Upper levels | Glazed openings | Native rows in local mode 0 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Vellara Old Town | 22 | 42 | 22 | 22 | 670 |
+| Vellara Old Town | 22 | 42 | 22 | 28 | 674 |
 | Ferro Yard | 8 | 16 | 8 | 60 | 538 |
 
 The last column comes from `sim_box_count()` at the start of a local player match. It includes reserved rows for original structures. Other modes can allocate extra obstacles. For the full nine-location checklist and open checks, see the [map review register](map-reviews.md).
@@ -38,7 +38,7 @@ The mirrored clock-office entries shift 1.397 m along the original facades to me
 
 ## What can change during a local player match
 
-- **Windows.** Both districts allow sight and hits through the listed openings from either side. The adjacent intact wall blocks the line. A crossing shot, a nearby blast or loss of every supporting wall segment can shatter the glass. Vellara has one sheet per upper opening. Ferro’s narrow mullions share one break state per opening. Separate glass sensors sit outside the native row count. Decorative storefronts are excluded.
+- **Windows.** Both districts allow sight and hits through the listed openings from either side. The adjacent intact wall blocks the line. A crossing shot, a nearby blast or loss of every supporting wall segment can shatter the glass. Vellara has one sheet per opening. Ferro’s narrow mullions share one break state per opening. Separate glass sensors sit outside the native row count.
 - **Structure.** Each building checks its own path to ground after damage. Old Town has one roof support per lot. Once released, a roof splits into separately moving pieces. Ferro roofs have four independent sections, as do floor pieces wider and deeper than 4 m. Stair landings retain their outline. Individual steps and rails can break. Losing a step clears the building's gold chevrons. Intact-route checks apply before damage.
 - **Furnishings.** Old Town sideboards and Ferro desks, records cabinets, pallets, racks, carts, service stations and switchgear have solid footprints. They can break directly, drop with the support underneath or be struck by a falling section. Small items follow their parent fixture and share its collision. Wall-mounted boards follow their wall.
 - **Falling debris.** Progressive damage can trigger “Ceiling cracking” and a spatial strain sound before the ceiling breaks. Exposed players see “Ceiling falling · Move” on release, including a break with no prior cracking stage. The interval depends on further damage. There is no fixed grace period. Heavy falling pieces use swept contact tests at 60 Hz and can injure or kill players. An intact intervening floor provides shelter. Small chips and glass splinters are visual. Collision uses simplified boxes, so irregular edges can differ from the physical boundary.
@@ -60,11 +60,45 @@ The mirrored clock-office entries shift 1.397 m along the original facades to me
 
 For every district, start with the existing landmarks, spawn paths and objective locations. Review both approaches to a major intersection, entrances, upper floors, perimeter paths, long views and nearby surfaces. Dress work areas, thresholds and blank edges with objects that explain the location. Keep the central routes legible. Review a close crop of a real material next to the lighting target. Check foliage and wind-driven textiles where those elements occur. Record gameplay and art comparisons separately. A passed survey alone indicates no new accessible rooms.
 
+## Old Town window checks
+
+[![Bakers’ Row from two positions outside and two inside](visual-targets/frames/vellara-windows.webp)](visual-targets/frames/vellara-windows.webp)
+
+The top pair looks in, the bottom pair looks out. Each row moves the player 50 cm while keeping the same point on the glass centred. The HUD and actors are hidden for the inspection.
+
+Bakers’ Row 10 and 11, Well Street 12 and 13, and Market Street 16 and 17 each have a ground-floor pane. The sightline follows an opening in the masonry, with the same glass visible from both directions. The frames, rails and curtains stop at the edges. A shelf against solid masonry has no pane. Shutters covering solid walls stay closed. Address plates, signs and fabric trim use the town enamel atlas.
+
+Run these from the repository root. The last command requires the same browser setup as the [district walk](visual-targets/README.md#vellara-old-town-district-and-collapse-reviews).
+
+```sh
+node tools/test_vellara_layouts.cjs
+node tools/test_vellara_bays.cjs
+node tools/test_vellara_shelves.cjs
+node tools/test_windows.cjs /tmp/vellara-lines.json
+python3 tools/window_review.py --entry index.html --fixtures /tmp/vellara-lines.json --out /tmp/vellara-glass
+```
+
+Open the self-contained `windows.html` from that directory. Use the arrow keys or camera buttons to switch between the original PNGs. Add `--review` to the final command to check and repackage an existing capture. Both pairs on Bakers’ Row move the eye sideways by half a metre. Objects in the room must shift relative to the frame. The reverse pair looks out at the same street. Check the curtain edges against the reveal, then compare the two solid facades. The renderer test also verifies the glass material, ownership and clearance of all 70 openings.
+
+Use `--all-shops` for the full street walk. The first four stops check parallax in the west bakery. The next ten pair the street and room views of each remaining window, facing the same spot on the glass from opposite sides. The last two show open shelves against solid masonry. Use a separate directory for each run. Add `--rain` to check wet glazing and exterior reflections.
+
+```sh
+python3 tools/window_review.py --entry index.html --all-shops --out /tmp/vellara-shop-walk
+```
+
+To reproduce the comparison above from the verified captures, run the following in Bash with ImageMagick 7.
+
+```sh
+magick montage /tmp/vellara-glass/0-vellara-view{1,2,3,4}.png \
+  -geometry '800x450+2+2' -tile 2x2 -background '#121619' -quality 92 \
+  docs/visual-targets/frames/vellara-windows.webp
+```
+
 ## Scope and compatibility
 
 A structure is an in-bounds permanent building in Classic's collision table. Rows of scenery beyond the map boundary have no walkable footprint. Pier 07 and Sublevel Five have separate worlds. This table covers local Classic matches and their Theater recordings. It describes player traversal. The supplied simulation's bot navigation has no authored multi-floor routes.
 
-New local player matches record `cascade=1` and `floorplan=storeys-1` with `fracture=2` in Old Town or `fracture=1` in Ferro. Theater uses the map and the recorded flags to rebuild the layout. A fracture recording without `cascade` keeps its original immediate release, gravity and collision response. The server reader rejects local layout and collapse flags. Spectator starts and older recordings with only the floor plan retain fixed stairs and the earlier mode 0 layouts of 664 rows in Old Town and 494 in Ferro. These layouts have no structural collapse. Recordings without a floor plan and remote matches keep the original geometry. The dedicated host is distributed separately.
+New local player matches record `cascade=1` and `floorplan=storeys-1` with `fracture=3` in Old Town or `fracture=1` in Ferro. Theater uses the map and the recorded flags to rebuild the layout. Old Town recordings with `fracture=2` retain the 22 upper panes and original stair treads. Revision 3 keeps the route endpoints, removes 14 risers across straight flights and uses 18 additional wall segments to cut six openings. The busiest layout, Holdout, uses 678 of 700 native rows. A fracture recording without `cascade` keeps its original immediate release, gravity and collision response. The server reader rejects local layout and collapse flags. The local Old Town menu tour also uses the new shop windows. Earlier recordings with only the floor plan retain the fixed mode 0 layouts of 664 rows in Old Town and 494 in Ferro. Ferro also uses its fixed layout in the menu. These fixed layouts have no structural collapse. Recordings without a floor plan and remote matches keep the original geometry. The dedicated host is distributed separately.
 
 ## Timing a collapse
 

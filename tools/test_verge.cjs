@@ -27,7 +27,7 @@ for(const name of [
   'rivieraSurfaces','rivieraShell','buildRoom','roomFront','rivieraEndWall','towerFace','dressBay',
   'vellaraDrain','vellaraStreetPlate','roofFor','vellaraEaves','rivieraFacadeAtlas','valeGarden',
   'vellaraStreet','vellaraEntries','vellaraWallStrip','crossesBay','rivieraPane','rivieraShutter',
-  'valeGeraniums','parishService','parishFooting','shippingCase','vellaraColumn','rivieraLoggia',
+  'valeGeraniums','parishService','parishFooting','shippingCase','vellaraCover','vellaraColumn','rivieraLoggia',
   'piazzaEarth','stall','fountain','cart','barrel','tree','groveSpray','vellaraWashing','rivieraTownHorizon'
 ])ctx[name]=()=>{};
 for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','hedgeDepth','NEEDLE_DEPTH','FROND_DEPTH'])
@@ -234,3 +234,20 @@ const rainy=run(0,1).worldGroup.children[0];
 assert.equal(digest(rainy),digest(dry),'Plant batch changed across map/weather switch');
 assert.notEqual(shaders(rainy,true),key,'Rain reused dry shader');
 console.log('Vellara verge OK: '+result+', 1 batch. Other 6 maps clear.');
+
+// A control wall can grow the same small plants, but its display rack
+// reserves the full height for real merchandise. Keep the scatter stable.
+const plantJoint=vm.runInNewContext([
+  part('function rng32(', '\n'), 'let grow;',
+  section(verge,'  function joint(f,p,c,half){','  return {get depth()'),
+  `(spans)=>{
+    const samples=[];
+    grow=(...entry)=>samples.push(entry);
+    joint({nx:1,nz:0,yaw:0,openings:[],shopSpans:spans},{i:13,h:3},0,1.55);
+    return samples;
+  }`
+].join('\n'),{fpoint:(f,u,z)=>[u,z],exposed:()=>true});
+const open=plantJoint(),rack=plantJoint([[0,1.2]]);
+assert(open.some(([name])=>name==='ivy'));
+assert.deepEqual(rack,open.filter(([name])=>name!=='ivy'));
+assert.deepEqual(plantJoint([[4,.5]]),open);

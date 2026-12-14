@@ -1,3 +1,52 @@
+// The lamp mesh, the patch traced offline and the warm pool on the floor
+// share a single mount. A missing beam leaves no residual light.
+function vellaraRafterPlan(room,storey){
+  const b=room.box,t=room.thickness,{floor,level,top}=storey;
+  if(top-floor<2.43||Math.min(b.w,b.d)<2.1)return;
+  const alongX=room.edge.endsWith("x"),sign=room.edge[0]==="+"?1:-1;
+  const f=face("lintel",b.cx,b.cz,alongX?0:1,alongX?1:0,alongX?b.w:b.d);
+  const width=f.W-2*t,depth=(alongX?b.d:b.w)-2*t;
+  const span=room.stairZone;
+  const clear=!span?width:width-(alongX?span.x1-span.x0:span.z1-span.z0);
+  const center=(alongX?-sign:sign)*(width-clear)/2;
+  const rows=Math.max(2,Math.round(depth/1.79));
+  const slabs=level===room.levels.length-1?room.roofs:room.parts.filter(p=>p.role==="floor"&&Math.abs(p.y0-top)<.002);
+  const beamH=Math.min(.144,top-floor-2.416);
+  if(beamH<.044)return;
+  const row=Math.floor(rows/2),out=depth*((row+.5)/rows-.5);
+  const [x,z]=fpoint(f,center,out);
+  const mount=top-beamH-.018,drop=Math.min(.81,mount-floor-2.39);
+  const pendant=top-floor>=2.85&&clear>=2.58&&drop>=.15 ?
+    {x,y:mount-drop-.139,z,row,mount,drop}:null;
+  return {b,top,alongX,f,depth,center,clear,rows,slabs,beamH,pendant};
+}
+
+function vellaraCrust(){
+  if(!MAT.vellaraCrust){
+    const r=rng32(9371);
+    const crust=canvasTex(256,256,(g,w,h)=>{
+      g.fillStyle="#e4a25e";g.fillRect(0,0,w,h);
+      // Mottled flour patches, toasted blisters and the smaller pores.
+      for(let i=0;i<135;i++){
+        const a=w*r(),b=h*r(),size=3+23*r();
+        const patch=g.createRadialGradient(a,b,0,a,b,size);
+        patch.addColorStop(0,i%3?"#ffecbf6d":"#7f351666");
+        patch.addColorStop(1,"#f5d9a400");g.fillStyle=patch;
+        g.fillRect(a-size,b-size,size*2,size*2);
+      }
+      for(let i=0;i<5400;i++){
+        g.fillStyle=i%4?"#fff5d36b":"#5a230f70";
+        g.fillRect(w*r(),h*r(),.55+r(),.7+1.15*r());
+      }
+    });
+    const relief=reliefMaps(crust,.78,.65,.97);
+    MAT.vellaraCrust=std({map:crust,normalMap:relief.n,roughnessMap:relief.r});
+    SHARED_MATS.add(MAT.vellaraCrust);
+    for(const tex of [crust,relief.n,relief.r])SHARED_TEX.add(tex);
+  }
+  if(!BK.vellaraCrust)BK.vellaraCrust=new Batch();
+}
+
 // Dressing for the old town. All dimensions are in wall coordinates in metres.
 // Keep the walkable centres and the reveals completely free. The only deep
 // pieces are the existing, physically solid sideboards.
@@ -114,29 +163,7 @@ const vellaraFurnishings=(()=>{
       MarketProduce.counter(cx,base,cz,seed,bread?null:choose(["citrus","lemon","apple"]));
       if(!bread)return;
 
-      if(!MAT.vellaraCrust){
-        const r=rng32(9371);
-        const crust=canvasTex(256,256,(g,w,h)=>{
-          g.fillStyle="#e4a25e";g.fillRect(0,0,w,h);
-          // Mottled flour patches, toasted blisters and the smaller pores.
-          for(let i=0;i<135;i++){
-            const a=w*r(),b=h*r(),size=3+23*r();
-            const patch=g.createRadialGradient(a,b,0,a,b,size);
-            patch.addColorStop(0,i%3?"#ffecbf6d":"#7f351666");
-            patch.addColorStop(1,"#f5d9a400");g.fillStyle=patch;
-            g.fillRect(a-size,b-size,size*2,size*2);
-          }
-          for(let i=0;i<5400;i++){
-            g.fillStyle=i%4?"#fff5d36b":"#5a230f70";
-            g.fillRect(w*r(),h*r(),.55+r(),.7+1.15*r());
-          }
-        });
-        const relief=reliefMaps(crust,.78,.65,.97);
-        MAT.vellaraCrust=std({map:crust,normalMap:relief.n,roughnessMap:relief.r});
-        SHARED_MATS.add(MAT.vellaraCrust);
-        for(const tex of [crust,relief.n,relief.r])SHARED_TEX.add(tex);
-        BK.vellaraCrust=new Batch();
-      }
+      vellaraCrust();
       if(!stock.baking){
         // A folded tea towel follows the inner taper, with two woven stripes.
         const towel=new THREE.PlaneGeometry(1,1,48,24);
@@ -259,28 +286,92 @@ const vellaraFurnishings=(()=>{
       }
     }
 
-    function clock(size,level){
-      const s=size/1.43, axis=.61, high=level===2;
-      const steel="#333431",oil="#211f1b",edge="#b69668",verdigris="#536253",cast="#745338";
-      const strut=(x,y,z,w,h,d,c,m="metal",a=0)=>block(x*s,y*s,z,w*s,h*s,d,c,m,a);
-      const bolt=(x,y,z,r,c=steel)=>post(x*s,y*s,z,r*s,.009,c,"z");
+    function clock(size,level,height,east){
+      // Distances in the elevation follow the gear module. The frame reaches
+      // from the deck to just below the ceiling joists on each landing.
+      const s=Math.min(size/1.43,(height-1.25)/1.26),axis=.61,high=level===2;
+      const foot=((level?0:.017)-1.01)/s,head=(height-1.21)/s;
+      const steel="#434039",oil="#201d19",edge="#f6d59a",verdigris="#51665c",cast="#996c42";
+      const alloy="vellaraClockwork";
+      // A shared tile of bruised gunmetal and lathe scratches. Material
+      // relief provides micro-normals and roughness as well as the colour.
+      freightMaterial(alloy,256,256,(g,w,h)=>{
+        const rand=rng32(1903),im=g.createImageData(w,h),d=im.data;
+        const grain=Float32Array.from({length:h},()=>rand()*15-8);
+        const stain=Float32Array.from({length:1024},()=>rand());
+        function cloud(x,y,n){
+          const a=x|0,b=y|0;
+          const row=j=>stain[(j&n)*32+(a&n)]*(1-x+a)+stain[(j&n)*32+((a+1)&n)]*(x-a);
+          return row(b)*(1-y+b)+row(b+1)*(y-b);
+        }
+        for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+          const pits=rand(),age=.58*cloud(x/32,y/32,7)+.42*cloud(x/8,y/8,31);
+          const oxide=Math.max(0,age+.14*pits-.66);
+          const tone=231+grain[y]+38*(pits-.5)-64*(age-.5)-(pits<.024?58:0);
+          d[i]=tone-242*oxide;d[i+1]=tone-100*oxide;d[i+2]=tone+42*oxide;d[i+3]=255;
+        }
+        g.putImageData(im,0,0);
+        for(let i=0;i<1200;i++){
+          g.fillStyle=i%3?"#43241642":"#fff8d582";
+          g.fillRect(rand()*w,rand()*h,1+rand()**3*37,.25+rand()*.65);
+        }
+      },.21,.51,.47);
+      MAT[alloy].envMap=MAT.metal.envMap||null;
+      MAT[alloy].envMapIntensity=.83;
+      const strut=(x,y,z,w,h,d,c,a=0)=>block(x*s,y*s,z,w*s,h*s,d,c,alloy,a);
+      const bolt=(x,y,z,r,c=steel)=>post(x*s,y*s,z,r*s,.009,c,"z",alloy);
       // Cache turned profiles in wall coordinates. The wall can contract
       // in width and height but the available depth is fixed at 180 mm.
       function lathe(key,x,y,z,profile,c,segments=20){
         const g=stock[key]??=new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),segments);
-        add("metal",g,x*s,y*s,z,c,{sx:s,sy:1,sz:s,rx:tau/4});
+        add(alloy,g,x*s,y*s,z,c,{sx:s,sy:1,sz:s,rx:tau/4});
       }
-      const bush=(x,y,z,r,c)=>post(x*s,y*s,z,r*s,.014,c,"z");
+      const bush=(x,y,z,r,c)=>post(x*s,y*s,z,r*s,.014,c,"z",alloy);
+      // Ease the front corners of the trestle, map the long grain along
+      // each cut and darken the timber where iron straps bear on it.
+      function timber(x,y,z,w,h,d,row,vertical=false){
+        const a=s*(vertical?w:h)/2,b=d/2,len=s*(vertical?h:w);
+        const section=new THREE.Shape();
+        section.moveTo(-a,b);section.lineTo(-a,-b+.006);section.lineTo(-a+.006,-b);
+        section.lineTo(a-.006,-b);section.lineTo(a,-b+.006);section.lineTo(a,b);section.closePath();
+        const g=new THREE.ExtrudeGeometry(section,{depth:len,bevelEnabled:false,steps:Math.ceil(len*9)});
+        g.rotateX(-tau/4).translate(0,-len*.5,0);
+        const {position:p,normal:n,uv}=g.attributes;
+        const l=g.userData.hearthLight=new Float32Array(p.count);
+        for(let i=0;i<p.count;i++){
+          const t=p.getY(i),end=Math.abs(n.getY(i))>.5,side=Math.abs(n.getX(i))>.8;
+          const transverse=side?p.getZ(i)/b:p.getX(i)/a;
+          uv.setXY(i,(end?p.getZ(i):t)*.52+row*.39,(row+.5+.43*transverse)/16);
+          const dist=vertical?Math.abs(Math.abs(t/s+y-.63)-.539):len/2-Math.abs(t);
+          l[i]=(1-.62*Math.exp(-dist*19))*(p.getZ(i)<0?.48:1.12);
+        }
+        add("vellaraBoards",g,x*s,y*s,z,east?"#eacfa7":"#f8e2bf",{rz:vertical?0:tau/4});
+      }
+      const px=.46,py=.967,cx=px+.081;
+      timber(0,1.169,.058,1.41,.109,.112,level*3);
+      // The lower crossbeam has an open mortise for the falling weight line.
+      timber((cx-.724)/2,.091,.058,.686+cx,.118,.112,level*3+1);
+      timber((cx+.724)/2,.091,.058,.686-cx,.118,.112,level*3+2);
+      strut(cx,.091,.032,.046,.116,.051,steel);
       for(const k of [-1,1]){
-        strut(k*.608,.63,.033,.083,1.25,.063,"#936843","valeTimber");
-        strut(0,.63+k*.539,.057,1.41,.097,.106,"#a97a50","valeTimber");
-        strut(0,.63+k*.486,.064,1.37,.011,.102,steel);
+        const x=k*.642;
+        timber(x,(head+foot)/2,.069,.094,head-foot,.072,11+level+k,true);
+        for(const h of [head-.115,foot+.154]){
+          strut(x,h,.057,.103,.08,.113,steel);
+          bolt(x,h,.117,.019,cast);
+        }
+        strut(x,foot+.037,.072,.129,.074,.133,steel);
+        strut(x,foot+.085,.072,.113,.018,.107,verdigris);
+        strut(x,head-.022,.061,.114,.044,.119,steel);
         for(const t of [-1,1]){
-          const x=k*.608,y=.63+t*.539;
-          strut(x,y,.114,.054,.147,.008,"#49453c");
-          bush(x,y,.122,.023,oil);
-          bolt(x,y,.132,.015,edge);
-          strut(x,y,.137,.021,.003,.002,oil,"metal",k*t*.72);
+          const y=.63+t*.539;
+          strut(x,y,.118,.077,.207,.009,steel);
+          for(const q of [-1,1]){
+            const yy=y+q*.067;
+            bush(x,yy,.126,.021,oil);
+            bolt(x,yy,.137,.014,cast);
+            strut(x,yy,.142,.02,.003,.002,oil,k*t*.72);
+          }
         }
       }
       // Sample involute flanks from the base circle through the pitch
@@ -299,7 +390,7 @@ const vellaraFurnishings=(()=>{
           [half(pitch),pitch],[half(tip),tip]
         ];
         const profile=flank.map(([a,r])=>[-a,r]).concat(flank.reverse());
-        const pos=[],rgb=[],indices=[],count=n*profile.length;
+        const pos=[],rgb=[],uv=[],indices=[],count=n*profile.length;
         // Separate normal seams at the chamfers. Oil collects on the
         // inner lip and at the roots, with polish on working tooth tips.
         const sections=[
@@ -319,6 +410,7 @@ const vellaraFurnishings=(()=>{
               const age=patina*(outer?.53*(1-wear):.82);
               const v=light*(outer?.64+.64*wear:1)*(.91+.09*Math.sin(197*a));
               pos.push(rho*ca,rho*sa,z);
+              uv.push((rho+z)*ca*3,(rho+z)*sa*3);
               rgb.push(v*(1-.76*age),v*(1-.24*age),v*(1+.66*age));
             }
             const p=start+i*2,q=start+((i+1)%count)*2;
@@ -327,34 +419,35 @@ const vellaraFurnishings=(()=>{
         }
         const g=new THREE.BufferGeometry();
         g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+        g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
         g.setIndex(indices);
         g.computeVertexNormals();
         g.userData.roomRadiance=new Float32Array(rgb);
         return stock[key]=g;
       }
-      const main=high?40:44,pinion=high?24:20;
+      const main=high?36:level?44:42,pinion=64-main;
       const left=-.214,right=left+(main+pinion)*modulePitch/2;
       function wheel(x,n,phase,tint,large){
         const r=n*modulePitch/2,reach=r-(large?.054:.041);
         const z=.12;
-        strut(x,.63,.037,.081,1.04,.058,steel);
-        strut(x,axis,.073,.166,.165,.037,"#45443e");
+        strut(x,.63,.017,.081,1.04,.026,steel);
+        strut(x,axis,.043,.092,.092,.048,"#45443e");
         for(const k of [-1,1]){
-          strut(x,axis+k*.438,.068,.131,.095,.042,cast);
-          bolt(x,axis+k*.438,.092,.018,steel);
+          strut(x,axis+k*.438,.052,.131,.095,.051,cast);
+          bolt(x,axis+k*.438,.081,.018,steel);
         }
         // Only the main arbor carries a deep, cable-wound drum.
-        if(large){
+        if(large&&!high){
           lathe("clockDrum",x,axis,.065,[[.064,-.031],[.177,-.031],[.18,-.026],
             [.18,-.021],[.157,-.018],[.157,.016],[.18,.019],[.18,.025],[.176,.028],[.061,.028]],cast,36);
           for(let i=0;i<6;i++)
             lathe("clockWinding",x,axis,.048+i*.006,[[.157,-.003],[.163,-.002],[.163,.001],[.157,.003]],i%2?oil:"#41392f",36);
         }
-        add("metal",rim(n),x*s,axis*s,z,tint,{sx:s,sy:s,sz:1,rz:phase*tau/n});
+        add(alloy,rim(n),x*s,axis*s,z,tint,{sx:s,sy:s,sz:1,rz:phase*tau/n});
         const arms=large?high?8:6:5;
         for(let i=0;i<arms;i++){
           const a=(i+.18+phase)*tau/arms,dx=Math.cos(a),dy=Math.sin(a);
-          const rib=(p,w,h,d,depth,col)=>strut(x+dx*p,axis+dy*p,depth,w,h,d,col,"metal",a);
+          const rib=(p,w,h,d,depth,col)=>strut(x+dx*p,axis+dy*p,depth,w,h,d,col,a);
           rib(reach/2,reach+.005,large?.033:.025,.023,z,tint);
           rib(reach/2,reach-.01,.009,.006,z+.013,edge);
           rib(reach-.008,.021,large?.056:.036,.028,z,cast);
@@ -372,36 +465,118 @@ const vellaraFurnishings=(()=>{
           bolt(x+.05*Math.cos(a),axis+.05*Math.sin(a),.146,.006,oil);
         }
       }
-      wheel(left,main,0,high?"#b28a53":"#a0764a",true);
-      wheel(right,pinion,.5,high?"#805f42":"#b58e58",false);
-      // Braced front bearing and a short winding crank on the pinion.
-      strut(left,.366,.155,.04,.485,.02,steel);
-      strut(left,.163,.141,.128,.047,.05,verdigris);
-      for(const k of [-1,1])bolt(left+.046*k,.163,.17,.012,cast);
-      strut(right+.043,axis-.074,.164,.175,.018,.012,"#644d38","metal",-tau/6);
-      bolt(right+.086,axis-.148,.174,.017,oil);
-      // The return line leaves the sheave tangentially and terminates
-      // at the weight eye. Collars break up the mass of the turned weight.
-      const px=.491,py=.978,cx=px+.081,cy=high?.421:.286;
-      strut(px,1.045,.064,.048,.214,.039,steel);
-      post(px*s,py*s,.099,.025*s,.103,oil,"z");
-      lathe("clockSheave",px,py,.119,[[.018,-.015],[.08,-.015],[.086,-.012],[.086,-.006],
-        [.076,-.003],[.076,.003],[.086,.006],[.086,.012],[.08,.015],[.018,.015]],cast,24);
-      bolt(px,py,.152,.014,edge);
-      const cable=(x,lo)=>post(x*s,(lo+py)*s/2,.119,.004,(py-lo)*s,"#413324");
-      cable(cx,cy+.132);
-      cable(px-.081,axis+(pinion*modulePitch/2-.029));
-      hoop(cx*s,(cy+.118)*s,.119,.018*s,steel);
-      const weight=stock.clockWeight??=new THREE.LatheGeometry([
-        [0,-.104],[.038,-.104],[.047,-.095],[.047,-.082],[.043,-.077],[.043,.074],
-        [.048,.08],[.048,.094],[.027,.102],[.01,.108],[0,.108]
-      ].map(p=>new THREE.Vector2(...p)),20);
-      add("metal",weight,cx*s,cy*s,.119,"#846443",{sx:s,sy:s,sz:s});
-      for(const k of [-1,1]){
-        post(cx*s,(cy+k*.077)*s,.119,.047*s,.008*s,edge);
-        post(cx*s,(cy+k*.064)*s,.119,.044*s,.005*s,oil);
+      wheel(left,main,0,high?"#e1b266":"#cc9755",true);
+      wheel(right,pinion,.5,high?"#b78051":"#e8bb73",false);
+      if(high){
+        // Escapement landing. A long brass rod runs in front of the
+        // great wheel. Its bob clears the wall rail, and a blued steel
+        // point reads off the beat arc under the bob.
+        const bob=-.424/s,r=axis+.718/s;
+        strut(left,(axis+bob)/2,.154,.018,axis-bob,.014,edge);
+        for(const y of [axis-.096,bob+.17,bob+.20]){
+          strut(left,y,.152,.037,.031,.024,cast);
+          bolt(left,y,.167,.008,steel);
+        }
+        lathe("clockBob",left,bob,.126,[[.008,-.033],[.096,-.029],[.135,-.018],
+          [.15,-.007],[.152,.004],[.149,.012],[.143,.015],[.141,.011],
+          [.132,.012],[.128,.019],[.074,.034],[.03,.038],[.008,.038]],"#e8ac55",44);
+        bush(left,bob,.164,.022,oil);
+        bolt(left,bob,.174,.014,edge);
+        strut(left,(bob-.718/s)/2,.122,.015,.294/s,.014,steel);
+        for(const y of [bob-.156,bob-.171])strut(left,y,.124,.048,.012,.031,edge);
+        const span=Math.asin(.272/r);
+        const arc=new THREE.RingGeometry(r-.045,r+.043,32,1,-tau/4-span,2*span);
+        add(alloy,arc,left*s,axis*s,.081,edge,{sx:s,sy:s});
+        for(let i=-12;i<=12;i++){
+          const a=i*span/12,x=left+r*Math.sin(a),y=axis-r*Math.cos(a);
+          strut(x,y,.084,i%4?.003:.006,i%4?.023:.054,.004,oil,a);
+          if(Math.abs(i)===12){
+            strut(x,y,.042,.068,.093,.077,steel);
+            bolt(x,y,.091,.012,cast);
+          }
+        }
+        // An anchor with two inclined pallet shoes above the escape
+        // wheel, hung from the upper trimmer.
+        strut(right,1.052,.042,.077,.246,.077,steel);
+        post(right*s,.961*s,.113,.022*s,.093,cast,"z",alloy);
+        for(const k of [-1,1]){
+          strut(right+.069*k,.921,.15,.17,.026,.017,"#b17e48",-k*.51);
+          strut(right+.136*k,.841,.15,.025,.09,.019,steel,k*.35);
+          strut(right+.148*k,.806,.13,.019,.038,.052,edge,k*.35);
+        }
+        bush(right,.961,.163,.024,steel);
+        bolt(right,.961,.173,.01,edge);
+      }else{
+        // Ground handwheel and first landing winding key. Both arbors
+        // have a fixed front bearing with a pair of splayed iron feet.
+        for(const k of [-1,1]){
+          strut(left+.082*k,.366,.153,.026,.512,.018,steel,k*.333);
+          strut(left+.165*k,.149,.137,.083,.058,.056,verdigris);
+          bolt(left+.165*k,.149,.169,.014,cast);
+        }
+        if(!level){
+          hoop(right*s,axis*s,.154,.224*s,cast,"wheel",alloy);
+          for(let i=0;i<4;i++){
+            const a=(i+.5)*tau/4;
+            strut(right+.112*Math.cos(a),axis+.112*Math.sin(a),.153,.224,.023,.014,cast,a);
+          }
+        }else{
+          const a=east?-2.23:-1.16;
+          const handle=(t,y,z,w,h,d,c)=>strut(right+t*Math.cos(a)-y*Math.sin(a),
+            axis+t*Math.sin(a)+y*Math.cos(a),z,w,h,d,c,a);
+          handle(.104,0,.154,.21,.031,.017,cast);
+          handle(.103,0,.164,.147,.009,.004,edge);
+          handle(.212,.042,.154,.032,.11,.021,steel);
+          handle(.212,.12,.153,.042,.121,.039,"#ab6338");
+          for(const y of [.071,.17])handle(.212,y,.153,.045,.014,.046,edge);
+        }
+        // The keeper's spare bell pull hangs in loose coils on a peg.
+        const peg=-.163/s;
+        strut(-.103,peg,.044,.112,.135,.079,steel);
+        post(-.103*s,peg*s,.112,.017*s,.123,cast,"z",alloy);
+        bolt(-.103,peg,.174,.026,edge);
+        const coil=stock.clockCoil??=new THREE.TorusGeometry(1,.066,6,36);
+        for(let i=0;i<4;i++){
+          const h=.245+.027*i;
+          add("valeTimber",coil,-.103*s,(peg-h+.022)*s,.091+i*.019,
+            i%2?"#e7c38a":"#d4a96e",{sx:(.123+i*.013)*s,sy:h*s,sz:.137,rz:.035*(i-2)});
+        }
       }
-      post(cx*s,cy*s,.119,.044*s,.032*s,verdigris);
+
+      // A continuous return: pinion barrel, hemp over the grooved pulley,
+      // line through the open mortise, eye splice and turned counterweight.
+      const cy=(high?-.648:level?-.324:-.505)/s;
+      strut(px,1.044,.037,.052,.214,.048,steel);
+      post(px*s,py*s,.083,.026*s,.095,oil,"z");
+      lathe("clockBarrel",right,axis,.08,[[.028,-.016],[.072,-.016],[.072,-.011],
+        [.059,-.008],[.059,.011],[.072,.013],[.072,.019],[.028,.019]],cast,24);
+      lathe("clockSheave",px,py,.087,[[.018,-.015],[.08,-.015],[.086,-.012],[.086,-.007],
+        [.075,-.004],[.075,.004],[.086,.007],[.086,.012],[.08,.015],[.018,.015]],cast,24);
+      bush(px,py,.108,.059,verdigris);
+      bush(px,py,.12,.036,oil);
+      bolt(px,py,.132,.017,edge);
+      const hemp="#ce9f65",reach=py-cy-.136;
+      const half=stock.clockLine??=new THREE.TorusGeometry(.081,.006,6,24,Math.PI);
+      add("valeTimber",half,px*s,py*s,.087,hemp,{sx:s,sy:s,sz:s});
+      post((px-.081)*s,(py+axis)*s/2,.087,.006*s,(py-axis)*s,hemp,"y","valeTimber");
+      const rope=new THREE.CylinderGeometry(.006*s,.006*s,reach*s,9,Math.ceil(reach*s*54),true);
+      const p=rope.attributes.position,uv=rope.attributes.uv;
+      const twist=rope.userData.hearthLight=new Float32Array(p.count);
+      for(let i=0;i<p.count;i++){
+        const t=uv.getX(i)*3+p.getY(i)*21;
+        twist[i]=.82+.31*Math.sin(t*tau);
+        uv.setXY(i,uv.getX(i),t);
+      }
+      add("valeTimber",rope,cx*s,(py-reach/2)*s,.087,hemp);
+      hoop(cx*s,(cy+.124)*s,.087,.019*s,steel);
+      for(let i=0;i<4;i++)post(cx*s,(cy+.144+i*.006)*s,.087,.011*s,.005*s,cast);
+      const weight=stock.clockWeight??=new THREE.LatheGeometry([
+        [.001,-.196],[.037,-.196],[.048,-.186],[.048,-.168],[.043,-.162],[.043,.074],
+        [.048,.08],[.048,.094],[.027,.102],[.01,.108],[.001,.108]
+      ].map(p=>new THREE.Vector2(...p)),24);
+      add(alloy,weight,cx*s,cy*s,.087,high?verdigris:cast,{sx:s,sy:s,sz:s});
+      for(const y of [-.17,-.145,.055,.08])
+        add(alloy,stock.ring,cx*s,(cy+y)*s,.087,edge,{sx:.045*s,sy:.045*s,sz:.045*s,rx:tau/4});
     }
     return {shelves,counter,clock};
   }
@@ -531,28 +706,57 @@ const vellaraFurnishings=(()=>{
   function stairReturn(room,trade){
     if(!room.edge||room.routes[0]?.length!==2)return;
     const side=(room.edge[0]==="+"?"-":"+")+room.edge[1];
-    const flight=room.parts.filter(p=>p.role==="step"&&p.y0===0)
+    const steps=room.parts.filter(p=>p.role==="step"&&p.y0===0&&p.h>=1.81)
       .map(p=>({p,f:facesOf(p).find(f=>f.id===side)}));
-    const steps=flight.filter(({p})=>p.h>=1.7);
     if(!steps.length)return;
     const center=f=>f.cx*f.tx+f.cz*f.tz;
     const lo=Math.min(...steps.map(({f})=>center(f)-f.W/2));
     const hi=Math.max(...steps.map(({f})=>center(f)+f.W/2));
-    const width=Math.min(.99,hi-lo-.118);
-    if(width<.69)return;
-    const height=width*4/3,mid=(lo+hi)/2,y=.91;
-    oasisWaterSkin("vellaraTrades",2048,1024,tradePrints,.85,0);
-    for(const {p,f} of flight)FerroOwners.withId(p.i+1,()=>{
-      // Stop the skirting at each masonry joint and cap the exposed noses.
-      fbox("valeTimber",f,0,.072,.009,f.W-.001,.112,.019,walnut,{tu:.45});
-      fbox("metal",f,0,.13,.013,f.W-.001,.009,.015,bronze);
-      fbox("valeTimber",f,0,p.h-.032,.006,f.W-.003,.057,.013,oak,{tu:.6});
-      fbox("metal",f,0,p.h-.062,.008,f.W-.004,.007,.011,brass);
-    });
+    // In the cellars the space behind this wall stores wine. A recessed
+    // pair of boarded access doors occupies the tall end of the return.
+    // Other trades keep their framed lithograph or leave the stone exposed.
+    const cellar=trade===0||trade===1||trade===3;
+    const width=Math.min(cellar?1.27:.939,hi-lo-.106);
+    if(width<.68||!cellar&&room.id%2===0)return;
+    const height=cellar?1.262:width*4/3,mid=(lo+hi)/2,y=cellar?.818:.89;
+    if(!cellar)oasisWaterSkin("vellaraTrades",2048,1024,tradePrints,.85,0);
     for(const {p,f} of steps)FerroOwners.withId(p.i+1,()=>{
       const u=mid-center(f),a=Math.max(-width/2,-f.W/2-u),b=Math.min(width/2,f.W/2-u);
       if(b-a<.0001)return;
       const span=b-a,x=u+(a+b)/2;
+      if(cellar){
+        const casing=trade===0?"#804932":trade===3?"#556765":"#775038";
+        const strip=(mat,cx,cy,w,h,out,d,c)=>{
+          const left=Math.max(a,cx-w*.5),right=Math.min(b,cx+w*.5);
+          if(right-left<.0001)return;
+          fbox(mat,f,u+(left+right)*.5,y+cy,out,right-left,h,d,c,{tu:.64,tv:1.47});
+        };
+        strip("wood",0,0,width,height,.008,.013,"#38261b");
+        const lane=width*.5-.104;
+        for(const sign of [-1,1]){
+          const jamb=sign*(width*.5-.04);
+          strip("vellaraStone",jamb,0,.08,height,.022,.039,ivory);
+          strip("valeTimber",sign*.023,0,.042,height-.087,.022,.025,walnut);
+          for(let j=0;j<4;j++){
+            const t=hash3(room.id,j,sign,42);
+            strip("valeTimber",sign*(.044+lane*(j+.5)/4),0,lane*.25-.006,height-.131,
+              .017,.018,mixHex(casing,oak,t*.49));
+          }
+          for(const sy of [-1,1]){
+            if(sign<0)strip("valeTimber",0,sy*(height*.5-.041),width-.136,.082,.027,.026,casing);
+            strip("metal",sign*(width*.5-.223),sy*.412,.281,.041,.031,.014,iron);
+            strip("metal",sign*(width*.5-.091),sy*.412,.045,.103,.033,.018,bronze);
+          }
+          // Each small fitting has a single pivot inside its leaf.
+          const cx=sign*.108;
+          if(cx>=a&&cx<b){
+            fbox("metal",f,u+cx,y,.032,.061,.1,.015,iron);
+            fput("metal",new THREE.TorusGeometry(.034,.007,5,12),f,u+cx,y-.03,.048,brass);
+            fput("metal",new THREE.SphereGeometry(.014,8,5),f,u+cx,y+.004,.043,bronze);
+          }
+        }
+        return;
+      }
       const panel=new THREE.PlaneGeometry(span,height);
       const uv=panel.attributes.uv;
       for(let i=0;i<uv.count;i++){
@@ -574,18 +778,9 @@ const vellaraFurnishings=(()=>{
   // Align the beams with the stair opening. Each length is split at an
   // actual slab boundary, so a broken floor cannot leave the joist in place.
   function rafters(room,storey,tint){
-    const b=room.box,t=room.thickness,{floor,level,top}=storey;
-    if(top-floor<2.43||Math.min(b.w,b.d)<2.1)return;
-    const alongX=room.edge.endsWith("x"),sign=room.edge[0]==="+"?1:-1;
-    const f=face("lintel",b.cx,b.cz,alongX?0:1,alongX?1:0,alongX?b.w:b.d);
-    const width=f.W-2*t,depth=(alongX?b.d:b.w)-2*t;
-    const span=room.stairZone;
-    const clear=!span?width:width-(alongX?span.x1-span.x0:span.z1-span.z0);
-    const center=(alongX?-sign:sign)*(width-clear)/2;
-    const rows=Math.max(2,Math.round(depth/1.79));
-    const slabs=level===room.levels.length-1?room.roofs:room.parts.filter(p=>p.role==="floor"&&Math.abs(p.y0-top)<.002);
-    const beamH=Math.min(.144,top-floor-2.416);
-    if(beamH<.044)return;
+    const plan=vellaraRafterPlan(room,storey);
+    if(!plan)return;
+    const {b,top,alongX,f,depth,center,clear,rows,slabs,beamH,pendant}=plan;
     for(let i=0;i<rows;i++){
       const z=depth*((i+.5)/rows-.5);
       const lo=center-clear/2,hi=center+clear/2;
@@ -611,10 +806,8 @@ const vellaraFurnishings=(()=>{
           }
         });
       }
-      if(i!==Math.floor(rows/2)||top-floor<2.85||clear<2.58)continue;
-      const [x,v]=fpoint(f,center,z);
-      const y=top-beamH-.018,drop=Math.min(.81,y-floor-2.39);
-      if(drop<.15)continue;
+      if(i!==pendant?.row)continue;
+      const {x,z:v,mount:y,drop}=pendant;
       FerroOwners.withId(FerroOwners.at(x,top+.009,v),()=>{
         const mount=(mat,g,h,c,o)=>fput(mat,g,f,center,y-h,z,c,o);
         mount("metal",stock.cylinder,.034,bronze,{sx:.062,sy:.068,sz:.062});
@@ -659,7 +852,7 @@ const vellaraFurnishings=(()=>{
         FerroOwners.withId(FerroOwners.at(x,floor+1.61,z),()=>{
           if(work==="clock"){
             const width=Math.min(w,1.74);
-            fittings(f,u,floor+1.01,rand).clock(width,level);
+            fittings(f,u,floor+1.01,rand).clock(width,level,top-floor,room.id===25);
             return;
           }
           const mode=accent?(ground==="wine"?"jar":"books"):

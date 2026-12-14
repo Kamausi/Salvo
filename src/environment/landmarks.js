@@ -42,11 +42,61 @@ function rivieraDial(fa,y,r) {
   fput("plain",new THREE.CircleGeometry(.066,12),fa,0,y,.19,"#b3823b");
 }
 
+// The painted face of each blade tilts down towards the street. Its tucked
+// return closes the gap to the next one. Grain runs along the blade.
+function vellaraLouvres(width,height,count,depth) {
+  const g=new THREE.PlaneGeometry(width,height,1,2*count);
+  const {position:p,uv}=g.attributes,shade=g.userData.hearthLight=new Float32Array(p.count);
+  const pitch=height/count;
+  for(let i=0;i<p.count;i++){
+    const row=i>>1,lip=row%2;
+    const y=pitch*((row>>1)+lip*.86);
+    p.setY(i,height*.5-y);
+    p.setZ(i,lip*depth);
+    uv.setXY(i,y/.52,(i%2)*width/.98+.09);
+    shade[i]=lip?1.24:.36;
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// Fixed louvres are separate from the open bell chamber above and the
+// glazed lookout between them. Attach each complete cassette to its pier.
+function vellaraLancet(f,u,sill,width,rise) {
+  const r=width*.5,y=sill+rise*.5,spring=sill+rise;
+  const [x,z]=fpoint(f,u,-.03),wear=hash3(x,y,z,701);
+  const enamel=mixHex("#46615a","#938472",.17+.33*wear);
+  const rim=mixHex(enamel,"#d5b889",.29);
+  FerroOwners.withId(FerroOwners.at(x,y,z),()=>{
+    fput("valeTimber",vellaraLouvres(width-.065,rise-.105,10,.042),f,u,y,.052,enamel);
+    for(const s of [-1,1]){
+      fbox("valeTimber",f,u+s*(r-.017),y,.077,.034,rise,.079,rim,{stretch:true});
+      fbox("valeTimber",f,u,y+s*(rise*.5-.027),.076,width-.067,.054,.077,rim);
+      const v=y+s*rise*.383;
+      fbox("metal",f,u,v,.116,width-.008,.02,.014,"#433c30");
+      for(const end of [-1,1])
+        fput("metal",new THREE.SphereGeometry(.008,6,4),f,u+end*(r-.018),v,.123,"#bb9463");
+    }
+    // Fan cap, held by an arched hoop and a brass hub.
+    const cap=new THREE.CylinderGeometry(r,r,.074,18,1,false,-Math.PI/2,Math.PI);
+    fput("valeTimber",cap,f,u,spring,.035,enamel,{rx:-Math.PI/2});
+    fput("metal",new THREE.RingGeometry(r-.024,r,18,1,0,Math.PI),f,u,spring,.074,"#796344");
+    for(let j=1;j<6;j++){
+      const a=j*Math.PI/6;
+      fbox("valeTimber",f,u+.5*r*Math.cos(a),spring+.5*r*Math.sin(a),.081,
+        r-.028,.016,.022,rim,{rz:a});
+    }
+    const hub=new THREE.CylinderGeometry(.048,.045,.029,12,1,false,-Math.PI/2,Math.PI);
+    fput("metal",hub,f,u,spring,.085,"#c29251",{rx:-Math.PI/2});
+  });
+}
+
 // A radial arch of cut stones frames either a bronze bell or a shuttered lancet.
 function rivieraArch(fa,u,sill,width,rise,bell) {
   const r=width/2, spring=sill+rise, surround=bell?.146:.097, dark="#282825";
   fbox("plain",fa,u,sill+rise/2,.022,width,rise,.04,dark);
-  fput("plain",new THREE.CircleGeometry(r,18,0,Math.PI),fa,u,spring,.043,dark);
+  if(MAPID===0&&!bell)vellaraLancet(fa,u,sill,width,rise);
+  else fput("plain",new THREE.CircleGeometry(r,18,0,Math.PI),fa,u,spring,.043,dark);
   for(const s of [-1,1]){
     const x=u+s*(r+surround/2);
     fbox("stone",fa,x,sill+rise/2,.08,surround,rise,.17,"#e4d2ae",{tu:1.26});
@@ -66,7 +116,7 @@ function rivieraArch(fa,u,sill,width,rise,bell) {
     fput("metal",casting,fa,u,spring-.301,.157,"#b69a5e");
     fput("metal",new THREE.SphereGeometry(.069,9,6),fa,u,spring-.626,.165,"#705a3d");
     for(const s of [-1,1])fbox("metal",fa,u+s*.212,spring+.035,.168,.067,.136,.032,"#716952");
-  }else{
+  }else if(MAPID!==0){
     for(let k=0;k<5;k++)fbox("wood",fa,u,sill+.16+k*.22,.076,width*.94,.094,.066,"#b99972",{rx:.2});
     fbox("metal",fa,u,spring-.32,.117,.036,rise+.12,.027,"#57544d");
   }

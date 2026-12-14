@@ -298,11 +298,14 @@ function vellaraStonework(group,aoAt){
   receiver("vellara-rosa-dei-venti",g,true);
   const points=[],index=[],colors=[],coords=[];
   const steps=Math.ceil(4*HALF);
-  for(const sign of [-1,1])for(let row=0;row<=steps;row++){
+  // The access streets drain along the perimeter facades. Reverse the
+  // dressed edge there, with the iron intake under the downpipe outlets.
+  for(const sign of [-1,1])for(const outer of [false,true])for(let row=0;row<=steps;row++){
     const z=sign*(-HALF+row*2*HALF/steps);
     for(let col=0;col<=3;col++){
-      const x=sign*(5.21+col*.26),k=aoAt(x,z);
-      points.push(x,.009,z);coords.push(col/3,z/3.95);
+      const x=sign*(outer?HALF-.78+col*.26:5.21+col*.26),k=aoAt(x,z);
+      points.push(x,.009,z);
+      coords.push(outer?1-col/3:col/3,z/3.95+(outer?sign*.29:0));
       colors.push(.81*k,.81*k,.81*k);
       const i=points.length/3-1;
       if(col&&row)index.push(i-5,i-1,i,i-5,i,i-4);

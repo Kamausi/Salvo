@@ -223,6 +223,25 @@ function vellaraRoomPrints(g,w,h){
       words(["T","1","2","3"][(i-16)>>1],gold,right?39:217,44,34,30);
       g.translate(right?207:49,32);g.scale(right?1:-1,1);
       fill(paper,-22,-2,43,4);shape(paper,[[22,0],[7,-10],[7,10]]);
+    }else if(i===14||i===15){
+      // Two spare atlas strips hold eight torn delivery slips. The ink
+      // and faded stamps use the very same stock as the street lithographs.
+      for(let j=0;j<4;j++){
+        const left=j*64,dye=(i+j)%2?"#365460":"#97372d";
+        fill(j===1?"#c7d3b0":i===14?paper:"#ddba90",left,0,64,64);
+        fill(dye,left+5,6,54,1);
+        words(["VELLARA","AGRUMI","MERCATO","CONSEGNA"][j],dye,left+32,15,8,47);
+        fill(dye,left+5,18,54,1);
+        for(let row=0;row<5;row++){
+          fill("#86674999",left+6,25+row*6,50,.55);
+          const len=5+seed()*24;
+          for(let k=0;k<len;k++)fill("#403127bf",left+8+k,21+row*6+seed()*2,.81,1.1+seed());
+          fill(dye,left+48,22+row*6,seed()*8,1);
+        }
+        g.strokeStyle=dye;g.lineWidth=1.2;
+        g.beginPath();g.arc(left+39,47,9,0,tau);g.stroke();
+        words("V",dye,left+39,51,9,11);
+      }
     }else if(VELLARA_EXITS[i]){
       words(VELLARA_EXITS[i][1],paper,128,41,25,212);
       for(const x of [16,240])oval(gold,x,32,3,3);
@@ -260,7 +279,7 @@ function vellaraOpalLamp({run:{f,u},y}){
   }
 }
 
-function vellaraRoomWindow(f,d,trim){
+function vellaraRoomWindow(f,d,trim,floor){
   const {u,width,bottom,top}=d,h=top-bottom;
   const space=f.W*.5-Math.abs(u)-width*.5;
   const jamb=Math.min(.075,space-.006);
@@ -270,35 +289,7 @@ function vellaraRoomWindow(f,d,trim){
   }
   fbox("wood",f,u,top+.037,.019,width+2*jamb,.074,.038,"#dec9b0",{tu:1.35});
   fbox("vellaraStone",f,u,bottom-.037,.029,width+2*jamb,.074,.058,trim,{tu:1.33});
-  // Drawn-back linen catches the reveal light. At the tie the pleats
-  // compress against the wall, with no fabric crossing the clear opening.
-  for(const s of [-1,1]){
-    const edge=width*.5+.081;
-    const w=Math.min(.26,f.W*.5-s*u-edge-.04);
-    if(w<.15||h<.68)continue;
-    const linen=new THREE.PlaneGeometry(w,h,16,8);
-    const {position:p,uv}=linen.attributes;
-    const gain=new Float32Array(p.count);
-    for(let i=0;i<p.count;i++){
-      const a=uv.getX(i),b=uv.getY(i);
-      const fold=Math.cos(8*Math.PI*a+.4*b);
-      const tie=(1-Math.min(1,Math.abs(.25-b)*2.4))**2;
-      p.setXYZ(i,p.getX(i)*(1-.76*tie),p.getY(i)+.009*fold+.026*b,.012*fold*(1-.71*tie));
-      gain[i]=.875+.17*fold-.15*tie;
-    }
-    const center=u+s*(edge+w*.5),[x,z]=fpoint(f,center,.032);
-    linen.rotateY(f.yaw).translate(x,bottom+.5*h,z);
-    linen.computeVertexNormals();linen.userData.hearthLight=gain;
-    const bid=FerroOwners.at(x,top+.022,z);
-    vellaraLinen();
-    // Row 6 of 8 is the brass tie. Both it and the header stay fixed.
-    SalvoCloth.pattern(linen,{material:MAT.vellaraLinen,color:"#f3dfba",
-      wind:.48,seed:17*x+9*z+top,tieRow:6,partIds:bid?[bid-1]:[]});
-    FerroOwners.withId(bid,()=>{
-      fbox("metal",f,center,bottom+.25*h,.041,w*.32,.035,.012,"#986b3a");
-      fbox("metal",f,center,top+.022,.023,w+.027,.028,.042,"#665440");
-    });
-  }
+  vellaraCurtains(f,d,floor);
 }
 
 function vellaraRoomDoor(f,d,limit,trim){
@@ -418,32 +409,255 @@ function vellaraRoomGallery(storey,trade){
   vellaraRoomPanel(f,u,middle,.045,width,height,level?(trade+level*3)%8:trade,true);
 }
 
-// Rake the paint and rail along the actual flight. The two tower turns and
-// the tanners' returns each have a second flight on the divider, at a smaller
-// rise than the straight stairs. No duplicate stair dimensions live here.
+// Build in the plane of the wall. Shearing the profile instead of rotating
+// whole stringers leaves vertical ends at every removable tread joint.
+function vellaraRakingBoard(f,u,out,width,depth,lo,hi,height,mat,color,clip=-Infinity){
+  const geo=new THREE.BoxGeometry(width,height,depth);
+  const {position:p,uv}=geo.attributes;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),fall=lo+(hi-lo)*(x/width+.5);
+    const y=Math.max(clip,fall+p.getY(i)-height*.5);
+    uv.setXY(i,(u+x)/1.41,(y-fall+p.getZ(i))/.79);
+    p.setY(i,y);
+  }
+  geo.computeVertexNormals();
+  fput(mat,geo,f,u,0,out,color);
+}
+
+// A worn travertine tread over the existing steps. The roundover and the
+// shallow hollow through the traffic lane are modelled in the same strip.
+// Both end caps remain closed when the neighbouring step breaks away.
+function vellaraTread(p,wall,dir,depth,width){
+  const f=face("nose",(p.x0+p.x1)*.5,(p.z0+p.z1)*.5,
+    -wall.tx*dir,-wall.tz*dir,width);
+  const seed=hash3(f.cx,p.h,f.cz,93),a=depth*.5;
+  const pos=[],uv=[],idx=[],gain=[];
+  const profile=[
+    [-a,.005,.45],[-a+.041,.006,.78],[a-.031,.007,1],
+    [a+.009,.007,1.09],[a+.021,-.003,1.24],[a+.023,-.044,.9],
+    [a+.015,-.055,.59],[a-.014,-.056,.38],[-a,-.056,.38]
+  ];
+  const n=profile.length,splits=4;
+  for(let j=0;j<=splits;j++){
+    const x=j/splits-.5,worn=.5+.5*Math.cos(x*Math.PI*2);
+    const nick=.004*hash3(x,seed,p.h,318);
+    for(let i=0;i<n;i++){
+      const [d,h,bounce]=profile[i],at=pos.length/3;
+      const chip=i>=3&&i<=6?nick:0;
+      pos.push(x*width,h-.0017*worn-chip*.15,d-chip);
+      uv.push(seed+x*width*.54,(d-h)*.56+p.h*.71);
+      gain.push(bounce*(.66+.36*Math.min(1,(.5-Math.abs(x))*10))*(.94+.12*seed));
+      if(j){
+        const b=i+1===n?at+1-n:at+1;
+        idx.push(at-n,b-n,at,at,b-n,b);
+      }
+    }
+  }
+  for(const side of [0,1]){
+    const k=side*splits*n,mid=pos.length/3;
+    pos.push((side-.5)*width,-.024,0);
+    uv.push(seed+(side-.5)*width*.54,p.h*.71);gain.push(.67);
+    for(let i=0;i<n;i++){
+      const a=k+i,b=k+(i+1)%n;
+      idx.push(mid,side?a:b,side?b:a);
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx);geo.computeVertexNormals();geo.userData.hearthLight=gain;
+  fput("vellaraStone",geo,f,0,p.h,0,"#e5d5ba");
+}
+
+// Lime-mortar jamb under the closed flight. The diagonal cornice and the
+// thin contact line at the plinth are split at the actual step boundaries.
+function vellaraStepCheek(f,s,rise,dir,floor){
+  const {u,half,h}=s,w=2*half,lo=dir>0?h-rise:h,hi=dir>0?h:h-rise;
+  const height=h-floor-.023;
+  const geo=new THREE.PlaneGeometry(w,height,1,Math.max(2,Math.ceil(height/.17)));
+  const {position:p,uv}=geo.attributes,gain=[];
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i)+height/2;
+    const under=lo+(hi-lo)*(x/w+.5)-floor-y;
+    const shade=1-.38*Math.exp(-Math.max(0,under-.145)*11)-.55*Math.exp(-y*6.2);
+    gain.push(shade*(.96+.08*hash3(u+x,y,f.cx,471)));
+    uv.setXY(i,(u+x)/2.38+f.cz*.17,y/2.38+.21);
+  }
+  geo.userData.hearthLight=gain;
+  fput("valeStone",geo,f,u,floor+height*.5,.003,"#d1b48e");
+  vellaraRakingBoard(f,u,.011,w,.022,lo-.028,hi-.028,.139,"vellaraStone","#cca87d",floor+.019);
+  vellaraRakingBoard(f,u,.019,w,.021,lo-.035,hi-.035,.027,"vellaraStone","#e4c8a0",floor+.019);
+  fbox("vellaraStone",f,u,floor+.091,.017,w-.001,.146,.034,"#b49c7b",{tu:1.29});
+  fbox("wood",f,u,floor+.168,.014,w,.017,.028,"#685039",{tu:1.24});
+}
+
+// Each return stair has shallow open risers. Pair the two wall seats with
+// an oak carriage and an iron strap at the outer edge, keeping the open
+// gap at the back of each riser and the full under-stair route.
+function vellaraStepCarriage(host,s,rise,dir,base){
+  const {u,half,h,width}=s;
+  const lo=dir>0?h-rise:h,hi=dir>0?h:h-rise;
+  for(const out of [.063,width-.063]){
+    vellaraRakingBoard(host,u,out,2*half,.091,lo,hi,.16,"wood","#8d6038",base+.002);
+    vellaraRakingBoard(host,u,out,2*half,.102,lo-.117,hi-.117,.03,"metal","#53463a",base+.002);
+    fbox("valeTimber",host,u,h-.119,out,half,.078,.086,"#957456",{tu:.694});
+  }
+}
+
+// Finish wall returns, the landing turn and the two straight handrail ends
+// in the same wall coordinates. A returned end never projects into a door.
 function vellaraRoomRail(f,u0,y0,u1,y1,color){
   const dx=u1-u0,dy=y1-y0,d=Math.hypot(dx,dy);
   const x=(u0+u1)/2,y=(y0+y1)/2,rake=Math.atan(dy/dx);
-  // Shear the wall finish instead of rotating it. The ends stay vertical
-  // where the stair meets a level landing or the end of a divider.
-  const paint=new THREE.PlaneGeometry(Math.abs(dx),.87,1,3);
+  const paint=new THREE.PlaneGeometry(Math.abs(dx),.87,1,4);
   const {position:p,uv}=paint.attributes;
   for(let i=0;i<p.count;i++){
     const v=p.getY(i)+p.getX(i)*dy/dx;
     p.setY(i,v);uv.setXY(i,(p.getX(i)+x)/2.1,(v+y+.435)/2.1);
   }
-  paint.userData.hearthLight=[.74,.74,1,1,.92,.92,.48,.48];
+  paint.userData.hearthLight=[.63,.63,.97,.97,1,1,.91,.91,.46,.46];
   fput("plaster",paint,f,x,y+.435,.005,color);
-  const rail=new THREE.CylinderGeometry(.017,.017,d,9);
-  rail.rotateZ(rake-Math.PI*.5);
-  fput("metal",rail,f,x,y+.884,.042,"#ae814d");
-  const supports=Math.ceil(d/1.12);
+  const lower=dx>0?y0:y1,upper=dx>0?y1:y0;
+  vellaraRakingBoard(f,x,.016,Math.abs(dx),.032,lower+.21,upper+.21,.21,"vellaraStone","#bc9e7d");
+  vellaraRakingBoard(f,x,.022,Math.abs(dx),.036,lower+.212,upper+.212,.027,"vellaraStone","#dfc7a5");
+  const grip="#785137",cast="#493a2e",brass="#ad8656";
+  const rail=new THREE.CylinderGeometry(.032,.032,d,10).rotateZ(rake-Math.PI*.5);
+  fput("wood",rail,f,x,y+.883,.066,grip);
+  const pin=(u,v,out,r,length,c)=>fput("metal",
+    new THREE.CylinderGeometry(r,r,length,7,1,r<.04).rotateX(Math.PI/2),f,u,v,out,c);
+  const supports=Math.ceil(d/1.12),tangent=Math.sign(dx);
   for(let i=0;i<=supports;i++){
     const t=(.114+(d-.228)*i/supports)/d;
-    const u=u0+t*dx,v=y0+t*dy+.884;
-    fbox("metal",f,u,v-.072,.011,.051,.094,.022,"#66513b");
-    fbox("metal",f,u,v-.069,.031,.023,.022,.039,"#a27947");
-    fbox("metal",f,u,v-.038,.042,.022,.073,.021,"#a27947");
+    const u=u0+t*dx,v=y0+t*dy+.883;
+    pin(u,v-.112,.018,.059,.033,cast);
+    pin(u,v-.112,.048,.015,.069,brass);
+    fbox("metal",f,u,v-.061,.067,.023,.114,.022,cast);
+    const collar=new THREE.CylinderGeometry(.037,.037,.043,9,1,true).rotateZ(rake-Math.PI*.5);
+    fput("metal",collar,f,u,v,.066,brass);
+  }
+  for(const [u,v,side] of [[u0,y0,tangent],[u1,y1,-tangent]]){
+    const end=u+.025*side,h=v+.883+.025*side*dy/dx;
+    pin(end,h,.039,.023,.075,cast);
+    fput("metal",new THREE.SphereGeometry(.034,6,4),f,end,h,.066,brass);
+  }
+}
+
+// Only the clear strip above the horizontal handrail, on the blind stair
+// wall, is reserved for working fittings. Keep secondary storage away from
+// the cabinet, shop lights and the signs on the approach to the flight.
+function vellaraStairWorkshop(room,f,foot,dir,base){
+  const clear=f.W*.5-Math.abs(foot);
+  if(clear<.958||base!==room.levels[0])return;
+  const bakery=room.name.includes("Bakers"),wine=room.name.includes("Wine");
+  const market=room.name.includes("Market"),well=room.name.includes("Well");
+  if(!bakery&&!wine&&!market&&!well)return;
+  const u=foot-dir*clear*.5,y=base+1.934;
+  const oak="#90552f",dark="#523728",iron="#45413a",brass="#c1985e";
+  const block=(m,x,h,z,w,a,d,c,rz=0)=>fbox(m,f,u+x,y+h,z,w,a,d,c,{rz,tu:.75,tv:1.2});
+  const disk=(x,h,z,r,len,c,mat="metal")=>fput(mat,new THREE.CylinderGeometry(r,r,len,9)
+      .rotateX(Math.PI/2),f,u+x,y+h,z,c);
+  function peg(x){
+    disk(x,0,.029,.033,.012,iron);
+    disk(x,0,.053,.011,.046,brass);
+    disk(x,0,.079,.018,.012,brass);
+  }
+  function keys(x,turned){
+    fput("metal",new THREE.TorusGeometry(.04,.006,5,11),f,u+x,y-.038,.052,brass);
+    const a=turned?.2:-.15;
+    for(const side of [-1,1]){
+      const h=side>0?.126:.092,z=side>0?.073:.058;
+      const px=x+side*.024,c=side>0?iron:brass,tilt=a*side;
+      fput("metal",new THREE.TorusGeometry(.022,.006,4,9),f,u+px,y-.089,z,c);
+      block("metal",px+tilt*h*.5,-.106-h*.5,z,.012,h,.012,c,tilt);
+      block("metal",px+tilt*h+.011,-.097-h,z,.03,.024,.013,c,tilt);
+    }
+  }
+  if(market){
+    // A shallow tray, ruled receipts, pins and a carpenter's pencil.
+    const w=Math.min(clear-.26,1.17);
+    block("wood",0,-.332,.012,w,.728,.024,dark);
+    block("plaster",0,-.332,.026,w-.079,.655,.01,"#ac835c");
+    for(const sign of [-1,1]){
+      block("valeTimber",sign*(w/2-.019),-.332,.022,.038,.728,.041,oak);
+      block("wood",0,-.332+sign*.344,.022,w-.06,.04,.041,oak);
+    }
+    block("wood",0,-.676,.05,w+.018,.026,.082,oak);
+    block("valeTimber",.104,-.65,.07,.28,.018,.016,"#b4472e",-.028);
+    for(let i=0;i<6;i++){
+      const rnd=hash3(i,u,room.id,19);
+      const x=(i%3-1)*w*.304+.033*(rnd-.5),h=-.163-.278*Math.floor(i/3);
+      const note=new THREE.PlaneGeometry(.148+.05*rnd,.243,3,4);
+      const {position:p,uv}=note.attributes,gain=[];
+      const tile=(i+room.id)%8;
+      for(let j=0;j<p.count;j++){
+        const a=uv.getX(j),b=uv.getY(j);
+        const curl=(1-b)**2;
+        p.setZ(j,curl*(.013+.021*a*a));
+        p.setY(j,p.getY(j)+.009*curl*hash3(a,i,u,28));
+        gain.push(.73+.18*b+.1*Math.sin(a*5+i));
+        uv.setXY(j,(512+tile*64+2+60*a)/1024,1-(832+2+60*(1-b))/1024);
+      }
+      note.computeVertexNormals();note.userData.hearthLight=gain;
+      fput("vellaraRoomPrint",note,f,u+x,y+h,.033+.002*i,"#fff5dd",{rz:(rnd-.5)*.25});
+      disk(x,h+.099,.046,.014,.023,i%2?"#4a8392":"#b93f24");
+    }
+    return;
+  }
+
+  const length=Math.min(clear-.24,well?1.14:1.31);
+  block("valeTimber",0,0,.014,length,.124,.028,oak);
+  block("wood",0,.067,.023,length+.02,.022,.046,dark);
+  if(well){
+    // Pump-room keys on paired brass hooks. An empty peg and a returned
+    // loop of rope leave the row uneven, as it would be at closing time.
+    for(let j=0;j<6;j++){
+      const x=length*(j-2.5)/6;
+      peg(x);
+      if(j===1||j===5){
+        for(let n=0;n<3;n++){
+          const radius=.063-.006*n;
+          const g=new THREE.TorusGeometry(radius,.008,5,16);
+          const p=g.attributes.position;
+          const stretch=2.93-.23*n;
+          for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)*stretch);
+          g.computeVertexNormals();
+          fput("wood",g,f,u+x,y-stretch*radius,.035+n*.018,"#be9564",{rz:(n-1)*.067});
+        }
+      }else if(j!==3)keys(x,j%2);
+    }
+    return;
+  }
+  // Cloth slack accumulates at the hem. An open neck loop bends over
+  // one wall peg. The rough plait is wider where it falls round the hips.
+  const side=room.id%2===0?-1:1;
+  const cx=side*length*.207;
+  const strapMat=wine?"#b2765c":"#e3d1b2";
+  peg(cx);
+  for(const s of [-1,1]){
+    block("valeTimber",cx+s*.043,-.097,.051,.021,.217,.01,strapMat,s*.4);
+  }
+  const cloth=new THREE.PlaneGeometry(.435,.748,18,15);
+  const {position:p,uv}=cloth.attributes,light=[];
+  for(let i=0;i<p.count;i++){
+    const a=uv.getX(i),b=uv.getY(i),fold=Math.cos(a*20+.96*b+.26*Math.sin(b*5));
+    const body=.56+.44*Math.min(1,Math.max(0,(.96-b)*3.2));
+    const width=body*(.93+.12*Math.sin(b*9)-.025*fold);
+    p.setXYZ(i,p.getX(i)*width+.018*Math.sin(6*b),p.getY(i)+.012*fold-.024*(1-b)*a,
+      fold*(.013+.009*(1-b))+.008*Math.cos(5*b+32*a));
+    const c=.85+.22*fold-.18*(1-b);
+    const stripe=i%19===2||i%19===16||b<.08;
+    light.push(c*(stripe?.31:1),c*(stripe?.4:1),c*(stripe?.5:1));
+  }
+  cloth.computeVertexNormals();cloth.userData.roomRadiance=light;
+  fput("plaster",cloth,f,u+cx,y-.536,.049,wine?"#bb9373":"#e3ddc2");
+  peg(-cx);keys(-cx,!wine);
+  if(length>1){
+    peg(0);
+    // Flour paddle or wine measure, hanging by its short handle.
+    block("valeTimber",0,-.181,.049,.042,.376,.028,oak);
+    const paddle=new THREE.SphereGeometry(1,10,7);
+    fput(bakery?"valeTimber":"metal",paddle,f,u,y-.434,.049,bakery?"#bd8b4c":"#ac6844",
+      {sx:bakery?.114:.078,sy:.164,sz:.021});
   }
 }
 
@@ -452,29 +666,97 @@ function vellaraRoomStairs(room,storey,color){
   if(!room.stairZone || !room.parts || top===undefined)return;
   function project(p,f){
     const dx=(p.x0+p.x1)*.5-f.cx,dz=(p.z0+p.z1)*.5-f.cz;
-    const w=(p.x1-p.x0)*.5,d=(p.z1-p.z0)*.5;
-    return {u:dx*f.tx+dz*f.tz,half:f.nx?d:w,v:dx*f.nx+dz*f.nz-(f.nx?w:d),h:p.h};
+    const w=p.x1-p.x0,d=p.z1-p.z0,width=f.nx?w:d;
+    return {p,u:dx*f.tx+dz*f.tz,half:(f.nx?d:w)*.5,
+      width,v:dx*f.nx+dz*f.nz-width*.5,h:p.h};
   }
   const wall=sides.find(s=>s.f.id===room.edge)?.f;
   if(!wall)return;
   const steps=room.parts.filter(p=>p.role==="step"&&p.h>floor&&p.h<top)
     .map(p=>project(p,wall)).sort((a,b)=>a.h-b.h);
+  const divider=room.parts.find(p=>p.role==="divider");
   for(const inner of [false,true]){
     const flight=steps.filter(s=>(s.v>.001)===inner);
     if(flight.length<2)continue;
     const first=flight[0],last=flight.at(-1),dir=Math.sign(last.u-first.u);
-    const rise=flight[1].h-first.h;
-    const [cx,cz]=fpoint(wall,0,first.v);
-    const host=inner?{...wall,cx,cz}:wall;
-    vellaraRoomRail(host,first.u-dir*first.half,first.h-rise,
-      last.u+dir*last.half,last.h+rise,color);
+    const rise=flight[1].h-first.h,base=first.h-rise;
+    const [cx,cz]=fpoint(wall,0,first.v),[fx,fz]=fpoint(wall,0,first.v+first.width);
+    const host=inner?{...wall,cx,cz}:wall,side={...wall,cx:fx,cz:fz};
+    for(const s of flight)FerroOwners.withId(s.p.i+1,()=>{
+      vellaraTread(s.p,wall,dir,s.half*2,s.width);
+      if(divider)vellaraStepCarriage(host,s,rise,dir,base);
+      else vellaraStepCheek(side,s,rise,dir,floor);
+    });
+    const at=inner?divider:room.parts.find(p=>p.role==="wall"&&p.face===room.edge);
+    const foot=first.u-dir*first.half;
+    FerroOwners.withId(at.i+1,()=>{
+      vellaraRoomRail(host,foot,base,last.u+dir*last.half,last.h+rise,color);
+      // The whole approach is inside the stair well. Carry the finish
+      // around the foot without moving any part of the walkable lane.
+      if(!divider&&wall.W/2-Math.abs(foot)>.39){
+        vellaraRoomRail(host,-dir*(wall.W*.5-.045),base,foot,base,color);
+        vellaraStairWorkshop(room,wall,foot,dir,floor);
+      }
+    });
   }
   for(const p of room.parts){
     if(p.role!=="landing"||p.h<=floor||p.h>=top)continue;
+    const seat=project(p,wall),edge=seat.u+seat.half*Math.sign(steps[0].u-seat.u);
+    FerroOwners.withId(p.i+1,()=>{
+      fbox("wood",wall,edge-.056*Math.sign(edge-seat.u),p.y0-.078,seat.width/2,.112,.156,seat.width,"#8e6646",{tu:1});
+    });
     for(const {f} of sides){
       const {u,half,v}=project(p,f);
-      if(Math.abs(v)<.001)vellaraRoomRail(f,u-half,p.h,u+half,p.h,color);
+      if(Math.abs(v)>.001)continue;
+      vellaraWallStrip(room,f,p.h+.878,u-half,u+half,(a,b)=>vellaraRoomRail(f,a,p.h,b,p.h,color));
     }
+  }
+}
+
+// Chips in the rendering reveal courses of the underlying limestone. The
+// uneven rim dies back into the existing wall plane. A shared UV projection
+// keeps mortar lines aligned across adjacent areas of missing plaster.
+function vellaraWallWear(room,{f,bays},storey){
+  if(room.id>=24||f.W<3.24)return;
+  const {floor,top,level}=storey;
+  const seed=hash3(f.cx,level,f.cz,room.id);
+  function patch(cx,cy,w,h){
+    if(cx-w/2<-f.W/2||cx+w/2>f.W/2||cy-h/2<floor||cy+h/2>top)return;
+    if(bays.some(d=>Math.abs(d.u-cx)<(w+d.width)*.5+.17&&
+        cy+h/2>d.bottom-.12&&cy-h/2<d.top+.22))return;
+    const [x,z]=fpoint(f,cx,-.004);
+    const mount=FerroOwners.at(x,cy,z);
+    const owner=room.parts.find(p=>p.i===mount-1);
+    // Never bridge an aperture, a wall cut, or a corner return.
+    if(owner){
+      const lo=f.nx?owner.z0:owner.x0,hi=f.nx?owner.z1:owner.x1;
+      const center=f.nx?z:x;
+      if(owner.face!==f.id||center-w/2<lo||center+w/2>hi||
+         cy-h/2<owner.y0||cy+h/2>owner.h)return;
+    }
+    const geo=new THREE.PlaneGeometry(w,h,7,5);
+    const {position:p,uv}=geo.attributes,gain=[];
+    for(let i=0;i<p.count;i++){
+      const u=p.getX(i),v=p.getY(i);
+      const grit=hash3(cx+u,cy+v,seed,87);
+      const edge=Math.hypot(2*u/w,2*v/h);
+      const flake=Math.max(-.55,Math.min(1,(.678-edge)*4.1+grit*1.44-.54));
+      p.setZ(i,flake*.004);
+      uv.setXY(i,(cx+u)/2.38+seed,(cy+v)/2.38+seed);
+      gain.push((.56+.32*grit)*(.67+.25*flake));
+    }
+    geo.computeVertexNormals();geo.userData.hearthLight=gain;
+    FerroOwners.withId(mount,()=>fput("valeStone",geo,f,cx,cy,0,"#cda580"));
+  }
+  if(f.id===room.edge&&level===0){
+    const climb=(room.reverse?-1:1)*(f.nx?f.tz:f.tx);
+    const corner=-climb*(f.W*.5-.72);
+    patch(corner,floor+1.517,1.076,.949);
+    patch(corner+climb*.62,floor+1.27,.409,.422);
+  }else if(seed>.33){
+    const side=seed>.58?1:-1;
+    patch(side*(f.W*.5-.721),floor+1.474,1.27,.68+.35*seed);
+    patch(side*(f.W*.5-.481),floor+2.04,.61,.334);
   }
 }
 
@@ -490,10 +772,11 @@ function vellaraRoomFinish(room,S){
     const {top,sides,lamps,level}=storey;
     const color=mixHex(paint,S.wall,level ? .37 : .12);
     for(const side of sides){
+      vellaraWallWear(room,side,storey);
       vellaraWainscot(room,side,storey,color,trim);
       for(const d of side.bays){
         if(d.door)vellaraRoomDoor(side.f,d,top,trim);
-        else vellaraRoomWindow(side.f,d,trim);
+        else vellaraRoomWindow(side.f,d,trim,storey.floor);
       }
     }
     vellaraRoomStairs(room,storey,color);

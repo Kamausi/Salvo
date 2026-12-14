@@ -2,6 +2,12 @@
 
 **Current focus — Vellara Old Town.** Start in the fountain square and follow the market through the shops, upper rooms and both bell towers. Compare the same route in sunshine and rain. New local player matches in Old Town and Ferro Yard support structural damage. The [destruction benchmark](#destruction-benchmark) covers one building in each. Every district still needs player review and target hardware measurements.
 
+**Decision for Old Town — hold for visual work.** A passing traversal test establishes that a player can get through the building. A passing collapse test establishes the sequence of events and their physical effects. Neither is visual approval. Keep this district active until a walk of the current build covers both directions of approach, both gates, courtyards, upper floors and interiors, in dry weather and rain. Compare each of the 29 stops against its paired waterfront still and art reference. Review the 18 collapse frames separately. Record the build, views with defects, a retest after fixes and the visual decision. Leave outstanding hardware checks open.
+
+**Old Town street windows · build `3ecf59f9a775`.** Painted rooms and stock used to appear on solid walls. Inspect the [sideways movement comparison](vertical-access.md#old-town-window-checks). The camera moved 50 cm on each side of the Bakers’ Row pane. The background doorway, stairs and opposite building moved against the reveal. The second pass removed overlapping timber and stone at the sill and jambs. On Wine Street the climber now stops short of the bread rack. All 28 panes and 42 entrances passed the mesh checks. The seven window views took 318–875 draw calls at 1280 × 720 on tier 3. This records work submitted to the renderer. Target hardware timings remain open.
+
+The dry district walk, collapse sequence, window comparison and four scripted local match views used the build above. Refreshing the Old Town map selector thumbnail changed the standalone build to `94713e213d0e`. The thumbnail was the only difference between the two files. At the gates (17–18) and on the rear lane (22–23), check the repeated shutters and the contrast of stone against paving. In the shops (24–26), compare the light under the stairs and counters with Pier 07. The rooms still need more distinct work areas and stronger contact shadows.
+
 Use the [standalone review viewer](visual-targets/review.html) and [17-category technique catalog](visual-targets/techniques.json) to log evidence, gaps and exclusions for each pass.
 
 Each technique has a source assessment for Classic, Pier 07 and Sublevel Five, with map-specific exceptions. **In source** records implementation evidence. **Partial** marks limited coverage. **Open** needs work or evidence. **Unsupported** identifies a platform constraint. **N/A** needs an artistic or gameplay reason. Do not total the techniques into a quality score. Compare shadows, surface response and readability in the same views before approving any work.
@@ -16,7 +22,7 @@ Counts refer to permanent in-bounds buildings and street doors. **Survey** means
 
 | Location and game frame | Current evidence | Target and required walk | Structural review still open |
 | --- | --- | --- | --- |
-| [Vellara Old Town](visual-targets/frames/vellara.webp) | 22 buildings, 42 doors, 22 upper floors, 22 breakable panes, furnished shops, simulated linen, baked probes, local floor lighting and staged structural failure | Coast 1. Circle the fountain canopy, follow the shaded arcade, inspect the market baskets, wine shop and Well Street pitcher. Check the tailor’s table, both tower views and the copper dome from two streets. | Market Street shop 16 with 14 as control. Check the cabinet backing, lamp pools, window, laundry anchors and new cover. Repeat on an arcade bay and tower stair. |
+| [Vellara Old Town](visual-targets/frames/vellara.webp) | 22 buildings, 42 doors, 22 upper floors, 28 breakable panes, furnished shops, simulated linen, baked probes, local floor lighting and staged structural failure | Coast 1. Circle the fountain canopy, follow the shaded arcade, inspect the market baskets, wine shop and Well Street pitcher. Check the tailor’s table, both tower views and the copper dome from two streets. | Market Street shop 16 with 14 as control. Check the cabinet backing, lamp pools, window, laundry anchors and new cover. Repeat on an arcade bay and tower stair. |
 | [Ferro Yard](visual-targets/frames/ferro.webp) | 8 buildings, 16 doors, 8 upper floors, 60 glazed openings, furnished offices, moving cloth, baked probes and local structural damage | Coast 2. Dispatch clock to desk, records landing, transfer deck and both sides of the dock shutters. Check rust, rain and the rear walls. | Workshop 10 with 11 as control, then a shed deck and three-storey office. Inspect the roof sequence, folded siding and bent steel on concrete piles. |
 | [Kessa Ridge](visual-targets/frames/kessa.webp) | Survey of 10 buildings and 20 doors | Coast 3. Lodge, gate, slope and rear cabin. Separate warm glazing from snow, split timber and dense firs. | Lodge eave. Check snow cap and exposed timber ends. |
 | [Harra Wells](visual-targets/frames/harra.webp) | Survey of 18 buildings and 32 doors | Coast 4. Follow striped shade cloth through palms and produce stalls to a mud-walled courtyard. Check the shaded return path. | Market awning. Check cloth anchors and stall clearance. |
@@ -68,6 +74,16 @@ node tools/test_layouts.cjs /tmp/layouts.json
 node tools/test_storeys.cjs /tmp/routes.json
 node tools/test_windows.cjs /tmp/windows.json
 node tools/test_cloth.cjs
+python3 tools/test_district_benchmark.py
+node tools/test_vellara_glaze.cjs
+node tools/test_vellara_steps.cjs
+node tools/test_vellara_fronts.cjs
+node tools/test_vellara_horizon.cjs
+node tools/test_vellara_cover.cjs
+node tools/test_vellara_skies.cjs
+node tools/test_vellara_bays.cjs
+node tools/test_vellara_shelves.cjs
+node tools/test_vellara_layouts.cjs
 node tools/test_vellara_cloth.cjs
 node tools/test_shelter.cjs
 node tools/test_studio.cjs

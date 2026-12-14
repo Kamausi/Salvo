@@ -242,7 +242,11 @@ function vellaraEaves(b,style,onlyFace,ridgeX){
     for(let i=0;i<count;i++){
       const u=span*((i+.5)/count-.5);
       const clay=fired[Math.floor(r()*fired.length)];
-      fput('plain',pan,f,u,edgeY+.009,front+.034+r()*.021,clay,{rx:pitch});
+      // Each tapered lip overhangs the bed by a different distance. Follow
+      // the same roof plane at every point along the pan, with 4 mm of
+      // bedding, so backlighting cannot show sky under the row.
+      const toe=.034+r()*.021;
+      fput('plain',pan,f,u,edgeY-grade*toe-.004,front+toe,clay,{rx:pitch});
       if(i%3!==1||Math.abs(u)>.5*f.W-.078)continue;
       fbox('valeTimber',f,u,edgeY+grade*front*.5-.151,front*.5,.098,.117,front+.076,'#7f5741',{rx:pitch,tu:.7});
     }

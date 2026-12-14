@@ -8,8 +8,10 @@
   const sun=color(theme.sunCol,theme.sunI);
   const sky=color(theme.hemiSky,.65*theme.hemiI);
   const horizon=color(theme.fog,.8*theme.hemiI);
+  // The previous second plane at 3 m fell inside Wine Street's 2.94–3.10 m
+  // deck. Place two layers below the lowest deck and two in the upper rooms.
   const env=[[probes,4,probes],[-HALF+.5*spacing,.5,-HALF+.5*spacing],
-    [spacing,2.5,spacing],theme.sun,sun,horizon,sky];
+    [spacing,MAPID===0?1.7:2.5,spacing],theme.sun,sun,horizon,sky];
   const rows=[];
   const fmt=values=>values
     .map(v=>Number(v.toFixed(5))).join(' ');
@@ -23,13 +25,22 @@
   // area threshold. Represent their light with a diffuse patch over the
   // opal and its shallow reflector. Use the very same placement as the mesh.
   if (MAPID===0)for(const room of floorplan.rooms.values()){
-    for(const storey of vellaraRoomLayout(room))for(const {y,run:{f,u}} of storey.lamps){
-      const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{
-        const [x,z]=fpoint(f,u+a*.076,.061);
-        return [x,y+b*.162,z,-1,-1];
-      });
-      for(const [a,b,c] of [[0,1,2],[0,2,3]])
-        rows.push(fmt([...corners[a],...corners[b],...corners[c],.68,.64,.58,10,6.82,3.55,0]));
+    for(const storey of vellaraRoomLayout(room)){
+      const pendant=vellaraRafterPlan(room,storey)?.pendant;
+      if(pendant){
+        const {x,y,z}=pendant;
+        const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*.127,y-.025,z+b*.127,-1,-1]);
+        for(const [a,b,c] of [[0,1,2],[0,2,3]])
+          rows.push(fmt([...corners[a],...corners[b],...corners[c],.73,.64,.48,11.5,7.65,3.68,0]));
+      }
+      for(const {y,run:{f,u}} of storey.lamps){
+        const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{
+          const [x,z]=fpoint(f,u+a*.076,.061);
+          return [x,y+b*.162,z,-1,-1];
+        });
+        for(const [a,b,c] of [[0,1,2],[0,2,3]])
+          rows.push(fmt([...corners[a],...corners[b],...corners[c],.68,.64,.58,10,6.82,3.55,0]));
+      }
     }
   }
   if(MAPID===1)for(const room of floorplan.rooms.values()){
@@ -64,6 +75,11 @@
     return result;
   }
   const a=new THREE.Vector3(),b=a.clone(),c=a.clone(),e=a.clone(),f=a.clone();
+  const decks=new Set();
+  if(MAPID===0)for(const r of floorplan.rooms.values()){
+    for(const p of r.parts)if(p.role==='floor'||p.role==='landing')decks.add(p.i+1);
+    for(const p of r.roofs||[r.box])decks.add(p.i+1);
+  }
   const movable=tag=>tag>0&&!floorplan.shellIds.has(tag-1)&&!floorplan.rooms.has(tag-1);
   worldGroup.updateMatrixWorld(true);
   worldGroup.traverseVisible(obj=>{
@@ -72,6 +88,9 @@
        !m?.isMeshStandardMaterial||m.transparent||m.alphaTest||m.userData.blades||m===MAT.vellaraLinen)return;
     const {position,bid,color}=g.attributes;
     const albedo=pigment(m),emission=m.emissive.toArray().map(v=>v*m.emissiveIntensity);
+    // The top and underside grids have small triangles by design. Keep
+    // both, using known slab IDs to exclude small props in the same batch.
+    const grid=MAPID===0&&(m===MAT.vellaraBoards||m===MAT.valeStone||m===MAT.valeLime);
     const idx=g.index?.array;
     const count=idx?.length??position.count;
     for(let t=0;t<count;t+=3){
@@ -85,7 +104,8 @@
       if(Math.min(a.x,b.x,c.x)>edge||Math.max(a.x,b.x,c.x)<-edge||
          Math.min(a.z,b.z,c.z)>edge||Math.max(a.z,b.z,c.z)<-edge)continue;
       // Omit sub-decimetre detail. Its shadows belong to the live renderer.
-      if(e.subVectors(b,a).cross(f.subVectors(c,a)).lengthSq()<.007)continue;
+      const area=e.subVectors(b,a).cross(f.subVectors(c,a)).lengthSq();
+      if(area<.007&&!(grid&&bid&&decks.has(bid.getX(i))&&e.y*e.y>.999*area&&area>.000001))continue;
       const kd=albedo.map((v,ch)=>{
         const tint=color && m.vertexColors ?
           (color.array[3*i+ch]+color.array[3*j+ch]+color.array[3*k+ch])/3 : 1;

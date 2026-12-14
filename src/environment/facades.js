@@ -91,17 +91,20 @@ function rivieraShell(b,S,w,h,d,x,z,room){
   const stone=!!S.tower||MAPID===6&&hash3(x,h,z,97)<.29;
   const repeat=stone?2.36:2.69+1.21*hash3(x,z,h,159);
   const lights=room&&MAPID===0?vellaraRoomLights(room):[];
+  const fittings=room&&MAPID===0&&!stone?vellaraIronwork(room):null;
   const tile=room?.52:Number.isInteger(b.i)?.77:2.4;
   const pieces=room?room.parts.filter(p=>p.role==="wall"):[{...b,y0:0}];
   for(const p of pieces) {
     const W=p.x1-p.x0,H=p.h-p.y0,D=p.z1-p.z0;
-    const g=new THREE.BoxGeometry(W,H,D,Math.ceil(W/tile),Math.ceil(H/.44),Math.ceil(D/tile));
+    const fixture=fittings?.get(p.i),fine=fixture&&fixture.kind!=="line";
+    const pitch=fine?.242:tile;
+    const g=new THREE.BoxGeometry(W,H,D,Math.ceil(W/pitch),Math.ceil(H/(fine?.235:.44)),Math.ceil(D/pitch));
     const X=(p.x0+p.x1)*.5,Y=(p.y0+p.h)*.5,Z=(p.z0+p.z1)*.5;
-    rivieraPigment(g,X,Y,Z,x,z,h,repeat,lights,p.face,MAPID===0?room:null);
+    rivieraPigment(g,X,Y,Z,x,z,h,repeat,lights,p.face,MAPID===0?room:null,fixture);
     FerroOwners.withId(p.i+1,()=>put(stone?"valeStone":"valeLime",g,X,Y,Z,S.wall));
   }
 }
-function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room){
+function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room,fixture){
   const {position:v,normal:n,uv}=g.attributes;
   const gain=new Float32Array(v.count*3);
   const holes=room&&face?[...room.doors,...room.windows].filter(d=>d.face===face):null;
@@ -126,13 +129,33 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room){
       const u=nz*(X-x)-nx*(Z-z);
       const end=Math.max(0,edge-Math.abs(u));
       const runoff=Math.exp(-Math.abs(end-.19)*5.6)*(.09+.11*rain);
-      let shade=0;
+      let shade=0,stain=0;
       for(const d of holes){
         const du=Math.max(0,Math.abs(d.u-u)-d.width*.5);
         const dy=Math.max(0,(d.bottom||0)-Y,Y-(d.top||d.height));
         shade=Math.max(shade,.23*Math.exp(-5.8*(du+dy)));
+        if(d.bottom>Y){
+          // Rain tracks the sill ends. The same stain runs down adjacent
+          // pieces, never through the reveal or onto the room face.
+          const spill=Math.abs(Math.abs(d.u-u)-d.width*.5-.13);
+          stain=Math.max(stain,(.24+.19*rain)*Math.exp(-5*spill-.91*(d.bottom-Y)));
+        }
       }
-      const light=Math.max(.48,1-shade-runoff-.19*Math.exp(-Math.abs(Y-.62)*5.4));
+      if(fixture){
+        const {l,r,u:anchor,y,kind,meter}=fixture;
+        if(kind==="basket"||meter){
+          const dx=u-anchor,dy=Y-y;
+          if(dy<0)stain+=.29*Math.exp(-4.7*Math.abs(dx)+dy*.84);
+          if(meter)shade+=.43*Math.exp(-16*dx*dx-11*(Y-meter)**2);
+          if(kind==="lamp"){
+            const pool=Math.exp(-3.1*dx*dx-2.25*(dy+.56)**2)*Math.min(1,Math.max(0,-dy*4));
+            gain[3*i]+=.86*pool;gain[3*i+1]+=.41*pool;gain[3*i+2]+=.12*pool;
+          }
+        }else if(Y<y){
+          stain+=.26*Math.exp(-4*Math.min(Math.abs(u-l),Math.abs(u-r))+(Y-y)*.94);
+        }
+      }
+      const light=Math.max(.42,1-shade-stain-runoff-.19*Math.exp(-Math.abs(Y-.62)*5.4));
       gain[3*i]*=light;gain[3*i+1]*=light;gain[3*i+2]*=light;
     }
     if(face && (face.endsWith("x")?nx:nz)*(face[0]==="+"?1:-1)<0) {
@@ -146,6 +169,146 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room){
   g.userData.roomRadiance=gain;
 }
 
+// The small shops share a mains feed. A ceramic cleat, its slack cable and
+// the associated hardware sit on one pier, so even the unsupported end of
+// a wire cannot remain suspended after its wall goes down.
+function vellaraIronwork(room){
+  const fittings=new Map(),b=room.box;
+  for(const f of facesOf(b)){
+    if(f.W<5.5||b.h<5.7||!exposed(...fpoint(f,0,.31)))continue;
+    const seed=room.id*431+f.nx*71+f.nz*31;
+    const door=room.doors.find(d=>d.face===f.id);
+    const bay=room.windows.find(w=>w.face===f.id);
+    for(const p of room.parts){
+      if(p.role!=="wall"||p.face!==f.id||p.y0>.01||p.h<b.h-.2)continue;
+      const center=f.tx*((p.x0+p.x1)*.5-f.cx)+f.tz*((p.z0+p.z1)*.5-f.cz);
+      const half=(f.nx?p.z1-p.z0:p.x1-p.x0)*.5;
+      const l=Math.max(center-half+.12,-f.W*.5+.52);
+      const r=Math.min(center+half-.12,f.W*.5-.52);
+      if(r-l<1.64||!exposed(...fpoint(f,l,.39))||!exposed(...fpoint(f,r,.39)))continue;
+      const rand=rng32(seed+Math.sign(center)*281);
+      let fitting;
+      if(!door&&!bay){
+        // Pass above the *decorative* upper lintels, leaving the eaves
+        // and all the clothes hooks free. Skip shorter returns.
+        const lintel=b.h<6.7?3.64+(b.h-5)*.145+1.45:5.63;
+        const y=b.h-.404,drop=y-lintel-.063;
+        if(drop<.095||rand()<.32)continue;
+        fitting={kind:"line",l:l+rand()*.51,r:r-rand()*.65,y,sag:Math.min(drop,.22+.25*rand())};
+      }else if(door&&bay&&door.u===0&&bay.u===0&&f.W===7){
+        // Single shop bays. Keep the left drop inboard of street plates
+        // and the right bracket off the vines trained on Bakers' Row.
+        if(center<0&&door.width<2){
+          fitting={kind:room.name.includes("Market")?"lamp":"meter",
+            l,r:-1.57,u:-1.99-rand()*.085,y:2.5+.074*rand(),meter:1.47+.14*rand()};
+        }else if((center>0&&room.id===16)||(center<0&&room.id===4)){
+          fitting={kind:"basket",u:Math.sign(center)*(2.31+.135*rand()),y:b.h-.812};
+        }
+      }
+      if(!fitting)continue;
+      fittings.set(p.i,fitting);
+      FerroOwners.withId(p.i+1,()=>{
+        if(fitting.kind==="basket")vellaraWallBasket(f,fitting,rand);
+        else if(fitting.kind==="line")vellaraFeed(f,fitting);
+        else vellaraShopLight(f,fitting,b.h,rand);
+      });
+    }
+  }
+  return fittings;
+}
+
+function vellaraBend(f,path,radius,col,steps){
+  const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(...p)));
+  fput("metal",new THREE.TubeGeometry(curve,steps,radius,6),f,0,0,0,col);
+}
+
+// Equal-height catenary between two glazed bobbins. Solve the sag in
+// facade metres to keep shorter leads above the trim as well.
+function vellaraFeed(f,{l,r,y,sag}){
+  const a=(r-l)*.5;
+  let tension=a*a/(2*sag);
+  for(let i=0;i<3;i++){
+    const x=a/tension,k=Math.cosh(x)-1;
+    tension-=(tension*k-sag)/(k-x*Math.sinh(x));
+  }
+  for(const u of [l,r]){
+    fbox("metal",f,u,y,.024,.102,.132,.054,"#554132");
+    for(const [rad,len,out,col] of [[.022,.154,.11,"#39342c"],[.049,.065,.159,"#dfd6ae"],
+      [.057,.016,.121,"#baac8e"],[.052,.014,.189,"#e1d6af"],[.018,.02,.202,"#806448"]])
+      fput("metal",new THREE.CylinderGeometry(rad,rad,len,8),f,u,y,out,col,{rx:Math.PI/2});
+  }
+  for(const side of [-1,1]){
+    const path=[];
+    for(let k=0;k<=8;k++){
+      const t=k*.25-1,dy=tension*(Math.cosh(a*t/tension)-1)-sag;
+      path.push([l+a*(t+1),y+side*.027+dy*(1-side*.124),.161+side*.013]);
+    }
+    vellaraBend(f,path,side<0?.011:.007,side<0?"#31291f":"#493729",14);
+  }
+}
+
+function vellaraShopLight(f,{l,r,u,y,meter,kind},h,rand){
+  const iron="#423830",brass="#a07946",enamel=rand()<.54?"#456052":"#4d5751";
+  const high=h-.779-rand()*.24;
+  vellaraFeed(f,{l,r,y:high,sag:.19+rand()*.17});
+  // A surface-mounted drop follows the lip of the string course.
+  vellaraBend(f,[[l,high,.16],[l+.084,high-.23,.134],[u-.071,high-.54,.049],
+    [u,high-.73,.046],[u,3.39,.048],[u,3.269,.139],[u,3.09,.133],[u,2.989,.053],
+    [u,y,.054],[u,meter+.132,.052]],.016,iron,34);
+  for(const v of [meter+.36,y-.21,2.991,3.412,high-.791]){
+    fbox("metal",f,u,v,.035,.106,.03,.074,brass);
+    for(const s of [-1,1])fbox("metal",f,u+s*.036,v,.074,.013,.013,.008,iron);
+  }
+  // Cast meter cupboard, rolled rain hood, glazed register and catch.
+  fbox("metal",f,u,meter,.069,.289,.411,.145,iron);
+  fbox("metal",f,u,meter,.145,.264,.39,.027,enamel);
+  fbox("metal",f,u,meter+.214,.099,.334,.026,.202,"#815a3c",{rx:.107});
+  fbox("metal",f,u,meter+.067,.164,.186,.081,.019,brass);
+  fbox("plain",f,u,meter+.067,.175,.161,.057,.009,"#282720");
+  for(let k=-2;k<=2;k++)fbox("plain",f,u+k*.028,meter+.067,.181,.016,.027,.004,k===2?"#bc5831":"#c7be9b");
+  for(let k=0;k<3;k++)fbox("metal",f,u-.017,meter-.054-k*.028,.161,.167,.012,.024,iron,{rx:.41});
+  fput("metal",new THREE.CylinderGeometry(.018,.018,.032,8),f,u+.104,meter-.069,.171,brass,{rx:Math.PI/2});
+  if(kind!=="lamp")return;
+
+  // Bent iron stem, spun enamel bell with a pale underside, brass welt
+  // and exposed opal glass. All lighting uses the existing lamp batch.
+  fput("metal",new THREE.CylinderGeometry(.117,.129,.082,16),f,u,y,.04,iron,{rx:Math.PI/2});
+  vellaraBend(f,[[u,y,.074],[u,y,.159],[u,y+.107,.262],[u,y+.156,.398],
+    [u,y+.087,.518],[u,y-.005,.524]],.019,iron,18);
+  fput("metal",new THREE.CylinderGeometry(.041,.066,.112,12),f,u,y-.033,.524,brass);
+  const rim=[[.226,-.217],[.223,-.197],[.141,-.167],[.116,-.133],[.106,-.101],[.06,-.081]];
+  const bell=(m,profile,tint)=>fput(m,new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),18),
+    f,u,y,.524,tint);
+  bell("metal",rim,enamel);
+  bell("plain",rim.slice().reverse().map(([x,v])=>[x-.006,v-.007]),"#efcc8a");
+  fput("metal",new THREE.TorusGeometry(.224,.009,5,20),f,u,y-.217,.524,brass,{rx:Math.PI/2});
+  fput("plain",new THREE.CylinderGeometry(.043,.046,.116,10),f,u,y-.148,.524,"#f0c17a");
+  fput("lamp",new THREE.SphereGeometry(.067,12,8),f,u,y-.247,.524,"#ffe0a4",{sy:1.26});
+}
+
+function vellaraWallBasket(f,{u,y},rand){
+  const iron="#48372a",clay="#b9603a",z=.341;
+  fbox("metal",f,u,y-.081,.027,.093,.32,.056,iron);
+  vellaraBend(f,[[u,y-.211,.034],[u,y-.046,.216],[u,y-.012,z],[u,y+.04,z+.049],
+    [u,y+.086,z],[u,y+.062,z-.036]],.017,iron,16);
+  fbox("metal",f,u,y+.031,.164,.03,.037,.322,iron);
+  const base=y-.683;
+  for(let j=0;j<3;j++){
+    const a=j*Math.PI*2/3+.31;
+    const x=u+.176*Math.sin(a),out=z+.176*Math.cos(a);
+    vellaraBend(f,[[u,y,z],[x,base+.19,out],[x,base+.106,out]],.007,iron,6);
+  }
+  fput("valeLime",new THREE.CylinderGeometry(.178,.112,.235,16),f,u,base,z,clay);
+  fput("valeLime",new THREE.CylinderGeometry(.198,.197,.052,16),f,u,base+.094,z,"#da8050");
+  fput("plain",new THREE.CylinderGeometry(.18,.18,.009,12),f,u,base+.121,z,"#463728");
+  for(let i=0;i<9;i++){
+    const a=i*2.4,d=.114+rand()*.103;
+    const height=.28+.36*rand(),x=u+Math.sin(a)*d,out=z+Math.cos(a)*d;
+    valeBlossom(f,i%3?7:6,x,base+.18+rand()*.145,out,.252+rand()*.061,height,
+      .76*Math.sin(a),.29*Math.cos(a));
+  }
+}
+
 // One atlas for the three settlements. Merchandise, lettered fascia, folded
 // cloth, street reflections and curtains share the same baked palette.
 const RIVIERA_SHOPS=[
@@ -154,8 +317,11 @@ const RIVIERA_SHOPS=[
   ["ALIMENTARI","FRUTTA  E  VERDURA","#205048","#3b7963"],
   ["LIBRERIA","LIBRI  •  STAMPE","#22435d","#335f76"]
 ];
-function rivieraFacadeAtlas(interiors=false) {
-  const key=interiors?"vellaraGlass":"rivieraGlass";
+// Only signs, address plates and valances are decals in Old Town. Use a
+// distinct cache entry so a map switch cannot restore the older window art.
+function rivieraAtlasKey(){return MAPID===0?"vellaraEnamel":"rivieraGlass";}
+function rivieraFacadeAtlas() {
+  const key=rivieraAtlasKey(),enamel=MAPID===0;
   if(MAT[key])return;
   const rng=rng32(913227);
   const atlas=canvasTex(1024,1024,(g,w,h)=>{
@@ -223,23 +389,24 @@ function rivieraFacadeAtlas(interiors=false) {
       }
       g.fillStyle="#e7f8ff5c";g.beginPath();g.moveTo(94,0);g.lineTo(140,0);g.lineTo(0,H);g.lineTo(-45,H);g.fill();g.restore();
     }
-    if(interiors)vellaraInteriors(g,rng,rect,oval,shade,stock);
-    else for(let i=0;i<4;i++){
+    for(let i=0;i<4;i++){
       const [name,tag,ink,canvas]=RIVIERA_SHOPS[i];
-      g.save();g.translate(256*i,0);g.beginPath();g.rect(0,0,256,448);g.clip();
-      rect(0,0,256,448,"#332116");shade(9,12,238,415,"#1f1711","#9a5724");
-      for(let n=0;n<4;n++){
-        const y=122+n*91;
-        shade(12,y-77,232,77,"#4e2a18","#b88748");stock(i,y,n);
-        rect(12,y,232,13,"#4d2d17");rect(12,y,232,4,"#cf944e");
-        rect(32+n*39,y+2,25,9,"#e9d8ae");
+      if(!enamel){
+        g.save();g.translate(256*i,0);g.beginPath();g.rect(0,0,256,448);g.clip();
+        rect(0,0,256,448,"#332116");shade(9,12,238,415,"#1f1711","#9a5724");
+        for(let n=0;n<4;n++){
+          const y=122+n*91;
+          shade(12,y-77,232,77,"#4e2a18","#b88748");stock(i,y,n);
+          rect(12,y,232,13,"#4d2d17");rect(12,y,232,4,"#cf944e");
+          rect(32+n*39,y+2,25,9,"#e9d8ae");
+        }
+        for(const x of [49,201]){
+          const l=g.createRadialGradient(x,42,1,x,42,65);
+          l.addColorStop(0,"#ffe7a4a0");l.addColorStop(1,"#ffd68000");
+          rect(0,0,256,120,l);rect(x-14,46,28,8,"#efbe6d");
+        }
+        reflect(448,.29);shade(0,0,256,61,"#28180da6","#25191000");g.restore();
       }
-      for(const x of [49,201]){
-        const l=g.createRadialGradient(x,42,1,x,42,65);
-        l.addColorStop(0,"#ffe7a4a0");l.addColorStop(1,"#ffd68000");
-        rect(0,0,256,120,l);rect(x-14,46,28,8,"#efbe6d");
-      }
-      reflect(448,.29);shade(0,0,256,61,"#28180da6","#25191000");g.restore();
       // Four street numbers occupy the strip above each display case.
       for(let j=0;j<4;j++){
         const x=i*256+j*64;
@@ -256,21 +423,23 @@ function rivieraFacadeAtlas(interiors=false) {
       for(const x of [20,492])for(const y of [20,108])oval(x,y,3,3,"#e3ce97");
       for(let k=0;k<300;k++)rect(rng()*509,rng()*125,1+rng()*4,1.1,k%2?"#ffe8b74e":"#1421214c");
       g.restore();
-      // Four different sets of room curtains and aged casements.
-      g.save();g.translate(256*i,704);g.beginPath();g.rect(0,0,256,256);g.clip();
-      rect(0,0,256,256,"#1c2020");
-      if(i<3)for(let j=0;j<9;j++){
-        const x=j*12*(i===1?.59:1),d=i===2?0:35;
-        const tone=j%2?"#ceb897":"#ac9575";
-        g.fillStyle=tone;g.beginPath();g.moveTo(x,0);g.lineTo(x+13,0);
-        g.quadraticCurveTo(x+13-d,123,x+9,256);g.lineTo(x-4,256);g.quadraticCurveTo(x-d,123,x,0);g.fill();
-        rect(243-x,0,13,256,tone);
+      if(!enamel){
+        // Four different sets of room curtains and aged casements.
+        g.save();g.translate(256*i,704);g.beginPath();g.rect(0,0,256,256);g.clip();
+        rect(0,0,256,256,"#1c2020");
+        if(i<3)for(let j=0;j<9;j++){
+          const x=j*12*(i===1?.59:1),d=i===2?0:35;
+          const tone=j%2?"#ceb897":"#ac9575";
+          g.fillStyle=tone;g.beginPath();g.moveTo(x,0);g.lineTo(x+13,0);
+          g.quadraticCurveTo(x+13-d,123,x+9,256);g.lineTo(x-4,256);g.quadraticCurveTo(x-d,123,x,0);g.fill();
+          rect(243-x,0,13,256,tone);
+        }
+        if(i===3)for(let y=5;y<200;y+=6)rect(3,y,251,4,"#cfb283");
+        reflect(256,.57);shade(0,0,256,84,"#1c1918b8","#1c191800");
+        for(const x of [2,123,245]){rect(x,0,10,256,"#48382b");rect(x,0,2,256,"#c6a074");}
+        for(const y of [2,83,169,247]){rect(0,y,256,7,"#443b2d");rect(0,y,256,2,"#bda788");}
+        g.restore();
       }
-      if(i===3)for(let y=5;y<200;y+=6)rect(3,y,251,4,"#cfb283");
-      reflect(256,.57);shade(0,0,256,84,"#1c1918b8","#1c191800");
-      for(const x of [2,123,245]){rect(x,0,10,256,"#48382b");rect(x,0,2,256,"#c6a074");}
-      for(const y of [2,83,169,247]){rect(0,y,256,7,"#443b2d");rect(0,y,256,2,"#bda788");}
-      g.restore();
       for(let j=0;j<10;j++){
         const x=256*i+25.6*j;
         rect(x,960,25.9,64,j%2?canvas:"#f2e0bd");
@@ -285,166 +454,8 @@ function rivieraFacadeAtlas(interiors=false) {
     g.putImageData(data,0,0);
   });
   atlas.wrapS=atlas.wrapT=THREE.ClampToEdgeWrapping;
-  MAT[key]=interiors?vellaraGlassMaterial(atlas):std({map:atlas,roughness:.61});
+  MAT[key]=std({map:atlas,roughness:.61});
   SHARED_TEX.add(atlas);SHARED_MATS.add(MAT[key]);BK[key]=new Batch();
-}
-
-// Old Town. The sign painter's stock palette also supplies two different
-// display cases per trade. Keep the room backgrounds free of painted sky,
-// street reflections and muntins. Those belong to the actual glass surface.
-function vellaraInteriors(g,rng,rect,oval,shade,stock) {
-  function pool(x,y,r,color){
-    const l=g.createRadialGradient(x,y,0,x,y,r);
-    l.addColorStop(0,color);l.addColorStop(1,"#ffb34b00");
-    rect(x-r,y-r,2*r,2*r,l);
-  }
-  function display(trade,variant){
-    rect(0,0,256,320,"#170f0a");
-    for(let i=0;i<3;i++){
-      const y=111+i*93;
-      shade(5,y-84,246,84,"#251610","#98633d");
-      pool(variant?164:87,y-46,118,"#fbc56660");
-      const featured=i===1&&variant;
-      if(featured&&trade===3){
-        // One illustrated book on a stand with stacked clothbound volumes.
-        for(const x of [13,166]){
-          for(let k=0;k<3;k++){
-            const left=x+rng()*6,top=y-16*(k+1);
-            rect(left,top,68,15,k===1?"#48332a":"#1e4147");
-            rect(left+2,top+4,61,7,"#c6ad86");
-          }
-        }
-        rect(96,y-77,60,77,"#35251a");rect(96,y-77,55,75,"#c5aa73");
-        rect(99,y-73,49,67,"#633e2a");rect(102,y-70,43,61,"#224757");
-        rect(108,y-63,31,4,"#e0c080");rect(113,y-56,21,2,"#dbc795");
-        oval(124,y-33,12,13,"#b79e5f");oval(124,y-34,10,11,"#bcd6c4");
-        oval(124,y-28,8,4,"#647043");
-      }else if(featured&&trade===1){
-        // Corked demijohns distinguish the oil counter from the wine rack.
-        for(let j=0;j<4;j++){
-          const x=38+60*j,c=j%2?"#383e1f":"#241b12";
-          rect(x-6,y-67,12,34,c);rect(x-7,y-71,14,8,"#ad7540");
-          oval(x,y-25,24,29,c);oval(x-11,y-34,4,9,"#fef4d570",.37);
-          rect(x-23,y-24,46,21,"#a27138");
-          for(let k=0;k<4;k++)rect(x-22,y-7-4*k,44,2,"#d7ad6c");
-          rect(x-12,y-25,24,19,"#ede2c8");oval(x,y-17,5,6,"#844a33");
-        }
-      }else stock(trade,y,variant?(i+1)%3:i);
-      shade(7,y-19,242,19,"#1a111000","#21150991");
-      rect(4,y,248,10,"#36221a");rect(4,y,248,2,"#c88d46");
-      rect(4,y+3,248,2,"#875b32");
-      const x=27+Math.floor(rng()*141);
-      rect(x,y-5,24,13,"#efdbae");rect(x+5,y-2,14,2,"#713d23");
-    }
-    // The overhead lamps illuminate the shelving, staying behind the glass.
-    for(const x of [52,204]){
-      pool(x,34,95,"#ffbc4e6b");
-      rect(x-16,27,32,6,"#f9b964");rect(x-12,31,24,3,"#fff2bf");
-    }
-    shade(0,0,256,30,"#170c09","#23191000");
-  }
-  function room(i){
-    const lit=i===1||i===6;
-    shade(0,0,256,192,lit?"#21190e":"#101318",lit?"#946033":"#4a4238");
-    if(lit){
-      const x=i===1?164:93;
-      pool(x,91,101,"#f9ae598b");
-      rect(x-1,0,2,81,"#362721");
-      oval(x,82,17,12,"#573420");
-      oval(x,88,17,4,"#ffe3a3");oval(x,90,8,5,"#fff4d6");
-    }
-    rect(0,149,256,7,"#412c1c");
-    for(const x of [18,56,91,174,205,231]){
-      const h=9+25*rng();
-      rect(x,149-h,7+9*rng(),h,"#201f19");
-    }
-    if(i===3||i===7){
-      const bottom=i===3?179:88;
-      for(let y=4;y<bottom;y+=8){
-        shade(4,y,248,7,"#48372b","#bfa77d");
-        rect(4,y+6,248,1,"#dbc499");
-      }
-      for(const x of [34,217])rect(x,0,3,bottom,"#695746");
-    }else{
-      // Draw the curtain in strips. Vertically varying tension gathers the
-      // pleats at the ties and lets the fabric flare out over the sill.
-      const width=[108,66,95,0,117,46,98][i];
-      const tone=[1,.92,.84,0,.78,.54,.96][i],tie=(i===0||i===6)?.11:.47;
-      const cloth=document.createElement("canvas");
-      cloth.width=256;cloth.height=192;
-      const ctx=cloth.getContext("2d"),layer=ctx.createImageData(256,192),pixels=layer.data;
-      for(const side of [0,1]){
-        const half=width*(.84+.21*rng());
-        for(let y=0;y<192;y++){
-          const w=half*(1-tie*Math.sin(2.5*y/192)**2);
-          for(let u=0;u<w;u++){
-            const f=u/w;
-            const v=tone*(.78+.17*Math.sin(36*f)+.084*Math.cos(72*f))
-              *(.74+.25*f)*(1-.14*Math.cos(y*.71)*Number(y>153&&y<164));
-            const k=4*(256*y+(side?255-u:u));
-            pixels[k]=184*v;pixels[k+1]=166*v;pixels[k+2]=139*v;pixels[k+3]=237;
-          }
-        }
-      }
-      ctx.putImageData(layer,0,0);g.drawImage(cloth,0,0);
-    }
-    shade(0,0,256,64,"#130f0ce3","#1a151100");
-    shade(0,163,256,29,"#25160e00","#25160eba");
-  }
-  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
-    const shop=row<2,h=shop?320:192;
-    g.save();g.translate(col*256,shop?row*h:640+(row-2)*h);
-    g.beginPath();g.rect(0,0,256,h);g.clip();
-    if(shop)display(col,row);else room(4*(row-2)+col);
-    const edge=g.createLinearGradient(0,0,256,0);
-    for(const [x,c] of [[0,"#130f0cee"],[.15,"#170f0c00"],[.85,"#170f0c00"],[1,"#130f0cee"]])edge.addColorStop(x,c);
-    rect(0,0,256,h,edge);g.restore();
-  }
-}
-
-// A shallow, opaque display cavity avoids crossing the collision boundary
-// or adding a transparency pass. The pane sees the same HDR sky as the
-// street. Only the stock behind the glass moves in pane space.
-function vellaraGlassMaterial(atlas){
-  const mat=std({map:atlas,roughness:.2,metalness:.018,envMap:ENV,envMapIntensity:.62});
-  const base=mat.onBeforeCompile,key=mat.customProgramCacheKey;
-  mat.customProgramCacheKey=()=>key.call(mat)+'|vellara-glass';
-  mat.onBeforeCompile=(sh,r)=>{
-    base.call(mat,sh,r);
-    sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
-      float isShop=step(.375,vUv.y);
-      vec2 panelSize=vec2(.25,mix(.1875,.3125,isShop));
-      vec2 cells=(vUv-vec2(0.,.375*isShop))/panelSize;
-      vec2 frame=fract(cells);
-      vec3 ray=-normalize(vViewPosition)*mat3(viewMatrix);
-      vec3 faceN=normalize(vNormal)*mat3(viewMatrix);
-      float incidence=max(.18,-dot(ray,faceN));
-      vec2 slope=vec2(dot(ray.xz,vec2(faceN.z,-faceN.x)),ray.y)/incidence;
-      vec2 hit=frame+slope*vec2(.082,.049);
-      vec2 gap=min(hit,1.-hit);
-      // Mask the walls instead of clamping UVs. Constant derivatives on
-      // the corners can give invalid anisotropic LODs on Mesa.
-      float back=smoothstep(.008,.036,min(gap.x,gap.y));
-      vec2 sampleUv=vUv+panelSize*(hit-frame);
-      vec3 tint=mapTexelToLinear(texture2D(map,sampleUv)).rgb;
-      vec2 reveal=min(frame,1.-frame);
-      float seal=smoothstep(.01,.059,min(reveal.x,reveal.y));
-      vec3 room=mix(vec3(.032,.018,.013),tint,back)*(.46+.54*seal);
-      diffuseColor.rgb*=room*mix(.19,.34,isShop);
-      totalEmissiveRadiance+=room*mix(.14,.53,isShop);
-    `);
-  };
-  return mat;
-}
-
-function vellaraPane(f,u,y,out,w,h,col,row){
-  rivieraFacadeAtlas(true);
-  const pane=new THREE.PlaneGeometry(w,h),uv=pane.attributes.uv;
-  const height=row<2?320:192,top=row<2?row*320:640+(row-2)*192;
-  for(let k=0;k<uv.count;k++){
-    uv.setXY(k,(256*col+2+252*uv.getX(k))/1024,1-(top+2+(1-uv.getY(k))*(height-4))/1024);
-  }
-  fput("vellaraGlass",pane,f,u,y,out,"#ffffff");
 }
 
 function rivieraPanel(f,u,y,out,w,h,x0,y0,dx,dy,scallop=false){
@@ -454,7 +465,7 @@ function rivieraPanel(f,u,y,out,w,h,x0,y0,dx,dy,scallop=false){
     if(!b&&scallop)v.setY(k,v.getY(k)-.031*Math.abs(Math.sin(a*10*Math.PI)));
     uv.setXY(k,(x0+Math.sign(dx)*2+a*(dx-Math.sign(dx)*4))/1024,1-(y0+2+(1-b)*(dy-4))/1024);
   }
-  fput("rivieraGlass",p,f,u,y,out,"#ffffff");
+  fput(rivieraAtlasKey(),p,f,u,y,out,"#ffffff");
 }
 function rivieraShade(f,u,y,w,id){
   // Vellara shop hoods. The cloth starts clear of the string moulding.
@@ -466,7 +477,7 @@ function rivieraShade(f,u,y,w,id){
   for(let i=0;i<uv.count;i++){
     uv.setXY(i,(256*id+128+252*v.getX(i)/w)/1024,1-(992+58*v.getZ(i)/d)/1024);
   }
-  fput("rivieraGlass",cover,f,u,(edge+y)*.5,(front+rear)*.5,"#ffffff",{rx:angle});
+  fput(rivieraAtlasKey(),cover,f,u,(edge+y)*.5,(front+rear)*.5,"#ffffff",{rx:angle});
   rivieraPanel(f,u,edge-.029,front+.002,w,.097,id*256,960,256,64,true);
   fbox("metal",f,u,edge-.022,front-.022,w,.027,.043,"#473f35");
   fbox("metal",f,u,y,.077,w+.06,.058,.154,"#554739");
@@ -485,13 +496,13 @@ function rivieraSign(f,u,y,w,id){
     fbox("metal",f,u,y+sign*(h/2+.022),.213,w+.12,.034,.054,"#967046");
 }
 function rivieraStock(f,u,w,id){
+  if(MAPID===0)return vellaraShopShelves(f,u,w,id);
   const paint=RIVIERA_SHOPS[id][2],shade=mixHex(paint,"#171612",.37);
   fbox("wood",f,u,1.212,.075,w,2.42,.13,paint,{tu:1.25});
   const frames=w>1.8?2:1;
   for(let j=0;j<frames;j++){
     const x=u+w*((j+.5)/frames-.5),width=w/frames-.125;
-    if(MAPID===0)vellaraPane(f,x,1.408,.154,width,1.852,id,j);
-    else rivieraPanel(f,x,1.408,.154,width,1.852,(id+j)*256,40,j?-256:256,408);
+    rivieraPanel(f,x,1.408,.154,width,1.852,(id+j)*256,40,j?-256:256,408);
     fbox("wood",f,x,.246,.158,width,.325,.042,shade);
     fbox("wood",f,x,.246,.19,width-.093,.222,.039,paint);
     if(j)fbox("wood",f,u,1.4,.169,.067,1.86,.053,paint);
@@ -518,6 +529,7 @@ function shopAt(f,u,sp,S) {
   }
   const w=Math.min(sp-.55,2.27),id=f.trade ?? Math.floor(use*4);
   f.plateExclusions?.push([u,w*.5+.083]);
+  if(MAPID===0&&!Batch.omit)(f.shopSpans??=[]).push([u,w*.5]);
   rivieraStock(f,u,w,id);
   rivieraSign(f,u,2.687,w+.046,id);
   // Keep the supports outside both brass rails and below the loft sill.
@@ -573,7 +585,7 @@ function vellaraPlinth(f,b,S) {
       const patch=[],uv=[],shading=[],tris=[];
       for(let k=0;k<=27;k++){
         const t=k/27,u=u0+width*t,falloff=Math.sin(t*Math.PI);
-        const y=.603+peak*Math.sqrt(falloff)*(.68+.22*Math.cos(t*11)+.38*rand());
+        const y=Math.min(p.h-.04,.603+peak*Math.sqrt(falloff)*(.68+.22*Math.cos(t*11)+.38*rand()));
         const j=shading.length;
         for(const [v,out,tint] of [[.592,.008,.84],[y,.008,.88+.15*rand()],[y+.017,.002,.44]]){
           patch.push(u,v,out);uv.push((u-mid)/2.48,(v-.302)/2.48);shading.push(tint);
@@ -681,7 +693,6 @@ function rivieraFront(f,b,S) {
   if(street)valeGarden(f,b);
   if(street&&MAPID===0)vellaraStreet(f,b,S);
   if(MAPID===0&&f.openings){
-    vellaraPlinth(f,b,S);
     vellaraEntries(f,b,S);
   }
   if(street&&MAPID===4){parishService(f,b);parishFooting(f,817*b.i+7*f.nx+f.nz);}
@@ -712,7 +723,7 @@ function rivieraFront(f,b,S) {
       fbox("valeLime",f,x,y-.046,.087,1.264,.094,.217,S.stone,{tu:.89});
       fbox("valeLime",f,x,y+h+.074,.061,1.213,.134,.146,S.trim,{tu:.92});
       const seed=hash3(f.cx+x,y,f.cz,2044);
-      if(S.shutters||seed<.71)for(const s of [-1,1])
+      if(MAPID!==0&&(S.shutters||seed<.71))for(const s of [-1,1])
         rivieraShutter(f,x+s*.73,y+h*.5,h,s*.092,S.shutter,.071);
       if(seed>.33||h<.9||f.vines)continue;
       if(MAPID===0){
@@ -744,15 +755,22 @@ function rivieraFront(f,b,S) {
 
 }
 function rivieraPane(f,u,yb,S,tall,h=tall?2.15:1.45){
-  fbox("wood",f,u,yb+h*.5,.027,.95,h,.056,"#463a2e");
   if(MAPID===0){
-    const [x,z]=fpoint(f,u,0);
-    const i=Math.floor(hash3(x,yb,z,19)*8);
-    vellaraPane(f,u,yb+h*.5,.063,.87,h-.079,i%4,2+(i>>2));
-  }else{
-    const i=Math.floor(hash3(f.cx+u,yb,f.cz,19)*4);
-    rivieraPanel(f,u,yb+h*.5,.063,.87,h-.079,i*256,704,256,256);
+    // This bay is a piece of structural masonry. Only roomFront, which
+    // consumes the simulation openings, may emit a glazed pane here.
+    const y=yb+h*.5;
+    const ink=S.shutter,patina=mixHex(ink,"#7b694c",.26);
+    fbox("valeTimber",f,u,y,.029,.952,h,.058,patina,{tu:.85});
+    for(const side of [-1,1]){
+      vellaraShutter(f,u+side*.229,y,h-.031,0,ink,.085);
+      fbox("valeTimber",f,u+side*.464,y,.071,.029,h,.067,patina,{tu:1.21});
+    }
+    fbox("metal",f,u,y-.057,.143,.177,.034,.024,"#554331");
+    fbox("metal",f,u+.019,y-.055,.154,.028,.064,.021,"#957449");
+    return;
   }
+  const i=Math.floor(hash3(f.cx+u,yb,f.cz,19)*4);
+  rivieraPanel(f,u,yb+h*.5,.063,.87,h-.079,i*256,704,256,256);
   fbox("wood",f,u,yb+h*.5,.077,.048,h-.045,.036,"#7c6249");
   for(const y of [.333,.667])fbox("wood",f,u,yb+h*y,.075,.869,.029,.031,"#694833");
 }
@@ -819,13 +837,16 @@ function windowAt(fa, u, yb, S, tall, ground) {
   fbox("plain", fa, u + ww / 2 + 0.04, yc, 0.05, 0.08, wh + 0.08, 0.1, S.trim);
   fbox("valeLime", fa, u, yb + wh + 0.17, 0.06, ww + 0.4, 0.18, 0.12, S.stone, { tu: 1.2 });
   if (!tall) fbox("valeLime", fa, u, yb - 0.04, 0.1, ww + 0.32, 0.08, 0.22, S.stone, { tu: 1.2 });
+  // Keep this legacy draw even on closed panels. Later addresses, balconies
+  // and trees must keep the same seeds regardless of the window finish.
   if (ground && RND() < 0.45) { // iron grille on street-level windows
+    if(MAPID===0)return;
     for (let k = 0; k < 5; k++) fbox("metal", fa, u - ww / 2 + 0.12 + k * (ww - 0.24) / 4, yc, 0.12, 0.025, wh, 0.025, "#2f2f2c");
     fbox("metal", fa, u, yc, 0.12, ww, 0.03, 0.03, "#2f2f2c");
     return;
   }
   const st = RND();
-  if(S.shutters && st<.88)for(const s of [-1,1]){
+  if(MAPID!==0 && S.shutters && st<.88)for(const s of [-1,1]){
     const open=st<.52||(st>.74&&s===1),a=open?st*.29:0;
     rivieraShutter(fa,u+s*(open?.766:.231),yc,wh,-s*a,S.shutter,open?.106:.149);
   }
@@ -890,7 +911,8 @@ function wallLamp(f,u,y){
 // the balcony supports and leave the original walkable doorway width intact.
 function valeFanlight(f,u,S){
   const y=2.134,r=.513;
-  fput("plain",new THREE.CircleGeometry(r,18,0,Math.PI),f,u,y,.049,"#222520");
+  if(MAPID===0)fput("valeTimber",new THREE.CircleGeometry(r,18,0,Math.PI),f,u,y,.049,S.door);
+  else fput("plain",new THREE.CircleGeometry(r,18,0,Math.PI),f,u,y,.049,"#222520");
   fput("metal",new THREE.RingGeometry(r*.69,r*.72,20,1,0,Math.PI),f,u,y,.072,"#847768");
   for(let i=1;i<=5;i++){
     const a=i*Math.PI/6,x=Math.cos(a),z=Math.sin(a);

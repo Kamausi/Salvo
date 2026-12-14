@@ -467,10 +467,24 @@ function rivieraNoise(x,z,s){
   return (hash3(i,0,j,s)*(1-u)+hash3(i+1,0,j,s)*u)*(1-v)
        + (hash3(i,0,j+1,s)*(1-u)+hash3(i+1,0,j+1,s)*u)*v;
 }
+// A limestone escarpment in the two passes seen down Vellara's gate roads.
+// Leave the town shelf and the skyline behind the basilica at their old heights.
+function vellaraSpur(x,z){
+  const d=Math.hypot(x,z);
+  if(d<180||d>294)return 0;
+  const axis=rivieraEase((Math.abs(z/d)-.73)/.27);
+  if(!axis)return 0;
+  const warp=rivieraNoise(x/43,z/29,124)-.5;
+  const v=(d-227+24*warp)/29;
+  const fold=1-Math.abs(2*rivieraNoise(x/15+warp,z/23,773)-1);
+  const gully=Math.abs(2*rivieraNoise((x+.17*z)/7,z/14,813)-1);
+  return Math.exp(-v*v)*axis*rivieraEase((d-180)/24)*rivieraEase((294-d)/20)
+    *(11+13*fold-5*gully);
+}
 // A sequence of watersheds separated by cuts and saddles. Sampling the same
 // field for every face and every tree root keeps the four corners seamless.
 function rivieraHeight(x,z){
-  if(MAPID===0)return vellaraHeight(x,z);
+  if(MAPID===0)return vellaraHeight(x,z)+vellaraSpur(x,z);
   const r=Math.max(Math.abs(x),Math.abs(z))-HALF;
   const river=MAPID===6,seed=991+MAPID*13;
   const rise=rivieraEase(r/44);
@@ -507,6 +521,7 @@ function rivieraOrchards(group){
   groveSurfaces();
   const rand=rng32(6124+MAPID),p=[],c=[],normals=[],uv=[],indices=[];
   const river=MAPID===6,town=MAPID===0;
+  const farms=town?vellaraFarmLots():null;
   const colors=['#40523e','#586237','#5f6e46','#464f2d','#636f42'].map(lin);
   function tuft(x,y,z,a,w,h,shade,gain,tall){
     const base=p.length/3,dx=Math.sin(a)*w*.5,dz=Math.cos(a)*w*.5;
@@ -534,6 +549,11 @@ function rivieraOrchards(group){
       const w=tall?1.6+rand()*.91:5.36+rand()*3.9,h=tall?7+rand()*5:5.37+rand()*3.57;
       const shade=tall?colors[0]:colors[1+(rand()*4|0)];
       const gain=.87+rand()*.49;
+      if(farms&&farms.some(b=>Math.abs(b.x-x)<b.w/2+1.1&&Math.abs(b.z-z)<b.d/2+1.1)){
+        // Keep later orchard rows in place when a house displaces a tree.
+        rand();rand();if(tall)rand(); // one tilt per tuft
+        continue;
+      }
       const angle=Math.atan2(-z,x);
       tuft(x,y,z,angle,w,h,shade,gain,tall);
       tuft(x,y,z,angle+1.17,.88*w,.96*h,shade,gain*.88,tall);
@@ -550,7 +570,7 @@ function rivieraOrchards(group){
 function rivieraHills(group){
   if(qLevel>=2)rivieraOrchards(group);
   const town=MAPID===0,river=MAPID===6;
-  const N=qLevel>1?(town?224:176):96,M=qLevel>1?(town?56:76):46;
+  const N=qLevel>1?(town?224:176):96,M=qLevel>1?(town?70:76):46;
   const pos=[],colors=[],uv=[],idx=[];
   if(!MAT.rivieraMeadow){
     const map=canvasTex(512,512,(c,w,h)=>{
@@ -571,6 +591,7 @@ function rivieraHills(group){
   const forest=lin(river?"#485850":"#445744");
   const middle=lin(river?"#43565c":town?"#3f5355":"#4a5960"),far=lin(town?"#415677":"#536776");
   const crag=lin(river?"#8f9083":town?"#938a76":"#a49881");
+  const scrub=town&&lin("#304741"),chalk=town&&lin("#beb5a2");
   for(let side=0;side<4;side++){
     const first=pos.length/3;
     for(let j=0;j<=M;j++){
@@ -596,6 +617,17 @@ function rivieraHills(group){
           const fold=rivieraNoise(x/5,z/9,540);
           c.lerp(crag,exposed*rivieraEase((vein+fold*.37-.35)*1.83));
           c.multiplyScalar(1+exposed*(fold*.54-.36));
+        }
+        if(town&&r>104){
+          // Fractured pale beds show through the darker scrub in long,
+          // tilted seams. The existing distance fog softens the high belt.
+          const rake=y+.116*x+.197*z+sample*6;
+          const bluff=rivieraNoise((x+z*.34)/14,rake/6,872);
+          const scree=rivieraNoise((z-.18*x)/6,rake/2.8,864);
+          const rock=rivieraEase((.61*bluff+.39*scree-.49)*4.2);
+          c.lerp(scrub,.28+.48*exposed);
+          c.lerp(chalk,rock*(.21+.61*exposed));
+          c.multiplyScalar(.64+.47*scree);
         }
         const treeLine=town?1:.57+.43*rivieraEase((r-HALF-12)/24);
         c.multiplyScalar(treeLine*(.82+.32*rivieraNoise(x/9,z/9,225)));
@@ -911,7 +943,54 @@ function vellaraRooftop(cx,cz,w,d,y,rise,along,lot,style){
   rod(at(a,b-.73,v),at(a+.69,b,v+.69*skew),.024,oxide);
 }
 
+// The first ring beyond the town wall can be seen from both clock galleries.
+// Reuse three small profiles across the skyline, in the street material batches.
+function vellaraSkylineJoinery() {
+  const blades=vellaraLouvres(.74,1.18,12,.032);
+  // At distance the split between two raised and fielded leaves matters
+  // more than individual slats. Keep the centre joint in relief.
+  const leaves=new THREE.PlaneGeometry(.8,1.3,6,3);
+  const {position:p}=leaves.attributes;
+  const tone=leaves.userData.hearthLight=new Float32Array(p.count);
+  for(let i=0;i<p.count;i++){
+    const col=i%7,row=Math.floor(i/7);
+    const high=col!==0&&col!==3&&col!==6;
+    p.setXYZ(i,[-.4,-.357,-.039,0,.039,.357,.4][col],[.65,.56,-.57,-.65][row],
+      high&&(row===1||row===2)?.041:0);
+    tone[i]=(high?1.07:.36)*(row===0?.58:row===3?.77:1);
+  }
+  leaves.computeVertexNormals();
+  // Closed front, top and sloped underside of a projecting limestone sill.
+  const sill=new THREE.PlaneGeometry(.956,.071,2,3);
+  const ledge=sill.attributes.position;
+  for(let i=0;i<ledge.count;i++){
+    const row=Math.floor(i/3);
+    ledge.setY(i,[0,-.008,-.054,-.071][row]);
+    ledge.setZ(i,[0,.146,.146,0][row]);
+  }
+  sill.computeVertexNormals();
+  return function(f,u,y,tint,style){
+    const [x,z]=fpoint(f,u,0);
+    const near=Math.hypot(Math.max(0,Math.abs(x)-HALF),Math.max(0,Math.abs(z)-HALF))<18;
+    const paint=mixHex(tint,style.shutter,.51+.17*hash3(x,y,z,962));
+    // Keep the recessed backing and its shadow. Raised joinery conceals it
+    // except for the thin reveal along the sides.
+    fbox("plain",f,u,y,.02,.8,1.3,.03,tint);
+    if(near){
+      const edge=mixHex(paint,style.cornice,.18);
+      fput("valeTimber",blades,f,u,y,.039,paint);
+      for(const s of [-1,1]){
+        fbox("valeTimber",f,u+s*.384,y,.056,.032,1.3,.052,edge);
+        fbox("valeTimber",f,u,y+s*.621,.056,.738,.062,.052,edge);
+      }
+      fbox("valeTimber",f,u,y,.08,.036,1.18,.027,edge);
+    }else fput("valeTimber",leaves,f,u,y,.036,paint);
+    fput("stone",sill,f,u,y-.65,0,style.stone);
+  };
+}
+
 function rivieraTownHorizon() {
+  const shutter=vellaraSkylineJoinery();
   for (let k = 0; k < 110; k++) {
     const a = RND() * Math.PI * 2, r = 44 + RND() * 50;
     const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
@@ -927,7 +1006,7 @@ function rivieraTownHorizon() {
     if (f) for (let floor = 0; floor < Math.floor(h / 3.1); floor++) {
       for (let u = -f.W / 2 + 1.2; u < f.W / 2 - .8; u += 2.2) {
         const tint = RND() < .5 ? "#3b3f40" : style.shutter;
-        if (clear) fbox("plain", f, u, floor * 3.1 + 1.6, .02, .8, 1.3, .03, tint);
+        if (clear) shutter(f,u,floor*3.1+1.6,tint,style);
       }
     }
     if (RND() < .65) {
@@ -956,29 +1035,88 @@ function rivieraTownHorizon() {
   rivieraAdvance(18 * 5);
 }
 
-// Terracotta roofs between the olive groves echo the terraces seen across
-// the water at Pier 07. Sink the foundations into the downhill side so
-// a change in tessellation cannot lift the buildings off the hillside.
+// Work in contour coordinates. Each holding has a principal house and
+// shallower wings on other levels. The nearest sites are well beyond the
+// cathedral and the native map edge. Neither pass consumes the scene RNG.
+function vellaraFarmLots(){
+  const rand=rng32(5036),lots=[];
+  for(let i=0;i<24;i++){
+    const angle=(i+(rand()-.5)*.57)*Math.PI/12;
+    const dx=Math.sin(angle),dz=Math.cos(angle);
+    const alongX=Math.abs(dz)>Math.abs(dx),sign=Math.sign(alongX?dz:dx);
+    const radius=Math.max(146+rand()*32,130/Math.max(Math.abs(dx),Math.abs(dz)));
+    const cx=dx*radius,cz=dz*radius;
+    const side=rand()<.5?1:-1;
+    const pads=[[0,0],[side*10,-7],[-side*8,10],[side*6,14],[-side*17,-4]];
+    const count=2+Math.floor(rand()*4);
+    for(let j=0;j<count;j++){
+      const u=pads[j][0]+3*(rand()-.5),v=sign*(pads[j][1]+5*(rand()-.5));
+      const x=cx+(alongX?u:v),z=cz+(alongX?v:u);
+      const span=j===0?8+rand()*3:4.6+rand()*4.4;
+      const depth=4.2+rand()*3.8,w=alongX?span:depth,d=alongX?depth:span;
+      if(lots.some(b=>Math.abs(b.x-x)<(w+b.w)*.5+.86&&Math.abs(b.z-z)<(d+b.d)*.5+.86))continue;
+      const y=rivieraHeight(x,z),corners=[];
+      for(const a of [-.5,.5])for(const b of [-.5,.5])corners.push(rivieraHeight(x+a*w,z+b*d));
+      const high=Math.max(...corners),low=Math.min(...corners);
+      if(y<14||high-low>8)continue;
+      const floors=j===0?2+(i%5===1?1:0):1+(rand()>.77?1:0);
+      const top=Math.max(y,high-.75)+floors*2.83+.46+rand()*.7;
+      const ridge=rand()<.68?alongX:!alongX;
+      const rise=(ridge?d:w)*(.142+.095*rand());
+      lots.push({x,z,w,d,top,bottom:low-4,alongX,sign,floors,ridge,rise,principal:j===0});
+    }
+  }
+  return lots;
+}
+
 function vellaraHillFarms(){
-  const r=rng32(5036),walls=["#c0ae88","#cbbca6","#ccc3ad","#c78960"];
-  for(let k=0;k<24;k++){
-    const axis=k%2===0,sign=k%4<2?-1:1;
-    const distance=HALF+110+r()*59;
-    const slope=sign*distance,centre=distance*((k>>2)-2.55+r()*.55)/3.35;
-    for(let j=0;j<4;j++){
-      const tangent=centre+j*10+r()*1.5,radial=slope+(j%2)*8+4*r();
-      const x=axis?tangent:radial,z=axis?radial:tangent;
-      const w=6+2*r(),d=6+2*r(),y=rivieraHeight(x,z);
-      const top=y+6.7+r()*4.1,wall=walls[Math.floor(4*r())];
-      const corners=[];
-      for(const i of [-1,1])for(const n of [-1,1])corners.push(rivieraHeight(x+i*w*.5,z+n*d*.5));
-      if(y<19||Math.max(...corners)>top-1.2)continue;
-      const bottom=Math.min(...corners)-6;
-      box("plaster",w,top-bottom,d,x,(top+bottom)*.5,z,wall,{tu:3});
-      gableRoof(x-w*.5,x+w*.5,z-d*.5,z+d*.5,top,axis,1.75,.35,wall);
-      const front=face('farm',x-(axis?0:sign*w*.5),z-(axis?sign*d*.5:0),axis?0:-sign,axis?-sign:0,axis?w:d);
-      for(let row=0;row<2;row++)for(const u of [-2,0,2]){
-        fbox("plain",front,u,top-1.76-row*2.86,.04,.86,1.32,.14,"#403933");
+  const lots=vellaraFarmLots(),rand=rng32(81034);
+  const walls=["#c7ac7f","#ddd1b3","#b3a897","#b07a59","#e8c296","#ba9074"];
+  const tiles=["#e7b493","#c79878","#fff0e1","#b99076"];
+  const choose=colors=>colors[Math.floor(rand()*colors.length)];
+  for(const b of lots){
+    const {x,z,w,d,top,bottom,alongX,sign,floors,ridge,rise}=b;
+    const wall=choose(walls),cornice=mixHex(wall,"#3c312a",.48);
+    box("plaster",w,top-bottom,d,x,(top+bottom)*.5,z,wall,{tu:3});
+    box("stone",w+.24,.24,d+.24,x,top-.1,z,cornice,{tu:2});
+    gableRoof(x-w/2,x+w/2,z-d/2,z+d/2,top,ridge,rise,.38,wall,"roof",choose(tiles));
+    // The chimney meets the high flank of the roof below its ridge.
+    if(b.principal||rand()>.52){
+      const offset=(rand()<.5?-1:1)*.27*(ridge?w:d);
+      const X=x+(ridge?offset:0),Z=z+(ridge?0:offset),h=rise+.53+rand()*.78;
+      box("plaster",.69,h,.69,X,top+h/2,Z,wall);
+      box("stone",.895,.27,.895,X,top+h,Z,"#784632");
+    }
+    const front=face("farm",x-(alongX?0:sign*w/2),z-(alongX?sign*d/2:0),
+      alongX?0:-sign,alongX?-sign:0,alongX?w:d);
+    const bays=Math.max(2,Math.floor(front.W/(1.94+rand()*.95)));
+    const shutter=choose(["#4c5146","#443834","#604b40"]);
+    for(let row=0;row<floors;row++)for(let j=0;j<bays;j++){
+      const u=front.W*((j+.5)/bays-.5),y=top-1.57-2.83*row;
+      if(row===floors-1&&j===0){
+        fbox("plain",front,u,y-.52,.04,Math.min(1.94,front.W/bays-.31),2.32,.14,"#403933");
+      }else{
+        const open=rand()>.58;
+        fbox("plain",front,u,y,.04,open ? .78 : 1.16,1.33,.14,open?"#262625":shutter);
+        if(open&&b.principal)for(const s of [-1,1])
+          fbox("plain",front,u+s*.61,y,.073,.33,1.38,.16,shutter);
+      }
+    }
+    if(!b.principal)continue;
+    // Cypresses break the eaves at the ends of lanes. Use the existing
+    // leaf atlas with crossed, tapering crowns, rooted on the same slope.
+    for(const side of [-1,1]){
+      const count=1+Math.floor(rand()*4);
+      for(let n=0;n<count;n++){
+        const [X,Z]=fpoint(front,side*(front.W/2+1.9+n*2.53),rand()*4-1);
+        if(lots.some(l=>Math.abs(l.x-X)<l.w/2+1.1&&Math.abs(l.z-Z)<l.d/2+1.1))continue;
+        const Y=rivieraHeight(X,Z)-.84,h=6.3+rand()*6.7;
+        const tint=choose(["#2c483a","#435039","#4e613d"]);
+        for(let i=0;i<3;i++){
+          const a=i*Math.PI/3+rand()*.15;
+          groveSpray(3,X,Y+h*.42,Z,2.28,h*.99,a,0,0,tint);
+          groveSpray(3,X,Y+h*.78,Z,1.26,h*.64,a+.38,0,0,tint);
+        }
       }
     }
   }

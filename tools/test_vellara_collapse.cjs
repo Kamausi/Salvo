@@ -14,7 +14,7 @@ for(const name of ['support','crush','fragments','rubble','wreckage'])
 const rooms=load('environment/floorplan.js','SalvoRooms');
 const destruction=load('environment/destruction.js','SalvoDestruction');
 const sim=new WebAssembly.Module(read('assets/sim.wasm'));
-const seed=1123,header={map:0,fracture:2,floorplan:rooms.revision};
+const seed=1123,header={map:0,fracture:rooms.fractureVersion(0),floorplan:rooms.revision};
 
 function start(mode){
   const x=new WebAssembly.Instance(sim).exports;
@@ -27,16 +27,16 @@ function capacity(){
   // Holdout adds four obstacles. Fill the remaining script slots and verify
   // that even the last one is distinct from the first query-only pane.
   const x=start(15);
-  assert.equal(rooms.fractureVersion(0),2);
+  assert.equal(rooms.fractureVersion(0),3);
   assert.throws(()=>rooms.install(x,{...header,fracture:1}),/Unknown structural layout/);
   const plan=rooms.install(x,header);
-  assert.equal(x.sim_box_count(),674);
+  assert.equal(x.sim_box_count(),678);
   const add=i=>x.sim_sc_box_add(i-13,0,.2,.2,15,16,20);
-  for(let i=0;i<26;i++)assert.equal(add(i),674+i);
-  assert.equal(add(26),-1);
+  for(let i=0;i<22;i++)assert.equal(add(i),678+i);
+  assert.equal(add(22),-1);
   assert.equal(x.sim_box_count(),700);
   const panes=[...plan.rooms.values()].flatMap(r=>r.windows.map(w=>w.i));
-  assert.equal(new Set(panes).size,22);
+  assert.equal(new Set(panes).size,28);
   assert.ok(panes.every(i=>i>=700&&i<1024));
   // A whole-town teardown floods the 512-event buffer in tick one.
   // Keep it full into tick two. The last tower has no event slots left.
@@ -57,9 +57,9 @@ function capacity(){
     }
     const s=controller.stats();
     assert.equal(s.breaks,plan.shellIds.size);
-    assert.equal(s.panes,22);
+    assert.equal(s.panes,28);
     assert.equal(s.rubble.active,s.rubble.capacity);
-    for(let i=674;i<700;i++)assert.equal(x.sim_box_hp(i),20);
+    for(let i=678;i<700;i++)assert.equal(x.sim_box_hp(i),20);
   }finally{controller.dispose();}
 }
 
@@ -79,10 +79,10 @@ function checkFurniture(parts,windows){
 
 function replay(batch,staged){
   const x=start(0),plan=rooms.install(x,staged?{...header,cascade:1}:header);
-  assert.equal(x.sim_box_count(),670);
+  assert.equal(x.sim_box_count(),674);
   assert.equal(plan.rooms.size,22);
   const fixed=[...plan.rooms.values()].flatMap(r=>[...r.parts,...r.roofs]);
-  assert.equal(fixed.length,586);
+  assert.equal(fixed.length,590);
   assert.equal(fixed.filter(p=>p.role==='cabinet').length,32);
   for(const p of fixed)assert.ok(x.sim_box_hp(p.i)>0,'Missing durability for '+p.role+' '+p.i);
   for(let i=0;i<x.sim_ent_count();i++)x.sim_set_human(i,1,0,4,0,0,0,0,0,0,0,-1);
@@ -106,7 +106,7 @@ function replay(batch,staged){
     x.sim_tick();
     controller.afterTick(first);
     const n=x.sim_event_count()-first,s=controller.stats();
-    assert.ok(x.sim_box_count()<=670,'Settled cover consumed a reserved slot');
+    assert.ok(x.sim_box_count()<=674,'Settled cover consumed a reserved slot');
     assert.ok(s.rubble.active<=s.rubble.capacity&&s.chips.active<=144&&s.cover<=32);
     digest.update(JSON.stringify([x.sim_checksum()>>>0,s,controller.cover(),n]));
     digest.update(new Float32Array(x.memory.buffer,x.sim_events()+32*first,8*n));
@@ -149,7 +149,7 @@ function replay(batch,staged){
     const end=controller.stats();
     assert.ok(secondary>0,'No delayed cabinet impact');
     assert.equal(end.breaks,fixed.filter(p=>gone.has(p.i)).length);
-    assert.equal(end.panes,22);
+    assert.equal(end.panes,28);
     assert.equal(end.cover,32);
     for(const p of controller.cover()){
       assert.ok(gone.has(p.i),'Settled cover did not reuse an empty slot');
