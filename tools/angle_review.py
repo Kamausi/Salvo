@@ -1,4 +1,4 @@
-"""Make a standalone per-level review from one --coverage directory."""
+"""Make a standalone review from eight exterior or interior camera marks."""
 from base64 import b64encode
 import json
 from pathlib import Path
@@ -15,7 +15,7 @@ def build(source, out):
     i = level['id']
     key = KEYS[i]
     if i < 0 or len(level['views']) != 8:
-        raise ValueError('Run the eight-view coverage check first')
+        raise ValueError('Supply eight camera marks for one level')
     captures = []
     for view in level['views']:
         name = view['path']
@@ -32,8 +32,15 @@ def build(source, out):
             title = 'Main view'
         elif label.startswith('turn-'):
             title = 'Turn '+label.split('-')[1]+'°'
+        elif label.startswith('landing-'):
+            _, building, floor, _ = label.split('-')
+            title = f'Building {building} · Level +{floor}'
+        elif label.startswith('view'):
+            title = 'Approach ' + label[4:]
         description = ('Eye height %.2f m · %.0f° vertical field of view · %d draw calls' %
                        (view['eye'][1]-view['feet'][1],view['fov'],view['drawCalls']))
+        if label.startswith('landing-'):
+            description = 'Landing %.2f m · ' % view['feet'][1] + description
         data = b64encode(encode(frame,quality=94)).decode()
         captures.append([title,'data:image/webp;base64,'+data,description])
     template = (DOCS/'index.html').read_text()
@@ -48,7 +55,7 @@ def build(source, out):
 for(const [label,src,summary] of angles){
   const [city,district,title,sheet,index,,goal]=locationInfo;
   pages.push([city,district,label==='Main view'?title:label,sheet,index,src,
-    label==='Main view'?goal:'The main composition sets the lighting and material direction. This camera checks a different sightline.',summary]);
+    label==='Main view'?goal:label.startsWith('Building ')?'The player walked upstairs to this landing. The camera shows the view at standing eye height.':'The main composition sets the lighting and material direction. This camera checks a different sightline.',summary]);
 }
 """
     template = template.replace('const get=s=>',intro+'const get=s=>')

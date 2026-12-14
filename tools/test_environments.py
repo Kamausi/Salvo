@@ -138,8 +138,34 @@ LOAD = """async ([map,tier,weather])=>{
           geometries:geometries.size,vertices,triangles,geometryBytes:bytes};
 }"""
 
-SHOT = """([x,z,tx,ty,tz,fov])=>{
-  X.sim_dbg_place(0,x,z,0);X.sim_tick();X.sim_write_state();views();
+# Walk up from the bottom pad using the real simulation. Do not synthesize
+# a camera elevation for the upper floors. This also catches missing slabs.
+SHOT = """([x,z,tx,ty,tz,fov,landing])=>{
+  if(landing){
+    const [id,level]=landing, room=floorplan.rooms.get(id);
+    if(!room?.levels[level] || level<1)throw Error('Unknown landing '+landing);
+    for(let i=0;i<X.sim_ent_count();i++){
+      const o=X.sim_ents()/4+i*X.sim_ent_stride();
+      X.sim_set_human(i,1,F[o+16],F[o+18],0,0,0,0,0,0,0,-1);
+    }
+    const route=room.routes.slice(0,level).flat();
+    X.sim_dbg_place(0,route[0].x,route[0].z,0);
+    const m=new Float32Array(X.memory.buffer,X.sim_move_buf(),33);
+    for(const target of route){
+      for(let i=0;;i++){
+        X.sim_get_move(0);
+        const dx=target.x-m[0],dz=target.z-m[2],d=Math.hypot(dx,dz);
+        if(d<.06 && m[6] && Math.abs(m[1]-target.y)<.02)break;
+        if(i>=240 || m[13] || m[21] || m[8]<1.79)throw Error('Stair obstructed in '+room.name);
+        const k=d<.06?0:1/Math.max(d,.24);
+        X.sim_clear_events();
+        X.sim_input_e(0,dx*k,dz*k,0,0,0,0,0,dx/(d||1),0,dz/(d||1));
+        X.sim_tick();
+      }
+    }
+    x=m[0];z=m[2];
+  }else{X.sim_dbg_place(0,x,z,0);X.sim_tick();}
+  X.sim_write_state();views();
   const p=X.sim_ents()>>2,feet=Array.from(F.subarray(p,p+3));
   if(!feet.every(Number.isFinite)||Math.hypot(feet[0]-x,feet[2]-z)>.025)
     throw Error('Native camera position rejected: '+feet);
@@ -326,6 +352,7 @@ def main():
     parser.add_argument('--source', action='store_true')
     parser.add_argument('--out', '--output', type=Path, default=Path('environment-review'))
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
+    parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances')
     parser.add_argument('--breakables', action='store_true', help='Audit damage stages and reset')
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
@@ -333,6 +360,9 @@ def main():
     parser.add_argument('--coverage', action='store_true',
                         help='Check one storyboard, four reverse headings and three traversal marks')
     parser.add_argument('--shots', type=int, choices=(1, 2, 3), default=3)
+    parser.add_argument('--landing', type=float, nargs=5, action='append',
+                        metavar=('BUILDING','FLOOR','TX','TY','TZ'),
+                        help='Walk to an upper landing, then look at a world-space point')
     parser.add_argument('--view', type=float, nargs=5, action='append', metavar=('X','Z','TX','TY','TZ'))
     parser.add_argument('--tier', type=int, choices=(1, 2, 3), default=2)
     parser.add_argument('--rain', action='store_true', help='Rain where supported by Classic')
@@ -342,6 +372,8 @@ def main():
     args = parser.parse_args()
     if not (args.width > 0 and args.height > 0 and 0 < args.fov < 180):
         parser.error('Expected positive dimensions and a field of view between 0 and 180 degrees')
+    if args.landing and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
+        parser.error('Use --landing with one --map and optional ground --view marks')
     if args.targets and args.view:
         parser.error('Use --targets or --view separately')
     if args.coverage and (args.targets or args.view or args.export_light or len(args.maps)!=1):
@@ -413,7 +445,7 @@ def main():
                             (args.out / (key + '.' + suffix)).write_text(data[suffix])
                         output.write_text(json.dumps(report, indent=2) + '\n')
                         continue
-                    poses = [('view'+str(n),*v) for n,v in enumerate(args.view or [],1)] or VIEWS[key][:args.shots]
+                    poses = [('view'+str(n),*v) for n,v in enumerate(args.view or [],1)] or ([] if args.landing else VIEWS[key][:args.shots])
                     lens = args.fov
                     if args.targets:
                         lens, *target = TARGETS[key]
@@ -428,9 +460,12 @@ def main():
                             look = [x,z,x+10*math.sin(heading),1.62,z+10*math.cos(heading)]
                             plan.append(('turn-'+str(step*72),look,62))
                         plan.extend((label,coords,67) for label,*coords in VIEWS[key])
+                    for n,(building,level,tx,ty,tz) in enumerate(args.landing or [],1):
+                        plan.append((f'landing-{building:g}-{level:g}-{n}',[building,level,tx,ty,tz],lens))
                     for label,coords,lens in plan:
                         try:
-                            data = page.evaluate(SHOT,[*coords,lens])
+                            landing = coords[:2] if label.startswith('landing-') else None
+                            data = page.evaluate(SHOT,[*coords,lens,landing])
                             image = args.out / f'{i}-{key}-{label}.png'
                             pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)
                             image.write_bytes(pixels)
@@ -442,6 +477,11 @@ def main():
                             print(image,data['drawCalls'],'calls',flush=True)
                         except Exception as exc:
                             failure(f'{key}/{label}: {exc}')
+                    if args.portals:
+                        script = (ROOT / 'tools/check_portals.js').read_text()
+                        record['portals'] = page.evaluate('(' + script + ')')
+                        if not record['portals']:
+                            failure('No portal geometry on ' + key)
                     if args.breakables:
                         record['breakables'] = page.evaluate(BREAK)
                         if key == 'varn':

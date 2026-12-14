@@ -18,6 +18,19 @@
   // coplanar weathering layers in the scene to prevent coincident ray hits.
   rows.push(fmt([...vertex(0,0),...vertex(0,1),...vertex(1,0),...ground,0,0,0,1]));
   rows.push(fmt([...vertex(1,0),...vertex(0,1),...vertex(1,1),...ground,0,0,0,1]));
+  // The opal wall fittings are tessellated into pieces below the exporter
+  // area threshold. Represent their light with a diffuse patch over the
+  // opal and its shallow reflector. Use the very same placement as the mesh.
+  if (MAPID===0)for(const room of floorplan.rooms.values()){
+    for(const storey of vellaraRoomLayout(room))for(const {y,run:{f,u}} of storey.lamps){
+      const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{
+        const [x,z]=fpoint(f,u+a*.076,.061);
+        return [x,y+b*.162,z,-1,-1];
+      });
+      for(const [a,b,c] of [[0,1,2],[0,2,3]])
+        rows.push(fmt([...corners[a],...corners[b],...corners[c],.68,.64,.58,10,6.82,3.55,0]));
+    }
+  }
   const patch=document.createElement('canvas');
   patch.width=patch.height=12;
   const ctx=patch.getContext('2d',{willReadFrequently:true});

@@ -75,7 +75,7 @@ function rivieraArch(fa,u,sill,width,rise,bell) {
 function towerFace(fa, b, S) {
   const h=b.h,wide=fa.W>7;
   if(MAPID===0){
-    rivieraDial(fa,h-1.92,Math.min(1.46,fa.W*.307));
+    if(!fa.openings?.some(d=>d.top>h-3.3))rivieraDial(fa,h-1.92,Math.min(1.46,fa.W*.307));
     for(const side of [-1,1]){
       for(let k=0;k<17;k++){
         const width=k%2?.375:.26;

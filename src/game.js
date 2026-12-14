@@ -475,6 +475,7 @@ class Batch {
     }
   }
   add(geo, m, color, ao) {
+    if (Batch.omit) return;
     const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv;
     const c = lin(color), base = this.count, count = geo.index ? geo.index.count : P.count;
     this.reserve(base + P.count, this.used + count);
@@ -584,6 +585,10 @@ const fpoint = (fa, u, out) => [fa.cx + fa.tx * u + fa.nx * out, fa.cz + fa.tz *
 
 const FLOWERS = ["#c8324a", "#e88fb0", "#f1c84b", "#d9542c", "#f4f0e6", "#9b5fc0"];
 const GREENS = ["#3f6230", "#4a6e35", "#365428", "#557538"];
+@@SALVO_INCLUDE:environment/floorplan.js@@
+let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=null;
+@@SALVO_INCLUDE:environment/room-finish.js@@
+@@SALVO_INCLUDE:environment/stairs.js@@
 @@SALVO_INCLUDE:environment/facades.js@@
 
 // Gable roof: two sloped planes plus plaster gable ends; ridge parallel to x when alongX.
@@ -644,18 +649,24 @@ function roofFor(b, S, ridgeX) {
 
 function house(b, S, onlyFace, ridgeX) {
   const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, h = b.h;
-  rivieraShell(b, S, w, h, d, cx, cz);
-  box("valeStone", w + 0.08, 0.6, d + 0.08, cx, 0.3, cz, S.plinth, { tu: 2.48, ao: true, segH: 2 });
+  const room=floorplan.rooms.get(b.i);
+  rivieraShell(b,S,w,h,d,cx,cz,room);
+  if(room)buildRoom(room,S);
+  else box("valeStone", w + 0.08, 0.6, d + 0.08, cx, 0.3, cz, S.plinth, { tu: 2.48, ao: true, segH: 2 });
   const floors = Math.max(1, Math.floor((h - 0.5) / 3.1));
-  for (let k = 1; k < floors; k++) box("plaster", w + 0.1, 0.14, d + 0.1, cx, k * 3.1, cz, S.band, { tu: 3 });
+  if(!room)for (let k = 1; k < floors; k++) box("plaster", w + 0.1, 0.14, d + 0.1, cx, k * 3.1, cz, S.band, { tu: 3 });
   for (const fa of facesOf(b)) {
     if (onlyFace && fa.id !== onlyFace) continue;
+    if(room) {
+      fa.openings=room.doors.concat(room.windows).filter(d=>d.face===fa.id);
+      roomFront(fa,room,S);
+    }
     if (fa.W < 1.6) { rivieraEndWall(fa, b, S); continue; }
     if (S.tower) {
       const [px, pz] = fpoint(fa, 0, 0.7);
       if (!exposed(px, pz)) continue;
       towerFace(fa, b, S);
-      if (fa.nx * -fa.cx + fa.nz * -fa.cz > 0) doorAt(fa, 0, S);
+      if (fa.nx * -fa.cx + fa.nz * -fa.cz > 0) dressBay(fa,0,1,0,()=>doorAt(fa,0,S));
       continue;
     }
     rivieraFront(fa, b, S);
@@ -665,15 +676,20 @@ function house(b, S, onlyFace, ridgeX) {
       const [px, pz] = fpoint(fa, u, 0.7);
       if (!exposed(px, pz)) continue;
       const r = RND();
-      if (r < 0.3) doorAt(fa, u, S);
-      else if (r < 0.52 && sp >= 2.3) shopAt(fa, u, sp, S);
-      else if (r < 0.94) windowAt(fa, u, 1.0, S, false, true);
+      const shop=r>=.3 && r<.52 && sp>=2.3;
+      dressBay(fa,u,shop?sp*.5:r<.3?.98:.9,0,()=>{
+        if(r<.3)doorAt(fa,u,S);
+        else if(shop)shopAt(fa,u,sp,S);
+        else if(r<.94)windowAt(fa,u,1,S,false,true);
+      });
       for (let k = 1; k < floors; k++) {
         const yb = k * 3.1 + 0.85;
         if (yb + 1.6 > h - 0.2) break;
-        if (k === 1 && RND() < 0.2 && sp >= 1.9) balconyAt(fa, u, k * 3.1, S);
-        else if (RND() < 0.94) windowAt(fa, u, yb, S, false, false);
-        if (RND() < 0.06 && sp > 2.4) acUnit(fa, u + (RND() < 0.5 ? -1 : 1) * 0.95, yb + 0.4);
+        dressBay(fa,u,1.29,yb,()=>{
+          if (k === 1 && RND() < 0.2 && sp >= 1.9) balconyAt(fa, u, k * 3.1, S);
+          else if (RND() < 0.94) windowAt(fa, u, yb, S, false, false);
+          if (RND() < 0.06 && sp > 2.4) acUnit(fa, u + (RND() < 0.5 ? -1 : 1) * 0.95, yb + 0.4);
+        });
       }
     }
     if (RND() < 0.5) {
@@ -1525,10 +1541,11 @@ function buildWorld() {
     b.cx = (b.x0 + b.x1) / 2; b.cz = (b.z0 + b.z1) / 2; b.w = b.x1 - b.x0; b.d = b.z1 - b.z0;
     boxes.push(b);
   }
-  COVER_AVOID = boxes.filter((b) => b.kind !== 0);
   for (let i = 0; i < boxes.length; i++) boxes[i].i = i;
   BOX_STATE.d.fill(0); BOX_STATE.t.needsUpdate = true; WORLD_BOXES = boxes; RUBBLE.reset(); MARKS.reset();refreshAcoustics();resetCombatAudio();
-  const renderBoxes=boxes.filter(b=>b.kind!==29);
+  const renderBoxes=boxes.filter(b=>b.kind!==29 && !floorplan.shellIds.has(b.i))
+    .map(b=>floorplan.rooms.get(b.i)?.box ?? b);
+  COVER_AVOID = renderBoxes.filter(b=>b.kind!==0);
   const W = MAPID === 1 ? yardContent(renderBoxes) : MAPID === 2 ? ridgeContent(renderBoxes) : MAPID === 3 ? wellsContent(renderBoxes) : MAPID === 4 ? valleyContent(renderBoxes) : MAPID === 5 ? basinContent(renderBoxes) : MAPID === 6 ? crossingContent(renderBoxes) : townContent(renderBoxes);
   if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
   worldGroup = new THREE.Group();
@@ -1558,13 +1575,31 @@ function buildWorld() {
   else if (MAPID === 1) { g.fillStyle = "rgba(120,110,95,0.6)"; g.fillRect(0, (HALF - 1.6) * 4, mapCanvas.width, 12.8); }
   else if (MAPID === 3) { g.fillStyle = "rgba(170,140,105,0.4)"; g.fillRect(0, (HALF - 2.1) * 4, mapCanvas.width, 16.8); g.fillRect((HALF - 2.1) * 4, 0, 16.8, mapCanvas.height); }
   for (const b of boxes) {
-    if (b.kind === 0 || b.kind === 5) continue;
+    if (b.kind === 0 || b.kind === 5 || floorplan.rooms.has(b.i) || (floorplan.shellIds.has(b.i) && b.y0 > 1.8)) continue;
     if (MAPID === 3 && (b.kind === 19 || b.kind === 21)) continue;
     if (b.kind === 27) { g.fillStyle = "rgba(70,120,150,0.75)"; g.fillRect((b.x0 + HALF) * 4, (b.z0 + HALF) * 4, b.w * 4, b.d * 4); continue; }
     if (MAPID === 2 && b.kind === 18) { g.fillStyle = "rgba(60,90,70,0.7)"; g.beginPath(); g.arc(b.cx * 4 + HALF * 4, b.cz * 4 + HALF * 4, 7, 0, 7); g.fill(); continue; }
     g.fillStyle = b.kind === 2 ? "rgba(236,230,214,0.78)" : b.kind === 12 || b.kind === 14 ? "rgba(214,170,130,0.62)" : "rgba(236,230,214,0.45)";
     g.fillRect((b.x0 + HALF) * 4, (b.z0 + HALF) * 4, b.w * 4, b.d * 4);
   }
+  // Cache a double chevron at the foot of each staircase. Draw in map
+  // coordinates so its direction stays correct through every player turn.
+  for(const room of floorplan.rooms.values()){
+    if(!room.routes.length)continue;
+    const [a,c]=room.routes[0];
+    g.save();
+    g.translate((a.x+HALF)*4,(a.z+HALF)*4);
+    g.rotate(Math.atan2(c.z-a.z,c.x-a.x));
+    g.fillStyle="rgba(35,30,25,.83)";
+    g.fillRect(.7,-2.25,7.1,4.5);
+    g.strokeStyle="#f6d68f";g.lineWidth=1.1;
+    for(const shift of [1.4,4.4]){
+      g.beginPath();g.moveTo(shift,-1.6);g.lineTo(shift+1.94,0);
+      g.lineTo(shift,1.6);g.stroke();
+    }
+    g.restore();
+  }
+  builtLayout = floorplan.revision;
   builtMap = MAPID;
 }
 
@@ -5724,7 +5759,7 @@ function nameOf(i) {
 function matchHeader(spectate) {
   if (([10,11,19,20,26].includes(CFG.mode)) && CFG.map < 4) CFG.map = 4; // never a large-scale mode on a small arena
   if (CFG.mode === 13 && CFG.map >= 4) CFG.map = 0; // and never a two-on-two on a 200 m map
-  return { v: REPLAY_V, build: BUILD_ID, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
+  return { v: REPLAY_V, build: BUILD_ID, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoMissionReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -5761,10 +5796,12 @@ function startSim(spectate, hdr) {
   X.sim_set_view(0); // Fresh local/client input owns actor 0; Theater reapplies its recorded view afterward.
   X.sim_spectate(h.spect);
   X.sim_set_time_limit(h.time);
+  floorplan=SalvoRooms.install(X,h);
   MATCH = h; AppearanceUI.start(h);tickReset();
   scriptHud([]); SZ.data.clear(); scriptZones([]); scriptProps([]); NETBOX.clear();
   resetModeVisuals();
-  if (builtMap !== MAPID || builtWeather !== WEATHER) {
+  const rebuild=builtMap!==MAPID || builtLayout!==floorplan.revision;
+  if (rebuild || builtWeather !== WEATHER) {
     THEMES_NOW = WEATHER ? rainTheme(THEMES[MAPID]) : THEMES[MAPID];
     applyTheme(THEMES_NOW);
     if (builtWeather !== -1) for (const m of WET_MATS) m.needsUpdate = true;
@@ -5772,7 +5809,7 @@ function startSim(spectate, hdr) {
     WET.value = WEATHER;
     WET_SKY.value.copy(lin(THEMES_NOW.fog));
     setSkyEnv(MAPID);
-    if (builtMap !== MAPID) {
+    if (rebuild) {
       activeMapReflection?.dispose();
       streetMirror=null;
       buildWorld();
@@ -10236,7 +10273,7 @@ const SalvoCapture = (() => {
   }
   function parse(o) {
     const c=o.capture,h=o.hdr;
-    if(!h || h.script!==undefined || h.params!==undefined || o.saveLog!==undefined || !c || c.v!==1 || !int(o.n,1,432000))fail();
+    if(!h || h.floorplan!==undefined || h.script!==undefined || h.params!==undefined || o.saveLog!==undefined || !c || c.v!==1 || !int(o.n,1,432000))fail();
     const bounds={seed:[0,4294967295],team:[1,16],diff:[0,2],lim:[1,1000],map:[0,6],mode:[0,26],time:[0,7200],rules:[0,55]};
     for(const [k,[a,b]] of Object.entries(bounds))if(!int(h[k]??(k==='rules'?0:NaN),a,b))fail();
     if(h.mode===26&&(h.map<4||h.ranked===true||c.ne!==Math.min(h.team,4)+16))fail();
@@ -10337,6 +10374,8 @@ function unpackReplay(txt) {
   const o = JSON.parse(txt);
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
+  if (o.hdr.floorplan!==undefined && (o.hdr.floorplan!==SalvoRooms.revision ||
+      !SalvoRooms.supports(o.hdr.map) || o.hdr.remoteAppearance)) throw new Error("Unknown floor plan");
   const bin = atob(o.d), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const data = new Int16Array(u8.buffer); if (data.length < o.n * RECW) throw new Error("replay is truncated");
   const h = o.hdr, c = h.cls || {};

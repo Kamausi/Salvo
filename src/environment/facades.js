@@ -75,23 +75,31 @@ function valePalette(b,S,x,z){
   S.band=mixHex(S.wall,'#cfbda9',.54);
 }
 
-// Each building retains its sealed native box. The vertex field under the
-// original plaster adds uneven limewash, eave staining and damp at the curb.
+// Use one world-space pigment field across every wall pier and lintel.
+// Splitting a wall for an opening must not reset its limewash or runoff.
 // Keep the original projected UVs on every wall and both horizontal caps.
-function rivieraShell(b,S,w,h,d,x,z){
+function rivieraShell(b,S,w,h,d,x,z,room){
   valeMaterials();
   valePalette(b,S,x,z);
   if(MAPID===4&&S.roof==="flat")parishTilework(b,S);
   const stone=!!S.tower||MAPID===6&&hash3(x,h,z,97)<.29;
   const repeat=stone?2.36:2.69+1.21*hash3(x,z,h,159);
-  // Only one face of a perimeter house can be seen from the town.
-  const tile=Number.isInteger(b.i)?.77:2.4;
-  const sx=Math.ceil(w/tile),sz=Math.ceil(d/tile),sy=Math.ceil(h/.44);
-  const g=new THREE.BoxGeometry(w,h,d,sx,sy,sz);
+  const lights=room&&MAPID===0?vellaraRoomLights(room):[];
+  const tile=room?.52:Number.isInteger(b.i)?.77:2.4;
+  const pieces=room?room.parts.filter(p=>p.role==="wall"):[{...b,y0:0}];
+  for(const p of pieces) {
+    const W=p.x1-p.x0,H=p.h-p.y0,D=p.z1-p.z0;
+    const g=new THREE.BoxGeometry(W,H,D,Math.ceil(W/tile),Math.ceil(H/.44),Math.ceil(D/tile));
+    const X=(p.x0+p.x1)*.5,Y=(p.y0+p.h)*.5,Z=(p.z0+p.z1)*.5;
+    rivieraPigment(g,X,Y,Z,x,z,h,repeat,lights,p.face);
+    put(stone?"valeStone":"valeLime",g,X,Y,Z,S.wall);
+  }
+}
+function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face){
   const {position:v,normal:n,uv}=g.attributes;
   const gain=new Float32Array(v.count*3);
   for(let i=0;i<v.count;i++){
-    const X=v.getX(i)+x,Y=v.getY(i)+h*.5,Z=v.getZ(i)+z;
+    const X=v.getX(i)+cx,Y=v.getY(i)+cy,Z=v.getZ(i)+cz;
     const nx=n.getX(i),nz=n.getZ(i);
     if(!nx&&!nz)uv.setXY(i,X/repeat,Z/repeat);
     else uv.setXY(i,(nx?-Z*nx:X*nz)/repeat+hash3(x,z,nx,912),Y/repeat+hash3(x,z,nz,41));
@@ -104,9 +112,15 @@ function rivieraShell(b,S,w,h,d,x,z){
     gain[3*i]=ao*(bias-drip-damp);
     gain[3*i+1]=ao*(bias-drip*.96-damp*1.05);
     gain[3*i+2]=ao*(bias-drip*.88-damp*1.16);
+    if(face && (face.endsWith("x")?nx:nz)*(face[0]==="+"?1:-1)<0) {
+      for(const lamp of lights){
+        const d2=(X-lamp.x)**2+(Y-lamp.y)**2+(Z-lamp.z)**2;
+        const halo=.26/(.19+d2)*Math.max(0,1-d2/5);
+        gain[3*i]+=halo;gain[3*i+1]+=halo*.68;gain[3*i+2]+=halo*.34;
+      }
+    }
   }
   g.userData.roomRadiance=gain;
-  put(stone?"valeStone":"valeLime",g,x,h*.5,z,S.wall);
 }
 
 // One atlas for the three settlements. Merchandise, lettered fascia, folded
@@ -465,7 +479,7 @@ function rivieraStock(f,u,w,id){
 }
 
 // Keep the same two layout draws per shop. Only the sign painter, glass and
-// stock change. No wall is removed from the native collision footprint.
+// stock change. The caller omits display bays across walkable entrances.
 function shopAt(f,u,sp,S) {
   pick(SIGNS);
   const use=RND();
@@ -519,7 +533,7 @@ function rivieraFront(f,b,S) {
     for(let i=0;i<n;i++){
       const x=(i+.5)*step-f.W*.5;
       const [px,pz]=fpoint(f,x,.7);
-      if(!exposed(px,pz))continue;
+      if(!exposed(px,pz)||crossesBay(f,x,1.03,y))continue;
       rivieraPane(f,x,y,S,false,h);
       for(const s of [-1,1])fbox("valeLime",f,x+s*.529,y+h*.5,.042,.104,h,.091,trim,{tu:1.28});
       fbox("valeLime",f,x,y-.046,.087,1.264,.094,.217,S.stone,{tu:.89});
@@ -727,7 +741,7 @@ function valeFanlight(f,u,S){
 // The twin campanili mirror one another across the square. Read from
 // either front door, the left route reaches Tanners' Lane and the right
 // route reaches Little Square. The bronze edging stays on the wall.
-function vellaraBellDoor(f,u){
+function vellaraBellDoor(f,u,open=false){
   const port=f.cz>0;
   oasisWaterSkin("vellaraArms",512,512,g=>{
     const r=rng32(81936),gold="#d3aa68",ivory="#ebdfbd",tau=Math.PI*2;
@@ -794,6 +808,7 @@ function vellaraBellDoor(f,u){
     fbox("metal",f,x,y,.035,.733,h+.027,.063,"#6e5134");
     fput("vellaraArms",geo,f,x,y,.069,"#ffffff");
   }
+  if(open)return;
   for(const s of [-1,1]){
     const dx=u+s*.249;
     fbox("metal",f,dx,.233,.111,.466,.184,.023,"#7d633c");
@@ -988,9 +1003,17 @@ function valeGarden(f,b){
   const tau=2*Math.PI,base=3.335+.11*r()+(MAPID===0?.23:0);
   const bays=Math.max(1,Math.floor(f.W/2.5));
   const step=f.W/bays;
-  const anchor=bays<2?-.5*f.W+.354:step*(Math.floor(bays*.5)-bays*.5);
-  const dir=anchor<0||r()<.55?1:-1;
-  const back=Math.min(.85,Math.max(0,f.W*.5-.54+dir*anchor));
+  let anchor=bays<2?-.5*f.W+.354:step*(Math.floor(bays*.5)-bays*.5);
+  if(crossesBay(f,anchor,.48,0))anchor=[-.5*f.W+.45,.5*f.W-.45].find(u=>!crossesBay(f,u,.29,0))??anchor;
+  // Train the vine up the wider pier. Keep the wire, hooks and overhang
+  // to the same side of a real upstairs opening, even in a narrow bay.
+  let dir=anchor<0||r()<.55?1:-1;
+  const bay=f.openings?.find(d=>d.top);
+  if(bay){
+    dir=bay.u>0?-1:1;
+    anchor=bay.u+dir*(bay.width/2+.82);
+  }
+  const back=bay ? .28 :Math.min(.85,Math.max(0,f.W*.5-.54+dir*anchor));
   const x0=anchor-dir*back,end=dir*(f.W*.5-.433);
   function limb(x,y,u,v,z,w){
     fbox("valeTimber",f,(x+u)*.5,(y+v)*.5,z,Math.hypot(u-x,v-y)+.018,w,w,

@@ -124,9 +124,13 @@ function vellaraWashing(){
   across(V(-18,4.4,11),V(-13,4.4,11.6));
   across(V(-17,4.8,-11.5),V(-13,4.8,-12));
   across(V(-11.5,4.6,16),V(-11,4.6,22));
-  across(V(-20,4.2,16),V(-20.5,4.2,20));
+  // Move both pulleys together. Keep the cable length (and laundry
+  // seed order) while anchoring it in the pier beside the open window.
+  const wine=floorplan.rooms.has(4)?-1.68:0;
+  across(V(-20+wine,4.2,16),V(-20.5+wine,4.2,20));
   across(V(-9,4.5,-15),V(-8.5,4.5,-25));
-  across(V(-7,5.31,12.5),V(6,5.48,12.5),true);
+  const crossStreet=floorplan.rooms.has(16)?13.97:12.5;
+  across(V(-7,5.31,crossStreet),V(6,5.48,crossStreet),true);
   across(V(-6,5.4,23),V(-2,6.4,21),true);
   // The two low loggia houses run from z=-3 to z=3 and end at y=5.2.
   vellaraLine(V(-6,4.73,1.84),V(6,4.81,-1.08),true);

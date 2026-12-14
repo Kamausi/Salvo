@@ -2,6 +2,10 @@
 
 SALVO is a browser first-person shooter. It runs as a single offline HTML file built on three.js r128, with a C++/WebAssembly match simulation running at a fixed 60 Hz. Current build: **revision 111, "Relay Assault"** (2026-11-15, replay build `m43ghh`). `manifest.json` fingerprints every file in the shipped package.
 
+## Building access
+
+See [walkable interiors and upper floors](docs/vertical-access.md) for supported districts, local match and replay compatibility, and controller tests.
+
 ## Vellara waterfront · Pier 07
 
 [Pier 07](modes/pier-07/README.md) is Vellara’s waterfront district. It uses a separately loaded Three.js r185 scene and an offline infantry match. The old town and waterfront have distinct playable boundaries. It includes an original lightmapped district, two traversable buildings, reproducible source assets, a C++ lighting tool and browser tests. The original Relay Assault package below remains available.
