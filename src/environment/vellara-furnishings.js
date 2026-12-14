@@ -1161,7 +1161,8 @@ const vellaraFurnishings=(()=>{
       const {sides,level,floor,top}=storey;
       vellaraPatterns(room,storey);
       const rand=rng32(8507*room.id+11331*level);
-      const work=ground==="clock"||!level?ground:
+      const bed=level&&room.parts.find(p=>p.role==="bed"&&p.y0===floor);
+      const work=bed?"books":ground==="clock"||!level?ground:
         (ground==="thread"||ground==="market"||ground==="bakery"&&room.id%2?"thread":"books");
       const p=room.parts.find(p=>p.role==="cabinet"&&Math.abs(p.y0-floor)<.001);
       if(p&&!tables?.has(p)){
@@ -1169,7 +1170,8 @@ const vellaraFurnishings=(()=>{
         const u=((p.x0+p.x1)*.5-f.cx)*f.tx+((p.z0+p.z1)*.5-f.cz)*f.tz;
         if(!bays.some(d=>Math.abs(u-d.u)<d.width*.5+.91)){
           const slab=work==="market"||work==="bakery"||work==="water";
-          FerroOwners.withId(p.i+1,()=>fittings(f,u,p.h+(slab?.018:0),rand).counter(work,room.id));
+          FerroOwners.withId(p.i+1,()=>bed?vellaraDresser(f,u,p.h,room.id):
+            fittings(f,u,p.h+(slab?.018:0),rand).counter(work,room.id));
         }
       }
       const bays=wallSpace(storey);
@@ -1187,11 +1189,11 @@ const vellaraFurnishings=(()=>{
             fittings(f,u,floor+1.01,rand).clock(width,level,top-floor,room.id===25);
             return;
           }
-          const mode=accent?(ground==="wine"?"jar":"books"):
+          const mode=bed?"books":accent?(ground==="wine"?"jar":"books"):
             work==="bakery"?"jar":work==="thread"||work==="books"?work:
             work==="water"||work==="wine"||room.id%2?"bottle":"jar";
           const height=top-floor,above=p&&p.face===f.id;
-          const bottom=above?(work==="thread"?1.68:1.433):mode==="thread"?1.409:1.027;
+          const bottom=bed?1.48:above?(work==="thread"?1.68:1.433):mode==="thread"?1.409:1.027;
           const step=shelfHeight[mode];
           const n=Math.min(accent?1:!level&&ground==="wine"?3:2,Math.floor((height-bottom-.224)/step));
           if(n<1)return;
@@ -1204,13 +1206,16 @@ const vellaraFurnishings=(()=>{
         });
       }
       place(primary,false);
-      if(work!=="clock"&&room.box.w*room.box.d>=36)place(secondary,true);
+      if(!bed&&work!=="clock"&&room.box.w*room.box.d>=36)place(secondary,true);
       if(work==="wine")vellaraCellar.dress(room,storey,bays,primary,secondary,p);
+      const used=shelves.slice();
       if(level===1&&items){
         const site=vellaraRailSite(room,storey,bays,shelves,items);
+        if(site)used.push({f:site.f,u:site.u,w:1.18});
         if(site)FerroOwners.withId(site.wall.i+1,()=>
           vellaraCoatRail(site.f,site.u,floor,room.id*1609));
       }
+      if(bed)vellaraLimewash.pictureMark(room,storey,vellaraWallpaper(room,storey),used);
       rafters(room,storey,tint);
     }
   };

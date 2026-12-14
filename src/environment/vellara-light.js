@@ -67,7 +67,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
         const dx=Math.max(o.x0-x,0,x-o.x1),dz=Math.max(o.z0-z,0,z-o.z1);
         // Loose chips cast a shallow, elliptical contact shadow within
         // the reserved envelope. Only solid furniture darkens the full box.
-        if(o.type==="chips"){
+        if(o.type==="chips"||o.type==="garment"){
           const u=(2*x-o.x0-o.x1)/(o.x1-o.x0),v=(2*z-o.z0-o.z1)/(o.z1-o.z0);
           dist2=Math.min(dist2,.012+.081*(u*u+v*v));
         }else dist2=Math.min(dist2,dx*dx+dz*dz);

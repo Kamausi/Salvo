@@ -269,3 +269,35 @@ The optional motion check requires FFmpeg with libx264, AAC and ffprobe. It reco
 Open `collapse.mp4` to hear only the structural sounds. The offline mix runs the game's procedural sounds, listener position and occlusion values through the browser audio graph. It excludes the rest of the game mix. Check `film.json` for the build digest, captured sound locations, first impact, frame hashes, queue counts and pile count. The rendered frames show the fall before the longer settlement and reset checks in the 18-frame study.
 
 The High preset uses Ferro's bounded depth and existing sun shadow texture for six samples of directional scattering and an integrated exponential height profile. Rain keeps the height component only. The lower presets keep their original distance fog. Inspect bright edges in motion and check the horizon transition. The cladding, yard and slabs now use the existing floor scan for small-scale relief. Broken fixtures remove the corresponding local light from the floor and expose a rougher dust layer. The indirect atlas still represents the intact district.
+
+## Old Town bedrooms
+
+[Bedroom art direction](vellara-bedrooms.webp) · [Packing reference](vellara-packing.webp) · [In-engine case and wallpaper](frames/vellara-packing.webp) · [In-engine plaster stain](frames/vellara-picture-mark.webp)
+
+The first two images are generated reference studies. The last two come from the game. The camera follows the native stair route, turns on the upper floor and walks to a standing view 1.62 m above the deck. Rendering uses the map lighting, shadows and post stack. Characters, HUD and first-person model are hidden. The snapshots do not measure hardware performance.
+
+Run the paired walk from the repository root with the dependencies for the [street walk](#street-writing-and-upstairs-rooms). Use a fresh output directory for each capture.
+
+```sh
+work=$(mktemp -d)
+git show f0db2ab:index.html > "$work/base.html"
+python3 tools/upper_review.py capture "$work/before" --entry "$work/base.html" --bedrooms
+python3 tools/upper_review.py capture "$work/after" --entry index.html --bedrooms
+python3 tools/upper_review.py compare "$work/before" "$work/after" --bedrooms --out "$work/bedrooms.html"
+```
+
+The comparison checks all 18 routes, actual foot and eye positions, aim and field of view, all 70 openings and image digests. Omit `--bedrooms` on all three commands for the original 22 landing views including both floors of each bell tower. The paired walks cover both sides of the square.
+
+For native 3840 × 2160 detail checks, each `--room` takes a building ID, floor, an XZ turn, an XZ stopping point and a world XYZ target. Repeat with `--rain` and a separate destination to check wet weather.
+
+```sh
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals --breakables \
+  --width 3840 --height 2160 --fov 54 \
+  --room 8 1 -21.1 9.91 -22.86 13.22 -23.14 3.05 15.2 \
+  --room 9 1 21.1 -9.91 22.94 -13.32 23.8 4.24 -14.5 \
+  --room 12 1 -19 -28.26 -20.36 -25.89 -22.14 3.56 -23.7 \
+  --room 15 1 10.5 -28.38 7.36 -25.5 6.96 3.59 -22.88 \
+  --out "$work/detail"
+```
+
+The floor plan reserves each bed before the renderer chooses a bedside table, open or closed luggage, rug and garments. A fresh local match and its replay use the same arrangement. The table and travel case attach to the floor. Every wallpaper strip and old picture outline stays on its own wall. Standing movement, ownership, deck support, panel coverage and legacy counts are checked by the Vellara tests in [Checks](../../.github/workflows/checks.yml).

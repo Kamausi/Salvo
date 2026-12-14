@@ -490,6 +490,29 @@ function vellaraRoomGallery(storey,trade,room){
     const head=lamp?lamp.y-.252:storey.top-.16;
     return Math.min(level||r.w<1.37 ? .913 : 1.026,2*(head-middle));
   };
+  const bed=level&&room?.parts.find(p=>p.role==="bed"&&p.y0===floor);
+  if(bed){
+    // Prefer a family portrait over the headboard. Fit the frame on one
+    // piece of plaster, with room for its light and the stair sign.
+    const x=(bed.x0+bed.x1)*.5,z=(bed.z0+bed.z1)*.5;
+    const candidates=[];
+    for(const run of runs){
+      const {f}=run;
+      if(run===guide?.run||run.w<.86||frameHeight(run)<.56)continue;
+      const center=(x-f.cx)*f.tx+(z-f.cz)*f.tz;
+      const pad=Math.min(.56,run.w*.5);
+      const aim=f.id===bed.face?center:run.u;
+      for(const offset of [0,.26,-.26,.55,-.55]){
+        const u=Math.max(run.a+pad,Math.min(run.z-pad,aim+offset));
+        if(lamps.some(l=>l.run.f===f&&Math.abs(l.run.u-u)<pad+.12&&l.y<middle+.61))continue;
+        const distance=Math.abs(u-aim)+(f.id===bed.face?0:1.2);
+        candidates.push({run:{...run,u,w:2*pad},height:frameHeight(run),distance});
+      }
+    }
+    for(const c of candidates.sort((a,b)=>a.distance-b.distance))
+      if(vellaraAlbum(room,storey,c.run,middle,c.height))break;
+    return;
+  }
   const wall=runs.find(r=>r!==guide?.run && r.w>1.15 && frameHeight(r)>.63);
   if(!wall)return;
   const {f,u}=wall;

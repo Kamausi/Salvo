@@ -187,6 +187,10 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze,idle])=>{
       X.sim_set_human(i,1,F[o+16],F[o+18],0,0,0,0,0,0,0,-1);
     }
     const route=room.routes.slice(0,level).flat();
+    if(landing.length===6){
+      const [, ,x1,z1,x2,z2]=landing;
+      route.push({x:x1,z:z1,y:room.levels[level]},{x:x2,z:z2,y:room.levels[level]});
+    }
     X.sim_dbg_place(0,route[0].x,route[0].z,0);
     const m=new Float32Array(X.memory.buffer,X.sim_move_buf(),33);
     for(const target of route){
@@ -421,6 +425,9 @@ def main():
     parser.add_argument('--landing', type=float, nargs=5, action='append',
                         metavar=('BUILDING','FLOOR','TX','TY','TZ'),
                         help='Walk to an upper landing, then look at a world-space point')
+    parser.add_argument('--room', type=float, nargs=9, action='append',
+                        metavar=('BUILDING','FLOOR','TURN_X','TURN_Z','X','Z','TX','TY','TZ'),
+                        help='Climb stairs, walk via a turn to an upper room and aim at a world-space point')
     parser.add_argument('--view', type=float, nargs=5, action='append', metavar=('X','Z','TX','TY','TZ'))
     parser.add_argument('--tier', type=int, choices=(1, 2, 3), default=2)
     parser.add_argument('--rain', action='store_true', help='Rain where supported by Classic')
@@ -430,13 +437,14 @@ def main():
     args = parser.parse_args()
     if not (args.width > 0 and args.height > 0 and 0 < args.fov < 180):
         parser.error('Expected positive dimensions and a field of view between 0 and 180 degrees')
-    if args.inscriptions and (args.maps!=['vellara'] or args.view or args.landing or args.targets
+    upstairs = args.landing or args.room
+    if args.inscriptions and (args.maps!=['vellara'] or args.view or upstairs or args.targets
                               or args.coverage or args.export_light or args.collapse or args.shop_probe):
         parser.error('Use --inscriptions with --map vellara and no other camera or export options')
     if args.portals and any(key not in ('vellara', 'ferro') for key in args.maps):
         parser.error('--portals requires --map vellara, ferro or both. Use tools/test_layouts.cjs for the other districts.')
-    if args.landing and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
-        parser.error('Use --landing with one --map and optional ground --view marks')
+    if upstairs and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
+        parser.error('Use --landing or --room with one --map and optional ground --view marks')
     if args.targets and args.view:
         parser.error('Use --targets or --view separately')
     if args.coverage and (args.targets or args.view or args.export_light or len(args.maps)!=1):
@@ -444,10 +452,10 @@ def main():
     if args.last_side and (not args.collapse or args.maps!=['vellara']):
         parser.error('Use --last-side with --collapse --map vellara')
     if args.collapse and (len(args.maps)!=1 or args.maps[0] not in COLLAPSE_VIEWS or args.view
-                          or args.coverage or args.export_light or args.landing or args.targets):
+                          or args.coverage or args.export_light or upstairs or args.targets):
         parser.error('Use --collapse with --map ferro or --map vellara and no other camera options')
     if args.shop_probe and (args.maps!=['vellara'] or args.rain or args.tier!=3 or
-                            args.export_light or args.collapse or args.view or args.landing or
+                            args.export_light or args.collapse or args.view or upstairs or
                             args.targets or args.coverage or args.portals or args.breakables or args.bloom_check):
         parser.error('Use --shop-probe with --map vellara --tier 3 and no camera options')
     if args.export_light and (args.rain or args.tier!=3):
@@ -533,7 +541,7 @@ def main():
                             (args.out / (key + '.' + suffix)).write_text(data[suffix])
                         output.write_text(json.dumps(report, indent=2) + '\n')
                         continue
-                    poses = [('view'+str(n),*v) for n,v in enumerate(args.view or [],1)] or ([] if args.landing else VIEWS[key][:args.shots])
+                    poses = [('view'+str(n),*v) for n,v in enumerate(args.view or [],1)] or ([] if upstairs else VIEWS[key][:args.shots])
                     lens = args.fov
                     if args.inscriptions:
                         poses = INSCRIPTIONS
@@ -550,9 +558,11 @@ def main():
                             look = [x,z,x+10*math.sin(heading),1.62,z+10*math.cos(heading)]
                             plan.append(('turn-'+str(step*72),look,62))
                         plan.extend((label,coords,67) for label,*coords in VIEWS[key])
-                    idle = page.evaluate(IDLE_MOVE) if args.landing else None
+                    idle = page.evaluate(IDLE_MOVE) if upstairs else None
                     for n,(building,level,tx,ty,tz) in enumerate(args.landing or [],1):
                         plan.append((f'landing-{building:g}-{level:g}-{n}',[building,level,tx,ty,tz],lens))
+                    for n,coords in enumerate(args.room or [],1):
+                        plan.append((f'room-{coords[0]:g}-{coords[1]:g}-{n}',coords,lens))
                     if args.collapse:
                         scenario = (ROOT / 'tools/check_collapse.js').read_text()
                         marks = {}
@@ -562,6 +572,9 @@ def main():
                     for label,coords,lens in plan:
                         try:
                             landing = coords[:2] if label.startswith('landing-') else None
+                            if label.startswith('room-'):
+                                landing = coords[:6]
+                                coords = [*coords[4:6],*coords[-3:]]
                             if args.collapse and '-' not in label:
                                 record.setdefault('collapse',{})[label] = page.evaluate('('+scenario+')',[label,args.last_side])
                             data = page.evaluate(SHOT,[*coords,lens,landing,args.collapse,idle])

@@ -10,6 +10,16 @@ SALVO is a first-person shooter you can play offline in a browser with WebGL 2.
 
 **Looking for native source?** The [complete v52 project](versions/salvo-v52/) includes the [C++ simulation](versions/salvo-v52/sim.cpp), [match server](versions/salvo-v52/server/), [Rust services](versions/salvo-v52/services/) and [Salvo Script](versions/salvo-v52/salvoscript.js). See [how to run v52 separately](#salvo-v52-source).
 
+### Upstairs in Vellara Old Town
+
+Start a new local match and take the stairs above **Market Street**. Someone has left an open case beside the bed. A blue shirt hangs over the brass catches. Look up at the seams of the wallpaper, then turn toward the window and find the pale square where a photograph used to hang.
+
+| West Market Street | East Market Street |
+| --- | --- |
+| [![An open travel case, loose scarf and rolled wallpaper beside the bed](docs/visual-targets/frames/vellara-packing.webp)](docs/visual-targets/frames/vellara-packing.webp) | [![A pale rectangular mark and an old nail hole on the plaster near the curtain](docs/visual-targets/frames/vellara-picture-mark.webp)](docs/visual-targets/frames/vellara-picture-mark.webp) |
+
+All 18 upstairs rooms in the homes and shops have beds. The two bell towers keep their public galleries. These are in-engine views at standing height with the HUD and characters hidden. [Walk the bedrooms and compare builds](docs/visual-targets/README.md#old-town-bedrooms) · [Check the floor plan and replay versions](docs/vertical-access.md#vellara-old-town-on-foot)
+
 ### Street writing in Vellara
 
 Follow the fruit stalls to **Pane e pace**, then look beside the bakery on Little Square. The two 1917 loan posters in Old Town are reproductions of prints by Enrico Lionne and Achille Lucien Mauzan. Their ink fades toward the sunlit edges. Look closely at the torn paper on the bell tower to see the mortar joints continue through both sheets.
@@ -38,7 +48,7 @@ Both views come from the player camera in a local Team Deathmatch. The capture t
 
 Start in **East Arcade**. The fish shop has two places set for breakfast, a travel case left beside the door and broken plaster above the skirting. Walk from the tiles onto the wool rug and listen for the softer tread. On **West Well Street**, climb to the rooms above the shops. The floorboards, rug and loose masonry follow the floor if the building loses support.
 
-These are in-engine views from the player camera with the HUD and actors hidden. [Compare the art reference](docs/visual-targets/vellara-household.webp) and [reproduce the seven 4K captures](docs/visual-targets/README.md#old-town-household-review). The current [map review](docs/map-reviews.md) calls out repeated wall finishes, sparse upstairs rooms and remaining hardware tests. The small props and light switches are scenic details. The tables occupy existing breakable furniture positions.
+These are in-engine views from the player camera with the HUD and actors hidden. [Compare the art reference](docs/visual-targets/vellara-household.webp) and [reproduce the seven 4K captures](docs/visual-targets/README.md#old-town-household-review). The current [map review](docs/map-reviews.md) calls out repeated furniture, remaining tower details and hardware tests. The small props and light switches are scenic details. The tables occupy existing breakable furniture positions.
 
 [Export the Old Town floor to Blender](docs/studio-stack.md#old-town-tile-material) to inspect the clay and glass inlays at full scale. The same tool packs separate occlusion, roughness and metalness images for other props.
 

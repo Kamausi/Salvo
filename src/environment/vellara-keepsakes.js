@@ -51,7 +51,7 @@ function vellaraOldPaper(m){
 // frame have different specular responses and remain legible from the stairs.
 function vellaraAlbum(room,storey,run,mid,maxHeight){
   const photos={4:2,5:0,8:1,9:3,10:0,11:1,12:3,13:2,14:2,15:0,18:3,19:2};
-  const tile=photos[room.id];
+  const tile=photos[room.id]??(room.parts.some(p=>p.role==="bed")?room.id%4:undefined);
   if(storey.level!==1||tile===undefined)return false;
   const {f,u}=run;
   const w=Math.min(.92,run.w-.16,maxHeight*1.36),h=w/1.36;

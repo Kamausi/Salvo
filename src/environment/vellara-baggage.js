@@ -57,11 +57,8 @@ function vellaraDuck(g,w,h){
   }
 }
 
-// Two civilian shapes share a surface atlas. The rigid valise has a lid,
-// corner guards and a pair of belted closures. The soft bag gathers under
-// a hinged brass mouth. Both stand on the same reserved strip by the wall.
-function vellaraBaggage(f,u,floor,seed){
-  const mat="vellaraTravel",r=rng32(seed),soft=seed%3===2,linen=seed%3===1;
+function vellaraTravelMaterial(){
+  const mat="vellaraTravel";
   if(!MAT[mat]){
     const map=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/travel.webp@@");
     MAT[mat]=std({map,bumpMap:map,bumpScale:.0011,roughness:.74});
@@ -69,6 +66,14 @@ function vellaraBaggage(f,u,floor,seed){
   }
   if(!BK[mat])BK[mat]=new Batch();
   freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
+  return mat;
+}
+
+// Two civilian shapes share a surface atlas. The rigid valise has a lid,
+// corner guards and a pair of belted closures. The soft bag gathers under
+// a hinged brass mouth. Both stand on the same reserved strip by the wall.
+function vellaraBaggage(f,u,floor,seed){
+  const mat=vellaraTravelMaterial(),r=rng32(seed),soft=seed%3===2,linen=seed%3===1;
   const w=(soft?.237:.286)+.032*r(),d=(soft?.131:.102)+.014*r();
   const h=(soft?.26:.292)+.027*r(),phase=r()*Math.PI*2;
   const shell=linen?(r()<.5?"#ffecc7":"#c6d6d3"):(r()<.5?"#fff4db":"#e0c9b0");

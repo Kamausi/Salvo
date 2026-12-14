@@ -646,6 +646,14 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-graffiti.js@@
 @@SALVO_INCLUDE:environment/vellara-paste.js@@
 @@SALVO_INCLUDE:environment/vellara-overcoat.js@@
+@@SALVO_INCLUDE:environment/vellara-bedstead.js@@
+@@SALVO_INCLUDE:environment/vellara-linen.js@@
+@@SALVO_INCLUDE:environment/vellara-bedroom.js@@
+@@SALVO_INCLUDE:environment/vellara-dresser.js@@
+@@SALVO_INCLUDE:environment/vellara-bedside.js@@
+@@SALVO_INCLUDE:environment/vellara-open-case.js@@
+@@SALVO_INCLUDE:environment/vellara-clothes.js@@
+@@SALVO_INCLUDE:environment/vellara-wallpaper.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
 @@SALVO_INCLUDE:environment/facades.js@@
 @@SALVO_INCLUDE:environment/vellara-limewash.js@@
@@ -6054,7 +6062,8 @@ function matchHeader(spectate) {
   // The town in the menu is the same district seen after deployment.
   // Recorded and remote headers bypass this local match factory.
   const fracture = spectate && CFG.map !== 0 ? undefined : SalvoRooms.fractureVersion(CFG.map);
-  return { v: REPLAY_V, build: BUILD_ID, cascade: SalvoRooms.cascadeVersion(CFG.map,fracture), fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
+  return { v: REPLAY_V, build: BUILD_ID, bedrooms: CFG.map===0 && fracture===3 ? 1 : undefined,
+    cascade: SalvoRooms.cascadeVersion(CFG.map,fracture), fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoMissionReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -10625,7 +10634,7 @@ const SalvoCapture = (() => {
   }
   function parse(o) {
     const c=o.capture,h=o.hdr;
-    if(!h || h.cascade!==undefined || h.fracture!==undefined || h.floorplan!==undefined || h.script!==undefined || h.params!==undefined || o.saveLog!==undefined || !c || c.v!==1 || !int(o.n,1,432000))fail();
+    if(!h || h.bedrooms!==undefined || h.cascade!==undefined || h.fracture!==undefined || h.floorplan!==undefined || h.script!==undefined || h.params!==undefined || o.saveLog!==undefined || !c || c.v!==1 || !int(o.n,1,432000))fail();
     const bounds={seed:[0,4294967295],team:[1,16],diff:[0,2],lim:[1,1000],map:[0,6],mode:[0,26],time:[0,7200],rules:[0,55]};
     for(const [k,[a,b]] of Object.entries(bounds))if(!int(h[k]??(k==='rules'?0:NaN),a,b))fail();
     if(h.mode===26&&(h.map<4||h.ranked===true||c.ne!==Math.min(h.team,4)+16))fail();
@@ -10693,7 +10702,7 @@ function parseServerReplay(txt, view) {
   if (typeof txt === "string" && txt.length > SalvoCapture.MAX_FILE) throw new Error("Recording exceeds the playback size limit");
   const o = typeof txt === "string" ? JSON.parse(txt) : txt;
   const appearanceLog=o?SalvoAppearance.recording(o,o.appearanceCount):null;
-  if(o?.hdr && (o.hdr.cascade!==undefined || o.hdr.fracture!==undefined || o.hdr.floorplan!==undefined))
+  if(o?.hdr && (o.hdr.bedrooms!==undefined || o.hdr.cascade!==undefined || o.hdr.fracture!==undefined || o.hdr.floorplan!==undefined))
     throw new Error("Unexpected local layout in a server recording");
   if (!o || o.kind !== "server" || o.v !== 1 || !o.hdr || typeof o.ops !== "string" || !(o.n > 0) || !(o.opSize >= 26)) throw new Error("not a Salvo server replay");
   for (const k of ["seed", "team", "diff", "lim", "map", "mode", "time"]) if (typeof o.hdr[k] !== "number") throw new Error("replay header is damaged");
@@ -10729,6 +10738,8 @@ function unpackReplay(txt) {
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
   if(o.hdr.cascade!==undefined&&!SalvoRooms.hasCascade(o.hdr.map,o.hdr.fracture,o.hdr.cascade))throw new Error("Unknown collapse dynamics");
+  if(o.hdr.bedrooms!==undefined&&(o.hdr.map!==0||o.hdr.bedrooms!==1||o.hdr.fracture!==3))
+    throw new Error("Unknown bedroom layout");
   if (o.hdr.fracture!==undefined && (!SalvoRooms.hasFracture(o.hdr.map,o.hdr.fracture)||
       o.hdr.floorplan!==SalvoRooms.revision||o.capture||o.hdr.remoteAppearance))
     throw new Error("Unknown structural replay");

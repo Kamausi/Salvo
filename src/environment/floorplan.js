@@ -41,7 +41,7 @@ const SalvoRooms = (() => {
     ]
   };
   const supports = id => Number.isInteger(id) && Object.hasOwn(maps,id);
-  // Local replay geometry is immutable for a given (map, fracture) pair.
+  // Replay geometry is immutable for each (map, fracture, bedrooms) tuple.
   const fractureVersion = map => map===0 ? 3 : map===1 ? 1 : undefined;
   const hasFracture = (map,v) => v!==undefined && (v===fractureVersion(map) || (map===0&&v===2));
   // Preserve the first staged dynamics on older recordings, including
@@ -362,7 +362,38 @@ const SalvoRooms = (() => {
     }
     return nextPane;
   }
-  const durability={cabinet:95,roof:240,floor:220,landing:165,wall:170,divider:175,step:90,rail:60,
+  // Old Town upper rooms. The east side of each street is a half-turn of the
+  // west side. Keep each pair's walking space identical, including the return
+  // beside the narrow single at Tanners' Lane.
+  //
+  // [head wall, centre offset along world Z (X walls) or X (Z walls),
+  //  mattress width, mattress length]. Offsets are relative to the room centre.
+  function vellaraBedPlan(room) {
+    if(room.map!==0 || room.levels.length!==2)return;
+    const plan={
+       4:["-x",-2.45,1.44,2.04], // Wine Street
+       8:["+z",-.63,1.28,2.00],  // Market Street house
+      10:["-x",2.86,1.40,2.02],  // Bakers' Row house
+      12:["+z",-2.58,1.44,2.04], // Well Street
+      14:["-z",1.00,1.36,2.02],  // Little Square
+      16:["-z",.98,1.12,1.97],   // Market Street shop
+      18:["-x",1.96,1.06,1.97],  // Arcade
+      20:["-z",1.20,1.22,2.00],  // Bakers' Row shop
+      22:["+z",-1.67,.92,1.95]   // Tanners' Lane
+    }[room.id&~1];
+    if(!plan)return;
+    const [wall,offset,width,length]=plan, b=room.box, y0=room.levels[1];
+    const turn=room.id%2?-1:1, sign=(wall[0]==="+"?1:-1)*turn;
+    const face=(sign>0?"+":"-")+wall[1], onX=wall[1]==="x";
+    const centre=(onX?b.cz:b.cx)+turn*offset, half=width/2+.07;
+    const head=b[wall[1]+(sign>0?"1":"0")]-sign*(room.thickness+.10);
+    const foot=head-sign*(length+.08+.06), lo=Math.min(head,foot), hi=Math.max(head,foot);
+    return {role:"bed",face,width,length,y0,h:y0+.57,...(onX?
+      {x0:lo,x1:hi,z0:centre-half,z1:centre+half}:
+      {x0:centre-half,x1:centre+half,z0:lo,z1:hi})};
+  }
+
+  const durability={bed:95,cabinet:95,roof:240,floor:220,landing:165,wall:170,divider:175,step:90,rail:60,
     dispatch:70,records:95,pallet:65,service:110,switchgear:85,cart:75,rack:115};
 
   function install(X,h) {
@@ -372,6 +403,9 @@ const SalvoRooms = (() => {
     if(!h.floorplan || h.remoteAppearance)return layout;
     if(h.floorplan!==revision || !supports(h.map) || X.sim_map_id()!==h.map)
       throw Error("Unsupported building layout");
+    if(h.bedrooms!==undefined&&(h.map!==0||h.bedrooms!==1||h.fracture!==3))
+      throw Error("Unsupported bedroom layout");
+    const beds=[];
     const count=X.sim_box_count(), base=X.sim_boxes()>>>2;
     const f=new Float32Array(X.memory.buffer), kinds=new Int32Array(f.buffer);
     const destructible=h.fracture!==undefined;
@@ -395,9 +429,14 @@ const SalvoRooms = (() => {
         if(!(w>.1 && w<=40 && d>.1 && d<=40 && p.h>p.y0))throw Error("Invalid "+p.role+" in "+room.name);
       }
       if(destructible)nextPane=fractureRoom(room,nextPane);
+      if(h.bedrooms){
+        const bed=vellaraBedPlan(room);
+        if(bed)beds.push({room,bed});
+      }
       required+=room.parts.length+(room.roofs?.length||0);
       rooms.set(i,room);
     }
+    required+=beds.length;
     if(required>capacity)throw Error("Building layout requires "+required+" native slots");
     if(nextPane>1023)throw Error("Too many window panes");
     for(const {id,box:b,parts,ceiling,roofs} of rooms.values()) {
@@ -418,9 +457,19 @@ const SalvoRooms = (() => {
         shellIds.add(index);
       }
     }
+    // Allocate last. Existing roofs, stairs and breakable panels keep their
+    // native IDs. Older recordings omit bedrooms and preserve the old count.
+    for(const {bed:p,room} of beds){
+      p.i=X.sim_sc_box_add((p.x0+p.x1)/2,(p.z0+p.z1)/2,
+        (p.x1-p.x0)/2,(p.z1-p.z0)/2,p.y0,p.h,durability.bed);
+      if(p.i<0)throw Error("Native bed allocation failed");
+      shellIds.add(p.i);
+      room.parts.push(p);
+    }
     layout.destructible=destructible;
     if(h.cascade!==undefined)layout.cascade=h.cascade;
     layout.revision=destructible?revision+"-fracture"+h.fracture:revision;
+    if(beds.length)layout.revision+="-bedrooms1";
     return layout;
   }
   function locate(layout,x,y,z) {

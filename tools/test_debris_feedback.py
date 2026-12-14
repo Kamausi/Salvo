@@ -44,7 +44,7 @@ SCENARIO = """spec=>{
      MATCH.fracture!==spec.fracture||MATCH.cascade!==spec.cascade||floorplan.cascade!==spec.cascade)
     throw Error('Expected a staged local match on map '+spec.map);
   // Both server playback formats use host-provided geometry.
-  for(const capture of [null,{}])for(const field of ['floorplan','fracture','cascade']){
+  for(const capture of [null,{}])for(const field of ['floorplan','fracture','cascade','bedrooms']){
     const log={kind:'server',v:1,n:1,hdr:{[field]:1},ops:'',opSize:26,capture};
     try { parseServerReplay(log,0); }
     catch(e){if(e.message==='Unexpected local layout in a server recording')continue;throw e;}
@@ -57,6 +57,13 @@ SCENARIO = """spec=>{
     hdr:{...REC.hdr,...change},n:1,sums:[],data:new Int16Array(RECW)
   })).hdr;
   const saved=header({});
+  if(saved.bedrooms!==(spec.map===0?1:undefined)||header({bedrooms:undefined}).bedrooms!==undefined)
+    throw Error('Bedroom layout not preserved during recording');
+  for(const change of [{bedrooms:2},{bedrooms:1,map:1,cascade:undefined}]){
+    try { header(change); }
+    catch(e){if(e.message==='Unknown bedroom layout')continue;throw e;}
+    throw Error('Invalid bedroom layout accepted in replay');
+  }
   if(saved.cascade!==spec.cascade||header({cascade:1}).cascade!==1||saved.floorplan!==SalvoRooms.revision||header({cascade:undefined}).cascade!==undefined)
     throw Error('Local structural replay version changed');
   for(const change of [{cascade:3},{cascade:2,fracture:2},{fracture:undefined}]){

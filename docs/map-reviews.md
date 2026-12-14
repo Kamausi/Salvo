@@ -4,6 +4,16 @@
 
 **Decision for Old Town — hold for visual work.** A passing traversal test establishes that a player can get through the building. A passing collapse test establishes the sequence of events and their physical effects. Neither is visual approval. Keep this district active until a walk of the current build covers both directions of approach, both gates, courtyards, upper floors and interiors, in dry weather and rain. Compare each of the 29 stops against its paired waterfront still and art reference. Review the 18 collapse frames separately. Record the build, views with defects, a retest after fixes and the visual decision. Leave outstanding hardware checks open.
 
+### Bedrooms above the shops
+
+| Well Street, facing the headboard | Little Square, looking toward the case |
+| --- | --- |
+| ![Damask peeling beside a seascape, with a pale patch on the adjoining wall](visual-targets/frames/vellara-well-street.webp) | ![A striped shirt and dark trousers between the bed and the open case](visual-targets/frames/vellara-little-square.webp) |
+
+Compare the [two art references and 18 room walks](visual-targets/README.md#old-town-bedrooms). Look down at the brass catches on the open case on West Market Street. Turn from the right curtain in East Market Street toward the bare plaster. Check that the nail puncture sits above the stain and the wall texture passes through it. Follow the hanging paper back to an actual seam. Check both patterns under direct sun and in shade.
+
+Keep visual review open. The blanket and pillow silhouettes repeat between houses, the narrow rooms have less room for furniture, and some floor garments still look stiff. Compare the reverse approach and the tower galleries separately. The scenery uses the real player camera with the viewmodel and actors hidden.
+
 ### Paper on stone
 
 | Before the paste and fade treatment | Same camera with weathered paper |
@@ -12,7 +22,7 @@
 
 Both images use the player camera, High tier, a 41° vertical field of view and the same baked lighting. These are environment captures, with actors and the HUD hidden. [Repeat the six close and oblique views](visual-targets/README.md#street-writing-and-upstairs-rooms). The [wall test](../tools/test_vellara_paste.cjs) compares 2,210 vertices against the actual backing triangles in two mode layouts. Check both layers at the tower, where a curfew order covers an older tourism advertisement. Reject a detached sheet, a broken mortar line, unreadable type or a fragment that stays in mid-air after its wall falls.
 
-The [street walk](visual-targets/README.md#street-writing-and-upstairs-rooms) also checks eight hand-painted marks and the two 1917 loan prints. Upstairs, compare each home against the [household art target](visual-targets/vellara-household.webp). Nine walls now carry a hat and wool coat and eight display family or travel photographs. The repeated furniture and sparse tower rooms still need an art pass. Keep Old Town open for review.
+The [street walk](visual-targets/README.md#street-writing-and-upstairs-rooms) also checks eight hand-painted marks and the two 1917 loan prints. Upstairs, compare each home against the [household art target](visual-targets/vellara-household.webp). In the bedroom layout, ten walls carry a hat and coat and 18 display framed photographs. The repeated furniture and sparse tower rooms still need an art pass. Keep Old Town open for review.
 
 ### Earlier Old Town reviews
 

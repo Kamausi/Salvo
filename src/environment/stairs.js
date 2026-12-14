@@ -188,6 +188,7 @@ function buildRoom(room,S) {
     const {x0,x1,z0,z1,h,y0,role}=part;
     if(role==="wall")return;
     const w=x1-x0,d=z1-z0,x=(x0+x1)/2,z=(z0+z1)/2;
+    if(role==="bed"){vellaraBedroom(room,part);return;}
     if(role==="cabinet"){
       if(household?.tables.has(part)){
         const f=facesOf(b).find(f=>f.id===part.face);

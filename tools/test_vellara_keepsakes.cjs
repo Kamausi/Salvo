@@ -23,7 +23,7 @@ const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   game.split('\n').find(line=>line.startsWith('function rng32(')),
   ...['floorplan','owners','room-finish','vellara-keepsakes','vellara-household','vellara-damage',
-      'vellara-overcoat','vellara-notices','vellara-baggage'].map(env),
+      'vellara-overcoat','vellara-limewash','vellara-notices','vellara-baggage'].map(env),
   // Run the shelf allocator but omit unrelated shelf contents, rafters and work lights.
   env('vellara-furnishings').replace('return function vellaraFurnishings(',
     'fittings=()=>({shelves(){},counter(){},clock(){}});rafters=stairReturn=()=>{};return function vellaraFurnishings('),
@@ -32,7 +32,13 @@ const kit=vm.runInNewContext([
    function oasisWaterSkin(){} function mixHex(){} function freightMaterial(){}
    function vellaraWallWear(){} function vellaraWainscot(){} function vellaraRoomDoor(){}
    function vellaraRoomWindow(){} function vellaraRoomStairs(){} function vellaraRosette(){}
-   function vellaraPatterns(){}
+   function vellaraPatterns(){} function vellaraDresser(){}
+   function vellaraWallpaper(room){return room.parts.find(p=>p.role==="bed").face;}
+   const marks=[],mark=vellaraLimewash.pictureMark;
+   vellaraLimewash.pictureMark=(room,s,covered,used)=>{
+     const ghost=mark(room,s,covered,used);
+     if(ghost)marks.push({room,s,covered,used,ghost});
+   };
    const vellaraBench={underShelf(){}},vellaraCellar={casework(){},dress(){}};
    let rows,active,railContext;
    const assembly=ferroAssembly,site=vellaraRailSite;
@@ -68,7 +74,7 @@ const kit=vm.runInNewContext([
      vellaraLoanBills(plan.rooms);
      return rows;
    }
-   ({build,rooms:SalvoRooms,MAT,wear:vellaraWearSites})`
+   ({build,marks,rooms:SalvoRooms,MAT,wear:vellaraWearSites})`
 ].join('\n'),{THREE,texture});
 
 // The photo and the torn paper each use one scan. Check every vertex against
@@ -143,15 +149,34 @@ function check(row,destructible,tiles,loans){
 }
 
 const current=kit.rooms.fractureVersion(0);
-for(const [fracture,cascade] of [[],[2,1],[current,1],[current,2]]){
+for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[current,2,1]]){
   const X=new WebAssembly.Instance(sim).exports;
   X.sim_set_map(0);X.sim_set_mode(0);X.sim_init(1123,0,1,1,30);
-  const plan=kit.rooms.install(X,{map:0,fracture,cascade,floorplan:kit.rooms.revision});
+  const plan=kit.rooms.install(X,{map:0,fracture,cascade,bedrooms,floorplan:kit.rooms.revision});
   const before=X.sim_checksum(),rows=kit.build(plan),tiles=new Set(),loans=[];
   for(const row of rows)check(row,plan.destructible,tiles,loans);
   const ids=kind=>Array.from(rows.filter(r=>r.kind===kind),r=>r.room.id);
-  assert.deepEqual(ids('album'),[8,9,10,11,12,13,14,15]);
-  assert.deepEqual(ids('rail'),[4,5,8,10,12,14,15,19,21]);
+  if(bedrooms){
+    const apartments=[4,5,...Array.from({length:16},(_,i)=>8+i)];
+    assert.deepEqual(ids('album'),apartments);
+    assert.deepEqual(ids('rail'),[4,5,8,10,12,14,15,18,19,21]);
+    assert.deepEqual(Array.from(kit.marks,p=>p.room.id),apartments);
+    for(const {room,s,covered,used,ghost} of kit.marks){
+      const {wall,u,y,w,h,f}=ghost;
+      assert(wall.role==='wall'&&wall.face===f.id&&f.id!==covered);
+      assert(y-h*.5>s.floor+s.rail&&y+h*.5<s.top);
+      assert(wall.y0<=y-h*.5&&wall.h>=y+h*.5);
+      for(const o of used.concat(s.dressing))if(o.f===f)
+        assert(Math.abs(o.u-u)>(o.w+w)*.5,'buried old print');
+      const x=f.cx+u*f.tx,z=f.cz+u*f.tz;
+      const edge=f.nx?z:x,k=f.nx?'z':'x';
+      assert(wall[k+'0']<edge-w/2&&wall[k+'1']>edge+w/2,room.name+' wear crosses a seam');
+    }
+  }else{
+    assert.equal(kit.marks.length,0);
+    assert.deepEqual(ids('album'),[8,9,10,11,12,13,14,15]);
+    assert.deepEqual(ids('rail'),[4,5,8,10,12,14,15,19,21]);
+  }
   assert.equal(tiles.size,4);
   assert.deepEqual(loans.sort(),[0,1]);
   assert.equal(X.sim_checksum(),before);

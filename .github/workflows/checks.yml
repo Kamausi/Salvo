@@ -78,6 +78,12 @@ jobs:
       - run: node tools/test_vellara_books.cjs
       - run: node tools/test_vellara_bread.cjs
       - run: node tools/test_vellara_household.cjs
+      - run: node tools/test_vellara_beds.cjs
+      - run: node tools/test_vellara_bedstead.cjs
+      - run: node tools/test_vellara_bed_fall.cjs
+      - run: node tools/test_vellara_dresser.cjs
+      - run: node tools/test_vellara_packing.cjs
+      - run: node tools/test_vellara_wallpaper.cjs
       - run: node tools/test_vellara_overcoat.cjs
       - run: node tools/test_vellara_keepsakes.cjs
       - run: node tools/test_vellara_switch.cjs

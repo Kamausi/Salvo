@@ -477,6 +477,9 @@ const SalvoFractureSkin=(()=>{
       if(roof&&closed)mesh.userData.roofPlate=p.i;
       if(ranges.length)mesh.userData.peel=sheet.bake(g,ranges);
       else if(stone)mesh.userData.stoneCore=closed;
+      // A single-cell bed already has a frame, underside and four legs.
+      // Keep it at full scale. Its box is for physics only.
+      else if(p.role==="bed"&&!planes.length)mesh.userData.completeSkin=true;
       else mesh.scale.setScalar(.99);
       return mesh;
     };

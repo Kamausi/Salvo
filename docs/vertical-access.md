@@ -4,7 +4,7 @@ Choose a local match and look for the paired gold chevrons on the minimap. They 
 
 | District | Playable buildings | Street entrances | Upper levels | Glazed openings | Native rows in local mode 0 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Vellara Old Town | 22 | 42 | 22 | 28 | 674 |
+| Vellara Old Town | 22 | 42 | 22 | 28 | 692 |
 | Ferro Yard | 8 | 16 | 8 | 60 | 538 |
 
 The last column comes from `sim_box_count()` at the start of a local player match. It includes reserved rows for original structures. Other modes can allocate extra obstacles. For the full nine-location checklist and open checks, see the [map review register](map-reviews.md).
@@ -21,6 +21,8 @@ Use the [six-view art study](visual-targets/vellara-study.png) and [camera posit
 | Well Street 12–13 and Little Square 14–15 | Climb to 2.72 m and 3.1 m respectively. | Inspect the glazed [Well Street pitcher](../src/assets/props/vellara/ewer.json), its contact with the counter and the change in brightness upstairs. |
 | Arcade shops 18–19 and Tanners’ Lane 22–23 | Cross each arcade shop and climb to 2.62 m. Use the same door in and out on Tanners’ Lane, with a landing at 3.1 m. | Check work shelves, thread spools and the sideboard clearance on the return path. |
 | Bell towers 24–25 | Follow the brass rail around each return to the galleries at 3.2 m and 6.4 m. Descend through the same doorway. | Inspect the clockwork, the stairwell overhead and both outward views across the roofs. |
+
+**Bedrooms.** The [bed plan](../src/environment/floorplan.js) adds 18 solid footprints to the homes and shops. Every mattress stands on a single upper deck. Walk the long side of each bed, turn to the window, walk back past the dresser where present and descend. Both bell towers retain their galleries. The bed is a single low, breakable obstacle. The posts, headboard above the mattress, loose clothes and bedside objects have no extra collision. Garments and cases follow their supporting floor. The paper and picture stains follow their wall sections.
 
 The [furnishings](../src/environment/vellara-furnishings.js) use spare wall runs and 32 solid sideboards. The layout reserves the window bays before placing cabinets. The [cloth solver](../src/environment/cloth.js) pins curtains at the rail and tie, and animates banners and laundry between buildings. Inspect the hems against the jambs and the anchors after support loss.
 
@@ -145,7 +147,7 @@ Local player matches record `floorplan=storeys-1`. The other fields describe the
 
 A window base counts only for the plates it can reach. The two jambs of a single opening still represent one side. This is a gameplay rule for surveyed rooms. It does not estimate the forces inside a real building.
 
-Theater uses the map and the recorded flags to rebuild the layout. Old Town recordings with `fracture=2` retain the 22 upper panes and original stair treads. Revision 3 keeps the route endpoints, removes 14 risers across straight flights and uses 18 additional wall segments to cut six openings. The busiest layout, Holdout, uses 678 of 700 native rows. The server reader rejects local layout and collapse flags. The local Old Town menu tour also uses the new shop windows. Earlier recordings with only the floor plan retain the fixed mode 0 layouts of 664 rows in Old Town and 494 in Ferro. Ferro also uses its fixed layout in the menu. These fixed layouts have no structural collapse. Recordings without a floor plan and remote matches keep the original geometry. The dedicated host is distributed separately.
+Theater uses the map and the recorded flags to rebuild the layout. Old Town recordings with `fracture=2` retain the 22 upper panes and original stair treads. Revision 3 keeps the route endpoints, removes 14 risers across straight flights and uses 18 additional wall segments to cut six openings. With revision 3 and no bedroom field, Standard starts at 674 native rows and Holdout at 678. New Old Town local matches record `bedrooms: 1` and append the beds after the original colliders. Holdout now starts at 696 of 700 rows. A removed bed frees its slot for reuse. The server reader rejects local layout and collapse flags. The local Old Town menu tour also uses the new shop windows. Earlier recordings with only the floor plan retain the fixed mode 0 layouts of 664 rows in Old Town and 494 in Ferro. Ferro also uses its fixed layout in the menu. These fixed layouts have no structural collapse. Recordings without a floor plan and remote matches keep the original geometry. The dedicated host is distributed separately.
 
 ## Timing a collapse
 

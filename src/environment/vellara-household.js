@@ -18,14 +18,14 @@ function vellaraHousehold(room){
     const r=rng32(seed),base=floor+(level?0:.017);
     const parts=room.parts.filter(p=>p.y0<floor+.78&&p.h>floor+.013);
     const cabinet=parts.find(p=>p.role==="cabinet");
-    if(cabinet && (level?[9,12,15,18,21]:[14,19]).includes(room.id))tables.add(cabinet);
+    if(cabinet && !parts.some(p=>p.role==="bed") && (level?[9,12,15,18,21]:[14,19]).includes(room.id))tables.add(cabinet);
     const decks=level?room.parts.filter(p=>p.role==="floor"&&Math.abs(p.h-floor)<.001):[limits];
     const deckAt=a=>decks.find(p=>a.x0>=p.x0&&a.x1<=p.x1&&a.z0>=p.z0&&a.z1<=p.z1);
     const clutter=[];
     const reserve=sides.flatMap(({f,bays})=>bays.map(p=>footprint(f,p.u,p.width+.58,p.door?1.38:1.04,0)));
-    function free(a,gap){
+    function free(a,gap,runner=false){
       return deckAt(a)&&(!stair||!overlap(a,stair,gap))&&
-        !parts.some(p=>p.role!=="wall"&&overlap(a,p,gap))&&!clutter.some(p=>overlap(a,p,gap));
+        !parts.some(p=>p.role!=="wall"&&!(runner&&p.role==="bed")&&overlap(a,p,gap))&&!clutter.some(p=>overlap(a,p,gap));
     }
     // The top turn can extend past the final riser and beyond stairZone.
     const turns=room.routes.flat().filter(p=>Math.abs(p.y-floor)<.025);
@@ -55,6 +55,26 @@ function vellaraHousehold(room){
       clutter.push(obj);
       items.push(obj);
     }
+    // A single low table in the wall strip, on the same unbroken deck as
+    // the mattress. Prefer the side facing the landing. Leave the full
+    // aisle, stair turn and the open window bays clear on narrow plans.
+    const bed=parts.find(p=>p.role==="bed");
+    if(bed){
+      const {f}=sides.find(s=>s.f.id===bed.face);
+      const axis=(x,z)=>(x-f.cx)*f.tx+(z-f.cz)*f.tz;
+      const center=axis((bed.x0+bed.x1)*.5,(bed.z0+bed.z1)*.5);
+      const entry=turns.at(-1),sign=axis(entry.x,entry.z)>center?1:-1;
+      for(const side of [sign,-sign]){
+        const u=center+side*(bed.width*.5+.396),a=footprint(f,u,.465,.352,.054);
+        if(!free(a,.045)||deckAt(a)!==deckAt(bed)||stairTurn(a)||
+           reserve.some(o=>overlap(o,a))||Math.abs(u)+.29>f.W/2)continue;
+        const deck=deckAt(a);
+        const night={...a,f,u,level,base,deck,i:deck.i,seed:room.id,type:"bedside"};
+        clutter.push(night);
+        items.push(night);
+        break;
+      }
+    }
     if(!tower){
       const west=room.id%2===0,exit=west?"+z":"-z";
       if(!level&&[10,11,20,21].includes(room.id)){
@@ -62,7 +82,8 @@ function vellaraHousehold(room){
       }
       if(!level&&[12,13].includes(room.id))corner("urn",.96,.53,[exit,-1.85]);
       if(!level&&[4,5,8,9,12,13,16,17,20,21].includes(room.id))corner("barrel",.58,.58);
-      if(level||!clutter.length||[5,13,16].includes(room.id))corner("bag",.76,.38);
+      if(level||!clutter.length||[5,13,16].includes(room.id))
+        corner(bed&&room.id%3!==1?"case":"bag",.76,.38);
     }
     // Fit a long runner in the biggest unbroken footprint. The binding
     // and knotted fringe fit in the same reserved rectangle as the pile.
@@ -86,7 +107,7 @@ function vellaraHousehold(room){
       const x=(area.x0+area.x1)*.5+jitterX/(1+i),z=(area.z0+area.z1)*.5+jitterZ/(1+i);
       const hx=(cross?l:w)*.5,hz=(cross?w:l)*.5;
       const a={x0:x-hx,x1:x+hx,z0:z-hz,z1:z+hz};
-      if(!free(a,.12)||w<.47)continue;
+      if(!free(a,.12,true)||w<.47)continue;
       const rug={...a,x,z,w,l,cross,level,base,deck:deckAt(a),seed,type:"rug",tile:(room.id+level)%2};
       clutter.push(rug);
       items.push(rug);
@@ -107,6 +128,41 @@ function vellaraHousehold(room){
         items.push(chips);
         clutter.push(chips);
         break;
+      }
+    }
+    // Clothes lie on the floor in front of the case or beside the foot
+    // of a bed. No new colliders and never drape across a slab seam.
+    if(bed){
+      const bag=clutter.find(p=>p.type==="case"||p.type==="bag");
+      const rnd=rng32(seed+113);
+      const pick=room.id%3;
+      const kind=["shirt","trousers","scarf"];
+      const active=bag?.type==="case";
+      for(let n=0;n<(active?2+(rnd()>.55):1);n++){
+        const index=(pick+n)%3;
+        const [w,d]=[[.69,.72],[.52,.83],[.42,.78]][index];
+        let best;
+        for(const origin of [bag,bed]){
+          if(!origin)continue;
+          const cx=(origin.x0+origin.x1)*.5,cz=(origin.z0+origin.z1)*.5;
+          for(let i=0;i<96;i++){
+            const yaw=rnd()*Math.PI*2,dx=Math.sin(yaw),dz=Math.cos(yaw);
+            const ex=.5*(w*Math.abs(dz)+d*Math.abs(dx));
+            const ez=.5*(d*Math.abs(dz)+w*Math.abs(dx));
+            const a=rnd()*Math.PI*2;
+            const radius=(origin===bed?.85:.54)+.93*rnd();
+            const x=cx+radius*Math.cos(a),z=cz+radius*Math.sin(a);
+            const rect={x0:x-ex,x1:x+ex,z0:z-ez,z1:z+ez};
+            if(!free(rect,.014)||stairTurn(rect)||reserve.some(o=>overlap(o,rect)))continue;
+            const score=radius+(origin===bag?.02:.26)+.27*rnd();
+            if(!best||score<best.score){
+              const support=deckAt(rect);
+              best={...rect,score,f:face("cloth",x,z,dx,dz,w),base,level,deck:support,i:support.i,
+                seed:seed+41*n,type:"garment",style:kind[index]};
+            }
+          }
+        }
+        if(best){items.push(best);clutter.push(best);}
       }
     }
   }
@@ -212,7 +268,10 @@ function vellaraDressFloors(room,items){
   for(const p of items){
     const place=()=>{
       if(p.type==="rug")vellaraRunner(room,p,items);
+      else if(p.type==="bedside")vellaraBedside(p.f,p.u,p.base,p.seed);
       else if(p.type==="chips")vellaraChips(p);
+      else if(p.type==="case")vellaraOpenCase(p.f,p.u,p.base,p.seed);
+      else if(p.type==="garment")vellaraGarment(p.f,p.base,p.style,p.seed);
       else if(p.type==="bag")vellaraBaggage(p.f,p.u,p.base,p.seed);
       else if(p.type==="flour")vellaraMillDelivery(p.f,p.u,p.base,p.seed);
       else if(p.type==="urn")vellaraWaterJars(p.f,p.u,p.base,p.seed);

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Walk Old Town's 22 upper landings, or compare two completed walks offline.
+"""Walk Old Town's 22 landings or 18 bedrooms, or compare two walks offline.
 
 python3 tools/upper_review.py capture before --entry index.html
 python3 tools/upper_review.py capture after --source
 python3 tools/upper_review.py compare before after --out upper.html
+
+Add --bedrooms to all three commands to walk beyond the landings.
 """
 import argparse
 import hashlib
@@ -18,8 +20,8 @@ import compare_environments as viewer
 
 
 # West and east buildings are paired by a half-turn about the square.
-# Feet are measured after the native walk. Only the aim point goes into
-# the capture command, so a missing stair or floor cannot pass as a pose.
+# Feet are measured after the native walk. The capture command never sets
+# the player's camera position, so a missing stair or floor cannot pass.
 # West ID, building, level, feet X Y Z, look X Z. Look 1.07 m above the deck.
 WEST = (
     (4, 'Wine Street house', 1, -18.1041, 3.10, 29.2250, -22.11, 22.17),
@@ -34,7 +36,21 @@ WEST = (
     (24, 'Bell Tower', 1, .1248, 3.20, 18.6927, -.08, 20.88),
     (24, 'Bell Tower', 2, .1250, 6.40, 18.6905, -.08, 20.88),
 )
+# West ID: stair exit XZ, destination XZ, aim XYZ, measured feet XZ. The
+# controller stops within 6 cm, so its final pose differs from the waypoint.
+BEDROOMS = {
+    4:  (-18.10, 26.80, -20.20, 24.60, -22.85, 3.93, 22.50, -20.2061, 24.5941),
+    8:  (-20.50, 9.89, -20.20, 12.20, -21.60, 3.46, 14.75, -20.2201, 12.1534),
+    10: (-20.00, -13.90, -20.10, -10.15, -22.54, 3.94, -8.60, -20.1073, -10.2055),
+    12: (-19.00, -28.26, -20.36, -25.89, -22.14, 3.56, -23.70, -20.3597, -25.8907),
+    14: (-10.30, 28.40, -10.22, 25.70, -8.47, 3.89, 23.49, -10.2161, 25.7225),
+    16: (-10.40, 14.90, -8.02, 12.82, -9.10, 3.75, 10.30, -8.0596, 12.8559),
+    18: (-8.70, -2.13, -8.28, .56, -10.60, 3.45, 1.64, -8.2948, .5330),
+    20: (-10.31, -9.69, -10.25, -11.44, -8.18, 3.80, -13.65, -10.2487, -11.4383),
+    22: (-6.98, -26.11, -7.03, -26.15, -9.98, 3.96, -26.40, -6.9762, -26.1240),
+}
 WIDTH, HEIGHT, FOV = 1280, 720, 64
+SIDES = ((0, 'West', 1), (1, 'East', -1))
 
 
 class Mark(NamedTuple):
@@ -43,36 +59,57 @@ class Mark(NamedTuple):
     label: str
     feet: tuple
     target: tuple
+    waypoints: tuple = ()
 
 
 MARKS = sorted(
     Mark(room + east, level, f'{side} {name} · Floor {level}', (sign*x, y, sign*z),
          (sign*tx, round(y+1.07, 2), sign*tz))
     for room, name, level, x, y, z, tx, tz in WEST
-    for east, side, sign in ((0, 'West', 1), (1, 'East', -1))
+    for east, side, sign in SIDES
 )
 VIEWS = {f'0-vellara-landing-{m.building}-{m.level}-{n}.png': m for n, m in enumerate(MARKS, 1)}
 
 
-def command(out, entry=None):
+def bedroom_views():
+    views = {}
+    for west, name, level, _, y, _, _, _ in WEST:
+        if level != 1 or west not in BEDROOMS:
+            continue
+        x1, z1, x2, z2, tx, ty, tz, x, z = BEDROOMS[west]
+        for east, side, sign in SIDES:
+            path = f'0-vellara-room-{west+east}-{level}-{len(views)+1}.png'
+            views[path] = Mark(west+east, level, f'{side} {name} · Bedroom',
+                               (sign*x, y, sign*z), (sign*tx, ty, sign*tz),
+                               (sign*x1, sign*z1, sign*x2, sign*z2))
+    return views
+
+
+BEDROOM_VIEWS = bedroom_views()
+
+
+def command(out, entry=None, *, bedrooms=False):
     args = [sys.executable, viewer.ROOT/'tools/test_environments.py', entry or '--source',
             '--out', out, '--map', 'vellara', '--tier', '3', '--portals',
             '--width', str(WIDTH), '--height', str(HEIGHT), '--fov', str(FOV)]
-    for m in MARKS:
-        args.extend(['--landing', str(m.building), str(m.level), *(f"{v or 0:.2f}" for v in m.target)])
+    for m in (BEDROOM_VIEWS if bedrooms else VIEWS).values():
+        args.extend(['--room' if bedrooms else '--landing', str(m.building), str(m.level),
+                     *(f"{v or 0:.2f}" for v in m.waypoints + m.target)])
     return args
 
 
-def validate(directory):
+def validate(directory, *, bedrooms=False):
     report, maps = viewer.report(directory, walk=True)
     area = maps.get(0)
     viewer.require(area and area['name'] == 'Vellara' and area['weather'] == 0 and
                    report['tier'] == 3 and area.get('gi') and area.get('portals') == 70,
                    f'Expected dry High Vellara with GI and 70 clear portals in {directory}')
     views = area['views']
-    viewer.require(views.keys() == VIEWS.keys(), f'Expected all 22 landings in {directory}')
+    expected = BEDROOM_VIEWS if bedrooms else VIEWS
+    route = '18 bedrooms' if bedrooms else '22 landings'
+    viewer.require(views.keys() == expected.keys(), f'Expected all {route} in {directory}')
     for path, view in views.items():
-        m = VIEWS[path]
+        m = expected[path]
         x, y, z = view['feet']
         viewer.require(math.dist(m.feet, view['feet']) <= .002 and
                        math.dist((x, y+1.62, z), view['eye']) <= .002 and
@@ -82,34 +119,35 @@ def validate(directory):
         viewer.require(view['post'] and view['drawCalls'] > 0 and view['renderedTriangles'] > 0 and
                        0 <= view['blackSquare'] < 5 and viewer.digest(view['sha256']),
                        f'Invalid frame at {path}')
-    viewer.require(len({v['sha256'] for v in views.values()}) == len(VIEWS), 'Duplicate landing image')
+    viewer.require(len({v['sha256'] for v in views.values()}) == len(expected), 'Duplicate upstairs image')
     return views
 
 
-def capture(directory, entry):
+def capture(directory, entry, *, bedrooms=False):
     if directory.exists() and any(directory.iterdir()):
         raise ValueError(f'Choose an empty capture directory to protect previous walks, got {directory}')
-    subprocess.run(command(directory, entry), check=True)
-    for path, view in validate(directory).items():
+    subprocess.run(command(directory, entry, bedrooms=bedrooms), check=True)
+    for path, view in validate(directory, bedrooms=bedrooms).items():
         raw = (directory/path).read_bytes()
         viewer.require(hashlib.sha256(raw).hexdigest() == view['sha256'] and
                        raw.startswith(b'\x89PNG\r\n\x1a\n\0\0\0\rIHDR') and
                        struct.unpack('>II', raw[16:24]) == (WIDTH, HEIGHT), f'Invalid PNG at {path}')
 
 
-def compare(before, after, out):
+def compare(before, after, out, *, bedrooms=False):
     viewer.require(out.suffix.lower() == '.html', 'Provide an HTML output file')
-    baseline = validate(before)
-    validate(after)
+    baseline = validate(before, bedrooms=bedrooms)
+    validate(after, bedrooms=bedrooms)
     # The viewer pairs by path and preserves the baseline report order.
     # It checks both PNG digests and requires identical camera poses.
-    viewer.build(before, after, out, walk=True, labels=[VIEWS[path].label for path in baseline])
+    expected = BEDROOM_VIEWS if bedrooms else VIEWS
+    viewer.build(before, after, out, walk=True, labels=[expected[path].label for path in baseline])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     actions = parser.add_subparsers(dest='action', required=True)
-    walk = actions.add_parser('capture', help='Run the native stairs and save all 22 PNGs')
+    walk = actions.add_parser('capture', help='Walk upstairs and save each view as a PNG')
     walk.add_argument('directory', type=Path)
     source = walk.add_mutually_exclusive_group()
     source.add_argument('--source', action='store_true', help='Capture the working source')
@@ -118,12 +156,15 @@ def main():
     pair.add_argument('before', type=Path)
     pair.add_argument('after', type=Path)
     pair.add_argument('--out', type=Path, required=True)
+    for action in (walk, pair):
+        action.add_argument('--bedrooms', action='store_true',
+                            help='Use the 18 bedroom views instead of the 22 landing views')
     args = parser.parse_args()
     try:
         if args.action == 'capture':
-            capture(args.directory, None if args.source else args.entry)
+            capture(args.directory, None if args.source else args.entry, bedrooms=args.bedrooms)
         else:
-            compare(args.before, args.after, args.out)
+            compare(args.before, args.after, args.out, bedrooms=args.bedrooms)
     except (ValueError, KeyError, TypeError, OSError, struct.error, subprocess.SubprocessError) as exc:
         parser.error(str(exc))
 

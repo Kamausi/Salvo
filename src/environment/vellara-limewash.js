@@ -2,7 +2,41 @@
 // native wall ownership and baked light. A small second stream locates wear
 // on that same surface, including where one pier spans both storeys.
 const vellaraLimewash=(()=>{
-  const coated=new WeakSet();
+  const coated=new WeakSet(),ghosts=new WeakMap();
+
+  // One nail hole, one protected rectangle. Bind to the wall, so losing
+  // the panel also removes its stain. A run excludes curtains and doors.
+  function pictureMark(room,storey,covered,shelves){
+    const {floor,top,rail,runs,lamps,dressing,sides}=storey;
+    const rand=rng32(15431*room.id+181);
+    const wide=rand()<.42;
+    const w=wide?.62+.17*rand():.38+.16*rand();
+    const h=wide?.44+.11*rand():w+(rand()-.27)*.24;
+    const y=Math.min(top-.35-h/2,floor+1.5+.21*rand());
+    if(y-h/2<floor+rail+.12)return;
+    const bed=room.parts.find(p=>p.role==="bed");
+    if(!bed)return;
+    const obstacles=dressing.concat(shelves);
+    for(const l of lamps)obstacles.push({f:l.run.f,u:l.run.u,w:.32});
+    for(const side of sides)obstacles.push(...vellaraWearSites(room,side,storey));
+    const pad=w*.5+.13;
+    let best;
+    for(const {f,a,z} of runs){
+      if(f.id===covered||z-a<pad*2)continue;
+      const x=(bed.x0+bed.x1)*.5,v=(bed.z0+bed.z1)*.5;
+      for(let u=a+pad;u<=z-pad;u+=.119){
+        if(obstacles.some(p=>p.f===f&&Math.abs(p.u-u)<p.w*.5+pad))continue;
+        const wall=vellaraBacking(room,f,u,y,w+.15,h+.19);
+        if(!wall)continue;
+        const [px,pz]=fpoint(f,u,0);
+        const dist=Math.hypot(px-x,pz-v);
+        const score=Math.abs(dist-1.6)+.25*rand()+.3*Math.abs(u)/(z-a);
+        if(!best||score<best.score)best={f,u,y,wall,w,h,score};
+      }
+    }
+    if(best)ghosts.set(best.wall,best);
+    return best;
+  }
 
   function wallProfiles(rooms){
     const byOwner=[];
@@ -65,9 +99,9 @@ const vellaraLimewash=(()=>{
       // noise tile is already bound by atmosphereSurface, even in clear air.
       sh.uniforms.uLimeBase={value:MAT.valeLime.map};
       sh.uniforms.uLimeGrain={value:MAT.valeLime.normalMap};
-      sh.vertexShader='attribute vec4 limeWear; varying vec4 vLimeWear;\n'+
-        sh.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vLimeWear=limeWear;');
-      sh.fragmentShader='uniform sampler2D uLimeBase,uLimeGrain; varying vec4 vLimeWear;\n'+
+      sh.vertexShader='attribute vec4 pictureArea; varying vec4 vPicture; attribute vec4 limeWear; varying vec4 vLimeWear;\n'+
+        sh.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vPicture=pictureArea; vLimeWear=limeWear;');
+      sh.fragmentShader='varying vec4 vPicture; uniform sampler2D uLimeBase,uLimeGrain; varying vec4 vLimeWear;\n'+
         sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         {
           // Run the coarse field obliquely to the chair rail. Its strongest
@@ -90,6 +124,24 @@ const vellaraLimewash=(()=>{
           diffuseColor.rgb*=1.-.158*returnStain-streak*vec3(.15,.196,.237);
           diffuseColor.rgb*=mix(vec3(1.),clamp(mineral*vec3(2.79,3.39,5.47),.38,1.27),loss);
           roughnessFactor=mix(roughnessFactor,.98,loss+.27*lip*(1.-loss));
+          // The stain lives in plaster space. Keep its pores, normal,
+          // shadow and roughness. A little oxidised wash gathered on top.
+          if(vPicture.z>0.){
+            vec2 p=vPicture.xy;
+            vec2 q=abs(p)-vPicture.zw;
+            float d=max(q.x,q.y)+.009*(mineral.g-.3)+.004*(patchField.b-.5);
+            float shield=1.-smoothstep(-.011,.014,d);
+            float rim=exp(-max(d,0.)*45.)*(1.-shield)*(.62+.52*patchField.g);
+            float dust=rim*(.42+.58*smoothstep(vPicture.w-.03,vPicture.w,p.y));
+            float pin=length(p-vec2(0.,vPicture.w+.025));
+            float nail=1.-smoothstep(.002,.008,pin);
+            float rust=exp(-pin*81.);
+            diffuseColor.rgb*=1.+shield*vec3(.23,.29,.31)*(.8+.38*patchField.r);
+            diffuseColor.rgb*=1.-dust*vec3(.29,.36,.41);
+            diffuseColor.rgb*=vec3(1.)-rust*vec3(.27,.56,.68);
+            diffuseColor.rgb*=1.-.67*nail;
+            roughnessFactor=mix(roughnessFactor,.94,dust);
+          }
           #ifdef USE_NORMALMAP_TANGENTSPACE
             vec2 pits=texture2D(uLimeGrain,grainUv).xy*2.-1.;
             normal=normalize(normal+tbn*vec3(pits*(loss+.43*lip),0.));
@@ -107,13 +159,24 @@ const vellaraLimewash=(()=>{
     const g=mesh.geometry,{position:p,bid}=g.attributes;
     if(!bid||g.attributes.limeWear)return;
     const profiles=wallProfiles(rooms),mask=new Uint8Array(p.count*4);
+    const prints=[],rect=new Float32Array(p.count*4);
+    for(const room of rooms.values())for(const wall of room.parts)
+      if(ghosts.has(wall))prints[wall.i+1]=ghosts.get(wall);
     for(let i=0;i<p.count;i++){
-      const levels=profiles[bid.getX(i)];
+      const owner=bid.getX(i),levels=profiles[owner],marking=prints[owner];
+      if(marking){
+        const {f,u,y,w,h}=marking;
+        rect[i*4]=(p.getX(i)-f.cx)*f.tx+(p.getZ(i)-f.cz)*f.tz-u;
+        rect[i*4+1]=p.getY(i)-y;
+        rect[i*4+2]=w*.5;
+        rect[i*4+3]=h*.5;
+      }
       if(levels)mark(mask,i*4,levels,p.getX(i),p.getY(i),p.getZ(i));
     }
     g.setAttribute("limeWear",new THREE.BufferAttribute(mask,4,true));
+    g.setAttribute("pictureArea",new THREE.BufferAttribute(rect,4));
     coat(material);
   }
 
-  return {finish};
+  return {finish,pictureMark};
 })();

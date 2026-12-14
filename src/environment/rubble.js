@@ -83,7 +83,7 @@ const SalvoRubble = (() => {
         s.skin.position.set(x,y,z);
         s.skin.rotation.copy(cant);
         if(s.skin.userData.peel){s.skin.userData.peel(s.age);return false;}
-        if(s.skin.userData.stoneCore)return false;
+        if(s.skin.userData.stoneCore||s.skin.userData.completeSkin)return false;
       }
       matrix.makeRotationFromEuler(cant);
       scale.set(s.sign*s.w,s.height,s.sign*s.d);
@@ -113,7 +113,7 @@ const SalvoRubble = (() => {
             continue;
           }
           s.skin.rotation.set(angle*tilt,angle*.143,angle*tilt*.68);
-          if(s.skin.userData.stoneCore)continue;
+          if(s.skin.userData.stoneCore||s.skin.userData.completeSkin)continue;
           matrix.makeRotationFromEuler(s.skin.rotation);
           matrix.scale(scale.set(s.sign*s.w*.934,s.height*.925,s.sign*s.d*.934));
         }else matrix.makeScale(s.sign*s.w,s.height,s.sign*s.d);
@@ -244,9 +244,9 @@ const SalvoRubble = (() => {
         bounds(s,s.current,x,y,z);
         s.skin=callbacks.cut?.(p,s.current,s.seed);
         if(s.skin){
-          // Folded sheet and closed masonry replace the shadow-casting
-          // core completely. Other skins share the core's shadow.
-          if(heavy)s.skin.castShadow=!!(s.skin.userData.peel||s.skin.userData.stoneCore);
+          // Closed skins cast their own shadows in place of the core.
+          if(s.skin.userData.completeSkin)s.skin.castShadow=true;
+          else if(heavy)s.skin.castShadow=!!(s.skin.userData.peel||s.skin.userData.stoneCore);
           scene.add(s.skin);
         }
         active.push(s);

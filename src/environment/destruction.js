@@ -6,7 +6,7 @@ const SalvoDestruction = (() => {
   const clamp=(x,l,r)=>Math.min(Math.max(x,l),r);
   const nearest=(b,p)=>({x:clamp(p.x,b.x0,b.x1),y:clamp(p.y,b.y0,b.h),z:clamp(p.z,b.z0,b.z1)});
   const inside=(b,x,z,r)=>x>=b.x0-r&&x<=b.x1+r&&z>=b.z0-r&&z<=b.z1+r;
-  const materials={cabinet:"wood",glass:"glass", dispatch:"wood",pallet:"wood",records:"metal",rail:"metal",
+  const materials={bed:"wood",cabinet:"wood",glass:"glass", dispatch:"wood",pallet:"wood",records:"metal",rail:"metal",
     cart:"metal",rack:"metal",switchgear:"metal",service:"metal"};
   const material=b=>b.material||materials[b.role]||"concrete";
   function create(R,X,scene,plan,seed,hooks={}) {
