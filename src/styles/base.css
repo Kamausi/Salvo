@@ -97,19 +97,19 @@ button { font: inherit; color: inherit; }
 @media (max-height: 560px) { .maps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .map b { overflow-wrap: break-word; }
 .map { cursor: pointer; position: relative; background: transparent; isolation: isolate; color: var(--bone); height: 68px; border: 1px solid var(--line); border-radius: 4px; padding: 8px; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
-.map::before { content: ""; position: absolute; inset: 0; z-index: -1; }
-.map.m0::before { background: linear-gradient(180deg, #9fb7c2 0%, #d8c7a2 55%, #8a7350 56%, #5d4b33 100%); }
-.map.m1::before { background: linear-gradient(180deg, #2e3247 0%, #b0634a 52%, #3a2e2c 53%, #1d1b1c 100%); }
-.map.m2::before { background: linear-gradient(180deg, #8e9eaa 0%, #d6dfe5 54%, #eef2f4 55%, #b7c2c8 100%); }
-.map.m3::before { background: linear-gradient(180deg, #4b82c0 0%, #e9d6b0 54%, #d9a46e 55%, #a8703f 100%); }
+.map::before { background-color: #282723; background-size: cover; background-position: 50% 45%; content: ""; position: absolute; inset: 0; z-index: -1; }
+.map.m0::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/vellara.webp@@); }
+.map.m1::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/ferro.webp@@); }
+.map.m2::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/kessa.webp@@); }
+.map.m3::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/harra.webp@@); }
 .fl.lock { opacity: 0.32; }
-.map.m5::before { background: linear-gradient(180deg, #6e98c4 0%, #f2d6a2 50%, #d7a76c 51%, #9c6a3e 100%); }
-.map.m6::before { background: linear-gradient(90deg, transparent 44%, #4f7f98 44% 56%, transparent 56%), linear-gradient(180deg, #8fb0cc 0%, #dfe5e2 48%, #7d9658 49%, #5c7444 100%); }
-.map.m4::before { background: linear-gradient(180deg, #5d86b4 0%, #f0d9a8 50%, #7f9a52 51%, #4f6a34 100%); }
-.map::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 30%, rgba(10,12,14,0.85)); }
+.map.m5::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/qarat.webp@@); }
+.map.m6::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/varn.webp@@); }
+.map.m4::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/kestrel.webp@@); }
+.map::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #060a0ff7, #090e1685 47%, transparent 87%), linear-gradient(90deg, #080a0e73, transparent 85%); }
 .map .sky { position: absolute; left: 0; right: 0; top: 18%; height: 40%; z-index: -1; opacity: 0.7; }
 .map b { font-family: var(--f-display); font-weight: 800; font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
-.map span { font-family: var(--f-mono); font-size: 9.5px; color: rgba(232,228,218,0.75); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 3px; }
+.map span { font-family: var(--f-mono); font-size: 9.5px; color: #e1e1d8; letter-spacing: 0.06em; text-transform: uppercase; margin-top: 3px; }
 .map:hover { border-color: rgba(232,228,218,0.5); }
 .map[aria-pressed="true"] { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
 .map[aria-pressed="true"] b::before { content: ""; display: inline-block; width: 6px; height: 6px; background: var(--amber); margin: 0 6px 2px 0; transform: rotate(45deg); }

@@ -1,0 +1,229 @@
+{
+  "source": "78ab1df8d4d78efb066241efdc462eac45403c2753711c2f7af160ea81abc452",
+  "browser": "156.0.8078.79",
+  "sublevelLayout": "6a6038d637f3da97e35983f6393272c4fcbfd7afbd3a9dacd88bdb6773985b3d",
+  "views": {
+    "vellara": {
+      "path": "0-vellara-target.png",
+      "sha256": "2db13828e2393e6717248b03e8e569450f3493c12eaf8eebbbd916b6603019ed",
+      "feet": [
+        -1.25,
+        0,
+        -7.510000228881836
+      ],
+      "eye": [
+        -1.25,
+        1.6199999523162842,
+        -7.510000228881836
+      ],
+      "target": [
+        -0.16,
+        2.18,
+        0
+      ],
+      "fov": 58,
+      "width": 1280,
+      "height": 720,
+      "planar": 512,
+      "depthBits": 24,
+      "vehicles": 2,
+      "drawCalls": 235,
+      "renderedTriangles": 2430724,
+      "post": true,
+      "webp": "57d0811619280771e161eb8ffb94c0b062f0c2dbca5133d818374a42601520da",
+      "tile": "da8e7701b2a19b748ed0a8be1108f4eafc31bd02ccfdcb185f48196757f3b6e0"
+    },
+    "ferro": {
+      "path": "1-ferro-target.png",
+      "sha256": "735e5c90f4394066e931af4cdbd65d24b0bda1ff37b6f057d40c85467f11d348",
+      "feet": [
+        -2,
+        0,
+        15.449999809265137
+      ],
+      "eye": [
+        -2,
+        1.6199999523162842,
+        15.449999809265137
+      ],
+      "target": [
+        -8.85,
+        4.15,
+        24.8
+      ],
+      "fov": 62,
+      "width": 1280,
+      "height": 720,
+      "planar": 0,
+      "depthBits": 24,
+      "vehicles": 2,
+      "drawCalls": 150,
+      "renderedTriangles": 621532,
+      "post": true,
+      "webp": "e06669c65434362effbc24fe917bd5fb90ccffee08b6553f4b47bc13dbfa0faa",
+      "tile": "b106a5661397be940c8c546b2c97b5dabc7a9d9543a1266753f40193e7e15fe4"
+    },
+    "kessa": {
+      "path": "2-kessa-target.png",
+      "sha256": "048dcb0a60ae69dca27895d310cc7c40f967bd0e9a2aaef38f6a939518af4b74",
+      "feet": [
+        -28.899999618530273,
+        0,
+        -2.75
+      ],
+      "eye": [
+        -28.899999618530273,
+        1.6199999523162842,
+        -2.75
+      ],
+      "target": [
+        -23.2,
+        2.5,
+        -9.17
+      ],
+      "fov": 60,
+      "width": 1280,
+      "height": 720,
+      "planar": 0,
+      "depthBits": 24,
+      "vehicles": 2,
+      "drawCalls": 172,
+      "renderedTriangles": 1227535,
+      "post": true,
+      "webp": "d69c958da519de7b121d7ac3b5bf505fc389593aea1dc2958a8e5784b50f22c6",
+      "tile": "cc1c792047118437540933d61b576de50d1046ace7991865750cf124d230fa93"
+    },
+    "harra": {
+      "path": "3-harra-target.png",
+      "sha256": "c4d5737bf3cbd51847084a6053c7636fb027ec2da6460a1b3c12a71e4358292b",
+      "feet": [
+        -5.800000190734863,
+        0,
+        4.130000114440918
+      ],
+      "eye": [
+        -5.800000190734863,
+        1.6199999523162842,
+        4.130000114440918
+      ],
+      "target": [
+        -15,
+        1.84,
+        3.15
+      ],
+      "fov": 59,
+      "width": 1280,
+      "height": 720,
+      "planar": 0,
+      "depthBits": 24,
+      "vehicles": 2,
+      "drawCalls": 180,
+      "renderedTriangles": 1411359,
+      "post": true,
+      "webp": "2429bbafaf5278e4ecc259086151acb7f531cdbcde96a31dd467682b41412c64",
+      "tile": "b7b9393efa00d594d5b77c467deca1124d83725260957c9131d8acaa5a322e57"
+    },
+    "kestrel": {
+      "path": "4-kestrel-target.png",
+      "sha256": "37689f8526bde1b5e5a0e79d166a7c52c28d7b53a97b4a601589a7aef7c61452",
+      "feet": [
+        -47.9900016784668,
+        0,
+        2.6500000953674316
+      ],
+      "eye": [
+        -47.9900016784668,
+        1.6199999523162842,
+        2.6500000953674316
+      ],
+      "target": [
+        -67,
+        2.78,
+        4.5
+      ],
+      "fov": 60,
+      "width": 1280,
+      "height": 720,
+      "planar": 0,
+      "depthBits": 24,
+      "vehicles": 8,
+      "drawCalls": 385,
+      "renderedTriangles": 1991044,
+      "post": true,
+      "webp": "56e1ba8f660c646130d840e8173f01a1e27ce7403b2c9727c041f41b57c3c869",
+      "tile": "c3dd8209a0db9aedbbcf6803d0089ae4762b6755e5efcb11c106df7282518843"
+    },
+    "qarat": {
+      "path": "5-qarat-target.png",
+      "sha256": "28b5056c22e553586ff45d7c10b3857f78f05b909f969bab2b48ca4603b2d48a",
+      "feet": [
+        -17,
+        0,
+        -33
+      ],
+      "eye": [
+        -17,
+        1.6199999523162842,
+        -33
+      ],
+      "target": [
+        -26,
+        3.5,
+        -46
+      ],
+      "fov": 57,
+      "width": 1280,
+      "height": 720,
+      "planar": 0,
+      "depthBits": 24,
+      "vehicles": 8,
+      "drawCalls": 230,
+      "renderedTriangles": 1465338,
+      "post": true,
+      "webp": "30c1f8fc75f1d76b147e3cb6235e8b6784e37bfe5b8bbf8d0a278dcd2a7759c3",
+      "tile": "58d054ea5492d5f20cf2aeec3b7fb104ce6de203988f14fa65b63a383c8c29d3"
+    },
+    "varn": {
+      "path": "6-varn-target.png",
+      "sha256": "c54f04947ffa7444c5774819d53cc3c0c2c0cacedb48db21d98ea7e4ce41c548",
+      "feet": [
+        -7.599999904632568,
+        0,
+        56.599998474121094
+      ],
+      "eye": [
+        -7.599999904632568,
+        1.6199999523162842,
+        56.599998474121094
+      ],
+      "target": [
+        -0.5,
+        0.53,
+        46.99
+      ],
+      "fov": 53,
+      "width": 1280,
+      "height": 720,
+      "planar": 512,
+      "depthBits": 24,
+      "vehicles": 8,
+      "drawCalls": 570,
+      "renderedTriangles": 3007181,
+      "post": true,
+      "webp": "59df5481c9107bb0ea0d4b8afea06b4109a273c05d6a66a60869208a10342648",
+      "tile": "cd29dcee94df6e9f3f8848cde5e47550b1ec939e312c2f8eea79924a1b54f5f9"
+    },
+    "transfer": {
+      "calls": 125,
+      "triangles": 133632,
+      "textures": 44,
+      "width": 1920,
+      "height": 1080,
+      "luma": 77.17378924298056,
+      "under": 0.0028390239197530866,
+      "over": 0.0047468171296296295,
+      "sha256": "65f17dad0cbea152f6d04fd8843960aa6dd23881c5524a553e1ea2d7fbe5a521",
+      "webp": "fff6b7e1321e914cc64278d81be0c4634c8c0745da79a779de76d8e8f306b36a"
+    }
+  }
+}

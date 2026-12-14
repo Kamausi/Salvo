@@ -22,6 +22,8 @@ jobs:
         with:
           python-version: "3.12"
       # index.html and modes/sublevel-five/index.html must match src/.
+      - run: python3 tools/environment_assets.py
+      - run: python3 tools/visual_review.py
       - run: python3 tools/bundle.py --check
       - uses: actions/setup-node@v4
         with:

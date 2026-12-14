@@ -1,0 +1,112 @@
+{
+  "license": "CC0 1.0",
+  "terms": "https://polyhaven.com/license",
+  "textures": [
+    {
+      "name": "concrete_slab_wall",
+      "channel": "Diffuse",
+      "credits": {
+        "Dimitrios Savva": "All"
+      },
+      "source": "https://polyhaven.com/a/concrete_slab_wall",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_slab_wall/concrete_slab_wall_diff_1k.jpg",
+      "sourceSHA256": "5eaccddc4c15dfcab06d6d7a79f1884bde76cf5eed9b892a188ec2acf373de72",
+      "file": "concrete_slab_wall_diff.webp",
+      "sha256": "c836d54c426dccbb3fbe73fb9996ca30cb3c3450d2dcac643e7bc4ab7b3b1730",
+      "quality": 84
+    },
+    {
+      "name": "concrete_slab_wall",
+      "channel": "nor_gl",
+      "credits": {
+        "Dimitrios Savva": "All"
+      },
+      "source": "https://polyhaven.com/a/concrete_slab_wall",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_slab_wall/concrete_slab_wall_nor_gl_1k.jpg",
+      "sourceSHA256": "7fdfe954fbff16da7888fe68b9b56ed1e0bb7e1d87c18ff4180e4073f74c71ba",
+      "file": "concrete_slab_wall_nor_gl.webp",
+      "sha256": "9aadeeae22bb0b7af2077bd32738842285effbec9aceb4fdec91112f56ddeb9d",
+      "quality": 84
+    },
+    {
+      "name": "concrete_floor_worn_02",
+      "channel": "Diffuse",
+      "credits": {
+        "Dimitrios Savva": "All"
+      },
+      "source": "https://polyhaven.com/a/concrete_floor_worn_02",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_02/concrete_floor_worn_02_diff_1k.jpg",
+      "sourceSHA256": "ff489f9196bb19d908981f4e9cde48f915a9860986b6718357c04e8a088bb744",
+      "file": "concrete_floor_worn_02_diff.webp",
+      "sha256": "eec1641312301f1c32381d0d6a732f4ee65d5883918198218ba9ceb9cf2bb56c",
+      "quality": 84
+    },
+    {
+      "name": "concrete_floor_worn_02",
+      "channel": "nor_gl",
+      "credits": {
+        "Dimitrios Savva": "All"
+      },
+      "source": "https://polyhaven.com/a/concrete_floor_worn_02",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_02/concrete_floor_worn_02_nor_gl_1k.jpg",
+      "sourceSHA256": "9bfd5d33849043dc13d938b2901b51c2cfd03b4e9a87b52a629b86a8bdbe1dc7",
+      "file": "concrete_floor_worn_02_nor_gl.webp",
+      "sha256": "d42236305738182ccda0441616df9ff8538711fab8d133870144cee6ae69200f",
+      "quality": 84
+    },
+    {
+      "name": "plywood",
+      "channel": "Diffuse",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/plywood",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_diff_1k.jpg",
+      "sourceSHA256": "800905650fc6cab2fe7c77c41851f8ea89669f1287ad5ce67c48f435654c0af8",
+      "file": "plywood_diff.webp",
+      "sha256": "2400065a9f9de8d7ad607af7342b6643fcd828bdfcb24baa5a10a4d2c5f89ee8",
+      "quality": 84
+    },
+    {
+      "name": "plywood",
+      "channel": "nor_gl",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/plywood",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plywood/plywood_nor_gl_1k.jpg",
+      "sourceSHA256": "a0d8459eb2586435790225440319586775c9b7dff8441062e077501fd0811e53",
+      "file": "plywood_nor_gl.webp",
+      "sha256": "70d2a78477c087a38ba461f95d789978d43fb6920c9e1124b69c58f649a33fc6",
+      "quality": 84
+    },
+    {
+      "name": "weathered_brown_planks",
+      "channel": "Diffuse",
+      "credits": {
+        "Dimitrios Savva": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "source": "https://polyhaven.com/a/weathered_brown_planks",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_diff_1k.jpg",
+      "sourceSHA256": "94833feda44e025a9139f7b5723ea84e4f0258d3b54939a79e1013c133085e29",
+      "file": "weathered_brown_planks_diff.webp",
+      "sha256": "982a90f6bba80cf5e2d3ae74e5305b36d32639987067bbd435126912b462d444",
+      "quality": 84
+    },
+    {
+      "name": "weathered_brown_planks",
+      "channel": "nor_gl",
+      "credits": {
+        "Dimitrios Savva": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "source": "https://polyhaven.com/a/weathered_brown_planks",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_brown_planks/weathered_brown_planks_nor_gl_1k.jpg",
+      "sourceSHA256": "8d38f02f121c0e58eaedc19cd668faea21381ae3ff4d5332cd90de75e6683393",
+      "file": "weathered_brown_planks_nor_gl.webp",
+      "sha256": "19b1eca27c856e4eeed62901fb42d59a9d63d24541a73b916a41949466dd4389",
+      "quality": 84
+    }
+  ]
+}

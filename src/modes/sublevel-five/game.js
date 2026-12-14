@@ -320,11 +320,21 @@ let ambT=3;function updateAmbience(dt){if(!AC||mode!=='play')return;ambT-=dt;if(
 /* moonlight falling through each window; brighter the fewer boards are left */
 const shaftMats=[];
 function buildShafts(){const poolTex=glowTex;
+  // Soft penumbra across each opening. The existing board count drives both
+  // shafts and floor illumination as barricades are breached or repaired.
+  const rays=canvasTex(128,64,(ctx,w,h)=>{
+    for(let i=0;i<w;i++){
+      const x=i/w,mask=Math.pow(Math.sin(Math.PI*x),1.3);
+      const falloff=mask*(.72+.14*Math.sin(26*x)+.08*Math.cos(67*x)+.06*Math.cos(112*x));
+      ctx.fillStyle='rgba(255,255,255,'+falloff+')';ctx.fillRect(i,0,1,h);
+    }
+  });
   windows.forEach((w,wi)=>{const fx=w.cx+w.inx*.55,fz=w.cz+w.inz*.55,ax=w.along.x,az=w.along.z,D=3.4;
     const pos=[fx-ax*.95,2.15,fz-az*.95, fx+ax*.95,2.15,fz+az*.95, fx+w.inx*D+ax*1.25,.02,fz+w.inz*D+az*1.25, fx+w.inx*D-ax*1.25,.02,fz+w.inz*D-az*1.25];
-    const col=[.13,.16,.23, .13,.16,.23, .01,.012,.018, .01,.012,.018];
+    const col=[.22,.29,.45, .22,.29,.45, 0,0,0, 0,0,0];
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
-    const m=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+    g.setAttribute('uv',new THREE.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));
+    const m=new THREE.MeshBasicMaterial({map:rays,vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
     const shaft=new THREE.Mesh(g,m);world.add(shaft);
     const pm=new THREE.MeshBasicMaterial({map:poolTex,color:0x5d6f96,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
     const pool=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.2),pm);pool.rotation.x=-Math.PI/2;pool.rotation.z=w.inx?Math.PI/2:0;pool.position.set(fx+w.inx*2.4,.015,fz+w.inz*2.4);world.add(pool);
@@ -335,7 +345,7 @@ function updateShafts(){for(const s of shaftMats){const open=(RULES.boards-s.w.b
 const dust=(()=>{const n=420,pos=new Float32Array(n*3),seed=new Float32Array(n);let k=0;
   while(k<n){const [x0,z0,x1,z1]=[[1,13,15,27],[16,15,34,25],[16,1,34,14],[1,1,15,12]][k%4];pos[k*3]=rand(x0,x1);pos[k*3+1]=rand(.2,3);pos[k*3+2]=rand(z0,z1);seed[k]=rand(0,100);k++;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const p=new THREE.Points(g,new THREE.PointsMaterial({color:0xb8b0a0,size:.028,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;world.add(p);return {g,pos,seed,n,base:pos.slice()};})();
+  const p=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0xb8b0a0,size:.038,transparent:true,opacity:.24,depthWrite:false,blending:THREE.AdditiveBlending}));p.frustumCulled=false;world.add(p);return {g,pos,seed,n,base:pos.slice()};})();
 function updateDust(){const t=time*.25;for(let i=0;i<dust.n;i++){const s=dust.seed[i];dust.pos[i*3]=dust.base[i*3]+Math.sin(t+s)*.35;dust.pos[i*3+1]=dust.base[i*3+1]+Math.sin(t*.7+s*1.3)*.25;dust.pos[i*3+2]=dust.base[i*3+2]+Math.cos(t*.8+s)*.35;}dust.g.attributes.position.needsUpdate=true;}
 /* old blood on the floors, and soot where the fire trap burns */
 {const bloodTex=canvasTex(128,128,(g,w,h)=>{for(let i=0;i<9;i++){const x=64+rand(-28,28),y=64+rand(-28,28),r=rand(8,26);const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(70,6,6,.85)');gr.addColorStop(.7,'rgba(55,4,4,.6)');gr.addColorStop(1,'rgba(40,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
@@ -587,17 +597,17 @@ function vquad(mat,c,r,dx,dz,y0,y1,col,tu,out=0){if(y1-y0<1e-3)return;const B=BK
     const q=[[ax[0],ya,ax[1]],[bx[0],ya,bx[1]],[bx[0],yb,bx[1]],[ax[0],yb,ax[1]]];
     // wind so the front faces the normal
     const flip=(dx>0||dz<0);const tri=flip?[0,2,1,0,3,2]:[0,1,2,0,2,3];
-    for(const k of tri){const [x,y,z]=q[k];const ao=AOF(y)*(.62+.38*aoAt(x+dx*.3,z+dz*.3));B.vert(x,y,z,dx,0,dz,uOf(x,z),y/tu,C,ao);}}}
+    for(const k of tri){const [x,y,z]=q[k];const ao=AOF(y)*(.62+.38*aoAt(x+dx*.3,z+dz*.3));B.vert(x,y,z,dx,0,dz,uOf(x,z),y/tu,facility.tint(x,y,z,dx,0,dz,C),ao);}}}
 // horizontal quad, subdivided every `step` metres so baked contact shadow can be sampled into it
 function hquad(mat,x0,z0,x1,z1,y,up,col,tu,step=.5,ao=true){const B=BK[mat],C=new THREE.Color(col);const nx=Math.max(1,Math.ceil((x1-x0)/step)),nz=Math.max(1,Math.ceil((z1-z0)/step));
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const xa=x0+(x1-x0)*i/nx,xb=x0+(x1-x0)*(i+1)/nx,za=z0+(z1-z0)*j/nz,zb=z0+(z1-z0)*(j+1)/nz;
     const q=[[xa,za],[xb,za],[xb,zb],[xa,zb]];const tri=up?[0,2,1,0,3,2]:[0,1,2,0,2,3];
-    for(const k of tri){const [x,z]=q[k];const s=ao?aoAt(x,z)*(.92+.08*hash3(Math.floor(x/2),y,Math.floor(z/2),7)):1;B.vert(x,y,z,0,up?1:-1,0,x/tu,(up?-z:z)/tu,C,s);}}}
+    for(const k of tri){const [x,z]=q[k];const s=ao?aoAt(x,z)*(.92+.08*hash3(Math.floor(x/2),y,Math.floor(z/2),7)):1;B.vert(x,y,z,0,up?1:-1,0,x/tu,(up?-z:z)/tu,facility.tint(x,y,z,0,up?1:-1,0,C),s);}}}
 
 /* the four zones each get a style, as Salvo gives each house one */
 const ZSTYLE=[
-  // Intake: painted block over a green dado, worn terrazzo, timber beams
-  {up:'block',upC:'#a9a597',low:'block',lowC:'#4f6a56',dado:1.15,rail:'#33473a',floor:'terrazzo',floorC:'#8f8a7e',ceil:'acoustic',ceilC:'#8a867c',jamb:'concrete',jambC:'#9a968c',pipe:'#57635c',beams:'wood',col:'#9a968a',lamp:'cage'},
+  // Intake: glazed tile, institutional green dado, exposed concrete beams
+  {up:'block',upC:'#c0b7a4',low:'block',lowC:'#305748',dado:1.15,rail:'#33473a',floor:'terrazzo',floorC:'#71685e',ceil:'concrete',ceilC:'#9b9689',jamb:'concrete',jambC:'#9a968c',pipe:'#57635c',beams:'poured',col:'#9a968a',lamp:'cage'},
   // Laboratory: white tile with a blue-grey dado, checker floor, light panels
   {up:'tile',upC:'#b6b9b0',low:'tile',lowC:'#6f8a92',dado:1.3,rail:'#3a4a52',floor:'checker',floorC:'#bdbab0',ceil:'acoustic',ceilC:'#9c9a92',jamb:'tile',jambC:'#c2c4bc',pipe:'#8a9298',beams:'panels',lamp:'cage'},
   // Generator Hall: brick and steel, poured slab, I-beams
@@ -624,7 +634,10 @@ function noticeBoard(F){lbox('wood',F,0,1.6,.03,1.3,.9,.05,'#6a4a30',{tu:1});lbo
   for(let k=0;k<6;k++)lbox('plain',F,rr(-.45,.45),1.6+rr(-.25,.25),.075,rr(.16,.28),rr(.2,.3),.005,pick(PAPER),{rz:rr(-.12,.12)});}
 function switchBox(F,u,top){lbox('metal',F,u,1.35,.05,.22,.3,.1,'#7d827e');lbox('metal',F,u,(1.5+top)/2,.035,.05,top-1.5,.05,'#6d726e');}
 function vent(F,u){lbox('metal',F,u,2.7,.02,.6,.32,.04,'#8d918c');for(let k=0;k<5;k++)lbox('metal',F,u,2.58+k*.06,.045,.54,.02,.02,'#4c504d',{rx:.5});}
-function extinguisher(F,u){lbox('metal',F,u,1.15,.08,.04,.12,.12,'#3a3a36');lput('plain',new THREE.CylinderGeometry(.08,.08,.5,12),F,u,.85,.13,'#9a1e1a');lput('metal',new THREE.CylinderGeometry(.03,.03,.08,8),F,u,1.14,.13,'#2c2c2a');}
+function extinguisher(F,u){lbox('metal',F,u,1.15,.08,.04,.12,.12,'#3a3a36');lput('plain',new THREE.CylinderGeometry(.08,.08,.5,12),F,u,.85,.13,'#9a1e1a');
+  lput('plain',new THREE.CylinderGeometry(.081,.081,.15,12),F,u,.865,.13,'#b09d7c');
+  for(const y of [.623,1.013])lput('metal',new THREE.CylinderGeometry(.084,.084,.024,12),F,u,y,.13,'#434644');
+  lbox('metal',F,u+.084,1.152,.13,.183,.024,.032,'#3a3b35',{rz:.12});lput('metal',new THREE.CylinderGeometry(.03,.03,.08,8),F,u,1.14,.13,'#2c2c2a');}
 function shelf(F,u){for(const y of [1.35,1.8]){lbox('wood',F,u,y,.16,1.1,.04,.3,'#7a5a3a',{tu:1});
     for(let k=0;k<5;k++){const h=rr(.12,.26),r=rr(.035,.06);lput('glass',new THREE.CylinderGeometry(r,r,h,10),F,u-.45+k*.22+rr(-.03,.03),y+.02+h/2,.16+rr(-.06,.06),pick(['#7fb08a','#a4b8c0','#c09060','#d8d4c0','#80a0b8']));}}
   for(const s of [-1,1])lbox('metal',F,u+s*.5,1.55,.12,.03,.6,.22,'#55585a');}
@@ -653,9 +666,8 @@ function lampFixture(L){const F=frameAt(L.x,L.z,Math.atan2(L.nx,L.nz));
   if(ZSTYLE[zone].lamp==='torch'){lbox('metal',F,0,1.87,.04,.14,.3,.06,'#2a2724');lbox('metal',F,0,1.82,.14,.04,.04,.24,'#2a2724');
     lput('wood',new THREE.CylinderGeometry(.035,.025,.42,7),F,0,1.94,.24,'#4a3422',{rx:.35});lput('metal',new THREE.CylinderGeometry(.07,.04,.1,9),F,0,2.15,.3,'#2a2724');
     lput('lamp',new THREE.IcosahedronGeometry(.06,0),F,0,2.2,.3,'#ffb050');}
-  else{lbox('metal',F,0,2.2,.02,.16,.16,.04,'#3a3c3a');lput('metal',new THREE.CylinderGeometry(.06,.07,.1,10),F,0,2.2,.1,'#3a3c3a',{rx:Math.PI/2});
-    lput('lamp',new THREE.SphereGeometry(.06,10,8),F,0,2.2,.18,'#ffe2a6');
-    for(let k=0;k<4;k++){const a=k*Math.PI/2;const [x0,z0]=lpt(F,Math.cos(a)*.09,.12),[x1,z1]=lpt(F,Math.cos(a)*.09,.26);seg('metal',V3(x0,2.2+Math.sin(a)*.09,z0),V3(x1,2.2+Math.sin(a)*.09,z1),.012,'#2a2c2a');}}}
+  else facility.caged(F,zone);
+}
 
 /* props, built from their footprints */
 const DRUMS=['#6a2a1e','#2f4a5a','#5a5a2a','#3a5a3a','#7a4a1a'];
@@ -669,11 +681,10 @@ function rack(p,spears){const F=frameAt(p.x-Math.sin(p.ry)*.28,p.z-Math.cos(p.ry
   const n=Math.floor(L/.32);for(let k=0;k<n;k++){const u=-L/2+.2+k*(L-.4)/(n-1);
     if(spears){lput('wood',new THREE.CylinderGeometry(.02,.02,2.1,6),F,u,1.05,.03,'#6a5038',{rz:rr(-.05,.05)});lput('metal',new THREE.ConeGeometry(.04,.22,5),F,u,2.2,.03,'#8a8c88');}
     else{lbox('metal',F,u,1.0,.03,.05,1.15,.012,'#9a9c98');lbox('metal',F,u,.38,.03,.2,.04,.04,'#3a2a1a');lbox('wood',F,u,.25,.03,.035,.2,.035,'#3a2a1a');}}}
-function benchProp(p){const F=frameAt(p.x,p.z,p.ry+Math.PI/2);lbox('wood',F,0,.52,0,1.9,.06,.42,'#7a5636',{tu:1});for(const s of [-1,1])lbox('wood',F,s*.8,.25,0,.08,.5,.36,'#5d4128');lbox('wood',F,0,.18,0,1.6,.05,.06,'#5d4128');}
 function pillarProp(p){box('stone',.62,CEIL,.62,p.x,CEIL/2,p.z,'#9a907c',{tu:1.5,ao:true,segH:8});for(const y of [.15,CEIL-.15])box('stone',.78,.3,.78,p.x,y,p.z,'#b0a690',{tu:1.5});
   box('plain',.64,.35,.64,p.x,1.4,p.z,'#7a2a22');}
 function pedestal(p,top){box('stone',.5,1.0,.5,p.x,.5,p.z,'#9a907c',{tu:1.2,ao:true,segH:3});box('stone',.64,.12,.64,p.x,1.04,p.z,'#b0a690');box('stone',.64,.12,.64,p.x,.06,p.z,'#b0a690');
-  if(top==='orb'){put('lamp',new THREE.SphereGeometry(.17,16,12),p.x,1.28,p.z,'#7fd0a8');}
+  if(top==='orb')facility.relic(p);
   else if(top==='ring'){put('metal',new THREE.TorusGeometry(.2,.03,8,18),p.x,1.32,p.z,'#4a4640',{ry:p.ry+.4});}
   else{put('metal',new THREE.CylinderGeometry(.3,.18,.24,12),p.x,1.22,p.z,'#2a2724');put('lamp',new THREE.IcosahedronGeometry(.17,0),p.x,1.32,p.z,'#ff7a28',{sy:.5});}}
 function altar(p){const F=frameAt(p.x,p.z,p.ry);lbox('stone',F,0,.26,0,2.9,.52,1.0,'#9a907c',{tu:1.5,ao:true,segH:2});lbox('stone',F,0,.08,.62,2.6,.16,.3,'#8a806c',{tu:1.5});
@@ -682,16 +693,14 @@ function chest(p){const F=frameAt(p.x,p.z,p.ry),y=p.y||0;lbox('wood',F,0,y+.31,0
   lput('wood',new THREE.CylinderGeometry(.34,.34,1.1,14,1,false,0,Math.PI),F,0,y+.62,0,'#6a4426',{rz:Math.PI/2});
   for(const s of [-1,0,1])lbox('metal',F,s*.42,y+.5,0,.06,1.0,.72,'#b08a2a');lbox('metal',F,0,y+.55,.35,.12,.14,.02,'#d0a830');}
 function buildProp(p){const k=p.k;if(k==='barrel_big')drum(p);else if(k==='barrel_small')cask(p);else if(k==='crate')crateProp(p);else if(k==='rack_swords')rack(p,false);else if(k==='rack_spears')rack(p,true);
-  else if(k==='bench')benchProp(p);else if(k==='pillar_red')pillarProp(p);else if(k==='pillar_orb')pedestal(p,'orb');else if(k==='pillar_ring')pedestal(p,'ring');else if(k==='pillar_fire')pedestal(p,'fire');
+  else if(k==='bench')facility.trolley(p);else if(k==='pillar_red')pillarProp(p);else if(k==='pillar_orb')pedestal(p,'orb');else if(k==='pillar_ring')pedestal(p,'ring');else if(k==='pillar_fire')pedestal(p,'fire');
   else if(k==='step_wide')altar(p);else if(k==='chest_gold')chest(p);}
 
-/* doors: heavy plank doors on steel straps, built in their own small batch so they can rise */
+/* Door leaves are in independent batches so they rise with the original lift. */
 function doorVisual(d){const v=d.mesh.userData.vert,len=d.cells.length;const saved=BK;BK=newBatches();const F=frameAt(0,0,0);
-  const n=Math.round(len/.24);for(let k=0;k<n;k++){const u=-len/2+(k+.5)*len/n;lbox('wood',F,u,DOOR_H/2,0,len/n-.012,DOOR_H-.02,.12,pick(['#6a4a2e','#5e4128','#74522f']),{tu:1.2});}
-  for(const y of [.45,DOOR_H-.45])for(const s of [-1,1])lbox('metal',F,0,y,s*.07,len-.04,.12,.02,'#3a3834');
-  for(const s of [-1,1]){const a=Math.atan2(DOOR_H-.9,len-.3);lbox('wood',F,0,DOOR_H/2,s*.08,Math.hypot(len-.3,DOOR_H-.9),.16,.03,'#5a3c22',{rz:a,tu:1});
-    for(let k=0;k<7;k++)lput('metal',new THREE.SphereGeometry(.025,6,4),F,-len/2+.2+k*(len-.4)/6,.45,s*.085,'#2a2826');}
-  lbox('metal',F,0,1.2,.1,.18,.24,.06,'#6a6a62');
+  // Preserve the map builder's historical random stream for subsequent wall dressing.
+  for(let k=0;k<Math.round(len/.24);k++)RND();
+  facility.gate(len,DOOR_H);
   const g=new THREE.Group();for(const k of Object.keys(BK)){const m=BK[k].mesh(MAT[k]);if(m)g.add(m);}BK=saved;
   g.position.set(d.cx,0,d.cz);g.rotation.y=v?Math.PI/2:0;world.add(g);d.vis=g;d.mesh.material.visible=false;
   // the price sign is shown on both faces, just in front of the planks
@@ -710,6 +719,9 @@ function sagPoints(a,b,sag,n){const out=[];for(let i=0;i<=n;i++){const t=i/n,p=a
 function gableHouse(cx,cz,w,d,h,ry,lit){const F=frameAt(cx,cz,ry);lbox('far',F,0,h/2,0,w,h,d,'#121519');
   const r=Math.min(w,d)*.3;const roof=new THREE.ConeGeometry(Math.SQRT1_2,r*2,4,1);roof.rotateY(Math.PI/4);lput('far',roof,F,0,h+r,0,'#0d0f12',{sx:w*1.1,sz:d*1.1});
   for(let k=0;k<lit;k++)lbox('far',F,rr(-w/2+.8,w/2-.8),rr(1.2,h-1),d/2+.02,.7,.9,.02,pick(['#d89a48','#c88438','#e0b060']));}
+
+const facility=makeSublevelEnvironment({MAT,MT,windows,doors,roomLights,machines,boardMat,
+  ROOM_RECTS,ZONE_NAMES,PROPS,glowTex,canvasTex,frameAt,lbox,lput,box,put,V3,rng32,isDisposed:()=>disposed});
 
 function buildMap(){RND=rng32(5);BK=newBatches();
   // reserve every spot that already holds something on a wall
@@ -783,22 +795,23 @@ function buildMap(){RND=rng32(5);BK=newBatches();
 
   // floors, ceilings and ceiling structure per room
   ROOM_RECTS.forEach(([x0,z0,x1,z1],z)=>{const S=ZSTYLE[z];hquad(S.floor,x0,z0,x1,z1,0,true,S.floorC,2,.33);hquad(S.ceil,x0,z0,x1,z1,CEIL,false,S.ceilC,z===3||z===2?2:2.4,.5);
-    const alongZ=(x1-x0)>=(z1-z0),span=alongZ?z1-z0:x1-x0,len=alongZ?x1-x0:z1-z0,n=Math.max(1,Math.round(len/3));
+    const alongZ=S.beams!=='poured'&&(x1-x0)>=(z1-z0),span=alongZ?z1-z0:x1-x0,len=alongZ?x1-x0:z1-z0,n=Math.max(1,Math.round(len/3));
     for(let i=0;i<n;i++){const t=(i+.5)*len/n,cx=alongZ?x0+t:(x0+x1)/2,cz=alongZ?(z0+z1)/2:z0+t,F=frameAt(cx,cz,alongZ?Math.PI/2:0);
-      if(S.beams==='wood')lbox('wood',F,0,CEIL-.13,0,span,.26,.24,'#6a5038',{tu:1});
+      if(S.beams==='poured')box('concrete',span,.258,.305,cx,CEIL-.129,cz,'#a49c8b',{tu:2.2});
       else if(S.beams==='steel'){lbox('metal',F,0,CEIL-.03,0,span,.05,.3,S.col);lbox('metal',F,0,CEIL-.15,0,span,.2,.05,S.col);lbox('metal',F,0,CEIL-.27,0,span,.05,.3,S.col);
         if(i%2===0){const hx=rr(-span/3,span/3);for(let k=0;k<6;k++)lput('metal',new THREE.TorusGeometry(.04,.01,4,8),F,hx,CEIL-.42-k*.07,0,'#3a3a36',{ry:k%2?Math.PI/2:0});}}
-      else if(S.beams==='ribs'){lbox('stone',F,0,CEIL-.16,0,span,.32,.36,'#9a907c',{tu:1.5});for(const e of [-1,1])lbox('stone',F,e*(span/2-.2),CEIL-.55,0,.4,.5,.38,'#9a907c',{tu:1.5});}
+      else if(S.beams==='ribs'){lbox('stone',F,0,CEIL-.16,0,span,.32,.36,'#9a907c',{tu:1.5});for(const e of facility.aboveGate(cx,z1)?[1]:[-1,1])lbox('stone',F,e*(span/2-.2),CEIL-.55,0,.4,.5,.38,'#9a907c',{tu:1.5});}
       else if(S.beams==='panels'){for(let k=-1;k<=1;k+=2)lbox('metal',F,k*span/4,CEIL-.04,0,1.2,.06,.4,'#c9ccc6');}}
     // a duct along the Generator Hall
     if(z===2){box('metal',x1-x0-1,.42,.62,(x0+x1)/2,CEIL-.75,z0+2.2,'#8a8e8c',{tu:1});for(let x=x0+1;x<x1-.5;x+=1.5)box('metal',.05,.42,.66,x,CEIL-.75,z0+2.2,'#5c605e');}});
   for(const d of doors){const xs=d.cells.map(c=>c[0]),zs=d.cells.map(c=>c[1]);const x0=Math.min(...xs),x1=Math.max(...xs)+1,z0=Math.min(...zs),z1=Math.max(...zs)+1;
     hquad('slab',x0,z0,x1,z1,.002,true,'#7a766c',2,.5);hquad('metal',x0+(d.mesh.userData.vert?.42:0),z0+(d.mesh.userData.vert?0:.42),x1-(d.mesh.userData.vert?.42:0),z1-(d.mesh.userData.vert?0:.42),.006,true,'#5a5a56',1,1,false);}
+  facility.dress();
   // floor clutter: paper, rubble, puddles that catch the lamps
   RND=rng32(31);for(let k=0;k<90;k++){const c=1+Math.floor(RND()*34),r=1+Math.floor(RND()*26);if(!walkable(c,r))continue;const x=c+RND(),z=r+RND(),zn=zoneOf[ix(c,r)];
     if(k%3===0)box('plain',rr(.15,.3),.004,rr(.2,.32),x,.004,z,pick(PAPER),{ry:rr(0,6)});
     else if(k%3===1)put(zn===3?'stone':'concrete',blobGeo(rr(.04,.1),k),x,.02,z,'#8a857a');
-    else if(zn!==3)box('glass',rr(.5,1.2),.002,rr(.4,.9),x,.003,z,'#1a1c1e',{ry:rr(0,6)});}
+    else if(zn!==3)facility.puddle(rr(.5,1.2),rr(.4,.9),x,z,rr(0,6));}
 
   // the outside: roof slab and coping, the yard and its graveyard, the fence, dead trees, the town beyond
   box('concrete',W,.35,H,W/2,CEIL+.225,H/2,'#4a4844',{tu:3});
@@ -1721,7 +1734,7 @@ function updateInteract(){const pr=$('#prompt');if(P.downed||P.busyT>0){pr.textC
   usePressed=false;}
 function doorTarget(d){const here=zoneOf[ix(Math.floor(P.x),Math.floor(P.z))];const z=d.opens.find(z=>z!==here&&!zones[z]);return z==null?d.opens.find(z=>z!==here)??d.opens[0]:z;}
 function openDoor(d){const to=doorTarget(d);d.open=true;for(const [c,r] of d.cells){grid[ix(c,r)]=FLOOR;zoneOf[ix(c,r)]=to;}for(const z of d.opens)zones[z]=true;d.sign.visible=false;d.anim=0.0001;announceSmall(ZONE_NAMES[to]);}
-function turnOnPower(){power.on=true;SND.power();announce('POWER ON');for(const L of roomLights){L.l.color.setHex(0xffe6c4);L.base=1.5;L.fx.material.color.setHex(0xffb060);}
+function turnOnPower(){power.on=true;SND.power();announce('POWER ON');facility.power(true);
   for(const m of machines){m.panel.material.color.setHex(0xffffff);m.glow.material.opacity=.55;}bench.strip.material.color.setHex(0xb080ff);bench.glow.material.opacity=.5;}
 function openCrate(){crate.state='rolling';crate.t=0;crate.cycleT=0;crate.uses++;SND.powerup();crate.label.visible=false;}
 function closeCrate(){crate.state='idle';crate.disp.clear();crate.label.visible=FX.firesale<=0;}
@@ -1788,7 +1801,7 @@ let timerKey='';function updateHUD(dt){if(roundMsgT>0){roundMsgT-=dt;if(roundMsg
 function resetGame(){localClock.reset();zAudioClear();clearTransients();for(const z of zombies)scene.remove(z.g);zombies=[];for(const p of powerups)scene.remove(p.g);powerups=[];for(const p of projectiles)scene.remove(p.mesh);projectiles=[];for(const q of particles)scene.remove(q.m);particles=[];
   for(const w of windows){w.boards=RULES.boards;w.spots=[null,null,null];w.meshes.forEach(placeBoard);}
   for(const d of doors){d.open=false;d.anim=0;d.mesh.visible=true;d.mesh.position.y=1.6;if(d.vis){d.vis.visible=true;d.vis.position.y=0;}d.sign.visible=true;for(const [c,r] of d.cells){grid[ix(c,r)]=DOOR;zoneOf[ix(c,r)]=-1;}}
-  zones[0]=true;zones[1]=zones[2]=zones[3]=false;trap.on=0;trap.cool=0;power.on=false;for(const L of roomLights){L.l.color.setHex(0xff9450);L.base=1.0;L.fx.material.color.setHex(0x8a3a10);}
+  zones[0]=true;zones[1]=zones[2]=zones[3]=false;trap.on=0;trap.cool=0;power.on=false;facility.power(false);
   for(const m of machines){m.panel.material.color.setHex(m.p.noPower?0xffffff:0x333333);m.glow.material.opacity=m.p.noPower?.5:0;}bench.strip.material.color.setHex(0x221a2a);bench.glow.material.opacity=0;moveCrate(0);
   Object.assign(P,{x:7.5,z:19.5,yaw:-Math.PI/2,pitch:0,hp:100,maxHp:100,lastHit:-99,graceT:0,sprintLeft:4,lastStand:false,lsTemp:false,points:RULES.startPoints,scoreTotal:RULES.startPoints,kills:0,heads:0,winds:0,downed:false,weapons:[],cur:0,ads:0,reloadT:0,swapT:0,fireCD:0,knifeT:0,busyT:0,busyFn:null,kickPitch:0});
   P.perks=new Set();renderPerks();$('#downed').hidden=true;refreshDamageScreenEffect(true);

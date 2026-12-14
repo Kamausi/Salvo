@@ -1,0 +1,7 @@
+SALVO common timber and concrete
+Poly Haven textures. CC0 1.0. https://polyhaven.com/license
+Downsampled diffuse and OpenGL normal maps for offline use.
+https://polyhaven.com/a/concrete_slab_wall  Dimitrios Savva
+https://polyhaven.com/a/concrete_floor_worn_02  Dimitrios Savva
+https://polyhaven.com/a/plywood  Rob Tuytel
+https://polyhaven.com/a/weathered_brown_planks  Dimitrios Savva, Rico Cilliers

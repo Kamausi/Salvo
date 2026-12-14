@@ -1,0 +1,85 @@
+// Single-bounce scene reflection. Water and wet ground occupy different
+// planes, so the river always owns the capture on Varn. Other maps use the
+// ground plane for the whole street, including separate road overlays.
+const pavingUniforms = {
+  uPavingReflection: {value:null}, uPavingValid: {value:0},
+  uPavingVP: {value:new THREE.Matrix4()}, uFountain: {value:0}
+};
+let streetMirror=null;
+
+function pavement(map,weather) {
+  streetMirror?.dispose();
+  streetMirror=null;
+  pavingUniforms.uPavingValid.value=0;
+  pavingUniforms.uPavingReflection.value=null;
+  pavingUniforms.uFountain.value=map===0 ? 1 : 0;
+  if (map!==0 && !(weather && (map===1||map===4))) return;
+  streetMirror=createMapReflection(worldGroup,.006,(o,m)=>{
+    if (m.userData.paving || m.isShaderMaterial || m.userData.blades || (m.transparent&&!m.alphaTest)) return false;
+    const g=o.geometry;
+    if(!g.boundingBox)g.computeBoundingBox();
+    return g.boundingBox.max.y-g.boundingBox.min.y>.18;
+  },cam=>weather===1 || cam.position.x**2+cam.position.z**2<16**2);
+}
+
+function captureSurface(now) {
+  activeMapReflection?.capture(now);
+  if (streetMirror) {
+    pavingUniforms.uPavingReflection.value=streetMirror.texture.value;
+    pavingUniforms.uPavingValid.value=streetMirror.ready.value;
+    pavingUniforms.uPavingVP.value.copy(streetMirror.viewProjection.value);
+  }
+}
+
+// Apply the water film to a material once. The same uniforms follow a new
+// capture after weather changes or a return from a different level.
+function markPaving(material) {
+  if(material.userData.paving)return;
+  material.userData.paving=true;
+  const compile=material.onBeforeCompile;
+  const key=material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey=()=>key()+'|paving';
+  material.onBeforeCompile=function(sh,r){
+    compile.call(this,sh,r);
+    Object.assign(sh.uniforms,pavingUniforms,{
+      uStandingWater:WET,uOvercast:WET_SKY,uRunoff:{value:atmosphereTile},uSeconds:GRASS_T
+    });
+    sh.fragmentShader=`
+      uniform mat4 uPavingVP;
+      uniform sampler2D uRunoff,uPavingReflection;
+      uniform vec3 uOvercast;
+      uniform float uFountain,uStandingWater,uPavingValid,uSeconds;
+    `+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      vec3 groundPos = (-vViewPosition - viewMatrix[3].xyz)*mat3(viewMatrix);
+      vec2 xz = groundPos.xz;
+      vec3 flow=texture2D(uRunoff,xz*.075).rgb;
+      vec3 edges=texture2D(uRunoff,xz*.29+.081*flow.gb).rgb;
+      // The square stays damp near the basin. Sun and wind dry the
+      // exposed stone first, leaving thin irregular films in the joints.
+      float spray=uFountain*(1.-smoothstep(2.25,6.35,length(xz)+2.*(flow.r-.5)));
+      float damp=max(spray,uStandingWater);
+      float pockets=flow.r*.67+edges.r*.33;
+      float wet=damp*smoothstep(.29,.52,pockets);
+      float mirror=wet*smoothstep(.43,.61,pockets+.04*edges.g);
+      diffuseColor.rgb*=1.-.31*wet-.13*mirror;
+      roughnessFactor=mix(roughnessFactor,.34-.19*mirror,wet);
+    `).replace('#include <tonemapping_fragment>',`
+      if(wet>.01){
+        vec4 projected=uPavingVP*vec4(groundPos,1.);
+        vec2 st=projected.xy/max(.0001,projected.w)*.5+.5;
+        vec2 surface=(normal*mat3(viewMatrix)).xz;
+        vec2 ripple=texture2D(uRunoff,xz*.68+uSeconds*vec2(.029,-.014)).gb-.5;
+        st += surface*.024 + (edges.gb-.5)*.016 + .009*damp*ripple;
+        float rim=min(min(st.x,st.y),min(1.-st.x,1.-st.y));
+        float valid=uPavingValid*step(.001,projected.w)*smoothstep(0.,.055,rim);
+        vec3 reflected=uOvercast;
+        if(valid>0.)reflected=mix(reflected,texture2D(uPavingReflection,st).rgb,valid);
+        float grazing=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        float fresnel=.025+.975*pow(grazing,5.);
+        float weight=wet*(.025+.115*mirror+fresnel*(.45+.31*mirror));
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected,weight);
+      }
+      #include <tonemapping_fragment>`);
+  };
+  material.needsUpdate=true;
+}

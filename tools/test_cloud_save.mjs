@@ -139,6 +139,9 @@ try {
   ok(row && !('salvo.token' in row.data.keys), 'device-only keys are not uploaded');
   ok(row && row.data.keys['salvo.fov'] === '97', 'settings are uploaded');
 
+  // The upload is complete. Release A's WebGL context before the second
+  // device signs in so software renderers need only one active lobby.
+  await a.context().close();
   // Device B: own progress, sign in, download, then undo.
   const b = await device('B');
   await openCloud(b);

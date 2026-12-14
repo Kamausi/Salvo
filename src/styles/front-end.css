@@ -645,3 +645,12 @@ body.touch #dailyTracker{width:160px;padding:6px 8px;gap:3px}body.touch #dailyTr
 #frontPier span{font:10px var(--f-mono);letter-spacing:.04em;color:#efc588}
 #frontPier:hover,#frontPier:focus-visible{background:#403723;outline:1px solid #efc588}
 @media(max-width:540px){#frontPier span,.front-footer:has(#frontPier:not([hidden]))>span:first-child{display:none}}
+
+/* Settings has no 3D stage. Its backdrop stays readable with the live
+   lobby suspended, including when the background image has yet to load. */
+#menu[data-front="lobby"][data-section="settings"]{
+  background-color:#080e0c;
+  background-image:linear-gradient(90deg,#080e0cfa 12%,#080e0ce0 54%,#080e0c98),var(--front-art-main,none);
+  background-position:center;
+  background-size:cover;
+}

@@ -1,0 +1,154 @@
+{
+  "license": "CC0 1.0",
+  "terms": "https://polyhaven.com/license",
+  "textures": [
+    {
+      "name": "cliff_side",
+      "channel": "Diffuse",
+      "credits": {
+        "James Ray Cock": "Photography",
+        "Jenelle van Heerden": "Processing",
+        "Dario Barresi": "Photography"
+      },
+      "source": "https://polyhaven.com/a/cliff_side",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_diff_1k.jpg",
+      "sourceSHA256": "5c6858541108fc34e5726ecf4d8d942d6301155c489e7341619260f2909570c5",
+      "file": "cliff_side_diff.webp",
+      "sha256": "3997f98c8bbd65c5f9cf83ac5dc0ae2fea691f42e277a096c98610b3ea62dd30"
+    },
+    {
+      "name": "cliff_side",
+      "channel": "nor_gl",
+      "credits": {
+        "James Ray Cock": "Photography",
+        "Jenelle van Heerden": "Processing",
+        "Dario Barresi": "Photography"
+      },
+      "source": "https://polyhaven.com/a/cliff_side",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cliff_side/cliff_side_nor_gl_1k.jpg",
+      "sourceSHA256": "28583860810a7d6d8ffddeaaff463408fc580338fd5a92c67b058207e75375a3",
+      "file": "cliff_side_nor_gl.webp",
+      "sha256": "bdcae5ae497a095c1b4e661bf8e3da976ba023e379ddfe38f3be7d19f1bf060d"
+    },
+    {
+      "name": "dense_sand",
+      "channel": "Diffuse",
+      "credits": {
+        "Dimitrios Savva": "All"
+      },
+      "source": "https://polyhaven.com/a/dense_sand",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dense_sand/dense_sand_diff_1k.jpg",
+      "sourceSHA256": "0d2430c115167a2da3f60d60eb9ea2aa51e71472e2672f94c7f5df78342081ff",
+      "file": "dense_sand_diff.webp",
+      "sha256": "b04a8a917610e97df7494cbd67e574669c6c957406b1248ac97328f5686d3ff3"
+    },
+    {
+      "name": "dense_sand",
+      "channel": "nor_gl",
+      "credits": {
+        "Dimitrios Savva": "All"
+      },
+      "source": "https://polyhaven.com/a/dense_sand",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dense_sand/dense_sand_nor_gl_1k.jpg",
+      "sourceSHA256": "776fe4f5008ee5043a709b0b63a9a7ec758f18ac5e62db65a0e99c04cc782617",
+      "file": "dense_sand_nor_gl.webp",
+      "sha256": "f0795ed6efc90209a8fd5411298b19f4395518bdc532971878741c82d6de9243"
+    },
+    {
+      "name": "red_sandstone_tiles",
+      "channel": "Diffuse",
+      "credits": {
+        "Amal Kumar": "All"
+      },
+      "source": "https://polyhaven.com/a/red_sandstone_tiles",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_sandstone_tiles/red_sandstone_tiles_diff_1k.jpg",
+      "sourceSHA256": "5f60643cab96b48baa78e44b8179db4b89d171172acdaf0fea23242d052db196",
+      "file": "red_sandstone_tiles_diff.webp",
+      "sha256": "15a6d2b13ac0608a265c09eef6f20b1b2dc9fc646812e70489d3e7ca665f41c8"
+    },
+    {
+      "name": "red_sandstone_tiles",
+      "channel": "nor_gl",
+      "credits": {
+        "Amal Kumar": "All"
+      },
+      "source": "https://polyhaven.com/a/red_sandstone_tiles",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_sandstone_tiles/red_sandstone_tiles_nor_gl_1k.jpg",
+      "sourceSHA256": "43239e898e5889aa30880c8087cbedd0bd77e8f3a3401075b8ed2ffd02eb46ec",
+      "file": "red_sandstone_tiles_nor_gl.webp",
+      "sha256": "49a4c4bf8b9975f9b84018e4e64dd8364ed049adcb628f9e49050eaf278dc2fc"
+    },
+    {
+      "name": "rough_plaster_broken",
+      "channel": "Diffuse",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/rough_plaster_broken",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_plaster_broken/rough_plaster_broken_diff_1k.jpg",
+      "sourceSHA256": "ef13cbf8529f8b4b6a5b9628111a96f262f30c68d265964277b1976336885db1",
+      "file": "rough_plaster_broken_diff.webp",
+      "sha256": "7945b3fa2e20c5091195f177051fe0f16512bf4cd0ffcc094a25c46ae8816473"
+    },
+    {
+      "name": "rough_plaster_broken",
+      "channel": "nor_gl",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/rough_plaster_broken",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_plaster_broken/rough_plaster_broken_nor_gl_1k.jpg",
+      "sourceSHA256": "f0534b35c0304a0c7f969095a014bea616bcb4b4eb0646a669e9062692ae16f6",
+      "file": "rough_plaster_broken_nor_gl.webp",
+      "sha256": "453c84c289b0934a640973844acb9b9fe219681086911cc079e7d7f18cffb50b"
+    },
+    {
+      "name": "plaster_stone_wall_02",
+      "channel": "Diffuse",
+      "credits": {
+        "Charlotte Baglioni": "All"
+      },
+      "source": "https://polyhaven.com/a/plaster_stone_wall_02",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plaster_stone_wall_02/plaster_stone_wall_02_diff_1k.jpg",
+      "sourceSHA256": "e6d6ae8c9a536e0222c90f0b8027a085b3f96442d1f6bcbb31a8d50eb24fd09e",
+      "file": "plaster_stone_wall_02_diff.webp",
+      "sha256": "c0f161e60ac359e1afc408a0036ad614372e3da12ed7fdfce874d1a6c7c768ec"
+    },
+    {
+      "name": "plaster_stone_wall_02",
+      "channel": "nor_gl",
+      "credits": {
+        "Charlotte Baglioni": "All"
+      },
+      "source": "https://polyhaven.com/a/plaster_stone_wall_02",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plaster_stone_wall_02/plaster_stone_wall_02_nor_gl_1k.jpg",
+      "sourceSHA256": "9e1d2d908dfd22565700a1215dd71a4747f78de4b58ce738e476eb588e9e4c55",
+      "file": "plaster_stone_wall_02_nor_gl.webp",
+      "sha256": "4ff14188dc360e0fd98b79cfc0618e8c87936987c62a77f008b76300770aec7c"
+    },
+    {
+      "name": "gravelly_sand",
+      "channel": "Diffuse",
+      "credits": {
+        "Dario Barresi": "All"
+      },
+      "source": "https://polyhaven.com/a/gravelly_sand",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_diff_1k.jpg",
+      "sourceSHA256": "bc1624594ce807f04eaa023f6f9df93ffefd20904570cd46ca302b954ef80eec",
+      "file": "gravelly_sand_diff.webp",
+      "sha256": "54083a183ca5975ad4e4411936625b953966f9eeb41b806d34586ef580e27b3f"
+    },
+    {
+      "name": "gravelly_sand",
+      "channel": "nor_gl",
+      "credits": {
+        "Dario Barresi": "All"
+      },
+      "source": "https://polyhaven.com/a/gravelly_sand",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravelly_sand/gravelly_sand_nor_gl_1k.jpg",
+      "sourceSHA256": "7ccb08525d46520a6d00262f4f73483b3569cc6cbc2908da069f033290d1c2f8",
+      "file": "gravelly_sand_nor_gl.webp",
+      "sha256": "a0498067db12991a27a6a33d337c36cb0e65b8dac0c7f850577197f623db99bf"
+    }
+  ]
+}

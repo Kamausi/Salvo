@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SALVO • Environment review</title>
+<style>
+:root{color-scheme:dark;--amber:#fed385;--rule:#353a3e;--mist:#b7c0c4}
+*{box-sizing:border-box}
+body{margin:0;background:#101214;color:#eeeae1;font:15px/1.48 system-ui,sans-serif}
+main{width:min(96%,2160px);margin:auto;padding:1.2rem 0 3rem}
+header,section,footer,.line{display:flex;align-items:center;gap:1rem;justify-content:space-between}
+header{padding:.3rem 0 1rem;border-bottom:1px solid var(--rule)}
+strong{font:900 24px/1 'Arial Black',sans-serif;letter-spacing:.1em}
+.kicker,button,figcaption,footer{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.kicker{color:var(--amber)}
+button{border:1px solid var(--rule);background:#1a1e21;padding:10px 13px;color:inherit;cursor:pointer}
+button:hover{border-color:var(--amber)}
+button:focus-visible{outline:2px solid white;outline-offset:3px}
+button[aria-pressed=true]{color:#171a1c;background:var(--amber);border-color:var(--amber)}
+nav{display:flex;gap:5px;flex-wrap:wrap;margin:18px 0 30px}
+section{align-items:flex-end}
+h1{font-size:clamp(24px,2.5vw,48px);letter-spacing:-.036em;line-height:1.17;margin:4px 0 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+figure{margin:0;min-width:0}
+figcaption{color:var(--mist);display:flex;justify-content:space-between;gap:.5em;margin:0 0 6px}
+.source{color:var(--amber)}
+.photo{position:relative;aspect-ratio:16/9;overflow:hidden;background:#202325}
+img{position:absolute;width:100%;height:100%;object-fit:contain;top:0;left:0;cursor:zoom-in}
+.sheet{width:200%;height:200%;object-fit:fill}
+.pair.full{grid-template-columns:1fr}
+.pair.full #comparison{display:none}
+.pair.full #capture{max-width:1600px;margin:auto;width:100%}
+.pair.full img{cursor:zoom-out}
+article{display:grid;grid-template-columns:1fr 1fr;gap:4%;color:#d5d9dc}
+p{max-width:82ch;margin:.42rem 0}
+footer{color:var(--mist);margin-top:1.6rem;padding-top:1rem;border-top:1px solid var(--rule);flex-wrap:wrap}
+#location{color:var(--amber)}
+@media(max-width:850px){main{width:94%}.pair,article{grid-template-columns:1fr;gap:18px}nav{margin:14px 0 20px}button{padding:8px;font-size:10px}header .kicker,footer #keys{display:none}section{align-items:center}.line{gap:5px}article{font-size:14px}.pair{margin:18px 0}}
+</style>
+<main>
+<header><div class="line"><strong>SALVO</strong><span class="kicker">Environment review</span></div>
+<div class="line"><button id="prev" aria-label="Previous view">←</button><span id="count" class="kicker"></span><button id="next" aria-label="Next view">→</button></div></header>
+<nav aria-label="Choose a location"></nav>
+<section><div aria-live="polite"><span id="location" class="kicker"></span><h1></h1></div><button id="large" aria-pressed="false">Enlarge capture</button></section>
+<div class="pair">
+<figure id="comparison"><figcaption><span>Art direction</span><span>Generated concept</span></figcaption>
+<div class="photo"><img id="concept" alt=""></div></figure>
+<figure id="capture"><figcaption><span class="source">In engine</span><span id="output"></span></figcaption>
+<div class="photo"><img id="actual" alt=""></div></figure>
+</div>
+<article>
+<div><div class="kicker">Visual target</div><p id="goal"></p></div>
+<div><div class="kicker">In this build</div><p id="result"></p></div>
+</article>
+<footer><span>Eye-height environment captures · HUD hidden · No external grading</span><span id="keys">← → Browse &nbsp; / &nbsp; Esc Reset</span></footer>
+</main>
+<script>
+const coast='coast.webp', inland='inland.webp';
+const pages=[
+ ['Vellara','Old town','The fountain square',coast,0,'frames/vellara.webp',
+  'Keep a clear silhouette for the bell tower, with warm limestone, hanging flowers and a wet apron framing the fountain.',
+  'Open bell arches sit above the original tower. The fountain has bronze spouts, tessellated tiles and reflected paving. The far lane still ends at a wall.'],
+ ['Vellara','Pier 07','The waterfront','../../modes/pier-07/references/target.png',-1,'../../modes/pier-07/docs/stills/entry.jpg',
+  'Frame the sea and working quay between two open workshops. Balance hard sun against dark doorways and broken reflections.',
+  'Pier 07 is a separately loaded skirmish in Vellara. Its two buildings are walkable. The old-town square and waterfront have separate playable boundaries.'],
+ ['Ferro Yard','Dispatch','Shift change',coast,1,'frames/ferro.webp',
+  'Use an amber evening sky, a readable station clock and pools of fluorescent light to separate the dispatch office from the freight sheds.',
+  'The dispatch frontage now has deep window bays, lit fixtures and rain streaks. The corner is tighter than the concept and the office remains a solid landmark.'],
+ ['Kessa Ridge','Mountain post','Last light at the lodge',coast,2,'frames/kessa.webp',
+  'Set a warm cabin window against blue snow. Break up straight edges with drooping branches, icicles, piled logs and a compressed path.',
+  'The sill, log ends, wood store and bench sit in the playable scene. Snow still reads as a smooth blanket in the distance.'],
+ ['Harra Wells','Market lane','Beneath the awnings',coast,3,'frames/harra.webp',
+  'Pull the eye down a narrow sunlit lane using suspended fabric, eroded plaster and clustered produce in the shade.',
+  'Striped overhead canopies cast shadows on the market. Worn timber, fruit, sacks and wall damage are concentrated at the stalls. The sightline remains wider than the reference.'],
+ ['Kestrel Valley','Farmland','The village turn',inland,0,'frames/kestrel.webp',
+  'Let the road lead past wisteria and weathered limewash into a sunlit valley. The walls and plantings should vary from one house to the next.',
+  'The camera looks past a flowering doorway toward the bend. The track has worn ruts and broken edges. Houses are still spaced around the original collision boxes.'],
+ ['Qarat Basin','Palm grove','The basin rim',inland,1,'frames/qarat.webp',
+  'Frame the mesa with a sparse date grove. Low sunlight should expose gravel, track marks and scrub without obscuring the open basin.',
+  'Layered escarpments, gravel and irregular palm crowns distinguish Qarat from Harra. The spacing of trunks still follows the native map.'],
+ ['Varn Crossing','Mill channel','Under the bridge',inland,2,'frames/varn.webp',
+  'Anchor the bank with a moored boat and frame a shaded crossing against pale hills. Use broken reflections to connect the mill to the river.',
+  'The camera is on the towpath. Stone arches, the wheel, reeds and a clinker-built tender frame a planar reflection. The embankments are still more regular than the target.'],
+ ['Sublevel Five','Transfer hall','The ward doors',inland,3,'frames/transfer.webp',
+  'Keep the far doors visible through successive ceiling lights. Use a muted green tile band, scuffed steel, paired pipes and damp floors.',
+  'The tiled hall, gurney, steel doors and overhead pipes use the existing gate layout. The floor uses a local light response. The space is broader and brighter than the target.']
+];
+const get=s=>document.querySelector(s),num=n=>String(n).padStart(2,'0');
+let selected=0;
+const buttons=pages.map(([city,district],i)=>{
+  const b=document.createElement('button');
+  b.textContent=city==='Vellara'?'Vellara / '+district:city;
+  b.onclick=()=>show(i);get('nav').appendChild(b);return b;
+});
+function show(i) {
+  selected=(i+pages.length)%pages.length;
+  const [city,district,title,sheet,index,image,goal,result]=pages[selected];
+  get('#location').textContent=city+'   /   '+district;
+  get('#count').textContent=num(selected+1)+' / '+num(pages.length);
+  get('h1').textContent=title;get('#goal').textContent=goal;get('#result').textContent=result;
+  buttons.forEach((el,n)=>el.setAttribute('aria-pressed',n===selected));
+  const a=get('#concept'),b=get('#actual');
+  a.className=index<0?'':'sheet';a.src=sheet;
+  a.style.left=index>=0&&index%2?'-100%':'0';
+  a.style.top=index>=2?'-100%':'0';
+  a.alt=city+' • '+district+' concept art';
+  b.alt=city+' • '+district+' in-engine capture';
+  get('#output').textContent='';b.onload=()=>get('#output').textContent=b.naturalWidth+' × '+b.naturalHeight;
+  b.src=image;
+}
+function zoom(value){
+  get('.pair').classList.toggle('full',value);
+  get('#large').setAttribute('aria-pressed',value);
+  get('#large').textContent=value?'Compare':'Enlarge capture';
+}
+get('#concept').style.cursor='default';
+get('#large').onclick=get('#actual').onclick=()=>zoom(!get('.pair').classList.contains('full'));
+get('#next').onclick=()=>show(selected+1);get('#prev').onclick=()=>show(selected-1);
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();show(selected+(e.key==='ArrowRight'?1:-1));
+    if(get('nav').contains(document.activeElement))buttons[selected].focus();
+  }
+  if(e.key==='Escape')zoom(false);
+});
+show(0);
+</script>
+</html>

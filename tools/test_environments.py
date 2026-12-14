@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Review Classic world art from native eye height, offline in Chromium.
+
+python3 tools/test_environments.py index.html --maps 0 3 --out /tmp/maps
+python3 tools/test_environments.py --source --maps ferro --view -7 15 -20 2.5 8
+For hardware/Mesa on a desktop set DISPLAY and PIER_MESA=1. CHROMIUM chooses
+the browser binary. --source expands the working src/ package in memory.
+"""
+import argparse
+import base64
+from contextlib import contextmanager
+from hashlib import sha256
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+import json
+import os
+from pathlib import Path
+import shutil
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# x, z, look X, look Y, look Z. The WebAssembly client supplies the floor.
+# Key lane and landmark viewpoints adapted from the archived SALVO map reviews.
+VIEWS = {
+    'vellara': [('fountain', 1.36, -6.89, 0, 2.2, .17),
+                ('alley', -3.74, -7.65, -.11, 2.8, -19.62),
+                ('shop', 14.76, -16.41, 18.23, 1.9, -22.12)],
+    'ferro': [('clock', -2, 15.45, -8.85, 4.15, 24.8),
+              ('transfer', -28.75, -22.32, -20.4, 3.9, -13.35),
+              ('yards', 0, -19, -4.6, 2, -2.3)],
+    'kessa': [('lodge', -12.82, 13.4, -20.55, 3.55, 20.4),
+              ('gate', -20.82, -.56, -11.5, 1.28, -.17),
+              ('cabin', -28.9, -2.75, -23.2, 2.5, -9.17)],
+    'harra': [('sails', -3.7, -2.5, -9.6, 3.74, 2.6),
+              ('palms', -2.92, 5.29, 5.1, 2.78, 16.82),
+              ('market', -11, -4, -9.5, 3.5, 7.1)],
+    'kestrel': [('chapel', -13.48, -1.46, 0, 5.2, 0),
+                ('street', -4.1, 1.9, -10.8, 2.35, 8.35),
+                ('road', -36.42, 1.44, -52.35, 1.87, .08)],
+    'qarat': [('sails', -3.5, 2, -8, 3.5, 10),
+              ('canopy', 6, 1.3, 12, 2.78, -1.2),
+              ('caravan', -17, -33, -26, 3.5, -46)],
+    'varn': [('signal', -9.94, -55.14, -20.1, 3.25, -50.74),
+             ('village', -61.6, 2.56, -54.5, 1.45, 7.27),
+             ('town', -10.5, 3.14, -16.85, 1.9, 10.04)],
+}
+
+# Storyboard lenses and sightlines for docs/visual-targets. These supplement
+# the wider, locked traversal review. The player eye remains at native height.
+# Each tuple is vertical field of view followed by the five camera coordinates.
+TARGETS = {
+    'vellara': (58, -1.25, -7.51, -.16, 2.18, 0),
+    'ferro': (62, -2, 15.45, -8.85, 4.15, 24.8),
+    'kessa': (60, -28.9, -2.75, -23.2, 2.5, -9.17),
+    'harra': (59, -5.8, 4.13, -15, 1.84, 3.15),
+    'kestrel': (60, -47.99, 2.65, -67, 2.78, 4.5),
+    'qarat': (57, -17, -33, -26, 3.5, -46),
+    'varn': (53, -7.6, 56.6, -.5, .53, 46.99),
+}
+
+# Stop only the continuous match loop. Leave boot and asynchronous asset
+# decoding active. Production scripts in the HTML are never rewritten.
+SETUP = """tier=>{
+  localStorage.setItem('salvo.gfx',String(tier));
+  const raf=window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame=fn=>fn.name==='frame'?0:raf(fn);
+  let seed=734;
+  Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+}"""
+
+LOAD = """async ([map,tier,weather])=>{
+  Object.assign(CFG,{team:1,map,mode:0,rules:0,weather,gfx:tier});
+  applyQuality();
+  const header={...matchHeader(false),seed:17075};
+  startSim(false,header);
+  views();
+  if(MAPID!==map||X.sim_map_id()!==map||builtMap!==map||SIM_MODE!==0)
+    throw Error('Wrong simulation map or mode');
+  const count=X.sim_box_count();
+  if(!count||count!==WORLD_BOXES.length||worldGroup.parent!==scene)
+    throw Error('World missing or native box count mismatch');
+  $('menu').hidden=true;
+  for(const s of soldiers)if(s){s.mesh.visible=false;if(s.marker)s.marker.visible=false}
+  const geometries=new Set(), attrs=new Set();
+  let meshes=0,vertices=0,triangles=0,bytes=0;
+  worldGroup.traverse(o=>{
+    if(!o.isMesh)return;
+    meshes++;
+    const g=o.geometry;
+    const positions=g.attributes.position;
+    if(!positions?.count)throw Error('Empty world mesh');
+    const copies=o.isInstancedMesh?o.count:g.isInstancedBufferGeometry?g.instanceCount:1;
+    triangles+=(g.index?.count??positions.count)*copies/3;
+    if(geometries.has(g))return;
+    geometries.add(g);
+    vertices+=positions.count;
+    for(const attr of [...Object.values(g.attributes),g.index])if(attr&&!attrs.has(attr.array)){
+      attrs.add(attr.array);bytes+=attr.array.byteLength;
+    }
+    if(!g.boundingSphere)g.computeBoundingSphere();
+    const r=g.boundingSphere.radius;
+    if(!Number.isFinite(r)||r<0)throw Error('Invalid mesh bound');
+  });
+  if(!(triangles>0&&bytes>0))throw Error('No geometry');
+  return {id:map,name:MAPS[map],weather:WEATHER,half:HALF,boxes:count,meshes,
+          geometries:geometries.size,vertices,triangles,geometryBytes:bytes};
+}"""
+
+SHOT = """([x,z,tx,ty,tz,fov])=>{
+  X.sim_dbg_place(0,x,z,0);X.sim_tick();X.sim_write_state();views();
+  const p=X.sim_ents()>>2,feet=Array.from(F.subarray(p,p+3));
+  if(!feet.every(Number.isFinite)||Math.hypot(feet[0]-x,feet[2]-z)>.025)
+    throw Error('Native camera position rejected: '+feet);
+  const eyeHeight=(F[(X.sim_state()>>2)+21]||1.8)-.18;
+  camera.position.set(feet[0],feet[1]+eyeHeight,feet[2]);
+  camera.fov=fov;
+  camera.updateProjectionMatrix();
+  camera.lookAt(tx,ty,tz);
+  camera.updateMatrixWorld(true);
+  // Run the actual world/post stack with the review camera and no actors,
+  // first-person overlay or menu pass. Read the canvas before browser compositing.
+  const previous=[updateCamera,updateSoldiers];
+  try {
+    updateCamera=()=>{};
+    // updateSoldiers normally syncs vehicles too. Keep their native poses.
+    updateSoldiers=updateTanks;
+    renderer.shadowMap.needsUpdate=true;
+    frameRest(1/60,1000);
+  } finally {[updateCamera,updateSoldiers]=previous}
+  const canvas=renderer.domElement, gl=renderer.getContext(), info=renderer.info;
+  const vehicles=TANK.groups.filter(g=>g.root.visible).length;
+  if(TANK.ready&&vehicles!==X.sim_vehicle_count())throw Error('Vehicle visibility mismatch');
+  let depthBits=gl.getParameter(gl.DEPTH_BITS);
+  if(POST.on()){
+    const lastTarget=renderer.getRenderTarget();
+    try{
+      renderer.setRenderTarget(POST.target());
+      depthBits=gl.getParameter(gl.DEPTH_BITS);
+    } finally {renderer.setRenderTarget(lastTarget)}
+    const packed=POST.stats().resources?.some(r=>r.format==='depth24-stencil8');
+    if(packed&&depthBits<24)throw Error('Scene depth precision '+depthBits);
+  }
+  const png=canvas.toDataURL('image/png');
+  const error=gl.getError();
+  const hasMirror=typeof activeMapReflection!=='undefined' && !!activeMapReflection;
+  const planar=hasMirror && activeMapReflection.ready.value ? activeMapReflection.texture.value.image.width : 0;
+  if(typeof pavement==='function'){
+    const expected=MAPID===0||MAPID===6||(!!WEATHER&&(MAPID===1||MAPID===4));
+    if(expected!==hasMirror)throw Error('Invalid reflection owner for map '+MAPID);
+    if(qLevel<2 && planar)throw Error('Unexpected low-tier reflection');
+    if(MAPID===0 && Math.hypot(x,z)<10 && qLevel>=2 && renderer.capabilities.isWebGL2 &&
+       planar!==(qLevel===3?512:320))throw Error('Missing fountain reflection');
+  }
+  if(error||gl.isContextLost()||!info.render.triangles||!info.render.calls)
+    throw Error('WebGL failure '+error+' '+JSON.stringify(info.render));
+  const mini=document.createElement('canvas');mini.width=64;mini.height=36;
+  const ctx=mini.getContext('2d');ctx.drawImage(canvas,0,0,64,36);
+  const pixels=ctx.getImageData(0,0,64,36).data;
+  let min=255,max=0;
+  for(let i=0;i<pixels.length;i+=4){
+    const l=(pixels[i]+pixels[i+1]*2+pixels[i+2])/4;
+    min=Math.min(min,l);max=Math.max(max,l);
+  }
+  if(max-min<6)throw Error('Blank or flat frame');
+  return {feet,eye:camera.position.toArray(),target:[tx,ty,tz],fov,width:canvas.width,height:canvas.height,
+     planar,depthBits,vehicles,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),png};
+}"""
+
+
+@contextmanager
+def serve(html):
+    # Pass large self-contained builds directly to Chromium over loopback.
+    # Only this URL may use the network. Optional services are stubbed below.
+    class Package(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != '/classic/index.html':
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+
+        def log_message(self, *_):
+            pass
+
+    with ThreadingHTTPServer(('127.0.0.1', 0), Package) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'http://127.0.0.1:{server.server_port}/classic/index.html'
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def parse_map(value):
+    if value.isdigit() and int(value) in range(len(VIEWS)):
+        return list(VIEWS)[int(value)]
+    key = value.strip().lower().partition(' ')[0]
+    if key in VIEWS:
+        return key
+    raise argparse.ArgumentTypeError('Use 0–6 or ' + ', '.join(VIEWS))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('entry', nargs='?', type=Path, default=ROOT / 'index.html')
+    parser.add_argument('--source', action='store_true')
+    parser.add_argument('--out', '--output', type=Path, default=Path('environment-review'))
+    parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
+    parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
+    parser.add_argument('--shots', type=int, choices=(1, 2, 3), default=3)
+    parser.add_argument('--view', type=float, nargs=5, action='append', metavar=('X','Z','TX','TY','TZ'))
+    parser.add_argument('--tier', type=int, choices=(1, 2, 3), default=2)
+    parser.add_argument('--rain', action='store_true', help='Rain where supported by Classic')
+    parser.add_argument('--fov', type=float, default=67)
+    parser.add_argument('--width', type=int, default=960)
+    parser.add_argument('--height', type=int, default=540)
+    args = parser.parse_args()
+    if not (args.width > 0 and args.height > 0 and 0 < args.fov < 180):
+        parser.error('Expected positive dimensions and a field of view between 0 and 180 degrees')
+    if args.targets and args.view:
+        parser.error('Use --targets or --view separately')
+    if args.source:
+        from bundle import build
+        html = build(str(ROOT / 'src'))
+    else:
+        html = args.entry.read_bytes()
+    args.out.mkdir(parents=True, exist_ok=True)
+    errors, records = [], []
+    report = dict(sha256=sha256(html).hexdigest(), tier=args.tier, maps=records, failures=errors)
+    output = args.out / 'environments.json'
+
+    def failure(text):
+        errors.append(str(text)[:800])
+        print('FAIL', errors[-1], flush=True)
+
+    def route(r):
+        if r.request.url == url:
+            r.continue_()
+        elif r.request.url == 'http://localhost:8080/v1/leaderboard':
+            r.fulfill(json={'players':[]},headers={'Access-Control-Allow-Origin':'*'})
+        elif r.request.url.endswith(('/favicon.ico','/classic/modes/pier-07/index.html')):
+            r.fulfill(status=204)
+        else:
+            failure('Blocked request: ' + r.request.url[:180])
+            r.abort()
+
+    mesa = os.getenv('PIER_MESA') == '1'
+    flags = ['--ignore-gpu-blocklist','--disable-dev-shm-usage']
+    flags += ['--use-gl=angle','--use-angle=gl','--disable-software-rasterizer'] if mesa else ['--enable-unsafe-swiftshader']
+    with serve(html) as url, sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'),
+                                    headless=not mesa,args=flags)
+        report['browser'] = browser.version
+        ctx = browser.new_context(viewport={'width':args.width,'height':args.height},
+                                  service_workers='block',device_scale_factor=1)
+        ctx.route('**/*', route)
+        page = ctx.new_page()
+        page.set_default_timeout(240000)
+        page.on('pageerror', failure)
+        page.on('console',lambda msg:failure(msg.text) if msg.type=='error' else None)
+        page.add_init_script('('+SETUP+')('+str(args.tier)+')')
+        try:
+            print('Loading',len(html),'bytes',flush=True)
+            page.goto(url, wait_until='domcontentloaded')
+            print('Waiting for Classic boot',flush=True)
+            page.wait_for_function("typeof BOOTED!=='undefined'&&(BOOTED||BOOT_FAILED)",polling=100)
+            if not page.evaluate('BOOTED'):
+                raise RuntimeError(page.evaluate("document.getElementById('err').textContent"))
+            print('Classic ready',flush=True)
+            for key in args.maps:
+                try:
+                    i = list(VIEWS).index(key)
+                    record = page.evaluate(LOAD,[i,args.tier,int(args.rain)])
+                    records.append(record)
+                    # Changing maps may queue a fresh batch of WebP decodes.
+                    # Use a bounded poll, independent of the suspended match loop.
+                    page.wait_for_function("typeof environmentTexturesReady!=='function'||environmentTexturesReady()",polling=50)
+                    print(key,record['geometries'],'geometries',record['triangles'],'triangles',flush=True)
+                    record['views'] = []
+                    poses = [('view'+str(n),*v) for n,v in enumerate(args.view or [],1)] or VIEWS[key][:args.shots]
+                    lens = args.fov
+                    if args.targets:
+                        lens, *target = TARGETS[key]
+                        poses = [('target', *target)]
+                    for label,*coords in poses:
+                        try:
+                            data = page.evaluate(SHOT,[*coords,lens])
+                            image = args.out / f'{i}-{key}-{label}.png'
+                            pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)
+                            image.write_bytes(pixels)
+                            record['views'].append(dict(path=image.name,sha256=sha256(pixels).hexdigest(),**data))
+                            print(image,data['drawCalls'],'calls',flush=True)
+                        except Exception as exc:
+                            failure(f'{key}/{label}: {exc}')
+                except Exception as exc:
+                    failure(f'{key}: {exc}')
+                output.write_text(json.dumps(report,indent=2)+'\n')
+        except Exception as exc:
+            failure(exc)
+        finally:
+            ctx.close()
+            browser.close()
+            output.write_text(json.dumps(report,indent=2)+'\n')
+    if errors:
+        raise SystemExit(1)
+
+
+if __name__=='__main__':
+    main()

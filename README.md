@@ -2,11 +2,11 @@
 
 SALVO is a browser first-person shooter. It runs as a single offline HTML file built on three.js r128, with a C++/WebAssembly match simulation running at a fixed 60 Hz. Current build: **revision 111, "Relay Assault"** (2026-11-15, replay build `m43ghh`). `manifest.json` fingerprints every file in the shipped package.
 
-## Pier 07 infantry skirmish
+## Vellara waterfront · Pier 07
 
-[Pier 07](modes/pier-07/README.md) is a separate Three.js r185 waterfront map and offline infantry match. It includes an original lightmapped district, two traversable buildings, reproducible source assets, a C++ lighting tool and browser tests. The original Relay Assault package below remains available.
+[Pier 07](modes/pier-07/README.md) is Vellara’s waterfront district. It uses a separately loaded Three.js r185 scene and an offline infantry match. The old town and waterfront have distinct playable boundaries. It includes an original lightmapped district, two traversable buildings, reproducible source assets, a C++ lighting tool and browser tests. The original Relay Assault package below remains available.
 
-Run `python3 -m http.server 8931 --bind 127.0.0.1` at the repository root, then open [SALVO](http://127.0.0.1:8931/). Choose **Pier 07** next to Settings on the main hub. The mode opens as its own document so only one renderer owns input, sound and the canvas. Choose **Main menu** before deploying, while paused, or after a match to return to the hub. You can also open [the waterfront directly](http://127.0.0.1:8931/modes/pier-07/).
+Run `python3 -m http.server 8931 --bind 127.0.0.1` at the repository root, then open [SALVO](http://127.0.0.1:8931/). Choose **Vellara / Pier 07** next to Settings on the main hub. The mode opens as its own document so only one renderer owns input, sound and the canvas. Choose **Main menu** before deploying, while paused, or after a match to return to the hub. You can also open [the waterfront directly](http://127.0.0.1:8931/modes/pier-07/).
 
 To ship both games for offline play, keep the following output folder together. Open `dist/index.html` after extracting the folder.
 
@@ -18,6 +18,10 @@ python3 tools/bundle.py src dist --pier --check
 The linked package includes a marker in the main document and a sibling `SALVO-Pier-07.html`. A classic file opened alone keeps the classic menu. To make only the waterfront game, run `python3 modes/pier-07/tools/standalone.py SALVO-Pier-07.html`.
 
 `python3 tools/test_pier_launch.py` checks the hosted menu and the linked exports using Playwright and Chromium. The offline fixture serves the exported documents through Playwright with networking disabled. Pass `--file` to exercise local file navigation when permitted. Use `CHROMIUM` to select the browser executable.
+
+## Environment review
+
+[Compare nine art targets with nine live-engine views](docs/visual-targets/README.md). The selector uses screenshots of the seven Classic maps. The concept images are kept in documentation. The Classic WebGL renderer and native collision layout are preserved. A visual facade does not imply a traversable interior.
 
 ## Play
 
