@@ -17770,11 +17770,15 @@ function vellaraBedstead(f,u,floor,width,length,seed){
 // These pieces share the frame's owner and both existing textile batches.
 function vellaraBedLinen(f,u,floor,width,length,seed,bounce){
   const rand=rng32(seed),pi=Math.PI,tau=2*pi,half=width*.5;
-  const phase=tau*rand(),turn=rand()-.5,offset=.589+rand()*.044;
-  const [wool,border]=[
-    ["#bc6b51","#e6ba84"],["#658e8b","#e9d1a1"],["#989976","#e1c999"],
-    ["#946774","#dbb782"],["#708ea1","#dfceac"]
-  ][Math.floor(5*rand())];
+  // Material choice and undisturbed, half drawn or pushed-back folds
+  // use an isolated stream. Changing fringe density cannot move a pillow.
+  const loom=rng32(seed^7820),design=Math.floor(6*loom()),state=Math.floor(3*loom());
+  const side=loom()<.5?-1:1,draw=[.025,.38,.68][state];
+  const phase=tau*rand(),turn=rand()-.5,offset=.563+rand()*.035;
+  const [plate,wool,border]=[
+    [0,"#b2634b","#e5c199"],[0,"#6a889b","#c7b99b"],[1,"#fcfaf6","#8d9ba7"],
+    [2,"#f8f2e8","#954834"],[3,"#e7ebf1","#e3cda6"],[0,"#939676","#cfba94"]
+  ][design];
   const duck="vellaraDuck",spread="vellaraBedspread";
   const white=rand()<.5?"#fff7de":"#fff1d7",pillow="#fff5d9";
   const put=(mat,g,tint)=>{
@@ -17783,14 +17787,14 @@ function vellaraBedLinen(f,u,floor,width,length,seed,bounce){
   };
   const sq=x=>x*x,clamp=x=>Math.min(1,Math.max(0,x));
   // In the duck atlas, reserve the printed hotel transfers for luggage.
-  // The wool has its own repeating weave. UVs there follow the cut cloth.
+  // Canvas V is flipped. Leave space for mip filtering on every edge.
   function sew(nx,nz,sample,dye,mat=duck){
     const g=new THREE.PlaneGeometry(1,1,nx,nz);
     const {position:p,uv}=g.attributes,light=g.userData.hearthLight=new Float32Array(p.count);
     for(let j=0,i=0;j<=nz;j++)for(let a=0;a<=nx;a++,i++){
       const s=a/nx,t=j/nz,[x,y,z,gain,U,V]=sample(s,t,a,j);
       p.setXYZ(i,x,y,z);
-      if(mat===spread)uv.setXY(i,U,V);
+      if(mat===spread)uv.setXY(i,((plate&1)+.5+U/2.22)*.5,1-((plate>>1)+.054+V/2.04)*.5);
       else uv.setXY(i,.014+.972*s,.973-.726*t);
       light[i]=gain;
     }
@@ -17836,18 +17840,37 @@ function vellaraBedLinen(f,u,floor,width,length,seed,bounce){
 
   // Give the cotton a little slack at the head. The tension in the sheet
   // changes direction as it passes over the two rolled mattress shoulders.
-  const across=36;
-  const sheet=(s,t)=>{
-    const a=2*s-1,lip=clamp((Math.abs(a)*18-14)/4);
-    const angle=lip*pi*.5;
-    const x=(half-.038)*Math.max(-1,Math.min(1,18*a/14))+
+  const across=52;
+  const start=s=>{
+    const a=s*2-1;
+    const gathered=clamp(.51+.68*side*a+.13*Math.sin(5*a+phase));
+    const pulled=state===2?.46+.54*gathered:gathered;
+    return offset+draw*pulled+.071*turn*a+.016*Math.sin(8*s+phase);
+  };
+  // A few soft compression ridges trail from the drawn side into the
+  // exposed part of the sheet. The cotton is still taut under the pillows.
+  const pillows=[];
+  const cottonAt=(x,z)=>.508+.0027*Math.sin(31*x+17*z+phase)+.0024*Math.cos(27*x-22*z+phase);
+  function sheet(s,t){
+    const a=2*s-1,lip=clamp((Math.abs(a)*26-20)/6),angle=lip*pi*.5;
+    const x=(half-.038)*Math.max(-1,Math.min(1,26*a/20))+
       Math.sign(a)*(.048*Math.sin(angle)+.003*lip);
     const z=.018+(length-.054)*t;
-    const tuck=.0027*Math.sin(31*x+17*z+phase)+.0024*Math.cos(27*x-22*z+phase);
-    const shade=.94-.45*Math.exp(-sq((z-.264)/.205))-.26*lip;
-    return [x,.508-.11*sq(lip)+tuck,z,shade+32*tuck];
-  };
-  sew(across,21,sheet,white);
+    const pull=z-start(.5+x/(2*half));
+    const ridge=Math.exp(-sq((z-.66+side*x*.27+.09*Math.sin(5*x+phase))/.052));
+    const pinch=Math.cos(41*x+side*33*z+phase)*Math.exp(-sq((z-.81)/.27));
+    const tuck=draw*(.026*ridge+.009*pinch)*clamp((z-.46)*8)*(1-lip);
+    // Occlusion follows each shifted, tilted pillow instead of running
+    // in a horizontal line across the entire head end of the sheet.
+    let occlusion=0;
+    for(const {cx,dz,w,d,bias} of pillows){
+      const a=(x-cx)/w,b=(z-dz)/d;
+      const r=(a-bias*b/(2*w))**4+(b+bias*a/(2*d))**4;
+      occlusion=Math.max(occlusion,1/(1+.72*r*r));
+    }
+    const shade=.96-.69*occlusion-.26*lip-.38*Math.exp(-sq(pull/.095));
+    return [x,cottonAt(x,z)-.11*sq(lip)+tuck,z,Math.max(.2,shade+20*tuck)];
+  }
 
   // Stuffed pillows, front and back joined at a pinched edge. The small
   // gathers start at the seam. The weight of the filling softens them
@@ -17855,58 +17878,74 @@ function vellaraBedLinen(f,u,floor,width,length,seed,bounce){
   const count=width>=1.14?2:1;
   for(let id=0;id<count;id++){
     const sign=count===1?1:id?1:-1;
-    const cx=count===1?turn*.084:sign*half*.51;
-    const w=count===1?Math.min(.403,half-.078):half*.452;
-    const d=.2+.012*rand(),bias=(rand()-.5)*.053;
-    const dz=.256+(rand()-.5)*.027,slant=(rand()-.5)*.036;
-    const crease=tau*rand(),hollow=.014+.023*rand();
+    const rumpled=state>0&&sign===side;
+    const cx=count===1?turn*.103:sign*half*.493;
+    const w=count===1?Math.min(.386,half-.086):half*.424;
+    const d=.191+.016*rand(),bias=(rand()-.5)*(rumpled?.152:.076);
+    const dz=.268+(rumpled?.054:0)+.022*rand(),slant=(rand()-.5)*.046;
+    const crease=tau*rand(),hollow=rumpled?.062:.016+.028*rand();
+    const loft=.094+.031*rand()-(rumpled?.021:0),lean=rumpled?.012:.029+.028*rand();
+    pillows.push({cx,dz,w,d,bias});
+    const dentX=turn*.66+(rand()-.5)*.29;
     function caseAt(a,b,top=true){
       const fill=Math.sqrt(Math.max(0,(1-a**4)*(1-b**4)));
-      const seam=.58-.029*b+slant*a+.009*Math.sin(a*6+b*4+crease);
+      const seam=Math.max(.522,.568-lean*b+slant*a+.011*Math.sin(a*6+b*4+crease)-.016*sq(a*b));
       const pinch=.021*Math.sin(19*b-7*a+crease)*a**4+.024*Math.cos(25*a+5*b+crease)*b**4;
-      const dent=hollow*Math.exp(-8*sq(a-.26*turn)-5*sq(b+.02));
-      const y=top?seam+(.121-dent)*fill+pinch*fill:.515+(seam-.515)*sq(1-fill);
-      const x=w*a*(.964+.034*b*b)+bias*b*.5;
-      const z=d*b*(.962+.032*a*a)-bias*a*.5;
-      return [cx+x,y,dz+z,(top?.91+.18*fill-4*dent:.49)+6*pinch];
+      const dent=hollow*Math.exp(-7*sq(a-dentX)-4*sq(b-.09));
+      const valley=Math.exp(-sq((a-.21*Math.sin(4*b+crease)-dentX-.42)*9));
+      const wrinkle=(.008+.012*state)*valley*Math.exp(-sq((b-.51)*2.2));
+      const x=w*a*(.94+.045*b*b)+bias*b*.5;
+      const z=d*b*(.958+.04*a*a)-bias*a*.5;
+      const base=cottonAt(cx+x,dz+z);
+      const y=top?seam+Math.max(.014,loft-dent-wrinkle+pinch)*fill:base+(seam-base)*sq(1-fill);
+      return [cx+x,y,dz+z,(top?.81+.23*fill-4*dent-6*wrinkle:.33)+4*pinch];
     }
-    const nx=24,nz=16;
+    const nx=30,nz=20;
     sew(nx,nz,(s,t)=>caseAt(2*s-1,2*t-1),pillow);
     sew(nx,nz,(s,t)=>caseAt(1-2*s,2*t-1,false),white);
     const rim=[];
     for(const [n,edge] of [[nx,t=>[2*t-1,-1]],[nz,t=>[1,2*t-1]],
       [nx,t=>[1-2*t,1]],[nz,t=>[-1,1-2*t]]])
       for(let i=0;i<n;i++)rim.push(caseAt(...edge(i/n)));
-    edging(rim,.0032,"#dbccb1",true);
+    edging(rim,.0027,"#bdaa8f",true);
     // French seam beside the folded envelope closure.
     for(const a of [.751,.779])edging(trace(nz,t=>caseAt(sign*a,2*t-1)),.0015,"#d5c6ad");
   }
 
+  sew(across,56,sheet,white);
+
   // A heavy coverlet. Horizontal distance turns into hanging length over
   // the edge. Narrow flutes gather on the side drops. The foot rolls under
   // between the ticking and the end rail, leaving the lower corners loose.
-  const start=(s)=>offset+.072*turn*(2*s-1)+.013*Math.sin(8*s+phase);
+  // The weave follows the original length. Where one side is drawn up,
+  // compress the length in the first half and distribute it into folds.
   const span=length-.057-offset;
   function cloth(s,t){
-    const a=2*s-1,sign=Math.sign(a),edge=clamp((Math.abs(a)*18-12)/6);
-    const acrossTop=Math.max(-1,Math.min(1,a*1.5));
-    const lip=clamp(edge*2.25)*pi*.5;
+    const a=2*s-1,sign=Math.sign(a),edge=clamp((Math.abs(a)*26-17)/9);
+    const acrossTop=Math.max(-1,Math.min(1,a*26/17));
+    const lip=clamp(edge*2.5)*pi*.5;
     const foot=clamp((t-1)*6),rolled=foot*pi/2;
-    const z0=start(s),dist=Math.min(t,1)*(length-.057-z0);
+    const z0=start(s),portion=Math.min(t,1);
+    const dist=portion*span;
+    const compression=clamp((z0-offset)*1.6);
     const ribs=Math.sin(21*dist+phase+sign*1.34+edge)+.43*Math.sin(37*dist-3*edge);
-    const x=acrossTop*(half-.041)+sign*(.076*Math.sin(lip)+edge*(.007+.012*ribs));
-    const z=z0+dist+.066*Math.sin(rolled)+.007*edge*Math.sin(11*a+t*8);
+    const x=acrossTop*(half-.041)+sign*(.073*Math.sin(lip)+edge*(.009+.012*ribs));
+    const z=z0+portion*(length-.057-z0)+.077*Math.sin(rolled)+.007*edge*Math.sin(11*a+t*8);
     const valley=Math.sin(12*x+7*t+phase)+.48*Math.cos(21*x-9*t+phase);
     const ridge=Math.cos(28*dist+5*x+phase)*Math.exp(-sq(3*dist));
-    // A diagonal pinch pulled up by a hand. Compress it into a low ridge
-    // instead of making every seed an undulating wave across the whole bed.
     const pull=dist-.44-.16*Math.sin(4*x+phase)-.095*x;
     const roll=Math.exp(-sq(17*pull))*(.62+.38*Math.sin(7*x+phase));
-    const folds=.012*valley+.013*ridge+.036*roll+.004*Math.sin(32*x-17*t+phase);
-    const drape=.286+.025*sign*turn+.025*Math.cos(7*t+phase)+.012*ribs;
-    const y=.559+folds*(1-.65*edge)-drape*edge**1.65-.097*foot*foot*(1-.72*edge);
-    const k=.93+.12*valley+.11*ridge+.16*roll-edge*(.18-.12*ribs)-.14*foot;
-    return [x,y,z,k,acrossTop*(half-.041)+sign*edge*.31,dist+foot*.119];
+    const lift=dist+.11*Math.sin(5*x+phase)-.17*side*x;
+    const bunch=Math.exp(-sq((lift-.17)*12))+.65*Math.exp(-sq((lift-.39)*16));
+    const trough=Math.exp(-sq((lift-.024)*16))+.75*Math.exp(-sq((lift-.3)*21));
+    const slack=compression*(.093*bunch-.014*trough+.041*Math.exp(-sq((lift-.25)*4)));
+    const folds=.011*valley+.011*ridge+.032*roll+.006*Math.sin(32*x-17*t+phase)+slack;
+    const drape=.284+.045*sign*turn+.029*Math.cos(7*t+phase)+.012*ribs-.046*compression;
+    const depth=.156+.028*Math.sin(phase)**2;
+    const y=.564+folds*(1-.65*edge-.42*foot*(1-edge))-drape*edge**1.78-depth*foot*foot*(1-.86*edge);
+    const k=.91+.097*valley+.08*ridge+.13*roll-edge*(.21-.14*ribs)-.17*foot+
+      compression*(.17*bunch-.32*trough);
+    return [x,y,z,k,acrossTop*(half-.041)+sign*edge*.31,dist+foot*.21];
   }
   // Follow the actual edge segments when tying the warp into tassels.
   // Each knot shares a root then splits into two differently weighted tails.
@@ -17915,13 +17954,25 @@ function vellaraBedLinen(f,u,floor,width,length,seed,bounce){
     for(let i=0;i<n;i++)for(const s of [0,1])ends[s].push(cloth(s,t0+(t1-t0)*i/n));
     sew(across,n,(s,t)=>cloth(s,t0+(t1-t0)*t),tint,spread);
   }
-  const stripe=.014/span,trim=.883-.021*rand();
-  band(0,trim,28,wool);
-  band(trim,trim+stripe,1,border);
-  band(trim+stripe,trim+2*stripe,1,wool);
-  band(trim+2*stripe,trim+4*stripe,2,border);
-  band(trim+4*stripe,1,4,wool);
-  band(1,1+1/6,5,wool);
+  const stripe=(design===0?.027:.013)/span,trim=.81+.044*rand();
+  band(0,trim,46,wool);
+  if(plate===0){
+    band(trim,trim+stripe,1,border);
+    band(trim+stripe,trim+2.5*stripe,2,wool);
+    band(trim+2.5*stripe,trim+4.5*stripe,2,border);
+    band(trim+4.5*stripe,1,6,wool);
+  }else band(trim,1,9,wool);
+  band(1,1+1/6,7,wool);
+  // Turn the last centimetre of wool back under. Continue into the
+  // ticking at the foot, tapering to the two free hanging corners.
+  sew(across,4,(s,t)=>{
+    const p=cloth(s,1+1/6),edge=clamp((Math.abs(2*s-1)*26-17)/9);
+    p[1]-=.006*Math.sin(t*pi);
+    p[2]-=(.026-.017*edge)*t;
+    p[3]*=1-.6*t;
+    p[5]+=.023*t;
+    return p;
+  },wool,spread);
 
   for(const side of [0,1]){
     const pts=[],uv=[],shade=[],indices=[];
@@ -17953,13 +18004,15 @@ function vellaraBedLinen(f,u,floor,width,length,seed,bounce){
   // The white turn-back folds up out of the bottom sheet. Its trailing
   // edge is slightly skew to the woven border, with two lines of hemstitch.
   function fold(s,t){
-    const q=cloth(s,.131*t+.008*Math.sin(pi*s));
-    const side=clamp((Math.abs(2*s-1)*18-12)/6);
+    const width=state===0?.112:state===1?.143+.061*side*(s-.5):
+      .052+.083*Math.exp(-sq((s-.5-.2*side)*4));
+    const q=cloth(s,width*t);
+    const drop=clamp((Math.abs(2*s-1)*26-17)/9);
     const lift=.016+.011*Math.sin(t*pi)+.005*Math.cos(31*s+phase+8*t);
-    q[0]+=Math.sign(s-.5)*.005*side;
-    q[1]+=lift-.005*side;
+    q[0]+=Math.sign(s-.5)*.005*drop;
+    q[1]+=lift-.005*drop;
     q[2]-=.015*(1-t);
-    q[3]=.96-.14*side+.06*Math.sin(pi*t);
+    q[3]=.96-.14*drop+.06*Math.sin(pi*t);
     return q;
   }
   sew(across,7,fold,white);
@@ -17972,25 +18025,63 @@ function vellaraBedLinen(f,u,floor,width,length,seed,bounce){
   for(const t of [6/7,1])edging(trace(across,s=>fold(s,t)),.0021,"#d7bf9d");
 }
 
-// One repeat per metre. The twill alternates direction across narrow ribs.
-// Warp and weft irregularities survive mip filtering under raking daylight.
+// Four two-metre loom samples, each with a border outside the cut.
+// The bare twill takes its dye from the bed. Printed quarters keep
+// their cream ground. The atlas is shared between all 18 rooms.
 function vellaraBedspread(g,w,h){
   const r=rng32(80531),cloth=g.createImageData(w,h),d=cloth.data;
-  const thread=n=>Float32Array.from({length:n},()=>r()*9-4.5);
+  const thread=n=>Float32Array.from({length:n},()=>r()*14-7);
   const warp=thread(w),weft=thread(h);
-  for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++){
-    const chevron=Math.abs((x%32)-16);
-    const twill=Math.cos((chevron+y)*Math.PI*.5);
-    const yarn=(x&1?5:-5)+(y&1?-3:3);
-    const tone=226+warp[x]+weft[y]+8*twill+yarn+22*(r()-.5);
-    d[k++]=tone+3;d[k++]=tone;d[k++]=tone-5;d[k++]=255;
+  const width=w/2,height=h/2;
+  // Count threads, including the slight wander of thick yarns. Each
+  // set of rules is mirrored around a coloured central warp band.
+  const ticking=Array.from({length:112},(_,i)=>{
+    const a=Math.abs(i-56);
+    if(a<9||a>=12&&a<15)return [81,103,120];
+    if(a===10||a===17||a===22||a===46)return [134,145,144];
+    if(a===31||a===32)return [155,92,69];
+    if(a>41&&a<45)return [105,128,138];
+    return [226,216,190];
+  });
+  const tartan=Array.from({length:128},(_,i)=>{
+    const a=Math.abs(i-64);
+    return a<12||a>15&&a<18?[122,57,40]:a===22||a===24?[192,142,89]:
+      a>42&&a<48||a===50?[71,71,64]:[220,194,160];
+  });
+  const diamond=[[89,105,111],[138,146,132],
+    [209,201,174],[79,94,100],[176,153,115],[94,115,123]];
+  const wool=[227,224,217];
+  for(let y=0,k=0;y<h;y++){
+    const v=y%height,drift=1.07*Math.sin(y*.025)+.7*Math.sin(y*.047);
+    for(let x=0;x<w;x++){
+      const u=x%width;
+      const a=Math.floor(u+drift+128*112),b=v+128;
+      let base=wool,second=wool;
+      if(y<height){
+        if(x>=width)base=second=ticking[a%112];
+      }else if(x<width){
+        base=tartan[a%128];
+        second=tartan[b%128];
+      }else{
+        const line=Math.abs(a%56-28)+Math.abs(b%56-28);
+        const gap=Math.abs(line-28);
+        base=second=diamond[gap<2?2:gap<4?1:gap<6?3:gap>23?4:line>28?5:0];
+      }
+      const twill=((Math.abs((x%32)-16)+y)&3);
+      const cross=twill>1?.74:.26;
+      const knot=r()>.997?25:0;
+      const grain=warp[x]+weft[y]+(twill===0?9:twill===2?-12:0)+
+        (x&1?4:-4)+(y&1?-3:3)+29*(r()-.5)-knot;
+      for(let c=0;c<3;c++)d[k++]=base[c]+cross*(second[c]-base[c])+grain;
+      d[k++]=255;
+    }
   }
   g.putImageData(cloth,0,0);
 }
 
 function vellaraBedroom(room,part){
   freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
-  freightMaterial("vellaraBedspread",512,512,vellaraBedspread,.45,0,.94);
+  freightMaterial("vellaraBedspread",2048,2048,vellaraBedspread,.19,0,.94);
   const {x0,x1,z0,z1,y0:floor,width,length}=part;
   const wall=facesOf(room.box).find(f=>f.id===part.face);
   // Head rail and footboard project 8 and 6 cm beyond the ticking.
@@ -18501,139 +18592,203 @@ function vellaraOpenCase(f,u,floor,seed){
   stud(q.getX(button),q.getY(button),q.getZ(button)+.001,.0045,"#f7e0a9");
 }
 
-// Stray garments above the market. Warp the panels before sewing, so the
-// placket, stripes and piping follow the same folds as the cotton beneath.
+// Dropped civilian clothing. Sew onto the displaced cloth, so trims and
+// closures follow the folds even where a sleeve doubles back over the shirt.
 function vellaraGarment(f,floor,style,seed){
-  const rand=rng32(seed),phase=2*Math.PI*rand(),cotton="vellaraDuck";
-  const {sin,cos,PI}=Math,sq=x=>x*x;
-  const clamp=x=>Math.max(0,Math.min(1,x));
-  const mirror=rand()<.5?-1:1;
+  const rand=rng32(seed),phase=2*Math.PI*rand(),mirror=rand()<.5?-1:1;
+  const {sin,cos,PI,abs,max,min,exp}=Math,cotton="vellaraDuck";
+  const clamp=x=>max(0,min(1,x)),bell=x=>exp(-x*x);
   freightMaterial(cotton,512,256,vellaraDuck,.31,0,.91);
-  function put(g,tint,mat=cotton){
-    fput(mat,g,f,0,floor,0,tint);
+  // Local, centimetre-spaced cloth heights. Each new piece settles onto
+  // the previous pieces. The same field shades creases and overlaps.
+  const stride=96,mid=stride/2,field=new Float32Array(stride*stride),layers=[];
+  const cell=(x,z)=>Math.round(mid+100*x)+stride*Math.round(mid+100*z);
+  function support(x,z){
+    const u=mid+100*x,v=mid+100*z,i=Math.floor(u),j=Math.floor(v);
+    const s=u-i,t=v-j,k=i+j*stride;
+    return (1-t)*((1-s)*field[k]+s*field[k+1])+t*((1-s)*field[k+stride]+s*field[k+stride+1]);
   }
-  // The asymmetric pull runs across the grain. Fine puckers gather at
-  // the sides, with dark valleys visible even in covered rooms.
-  function panel(nx,nz,at,col,striped=false){
+  function panel(nx,nz,at,col,{stripe=false,layer=false,trim=false}={}){
     const g=new THREE.PlaneGeometry(1,1,nx,nz);
     const {position:p,uv}=g.attributes,light=g.userData.roomRadiance=[];
     for(let j=0,k=0;j<=nz;j++)for(let i=0;i<=nx;i++,k++){
       const s=i/nx,t=j/nz,[x,y,z,gain=1]=at(2*s-1,t);
-      p.setXYZ(k,x,y,z);
+      const below=layer?support(x,z):0;
+      p.setXYZ(k,x,layer?max(y,below+.003+.52*y):y,z);
       uv.setXY(k,.02+.96*s,.986-.742*t);
-      const shade=gain*(.55+.72*clamp(35*y))*(striped&&i%4===1?.56:1);
+      const shade=gain*(stripe&&i%4===1?.58:1);
       light.push(shade*1.32,shade*1.13,shade);
     }
+    // Stamp a sloping shoulder around each sample to bridge gaps between
+    // vertices. Do this only after draping the entire panel.
+    if(!trim)for(let k=0;k<p.count;k++){
+      const c=cell(p.getX(k),p.getZ(k)),y=p.getY(k);
+      for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
+        const q=c+i+stride*j;
+        field[q]=max(field[q],y-.004*(i*i+j*j));
+      }
+    }
     g.computeVertexNormals();
-    put(g,col);
+    layers.push({g,col});
+    // A turned seam gives draped cuffs and collars a dark underside.
+    if(layer){
+      const border=[];
+      for(let i=0;i<nx;i++)border.push(i);
+      for(let j=0;j<nz;j++)border.push((j+1)*(nx+1)-1);
+      for(let i=0;i<nx;i++)border.push(p.count-1-i);
+      for(let j=nz;j>0;j--)border.push(j*(nx+1));
+      border.push(0);
+      const rim=new THREE.PlaneGeometry(1,1,border.length-1,1);
+      const {position:r,uv:u}=rim.attributes,shade=rim.userData.roomRadiance=[];
+      for(let i=0;i<r.count;i++){
+        const k=border[i%border.length],top=i>=border.length;
+        r.setXYZ(i,p.getX(k),top?p.getY(k):max(.001,p.getY(k)-.026),p.getZ(k));
+        u.setXY(i,uv.getX(k),uv.getY(k)-(top?0:.01));
+        shade.push(...(top?[.97,.87,.84]:[.4,.35,.33]));
+      }
+      rim.computeVertexNormals();
+      layers.push({g:rim,col});
+    }
+    // Sample the exact triangle under a button or seam, including drape.
+    return (a,t)=>{
+      const u=(a+1)*.5*nx,v=t*nz,i=min(nx-1,Math.floor(u)),j=min(nz-1,Math.floor(v));
+      const s=u-i,r=v-j,k=j*(nx+1)+i,flip=s+r>1;
+      const h=flip?k+nx+2:k,b=k+1,d=k+nx+1;
+      const w=flip?1-r:s,q=flip?1-s:r;
+      return [0,1,2].map(c=>p.array[3*h+c]*(1-w-q)+p.array[3*b+c]*w+p.array[3*d+c]*q);
+    };
   }
   function stitch(n,sample,r,tint){
     const pts=Array.from({length:n+1},(_,i)=>{
       const [x,y,z]=sample(i/n);
       return new THREE.Vector3(x,y+.0007,z);
     });
-    put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),n,r,4),tint,"plain");
+    fput("plain",new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),n,r,4),f,0,floor,0,tint);
   }
-  function button(p,r){
-    fput("plain",new THREE.CylinderGeometry(r,r,.0032,10),f,p[0],floor+p[1]+.003,p[2],"#e9d2a4");
+  function button([x,y,z],r,col="#dccdb3"){
+    fput("plain",new THREE.CylinderGeometry(r,r,.0032,10),f,x,floor+y+.002,z,col);
   }
-  function crumple(a,t){
-    const fold=sin(9*a+12*t+1.7*cos(t*9+phase)+phase);
-    const bunch=cos(23*t-4*a+.82*sin(13*a+phase));
-    return .016+.008*fold+.006*bunch+.005*sin(42*t+13*a)**2+
-      .028*Math.exp(-sq((t-.48+.21*a+.038*cos(8*a+phase))*22));
+  // Broad rolls along the grain intersect sharper pinches at an elbow,
+  // knee or twist. Recess the slack cloth on the inside of each pinch.
+  function fold(a,t,bend,hand){
+    const v=t-bend+.135*hand*a+.027*sin(4*a+phase);
+    const roll=sin(6*a+2*cos(7*t+phase)+phase);
+    const crease=bell(17*v)-.42*bell(20*(v+.07))+.6*bell(24*(v-.1));
+    const pull=bell(4*(a-.46*sin(6*t+phase)))*(.7+.3*cos(17*t));
+    return .029+.011*roll+.024*crease+.026*pull+
+      .005*cos(13*a+18*t+phase)+.004*cos(35*t+7*a+2*roll);
   }
-  function relief(a,t){
-    return .004+(.027+crumple(a,t))*Math.sqrt(Math.max(0,1-a**8))*
-      Math.min(1,13*t,13*(1-t));
-  }
+  const edge=(a,t)=>Math.sqrt(max(0,1-a**6))*min(1,t*14,(1-t)*14);
   if(style==="shirt"){
-    const striped=rand()<.63;
-    const tint=striped?"#a1b4bf":"#f0e0c6",piping=striped?"#8294a4":"#c6ae8c";
-    function body(a,t){
-      const neck=Math.max(0,1-2.9*Math.abs(a));
-      const w=.186+.021*sin(t*8+phase)+.008*cos(31*t+phase);
-      return [a*w+.026*sin(5*t+phase),relief(a,t)*.78,-.329+.643*t+.075*neck*(1-t)**6+
-        .013*sin(9*a+phase)+.012*cos(13*t+4*a)];
-    }
-    panel(64,38,body,tint,striped);
-    // Fold one sleeve over the chest. The other gathers beside the hip.
+    const stripe=rand()<.63,tint=stripe?"#acbdc8":"#f3e6cf",piping=stripe?"#8294a4":"#c6ae8c";
+    const chest=panel(64,44,(a,t)=>{
+      const neck=bell(3.8*a)*(1-t)**4;
+      const waist=.185+.021*sin(8*t+phase)+.01*cos(22*t+phase)-.03*t**5-.044*(1-t)**9;
+      const x=a*waist+.028*sin(5*t+phase);
+      const tuck=.02*bell(9*(t-.16+.09*a))*(1+sin(32*a+phase))*.5;
+      const y=.003+edge(a,t)*(.88*fold(a,t,.66,mirror)+tuck);
+      return [x,y,-.327+.63*t+.049*neck+.011*cos(7*a+phase)+.033*a*mirror*t+.012*t*t*sin(4*a+phase),1-.52*neck];
+    },tint,{stripe});
+    const neckX=.028*sin(.16+phase);
+    // The shadowed inside of the back yoke is visible through the neck.
+    panel(12,6,(a,t)=>[neckX+.069*a,.002+.016*edge(a,t),-.331+.099*t,.55],tint,{trim:true});
+    const collar=panel(20,6,(a,t)=>{
+      const rise=1-.72*a*a;
+      return [neckX+.08*a,.005+(.048+.012*rise)*t**.75,
+        -.337+.041*a*a+.041*t,.52+.47*t];
+    },tint,{layer:true});
+    stitch(20,k=>collar(2*k-1,.95),.0011,piping);
+    const placket=panel(4,43,(s,t)=>{
+      const [x,y,z]=chest(.069*s,.111+.87*t);
+      return [x,y+.0035-.001*s*s,z];
+    },tint,{stripe});
     for(const side of [-1,1]){
-      const cross=side===mirror;
-      function sleeve(a,t){
-        const x=.158+.099*sin(t*(cross?3.45:2.62))-.013*t;
-        const z=-.221+.471*t;
-        const w=.065-.027*t;
-        const drift=cross?.097*t**3:0;
-        const shift=.034*sin(phase+5*(z+.31)/.61);
-        const bend=cross?clamp((t-.55)*3.8):clamp((t-.72)*2.7);
-        const lift=cross?.047*bend:0;
-        return [shift+side*(x-drift)+a*w*(1-.49*bend),
-          .002+.72*relief(a,t)+lift+.014*(1-t)**5,
-          z+side*a*w*bend+.009*sin(t*21+phase)-(cross?.14*t**4:0)];
-      }
-      panel(24,25,sleeve,tint,striped);
-      for(const t of [.86,.88,.97])stitch(10,k=>sleeve(2*k-1,t),.0013,piping);
-      button(sleeve(.24*side,.918),.0054);
+      stitch(43,t=>placket(side*.84,t),.00095,piping);
+      // The leaf turns down over a raised collar stand.
+      const leaf=panel(10,12,(a,t)=>{
+        const u=side*(.236+.113*t)+a*(.213-.178*t);
+        const x=.184*u+neckX,z=-.311+.12*t+.011*a*side;
+        return [x,.009+.037*(1-t**1.6)+.012*a*side*(1-t),z,1-.13*side*a];
+      },tint,{trim:true,layer:true});
+      stitch(12,t=>leaf(.91*side,t),.001,piping);
     }
-    panel(6,38,(s,t)=>{
-      const [x,y,z]=body(.069*s,.13+.86*t);
-      return [x,y+.003,z];
-    },piping);
+    for(let i=0;i<5;i++)button(placket(0,.148+i*.184),.0062);
+    stitch(46,k=>chest(2*k-1,.975),.0011,piping);
     for(const side of [-1,1]){
-      stitch(31,t=>body(side*.052,.13+.86*t),.0014,tint);
-      // Triangular collar points slope into the neck opening.
-      panel(9,12,(a,t)=>{
-        const s=(a+1)/2;
-        const [x,y,z]=body(side*(.253+.074*t)+a*(.243-.218*t),.024+.223*t);
-        return [x,y+.006+(.032+.01*s)*(1-t),z+.025*a*side,1+.15*t];
-      },"#f6e7c9");
+      const cross=side===mirror,reach=.139+.081*rand(),elbow=.49+.073*rand();
+      const sleeve=panel(18,34,(a,t)=>{
+        const arc=sin(PI*t*.84),turn=clamp((t-elbow)/(1-elbow));
+        const x=.123+.101*arc-(cross?reach*turn*turn:.071*t*t);
+        const w=.065-.018*t+.006*cos(19*t+phase);
+        const y=.003+edge(a,t)*.87*fold(a,t,elbow,side);
+        return [side*x+a*w*(1-(cross?.77:.2)*turn),y,
+          -.295+.517*t+.021*a*a*(1-t)**6+(cross?turn*(.053*a*side-.156*t):.015*a*side*t)+.008*sin(18*t+phase)];
+      },tint,{stripe,layer:true});
+      for(const t of [.86,.88,.986])stitch(16,k=>sleeve(2*k-1,t),.0012,piping);
+      button(sleeve(.24*side,.923),.0054);
     }
-    for(let i=0;i<5;i++)button(body(0,.267+i*.143),.0062);
-    stitch(28,k=>body(2*k-1,.97),.0014,piping);
   }else if(style==="trousers"){
-    const wool=rand()<.5?"#635749":"#415265",seam="#8b755c";
-    function waist(a,t){
-      return [.181*a+.034*mirror*cos(3*t),relief(a,t),-.36+.269*t+.034*a*mirror+.007*cos(11*a+phase)];
+    const dark=rand()<.5,wool=dark?"#766454":"#596574",seam=dark?"#54483e":"#434f5b";
+    const bend=.41+.16*rand(),reach=.155+.061*rand();
+    for(const side of [-mirror,mirror]){
+      const cross=side===mirror;
+      const leg=panel(20,36,(a,t)=>{
+        const knee=bell(5*(t-bend)),turn=clamp((t-bend+.25)*1.47);
+        const x=side*(.066+(cross?.025:.003)*knee+.01*sin(8*t+phase)-(cross?reach*turn**2:0));
+        const w=.096-.014*t+.008*cos(13*t+phase);
+        const y=.003+edge(a,t)*fold(a,t,bend,side)+.02*knee*(1-a*a);
+        return [x+a*w,y,-.159+.525*t+.012*cos(3*a+phase)+
+          (cross?.057*a*side*turn-.086*t**3:-.024*a*side*t)];
+      },wool,{layer:cross});
+      stitch(36,t=>leg(.79*side,t),.0014,seam);
+      for(const t of [.924,.98])stitch(20,k=>leg(2*k-1,t),.0015,seam);
     }
-    panel(28,15,waist,wool);
-    for(const side of [-1,1]){
-      function leg(a,t){
-        const bend=side===mirror,angle=sin(4*t+phase);
-        const dx=side*(.088+.018*angle-(bend?.191*t**2:0));
-        return [dx+a*(.092-.018*t)+.017*sin(9*t),relief(a,t)+
-          (bend?.007+.036*clamp(t*2-.48):0)+.009*cos(t*13)**2,
-          -.177+.517*t+(bend?.043*a*t*side-.071*t**3:0)+.014*sin(4*a+t*10)];
-      }
-      panel(13,26,leg,wool);
-      stitch(19,t=>leg(.78*side,t),.0016,seam);
-      stitch(10,s=>leg(2*s-1,.956),.0021,seam);
-      stitch(10,t=>waist((.44+.46*t)*side,.21+.23*t),.003,seam);
-    }
-    for(const t of [.065,.194])stitch(20,k=>waist(2*k-1,t),.0018,seam);
+    const waist=panel(34,21,(a,t)=>{
+      const w=.16+.016*sin(4*t+phase)-.029*t*t;
+      return [w*a+.023*mirror*cos(3*t),.003+.87*edge(a,t)*fold(a,t,.63,mirror),
+        -.365+.277*t+.033*a*mirror+.006*cos(11*a+phase)+.021*t*t*cos(4*a+phase)];
+    },wool,{layer:true});
+    for(const side of [-1,1])stitch(12,t=>waist((.44+.46*t)*side,.21+.23*t),.0025,seam);
+    for(const t of [.05,.204])stitch(34,k=>waist(2*k-1,t),.0017,seam);
     for(const a of [-.72,-.23,.23,.72])
-      stitch(6,t=>waist(a,.035+t*.199),.0061,seam);
-    button(waist(.045,.123),.0081);
+      stitch(8,t=>waist(a,.035+t*.202),.0052,wool);
+    stitch(14,t=>waist(.09-.11*t**4,.18+.46*t),.0016,seam);
+    button(waist(.045,.123),.0081,"#af9467");
   }else{
-    const wool=rand()<.6?"#aa5034":"#577269",thread="#e8c692";
-    function scarf(a,t){
-      const x=.091*sin(7*t+phase)+.016*cos(17*t+phase);
-      return [x+.081*a,.66*relief(a,t)+.011*sin(17*t+phase)**2,
-        -.33+.66*t+.029*a*cos(6*t+phase)+.009*cos(a*5),.86+.23*cos(12*a-6*t)];
-    }
-    panel(24,44,scarf,wool);
+    const wool=rand()<.6?"#a65342":"#637c70",thread="#d8b382";
+    const knot=.36+.23*rand();
+    const scarf=panel(28,50,(a,t)=>{
+      const turn=bell(8*(t-knot)),x=.078*sin(8*t+phase)+.014*cos(17*t+phase);
+      const w=.094+.012*cos(13*t+phase)-.047*turn;
+      const y=.003+edge(a,t)*(fold(a,t,knot,mirror)+.039*turn*(1+.7*a*mirror));
+      return [x+w*a,y,-.321+.642*t-.019*a*cos(8*t+phase)+.005*cos(a*5+phase),
+        .86+.19*cos(12*a-6*t)];
+    },wool);
     for(const side of [-1,1]){
-      for(const band of [.61,.72])
-        panel(2,44,(a,t)=>{
-          const [x,y,z]=scarf(side*band+.025*a,t);
-          return [x,y+.002,z];
-        },thread);
-      for(let i=0;i<21;i++){
-        const [x,y,z]=scarf(-.96+.096*i,side<0?0:1);
-        const len=.019+.009*rand();
-        stitch(4,t=>[x+.005*sin(9*t),y*(1-t)+.002,t*side*len+z],.002,i%3?wool:thread);
+      for(const band of [.54,.68])
+        panel(2,50,(a,t)=>{
+          const [x,y,z]=scarf(side*band+.027*a,t);
+          return [x,y+.0015,z];
+        },thread,{trim:true});
+      for(let i=0;i<25;i++){
+        const a=(i-12)*.079,[x,y,z]=scarf(a,side<0?0:1);
+        const len=.019+.021*rand(),kink=rand()*6.28,pull=.012*a+.014*(rand()-.5);
+        stitch(6,t=>[x+pull*t+.004*sin(7*t+kink)*t,y+.002*sin(PI*t)**2,
+          z+side*len*t],.0016,abs(abs(a)-.61)<.1?thread:wool);
       }
     }
+  }
+  const neighbors=[-3,3,-3*stride,3*stride];
+  for(const {g,col} of layers){
+    const p=g.attributes.position,light=g.userData.roomRadiance;
+    for(let k=0;k<p.count;k++){
+      const c=cell(p.getX(k),p.getZ(k)),y=p.getY(k);
+      let shade=0;
+      for(const d of neighbors)shade+=clamp((field[c+d]-y)*22);
+      const gain=(.49+.83*clamp(34*y))*(1-.175*shade);
+      for(let i=k*3;i<k*3+3;i++)light[i]*=gain;
+    }
+    fput(cotton,g,f,0,floor,0,col);
   }
 }
 

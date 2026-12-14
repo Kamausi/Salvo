@@ -12,7 +12,9 @@
 
 Compare the [two art references and 18 room walks](visual-targets/README.md#old-town-bedrooms). Look down at the brass catches on the open case on West Market Street. Turn from the right curtain in East Market Street toward the bare plaster. Check that the nail puncture sits above the stain and the wall texture passes through it. Follow the hanging paper back to an actual seam. Check both patterns under direct sun and in shade.
 
-Keep visual review open. The blanket and pillow silhouettes repeat between houses, the narrow rooms have less room for furniture, and some floor garments still look stiff. Compare the reverse approach and the tower galleries separately. The scenery uses the real player camera with the viewmodel and actors hidden.
+The [bedding and clothing comparison](visual-targets/README.md#bedding-and-clothing) covers a wooden double and a brass-trimmed iron bed. Some pillows looked suspended above the sheet in the first close pass and the wool at the foot looked paper-thin. Check the contact shadow against the sheet and the turned edge under the blanket, especially from the stairs. Compare the cloth at Little Square with the clothes inside the open case.
+
+Keep visual review open. The bedside arrangements, pictures and opal lights repeat between houses. Review the reverse approach and the tower galleries separately. The scenery uses the real player camera with the viewmodel and actors hidden.
 
 ### Paper on stone
 

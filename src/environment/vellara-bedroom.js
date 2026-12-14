@@ -1,22 +1,60 @@
-// One repeat per metre. The twill alternates direction across narrow ribs.
-// Warp and weft irregularities survive mip filtering under raking daylight.
+// Four two-metre loom samples, each with a border outside the cut.
+// The bare twill takes its dye from the bed. Printed quarters keep
+// their cream ground. The atlas is shared between all 18 rooms.
 function vellaraBedspread(g,w,h){
   const r=rng32(80531),cloth=g.createImageData(w,h),d=cloth.data;
-  const thread=n=>Float32Array.from({length:n},()=>r()*9-4.5);
+  const thread=n=>Float32Array.from({length:n},()=>r()*14-7);
   const warp=thread(w),weft=thread(h);
-  for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++){
-    const chevron=Math.abs((x%32)-16);
-    const twill=Math.cos((chevron+y)*Math.PI*.5);
-    const yarn=(x&1?5:-5)+(y&1?-3:3);
-    const tone=226+warp[x]+weft[y]+8*twill+yarn+22*(r()-.5);
-    d[k++]=tone+3;d[k++]=tone;d[k++]=tone-5;d[k++]=255;
+  const width=w/2,height=h/2;
+  // Count threads, including the slight wander of thick yarns. Each
+  // set of rules is mirrored around a coloured central warp band.
+  const ticking=Array.from({length:112},(_,i)=>{
+    const a=Math.abs(i-56);
+    if(a<9||a>=12&&a<15)return [81,103,120];
+    if(a===10||a===17||a===22||a===46)return [134,145,144];
+    if(a===31||a===32)return [155,92,69];
+    if(a>41&&a<45)return [105,128,138];
+    return [226,216,190];
+  });
+  const tartan=Array.from({length:128},(_,i)=>{
+    const a=Math.abs(i-64);
+    return a<12||a>15&&a<18?[122,57,40]:a===22||a===24?[192,142,89]:
+      a>42&&a<48||a===50?[71,71,64]:[220,194,160];
+  });
+  const diamond=[[89,105,111],[138,146,132],
+    [209,201,174],[79,94,100],[176,153,115],[94,115,123]];
+  const wool=[227,224,217];
+  for(let y=0,k=0;y<h;y++){
+    const v=y%height,drift=1.07*Math.sin(y*.025)+.7*Math.sin(y*.047);
+    for(let x=0;x<w;x++){
+      const u=x%width;
+      const a=Math.floor(u+drift+128*112),b=v+128;
+      let base=wool,second=wool;
+      if(y<height){
+        if(x>=width)base=second=ticking[a%112];
+      }else if(x<width){
+        base=tartan[a%128];
+        second=tartan[b%128];
+      }else{
+        const line=Math.abs(a%56-28)+Math.abs(b%56-28);
+        const gap=Math.abs(line-28);
+        base=second=diamond[gap<2?2:gap<4?1:gap<6?3:gap>23?4:line>28?5:0];
+      }
+      const twill=((Math.abs((x%32)-16)+y)&3);
+      const cross=twill>1?.74:.26;
+      const knot=r()>.997?25:0;
+      const grain=warp[x]+weft[y]+(twill===0?9:twill===2?-12:0)+
+        (x&1?4:-4)+(y&1?-3:3)+29*(r()-.5)-knot;
+      for(let c=0;c<3;c++)d[k++]=base[c]+cross*(second[c]-base[c])+grain;
+      d[k++]=255;
+    }
   }
   g.putImageData(cloth,0,0);
 }
 
 function vellaraBedroom(room,part){
   freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
-  freightMaterial("vellaraBedspread",512,512,vellaraBedspread,.45,0,.94);
+  freightMaterial("vellaraBedspread",2048,2048,vellaraBedspread,.19,0,.94);
   const {x0,x1,z0,z1,y0:floor,width,length}=part;
   const wall=facesOf(room.box).find(f=>f.id===part.face);
   // Head rail and footboard project 8 and 6 cm beyond the ticking.

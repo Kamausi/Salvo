@@ -43,6 +43,7 @@ function build(bedrooms){
       for(const o of items)if(o!==p&&o.level===p.level)assert(gap(p,o)>.013,tag+' overlaps '+o.type);
 
       const bounds=new THREE.Box3(),v=new THREE.Vector3(),materials=new Set();
+      const halfDepth={shirt:.36,trousers:.415,scarf:.39}[kind];
       let tickets=0;
       for(const [key,b] of kit.render(room,p)){
         materials.add(key);
@@ -53,9 +54,26 @@ function build(bedrooms){
           assert(used.every(Number.isFinite),tag+' non-finite vertex');
           hash.update(used);
         }
+        if(key==='vellaraDuck'&&kind!=='case'){
+          // Cloth is front-sided. A reversed panel disappears from eye
+          // height even if interpolated vertex normals look correct.
+          const a=new THREE.Vector3(),ab=new THREE.Vector3(),ac=new THREE.Vector3();
+          for(let j=0;j<b.used;j+=3){
+            a.fromArray(position,3*b.indices[j]);
+            ab.fromArray(position,3*b.indices[j+1]).sub(a);
+            ac.fromArray(position,3*b.indices[j+2]).sub(a);
+            const n=ab.cross(ac);
+            assert(n.lengthSq()>1e-18&&n.y>=-1e-10,tag+' collapsed or inverted cloth');
+          }
+        }
         for(let i=0;i<b.count;i++){
           assert.equal(bid[i],deck.i+1,tag+' wrong owner');
           bounds.expandByPoint(v.fromArray(position,3*i));
+          if(kind!=='case'){
+            const f=p.f,x=v.x-f.cx,z=v.z-f.cz;
+            assert(Math.abs(x*f.tx+z*f.tz)<=f.W*.5+.00001&&Math.abs(x*f.nx+z*f.nz)<=halfDepth+.00001,
+              tag+' outside rotated garment reservation');
+          }
           assert(Math.abs(v.fromArray(normal,3*i).length()-1)<.0001,tag+' invalid normal');
           const s=uv[2*i],t=uv[2*i+1];
           if(key==='vellaraTravel')assert(s>0&&s<1&&t>.5&&t<1,tag+' leather UV');

@@ -20,6 +20,8 @@ Start a new local match and take the stairs above **Market Street**. Someone has
 
 All 18 upstairs rooms in the homes and shops have beds. The two bell towers keep their public galleries. In the [West Arcade bedroom](docs/visual-targets/frames/vellara-arcade-paper.webp), the paper has lifted above the washstand. The [Market Street close-up](docs/visual-targets/frames/vellara-wallpaper.webp) shows the pale backing and scraps still stuck to the plaster.
 
+Compare the [striped cover at Well Street](docs/visual-targets/frames/vellara-ticking.webp) with the [unmade bed at Little Square](docs/visual-targets/frames/vellara-plaid.webp). A shirt lies where its owner dropped it, with one cuff folded across the buttons. The pillows, blankets and clothes keep their folds when you revisit the room.
+
 These are in-engine views at standing height with the HUD and characters hidden. [Walk the bedrooms and compare builds](docs/visual-targets/README.md#old-town-bedrooms) · [Check the floor plan and replay versions](docs/vertical-access.md#vellara-old-town-on-foot)
 
 ### Street writing in Vellara

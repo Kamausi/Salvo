@@ -280,7 +280,7 @@ Run the paired walk from the repository root with the dependencies for the [stre
 
 ```sh
 work=$(mktemp -d)
-git show f0db2ab:index.html > "$work/base.html"
+git show e94058e:index.html > "$work/base.html"
 python3 tools/upper_review.py capture "$work/before" --entry "$work/base.html" --bedrooms
 python3 tools/upper_review.py capture "$work/after" --entry index.html --bedrooms
 python3 tools/upper_review.py compare "$work/before" "$work/after" --bedrooms --out "$work/bedrooms.html"
@@ -313,3 +313,23 @@ python3 tools/test_environments.py index.html --map vellara --tier 3 --portals -
 ```
 
 The floor plan reserves each bed before the renderer chooses a bedside table, open or closed luggage, rug and garments. A fresh local match and its replay use the same arrangement. The table and travel case attach to the floor. Every wallpaper strip and old picture outline stays on its own wall. Standing movement, ownership, deck support, panel coverage and legacy counts are checked by the Vellara tests in [Checks](../../.github/workflows/checks.yml).
+
+### Bedding and clothing
+
+| Well Street | Little Square |
+| --- | --- |
+| ![Striped coverlet rolled over the foot of a wooden bed](frames/vellara-ticking.webp) | ![The pulled-back plaid cover and a dropped shirt near the iron bed](frames/vellara-plaid.webp) |
+
+These are reduced copies of two standing views from the linked offline build. Compare them with the lower left and upper right panels of the [bedroom reference](vellara-bedrooms.webp). Look along the warp as it runs over the foot of the bed, then check the pressed hollow under each pillow. At Little Square follow the shirt cuff over the button placket. The loose garments are fixed poses attached to the floor panel. They do not simulate individual fibres or respond to footsteps.
+
+To reproduce both views at native resolution, pass the path to the extracted ZIP's `index.html` or use the checkout as shown.
+
+```sh
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals --breakables \
+  --width 3840 --height 2160 --fov 51 \
+  --room 12 1 -19 -28.26 -20.36 -25.89 -22.14 3.56 -23.7 \
+  --room 14 1 -10.3 28.4 -10.22 25.70 -8.47 3.89 23.49 \
+  --out "$work/linen"
+```
+
+Use `e94058e` as the baseline in the paired bedroom walk for this fabric change, or `f0db2ab` to include the preceding wallpaper and packing work. Run `node tools/test_vellara_bedstead.cjs` for the seams, fitted bounds and repeatable weave atlas. Run `node tools/test_vellara_packing.cjs` for garment faces, support, clearances and replay placement.
