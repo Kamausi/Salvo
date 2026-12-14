@@ -1,0 +1,6 @@
+# Vampire: every kill heals the killer by 50
+OnBegin()<suspends> : void :=
+    Announce("Vampire: kills heal you")
+    loop:
+        K := OnKill.Await()
+        K.Killer.Heal(50)

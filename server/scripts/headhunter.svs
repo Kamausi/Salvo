@@ -1,0 +1,13 @@
+# Headhunter: headshot kills score an extra point for the team
+var Heads : int = 0
+live Board := "Headshot kills: {Heads}"
+
+OnBegin()<suspends> : void :=
+    Announce("Headhunter: headshot kills score double")
+    BindHud(0, Board)
+    OnKill.Subscribe(Scored)
+
+Scored(K : kill_event) : void :=
+    if (K.Headshot?):
+        AddScore(K.Killer.Team, 1)
+        set Heads += 1

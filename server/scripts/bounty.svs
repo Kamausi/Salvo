@@ -1,0 +1,18 @@
+# Bounty: the top killer is marked, and taking them down is worth 3 points
+var Bounty : string = "nobody"
+live Board := "Bounty: {Bounty}"
+
+OnBegin()<suspends> : void :=
+    BindHud(0, Board)
+    OnKill.Subscribe(Collect)
+    loop:
+        var Best : int = 0
+        for (P : Players(), P.Alive?, P.Kills > Best):
+            set Best = P.Kills
+            set Bounty = P.Name
+        Sleep(5.0)
+
+Collect(K : kill_event) : void :=
+    if (K.Victim.Name = Bounty, K.Killer.Team <> K.Victim.Team):
+        AddScore(K.Killer.Team, 3)
+        Announce("Bounty collected by {K.Killer.Name}")

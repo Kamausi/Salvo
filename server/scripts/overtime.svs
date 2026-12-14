@@ -1,0 +1,19 @@
+# Overtime: if it's close at 4 minutes, the next kill within a minute wins
+OnBegin()<suspends> : void :=
+    Sleep(240.0)
+    if (Abs(TeamScore(0) - TeamScore(1)) <= 3):
+        Announce("Overtime: the next kill wins")
+        Winner := race:
+            NextKillTeam()
+            Timeout(60.0)
+        if (Winner >= 0):
+            AddScore(Winner, 100)
+            EndMatch()
+
+NextKillTeam()<suspends> : int :=
+    K := OnKill.Await()
+    K.Killer.Team
+
+Timeout(T : float)<suspends> : int :=
+    Sleep(T)
+    -1

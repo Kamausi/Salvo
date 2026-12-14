@@ -1,0 +1,265 @@
+# ---------- Salvo devices: built-in classes any rule script can make, switch on and listen to ----------
+# Composition first: each device is a small class with fields to tune, methods to call and events to subscribe to.
+zone_shape := class<abstract>:
+    X : float = 0.0
+    Z : float = 0.0
+    Radius : float = 6.0
+    Label : string = "Zone"
+
+    Contains(P : agent)<decides> : agent =
+        P.Alive?
+        Pos := P.Position
+        DX := Pos.X - X
+        DZ := Pos.Z - Z
+        DX * DX + DZ * DZ <= Radius * Radius
+        P
+
+    Occupants() : []agent =
+        for (P : Players(), Contains[P]):
+            P
+
+# A team takes the zone by holding it alone for CaptureTime seconds; EnteredEvent fires for each soldier who steps in
+capture_zone := class(zone_shape):
+    CaptureTime : float = 5.0
+    EnteredEvent : event(agent) = event{}
+    CapturedEvent : event(int) = event{}
+    var Owner : int = -1
+    var Progress : float = 0.0
+    var Enabled : logic = false
+    var Inside : [agent]logic = map{}
+
+    Enable() : void =
+        if (not Enabled?):
+            set Enabled = true
+            Show()
+            spawn{Run()}
+
+    Disable() : void =
+        set Enabled = false
+        ClearZone(Label)
+
+    Show() : void =
+        MarkZone(Label, X, Z, Radius, Owner, Label)
+
+    Run()<suspends> : void =
+        loop:
+            if (not Enabled?):
+                break
+            Tick()
+            Sleep(0.25)
+
+    Tick() : void =
+        var A : int = 0
+        var B : int = 0
+        var Now : [agent]logic = map{}
+        for (P : Occupants()):
+            set Now[P] = true
+            if (not Inside[P]):
+                EnteredEvent.Signal(P)
+            if (P.Team = 0):
+                set A += 1
+            else:
+                set B += 1
+        set Inside = Now
+        var Holder : int = -1
+        if (A > 0, B = 0):
+            set Holder = 0
+        else if (B > 0, A = 0):
+            set Holder = 1
+        if (Holder >= 0, Holder <> Owner):
+            set Progress += 0.25
+            if (Progress >= CaptureTime):
+                set Owner = Holder
+                set Progress = 0.0
+                Show()
+                CapturedEvent.Signal(Holder)
+        else:
+            set Progress = Max(0.0, Progress - 0.25)
+
+# Hurts everyone standing in it (or one team's soldiers only, with OnlyTeam 0 or 1)
+hazard_zone := class(zone_shape):
+    DamagePerSecond : float = 10.0
+    OnlyTeam : int = -1
+    var Enabled : logic = false
+
+    Enable() : void =
+        if (not Enabled?):
+            set Enabled = true
+            MarkZone(Label, X, Z, Radius, -2, Label)
+            spawn{Run()}
+
+    Disable() : void =
+        set Enabled = false
+        ClearZone(Label)
+
+    Run()<suspends> : void =
+        loop:
+            if (not Enabled?):
+                break
+            for (P : Occupants(), OnlyTeam < 0 or P.Team = OnlyTeam):
+                P.Damage(DamagePerSecond * 0.5)
+            Sleep(0.5)
+
+# Hands out a weapon
+weapon_granter := class:
+    Weapon : string = "K-7"
+
+    Grant(P : agent) : void =
+        P.GiveWeapon(Weapon)
+
+    GrantAll() : void =
+        for (P : Players()):
+            P.GiveWeapon(Weapon)
+
+# Counts down from Seconds; shows itself on a HUD line when HudLine is 0 to 5; CompletedEvent fires at zero
+countdown_timer := class:
+    Seconds : float = 30.0
+    Label : string = "Time"
+    HudLine : int = -1
+    CompletedEvent : event = event{}
+    var Remaining : float = 0.0
+    var Running : logic = false
+
+    Start() : void =
+        if (not Running?):
+            set Running = true
+            set Remaining = Seconds
+            spawn{Count()}
+
+    Stop() : void =
+        set Running = false
+
+    Count()<suspends> : void =
+        loop:
+            if (not Running?):
+                break
+            if (HudLine >= 0):
+                ShowHud(HudLine, "{Label}: {Round(Remaining)}")
+            if (Remaining <= 0.0):
+                set Running = false
+                CompletedEvent.Signal(true)
+                break
+            Sleep(1.0)
+            set Remaining -= 1.0
+
+# Gives points to a soldier's team, or to a team
+score_award := class:
+    Points : int = 1
+
+    Award(P : agent) : void =
+        AddScore(P.Team, Points)
+
+    AwardTeam(Team : int) : void =
+        AddScore(Team, Points)
+
+# A banner across everyone's screen
+hud_banner := class:
+    Text : string = ""
+
+    Show() : void =
+        Announce(Text)
+
+# ---------- Scene Graph: entities and prefabs ----------
+# entity is built in: X, Y, Z and Yaw (degrees), Spawn() / Remove(), MoveTo(X, Z), SetYaw(D), AddEntity(Child),
+# GetEntities(), GetParent[], DistanceTo(Thing), Position, Spawned, and components with AddComponent / GetComponent[]
+# / RemoveComponent. OnBeginSimulation, OnSimulate<suspends> and OnEndSimulation run from Spawn() to Remove().
+
+# Makes its entity visible to every player. Meshes: crate, barrel, sandbags, sandwall (a 0.75 m stack), beacon, health,
+# ammo, weapon, flag, cone
+mesh_component := class(component):
+    Mesh : string = "crate"
+    Scale : float = 1.0
+    var Visible : logic = true
+
+    Show() : void =
+        set Visible = true
+
+    Hide() : void =
+        set Visible = false
+
+# A prefab: a pickup that soldiers collect by walking over it, then returns after RespawnTime.
+# Kind "health" heals Amount, "ammo" and "weapon" hand over Weapon; PickedUpEvent fires with the soldier.
+item_pickup := class(entity):
+    Kind : string = "health"
+    Amount : float = 50.0
+    Weapon : string = "K-7"
+    Radius : float = 1.4
+    RespawnTime : float = 20.0
+    PickedUpEvent : event(agent) = event{}
+    var Ready : logic = true
+
+    OnBeginSimulation<override>() : void =
+        if (not GetComponent[mesh_component]):
+            AddComponent(mesh_component{Mesh := if (Kind = "weapon") then "weapon" else if (Kind = "ammo") then "ammo" else "health"})
+
+    OnSimulate<override>()<suspends> : void =
+        loop:
+            Sleep(0.2)
+            if (Ready?):
+                for (P : Players(), P.Alive?, DistanceTo(P) <= Radius, Ready?):
+                    Take(P)
+
+    Take(P : agent) : void =
+        set Ready = false
+        if (Kind = "health"):
+            P.Heal(Amount)
+        else:
+            P.GiveWeapon(Weapon)
+        PickedUpEvent.Signal(P)
+        if (M := GetComponent[mesh_component]):
+            M.Hide()
+        spawn{Return()}
+
+    Return()<suspends> : void =
+        Sleep(RespawnTime)
+        set Ready = true
+        if (M := GetComponent[mesh_component]):
+            M.Show()
+
+# A prefab: a tall light marking a place, with an optional crate at its foot
+beacon := class(entity):
+    WithCrate : logic = false
+
+    OnBeginSimulation<override>() : void =
+        if (not GetComponent[mesh_component]):
+            AddComponent(mesh_component{Mesh := "beacon"})
+        if (WithCrate?, not GetEntities()[0]):
+            Base := entity{X := 1.2}
+            Base.AddComponent(mesh_component{Mesh := "crate", Scale := 0.8})
+            AddEntity(Base)
+
+# Makes its entity solid: an upright box HalfX by HalfZ (metres either side of it), Height tall, that blocks soldiers,
+# bullets and sight like a wall. Health above 0 makes it breakable by gunfire and explosions: BrokenEvent fires and,
+# with RemoveOnBreak, the entity goes. Team 0 or 1 makes it immune to that team's own fire. Any Yaw works: off quarter
+# turns it is covered by a row of small boxes.
+collision_component := class(component):
+    HalfX : float = 0.5
+    HalfZ : float = 0.5
+    Height : float = 1.0
+    Health : float = 0.0
+    Team : int = -1
+    RemoveOnBreak : logic = true
+    BrokenEvent : event(entity) = event{}
+    var Enabled : logic = true
+
+    Enable() : void =
+        set Enabled = true
+
+    Disable() : void =
+        set Enabled = false
+
+# A prefab: a sandbag wall, Length metres long across X (turn it with Yaw), solid to the shoulders; Health 0 never breaks
+barrier := class(entity):
+    Length : float = 3.0
+    Health : float = 0.0
+    Team : int = -1
+
+    OnBeginSimulation<override>() : void =
+        if (not GetComponent[collision_component]):
+            AddComponent(collision_component{HalfX := Length * 0.5, HalfZ := 0.3, Height := 1.15, Health := Health, Team := Team})
+        if (not GetEntities()[0]):
+            Bags := Max(1, Round(Length / 0.75))
+            for (I := 0..Bags - 1):
+                Bag := entity{X := (I - (Bags - 1) * 0.5) * 0.75}
+                Bag.AddComponent(mesh_component{Mesh := "sandwall"})
+                AddEntity(Bag)
