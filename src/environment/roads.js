@@ -287,6 +287,39 @@ function vellaraPaving(rose){
   return material;
 }
 
+// Pale stone turns across the market loading bays. The grating lies
+// parallel to the door, just before the cases, on the original ground.
+// Reuse the street batch so the run stays behind if the house collapses.
+function vellaraMarketAprons(rooms,aoAt,points,index,colors,coords){
+  for(const id of [8,9]){
+    const room=rooms.get(id);
+    if(!room)continue;
+    const door=room.doors.find(d=>d.face.endsWith("z"));
+    if(!door)continue;
+    const f=facesOf(room.box).find(f=>f.id===door.face);
+    function course(left,right,inner,outer,s,t){
+      const n=Math.ceil((right-left)*5);
+      for(let j=0;j<=n;j++){
+        const u=left+(right-left)*j/n;
+        for(let k=0;k<=3;k++){
+          const out=inner+(outer-inner)*k/3,[x,z]=fpoint(f,u,out);
+          const wear=Math.max(0,1-Math.abs(u-door.u)/door.width);
+          const light=aoAt(x,z)*(.95+.34*wear);
+          points.push(x,.014,z);
+          colors.push(light,light,.96*light);
+          coords.push(s+(t-s)*k/3,(u-door.u)/3.95+.5);
+          const i=points.length/3-1;
+          if(j&&k)index.push(i-5,i-4,i,i-5,i,i-1);
+        }
+      }
+    }
+    // The lobby tile ends at half wall thickness. Keep the threshold
+    // underneath its last centimetre, and run the gutter clear of the jambs.
+    course(door.u-door.width/2,door.u+door.width/2,-room.thickness/2-.01,.207,.006,.258);
+    course(-f.W/2,f.W/2,.207,.987,0,1);
+  }
+}
+
 function vellaraStonework(group,aoAt){
   function receiver(name,geometry,rose){
     const m=new THREE.Mesh(geometry,vellaraPaving(rose));
@@ -311,6 +344,7 @@ function vellaraStonework(group,aoAt){
       if(col&&row)index.push(i-5,i-1,i,i-5,i,i-4);
     }
   }
+  vellaraMarketAprons(floorplan.rooms,aoAt,points,index,colors,coords);
   const trim=new THREE.BufferGeometry();
   trim.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
   trim.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));

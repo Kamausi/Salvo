@@ -33,7 +33,23 @@
         for(const [a,b,c] of [[0,1,2],[0,2,3]])
           rows.push(fmt([...corners[a],...corners[b],...corners[c],.73,.64,.48,11.5,7.65,3.68,0]));
       }
-      for(const {y,run:{f,u}} of storey.lamps){
+      for(const {y,run:{f,u},rosette} of storey.lamps){
+        if(rosette){
+          // Diffuse equivalent of the opal behind the bronze. Use a round
+          // emitter just clear of the spindle with the same total flux as
+          // the tube fixture. Perforations are resolved by the game mesh.
+          const r=.108,n=12,area=.5*n*r*r*Math.sin(2*Math.PI/n);
+          const flux=.152*.324/area;
+          const point=(dx,dy)=>{
+            const [x,z]=fpoint(f,u+dx,.061);
+            return [x,y+dy,z,-1,-1];
+          };
+          const edge=i=>point(r*Math.cos(2*Math.PI*i/n),r*Math.sin(2*Math.PI*i/n));
+          for(let i=0;i<n;i++)
+            rows.push(fmt([...point(0,0),...edge(i),...edge(i+1),.68,.64,.58,
+              10*flux,6.82*flux,3.55*flux,0]));
+          continue;
+        }
         const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{
           const [x,z]=fpoint(f,u+a*.076,.061);
           return [x,y+b*.162,z,-1,-1];

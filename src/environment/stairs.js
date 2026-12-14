@@ -159,6 +159,11 @@ function roomFront(f,room,S) {
         rivieraSign(f,u,top+.46,1.8,trade);
         rivieraShade(f,u,roller,Math.min(f.W-2*Math.abs(u)-.64,w+1.28),trade);
       });
+    } else if(MAPID===0&&(room.id===8||room.id===9)&&f.id.endsWith("z")){
+      // Keep the painted trade name at the main entrance. The service
+      // lamp clears the stone hood above the delivery door.
+      const [x,z]=fpoint(f,u,0);
+      FerroOwners.withId(FerroOwners.at(x,top+.3,z),()=>wallLamp(f,u,top+.64));
     } else if(w>=2 && f.W>4 && MAPID===0){
       rivieraFacadeAtlas();
       const district=room.name,trade=district.includes("Wine")?1:district.includes("Arcade")?3:

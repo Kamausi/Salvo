@@ -5,7 +5,7 @@
   "views": {
     "vellara": {
       "path": "0-vellara-target.png",
-      "sha256": "80549ac760c3df86b383529cde5394bc12220ecf7973d009a7a509e3e882883c",
+      "sha256": "82f3bf012b4520174414013ef5d240fc10b134050d4c2a71145441f54d76dbca",
       "feet": [
         -1.25,
         0,
@@ -28,15 +28,15 @@
       "depthBits": 24,
       "vehicles": 2,
       "airMode": 0,
-      "drawCalls": 682,
-      "renderedTriangles": 19256866,
+      "drawCalls": 686,
+      "renderedTriangles": 19291746,
       "post": true,
       "blackSquare": 0,
-      "source": "eaa524e7ac8f07cabc019a88db93bd8fbd33ab8b394c94c9b886ea0869ac0636",
+      "source": "870376e3c0e4118cd5fcc06530025c4a206e6b4fd641b06461525b7dd1a1797d",
       "browser": "156.0.8078.79",
       "tile": "32c66d518d3f492b6966092e0eade008a05add4aabfeba6d1eb3cca10e71f53d",
       "tileSource": "3ecf59f9a775def96349a403eadffd0d8021637a3d11c3c30ed61fa36171d196",
-      "webp": "92355d6410d44a5901967b3a1f06c8b4a42c5a41225b3d737d302e7e8eeed8e7"
+      "webp": "4608427ace3045a798924ccb52dddd99bae33531deed7bea9a904a50c9cec737"
     },
     "ferro": {
       "path": "1-ferro-target.png",

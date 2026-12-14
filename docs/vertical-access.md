@@ -115,6 +115,21 @@ Open `/tmp/vellara-counters/windows.html` offline. The arrow keys step through t
 
 Eight shelves carry a strip of opal glass. In rooms 8 to 13, 16 and 17, the strip and its wood or tile backing belong to the supporting wall. The case and its contents belong to the cabinet. Losing the support removes the strip’s direct contribution to the surviving counter. Rewinding restores the original vertex colors. Indirect light stays baked for the intact building. See [lighting reproduction](visual-targets/README.md).
 
+## Old Town market exits
+
+Walk from the Market Street houses (8 and 9) to the Wine Street entrances (4 and 5). The crate stack still blocks the straight route. Follow the gutter in either direction, clear the end of the stack, then turn and cross the street. The [standing route test](../tools/test_vellara_exits.cjs) takes both paths from each house and retraces them. The round trips took 697 and 683 ticks on both sides, including the walk back. The test also walks into the middle of the stack to catch accidental removal of the obstruction.
+
+To repeat the [interior and street comparison](visual-targets/frames/vellara-lights.webp), run
+
+```sh
+node tools/test_vellara_exits.cjs
+node tools/test_vellara_rosette.cjs
+node tools/test_vellara_weather.cjs
+python3 tools/test_environments.py index.html --map vellara --tier 3 --width 1280 --height 720 --portals --fov 65 --view -22.84 14.83 -23.17 2.03 15.82 --view 21.99 -13.87 21.91 1.39 -16.88 --view -23.60 18.90 -21.50 1.71 16.20 --view -22.99 9.15 -20.66 1.39 14.33 --view -22.1 13.03 -21.91 1.31 16.88 --view -22.17 15.10 -21.56 .39 17.13 --view 18.67 23.21 17.41 2.11 22.23 --out /tmp/salvo-lights
+```
+
+Use views 1, 5, 3 and 7 in reading order. In views 2, 4 and 6 inspect the mirrored approach, the ceiling and the joint between paving and tile. At both wall lights, check that the glass stays inside the bronze rim when moving past the sign.
+
 ## Scope and compatibility
 
 A structure is an in-bounds permanent building in Classic's collision table. Rows of scenery beyond the map boundary have no walkable footprint. Pier 07 and Sublevel Five have separate worlds. This table covers local Classic matches and their Theater recordings. It describes player traversal. The supplied simulation's bot navigation has no authored multi-floor routes.

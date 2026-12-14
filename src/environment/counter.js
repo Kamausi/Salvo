@@ -20,7 +20,7 @@ function vellaraCounterMaterials(){
       patina.addColorStop(1,"#654d3200");
       g.fillStyle=patina;g.fillRect(x-r,y-r,r*2,r*2);
     }
-  },.073,.68,.415);
+  },.073,.68,.415,{roomLight:true});
   shopFinish(MAT.ewerBrass,1.23);
   freightMaterial("ewerDial",256,256,(g,w,h)=>{
     g.fillStyle="#f1e4c8";g.fillRect(0,0,w,h);
@@ -49,7 +49,7 @@ function vellaraCounterMaterials(){
       p[k]=216+y;p[k+1]=192+y;p[k+2]=162+y;p[k+3]=255;
     }
     g.putImageData(image,0,0);
-  },.13,.05,.48);
+  },.13,.05,.48,{roomLight:true});
 }
 
 // Continuous top UVs and contact shading at the actual footprints. No

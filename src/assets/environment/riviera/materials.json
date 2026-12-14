@@ -169,6 +169,32 @@
       "sourceSHA256": "5e65f903ca3c4ab6199cb31b47fc76dbb247ea6e76027cc0708d72c166b20268",
       "file": "farm_furrows_nor_gl.webp",
       "sha256": "7c12f36f4a49021a4d556a316a37a1217cbad512e7f19963fabd8c9e241543e4"
+    },
+    {
+      "name": "plastered_wall_03",
+      "channel": "Diffuse",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/plastered_wall_03",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_03/plastered_wall_03_diff_1k.jpg",
+      "sourceSHA256": "3d60687bae1d9cd2c14a46c4b2673e0fe753cf4b5eb82c22cc399271e16d8d5b",
+      "file": "plastered_wall_03_diff.webp",
+      "quality": 88,
+      "sha256": "00e0c4378ed07d8dc51050bd710c778db36c7c9887f61d3ad0d50bf9c31f7256"
+    },
+    {
+      "name": "plastered_wall_03",
+      "channel": "nor_gl",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/plastered_wall_03",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_03/plastered_wall_03_nor_gl_1k.jpg",
+      "sourceSHA256": "c913b9c5f04e499b11f5f5a0214c0a388038f850ccf1084ca84087e1c59dd304",
+      "file": "plastered_wall_03_nor_gl.webp",
+      "quality": 88,
+      "sha256": "61e916ce7629fe48bc2f492e60348ebe84099f9a5634c602630f3e061d56765a"
     }
   ]
 }

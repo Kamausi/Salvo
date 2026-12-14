@@ -1,6 +1,6 @@
 # SALVO studio tools
 
-**Vellara Old Town.** Keep Three.js and Rapier in the game, MCP for Blender in the art tools and Playwright in tests. Both standalone HTML builds must run a local match offline without authoring tools.
+**Vellara Old Town.** Keep Three.js and Rapier in the game, Sculta and MCP for Blender in the art tools and Playwright in tests. Both standalone HTML builds must run a local match offline without authoring tools.
 
 ## Three selected projects
 
@@ -33,6 +33,45 @@
 | 20. [Zustand](https://github.com/pmndrs/zustand) | Defer. Introducing another state store would duplicate match and replay state without addressing environment quality. |
 
 Revisit a deferred project when a reproducible map or workflow problem needs it. Compare the same route before and after, including the offline build, and record visual and timing evidence separately.
+
+## Cast bronze lights with Sculta
+
+The market and spring houses use an original [five-line Sculta drawing](../tools/studio/rosette.sculta). Twelve openings cut through a seven-millimetre disc with a shallow bevel. The player sees the opal glass through those openings. Walk from one side of the room to the other and check how the bronze masks the light. The opal, spun rim, fasteners and screen must leave together when the wall falls.
+
+[Sculta v0.4.7](https://github.com/wrong-nebula/sculta/releases/tag/v0.4.7) is a GPL-3.0-or-later authoring tool. The game contains the [packed result](../src/assets/props/vellara/rosette.json). The binary, MCP server and CLI libraries stay outside the repository. The pinned executable below is for x86-64 Linux. Checking the asset and running the placement tests need no Sculta installation.
+
+```sh
+python3 tools/studio/rosette.py check
+node tools/test_vellara_rosette.cjs
+node tools/test_vellara_exits.cjs
+```
+
+For an independent build of the drawing, fetch the [release](https://github.com/wrong-nebula/sculta/commit/72f85d57e766fcaab7cf7d23e638c77cd653566a) once. From the repository root run the following in Bash.
+
+```sh
+set -e
+work=$(mktemp -d)
+curl -fL https://github.com/wrong-nebula/sculta/releases/download/v0.4.7/sculta-linux-x86_64-musl.tar.gz -o "$work/sculta.tgz"
+echo "6372c368ff2fd2c5525d400ef1746ea8765617c0c0f701809933027d6d107f29  $work/sculta.tgz" | sha256sum -c -
+tar -xOzf "$work/sculta.tgz" sculta > "$work/sculta"
+echo "34f0cfbb95359c78fa35e7bf4b84ea00ee40f2796a068c8bb4d3a6394fe35330  $work/sculta" | sha256sum -c -
+chmod 700 "$work/sculta"
+python3 tools/studio/rosette.py verify --sculta "$work/sculta"
+```
+
+Use `build` in place of `verify` only to replace the mesh and manifest after a drawing change. The [cooker](../tools/studio/rosette.py) exports the final solid alone. It converts millimetres to metres, retains the authored face normals and checks closed edges after packing. The local drawing uses +Z toward the room. The placement code re-centres the game’s floor pivot on the spindle.
+
+After a lighting export, pass the exported `vellara.scene` path to `node tools/test_vellara_rosette.cjs` to check the four diffuse discs. The tracer approximates each perforated light with an equal-flux disc. The runtime tests use real triangles on both sides of town, including the hardware, panel ownership, side labels and door openings.
+
+### Other art and animation tools considered
+
+| Area | Choice for Old Town |
+| --- | --- |
+| Scene reviews | [GameDev Agent Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) and [Blender Skills](https://github.com/arjun988/blender-skills) cover iteration and authoring. Use the existing native walking tests, independent asset rebuilds and matched eye-height views for sign-off. |
+| Film references | [C++ 3D Styles](https://github.com/petergpt/cpp-3d-styles), [REA Video](https://github.com/JuneYaooo/rea-video), [Motion Skills](https://github.com/iart-ai/motion-skills), [Animation Skills](https://github.com/artemnovitckii/claude-animation-skills) and [Manim](https://github.com/3b1b/manim) can inform shot planning. Keep gameplay footage in the game renderer. |
+| Models | [TRELLIS.2](https://github.com/microsoft/TRELLIS.2), [Meshy MCP](https://github.com/meshy-dev/meshy-mcp-server) and [Astra Prompts](https://github.com/TripoGrowthLab/awesome-astra-prompts) are candidates for concept work. The mounting clearance and perforations here require dimensioned geometry. [LDraw Nova](https://github.com/anteloc/ldraw-nova) targets construction sets. |
+| Scene delivery | [React Three Fiber](https://github.com/pmndrs/react-three-fiber), [Open 3D Skills](https://github.com/Moh4696/open-3d-skills), [Model Viewer](https://github.com/google/model-viewer), [Spark](https://github.com/sparkjsdev/spark) and [Godogen](https://github.com/htdt/godogen) would add a separate presentation or authoring path. Use the existing Three.js batcher for support ownership, baked lighting and offline output. |
+| Actors and debris | The local collapse scene already uses [Rapier](https://github.com/dimforge/rapier). [UniRig](https://github.com/VAST-AI-Research/UniRig) and [Procedural Animals](https://github.com/majidmanzarpour/threejs-procedural-animals) are outside the architectural pass. |
 
 ## Review a local Fab cache
 

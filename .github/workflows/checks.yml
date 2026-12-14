@@ -25,6 +25,7 @@ jobs:
       - run: python3 tools/environment_assets.py
       - run: python3 tools/cook_props.py --check
       - run: python3 tools/studio/asset.py check
+      - run: python3 tools/studio/rosette.py check
       - run: python3 tools/studio/brass.py check
       - run: python3 tools/studio/occlusion.py check
       - run: python3 -m unittest tools.studio.test_uv_quality tools.studio.test_fab
@@ -47,6 +48,9 @@ jobs:
       - run: node tools/test_vellara_clock.cjs
       - run: node tools/test_vellara_glaze.cjs
       - run: node tools/test_vellara_steps.cjs
+      - run: node tools/test_vellara_exits.cjs
+      - run: node tools/test_vellara_rosette.cjs
+      - run: node tools/test_vellara_weather.cjs
       - run: node tools/test_vellara_wash.cjs
       - run: node tools/test_vellara_sieves.cjs
       - run: node tools/test_vellara_patterns.cjs

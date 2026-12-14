@@ -83,7 +83,19 @@ function vellaraRoomLayout(room) {
       for(const r of [first,opposite]){
         if(!r || (r===opposite && Math.min(b.x1-b.x0,b.z1-b.z0)<4.1))continue;
         const [x,z]=fpoint(r.f,r.u,.051);
-        lamps.push({x,y,z,level,run:r});
+        const rosette=level===0&&(room.id===12||room.id===13)&&r.f.id.endsWith("z")&&
+          room.doors.some(d=>d.face===r.f.id);
+        lamps.push({x,y,z,level,run:r,rosette});
+      }
+    }
+    // The delivery exit faces a stack of cases. Pick out the side label
+    // over the walkable apron, clear of the low joist above the opening.
+    if(level===0&&(room.id===8||room.id===9)){
+      for(const {f,bays} of sides)if(f.id.endsWith("z")){
+        const exit=bays.find(d=>d.door&&d.labelU!==undefined);
+        if(!exit)continue;
+        const u=exit.labelU,[x,z]=fpoint(f,u,.051);
+        lamps.push({x,y:top-.33,z,level,run:{f,u},rosette:true});
       }
     }
     // The chair rail turns each corner at a common level, just below the
@@ -263,7 +275,43 @@ function vellaraRoomPanel(f,u,y,out,w,h,tile,poster=false){
   fput("vellaraRoomPrint",plane,f,u,y,out,"#ffffff");
 }
 
-function vellaraOpalLamp({run:{f,u},y}){
+// The bronze petals are through-holes. At an angle, the reveal hides
+// more of the opal behind them. All pieces fall with the same wall.
+function vellaraRosette({run:{f,u},x,y,z}){
+  FerroOwners.withId(FerroOwners.at(x,y,z),()=>{
+    const metal="metal",gold="#ca9154",bronze="#664a35";
+    function disc(r,d,out,color,n=36){
+      fput(metal,new THREE.CylinderGeometry(r,r,d,n),f,u,y,out,color,{rx:Math.PI/2});
+    }
+    disc(.135,.019,.009,bronze);
+    disc(.127,.014,.025,"#916341");
+    const glass=new THREE.CircleGeometry(.108,36,0,Math.PI*2);
+    const p=glass.attributes.position;
+    glass.userData.hearthLight=Float32Array.from({length:p.count},(_,i)=>i?.68:1.57);
+    fput("lamp",glass,f,u,y,.033,"#ffd893");
+    const key="vellaraBronzeCover";
+    if(!propSources.has(key)){
+      const g=readPropGeometry("@@SALVO_ASSET:assets/props/vellara/rosette.bin@@");
+      // Packed meshes use floor pivots. Re-centre on the lamp spindle.
+      g.translate(0,-.116,0);
+      const n=g.attributes.normal;
+      g.userData.hearthLight=Float32Array.from({length:n.count},(_,i)=>.65+.54*n.getZ(i));
+      propSources.set(key,g);
+    }
+    fput(metal,propSources.get(key),f,u,y,.038,"#946434");
+    fput(metal,new THREE.TorusGeometry(.118,.007,8,40),f,u,y,.036,gold);
+    disc(.015,.011,.046,gold,8);
+    for(let i=0;i<3;i++){
+      const phi=Math.PI*2*i/3;
+      fput(metal,new THREE.SphereGeometry(.0045,8,5),
+        f,u+.106*Math.sin(phi),y+.106*Math.cos(phi),.042,bronze);
+    }
+  });
+}
+
+function vellaraOpalLamp(lamp){
+  if(lamp.rosette)return vellaraRosette(lamp);
+  const {run:{f,u},y}=lamp;
   // Shallow half-round frosted tube with spun brass end caps. The finials
   // and reflector all fit within the 60 mm allowance, even at a landing.
   const axis=[12,1,false,-Math.PI/2,Math.PI];

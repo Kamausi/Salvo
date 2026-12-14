@@ -4,7 +4,7 @@
 function vellaraWash(f,u,base){
   vellaraCounterMaterials();
   const stone="ewerMarble",metal="ewerBrass",glaze="vellaraMajolica";
-  freightMaterial(glaze,512,512,vellaraWashPaint,.045,0,.305);
+  freightMaterial(glaze,512,512,vellaraWashPaint,.045,0,.305,{roomLight:true});
   MAT[glaze].envMap=MAT[metal].envMap;
   MAT[glaze].envMapIntensity=.63;
   const pi=Math.PI,r=.402,bottom=1.098,pitch=r/3,spring=bottom+5*pitch;

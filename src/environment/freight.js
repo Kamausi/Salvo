@@ -1,11 +1,11 @@
 // Ferro Yard. Visuals consume the existing simulation boxes unchanged. Only
 // this map uses a gantry and freight containers. Keep their material cache
 // between visits, but always append geometry to this build's Batch instances.
-function freightMaterial(key, w, h, paint, relief, metalness, roughness) {
+function freightMaterial(key, w, h, paint, relief, metalness, roughness, lighting) {
   if (!MAT[key]) {
     const map = canvasTex(w, h, paint);
     if (relief) RELIEF_OF.set(map, relief);
-    const material = std({ map, metalness, roughness });
+    const material = std({ map, metalness, roughness }, lighting);
     MAT[key] = material;
     SHARED_MATS.add(material);
     SHARED_TEX.add(map);

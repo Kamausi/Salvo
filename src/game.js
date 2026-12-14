@@ -352,9 +352,11 @@ function wetInject(sh) { // no extra varyings: the standard material is close to
   diffuseColor.rgb *= 1.0 - 0.36 * wetK - 0.3 * puddle;`)
     .replace("#include <fog_fragment>", "  gl_FragColor.rgb = mix(gl_FragColor.rgb, uWetSky * (0.6 + 0.4 * wUp), puddle * 0.35);\n#include <fog_fragment>");
 }
-const std = (o) => {
+// The roughness cutoff is a default for scenery. A polished surface can
+// still need the room's diffuse light field alongside its specular probe.
+const std = (o, {roomLight=false}={}) => {
   const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.92, metalness: 0, vertexColors: true }, o));
-  const terrain = !!o.map && !o.transparent && !o.alphaTest && !o.emissiveMap && m.roughness >= .5;
+  const terrain = !!o.map && !o.transparent && !o.alphaTest && !o.emissiveMap && (roomLight || m.roughness >= .5);
   m.onBeforeCompile = (sh) => {
     if(!m.userData.paving) wetInject(sh);
     if (terrain) atmosphereSurface(sh);
@@ -1617,6 +1619,10 @@ function buildWorld() {
   const W = MAPID === 1 ? yardContent(renderBoxes) : MAPID === 2 ? ridgeContent(renderBoxes) : MAPID === 3 ? wellsContent(renderBoxes) : MAPID === 4 ? valleyContent(renderBoxes) : MAPID === 5 ? basinContent(renderBoxes) : MAPID === 6 ? crossingContent(renderBoxes) : townContent(renderBoxes);
   if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
   worldGroup = new THREE.Group();
+  // With back-face-only shadow casters, the lit outside edge of a pier
+  // leaks a serrated strip onto the perpendicular indoor wall. Cast from
+  // the outer skin too. These materials are reused across map switches.
+  if(MAT.valeLime)MAT.valeLime.shadowSide=MAPID===0&&floorplan.rooms.size?THREE.DoubleSide:null;
   for (const k of Object.keys(BK)) {
     const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement");
     if (m) { const dm = { foliage: FOLIAGE_DEPTH, townHerb: townVerge.depth, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
@@ -6017,7 +6023,10 @@ function startSim(spectate, hdr) {
   // Holdout reserves extra native rows before the room parts. Reusing an
   // earlier batch would apply damage, skins and lights to the wrong IDs.
   const rebuild=builtMap!==MAPID || builtLayout!==floorplan.revision ||
-    WORLD_BOXES.length!==X.sim_box_count();
+    WORLD_BOXES.length!==X.sim_box_count() ||
+    // Pre-fracture Old Town floors bake sunlight into their vertex colours.
+    // Only destructible rooms install the live deck-light update.
+    (MAPID===0 && !floorplan.destructible && floorplan.rooms.size>0 && builtWeather!==WEATHER);
   if (!rebuild) {
     SalvoCloth.rewind();
     BOX_STATE.d.fill(0);BOX_STATE.t.needsUpdate=true;renderer.shadowMap.needsUpdate=true;

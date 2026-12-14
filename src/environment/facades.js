@@ -84,6 +84,50 @@ function valePalette(b,S,x,z){
 // Use one world-space pigment field across every wall pier and lintel.
 // Splitting a wall for an opening must not reset its limewash or runoff.
 // Keep the original projected UVs on every wall and both horizontal caps.
+// Each BoxGeometry side owns a consecutive run of vertices and indices.
+// Split out the indoor plaster without overlaying a second, coplanar skin.
+// Keep all three ranges on the same native part, including their baked light.
+function vellaraFinishWall(g,room,face,x,y,z,tint){
+  const index=g.index.array,groups=g.groups;
+  const {position,normal}=g.attributes;
+  const sign=face[0]==="+"?-1:1;
+  const inside=groups.findIndex(({start})=>
+    (face.endsWith("x")?normal.getX(index[start]):normal.getZ(index[start]))===sign);
+  if(inside<0)throw new Error("Missing inside wall face "+face);
+  function range(from,to,finish){
+    if(from===to)return;
+    const offset=groups[from].start,stop=groups[to]?.start??index.length;
+    const lo=index[offset],hi=stop===index.length?position.count:index[stop];
+    const panel=new THREE.BufferGeometry();
+    for(const [key,attr] of Object.entries(g.attributes)){
+      const size=attr.itemSize;
+      panel.setAttribute(key,new THREE.BufferAttribute(attr.array.subarray(lo*size,hi*size),size));
+    }
+    panel.setIndex(new THREE.BufferAttribute(index.slice(offset,stop).map(i=>i-lo),1));
+    const rgb=panel.userData.roomRadiance=g.userData.roomRadiance.subarray(lo*3,hi*3);
+    if(finish){
+      // Four metres per scan. Continuous across wall sections and lintels.
+      // Allow darker absorption along the inside corners and ceiling line.
+      const {position:p,uv}=panel.attributes,b=room.box;
+      const u0=hash3(b.cx,b.cz,sign,701),v0=hash3(b.cz,b.cx,sign,705);
+      for(let i=0;i<p.count;i++){
+        const X=x+p.getX(i),Y=y+p.getY(i),Z=z+p.getZ(i);
+        const axis=face.endsWith('x')?Z:X;
+        uv.setXY(i,u0+axis*sign*(face.endsWith('x')?-.25:.25),v0+Y*.25);
+        const end=face.endsWith('x')?b.d*.5-Math.abs(Z-b.cz):b.w*.5-Math.abs(X-b.cx);
+        let edge=Math.abs(room.ceiling-Y);
+        for(const floor of room.levels)edge=Math.min(edge,Math.abs(floor-Y),Math.abs(floor-Y-.16));
+        const k=(1-.26*Math.exp(-6*Math.max(0,end-room.thickness)))*(1-.22*Math.exp(-5*edge));
+        for(let channel=0;channel<3;channel++)rgb[i*3+channel]*=k;
+      }
+    }
+    put(finish?"vellaraWashCoat":"valeLime",panel,x,y,z,finish?mixHex(tint,"#f3e4c9",.27):tint);
+  }
+  range(0,inside,false);
+  range(inside,inside+1,true);
+  range(inside+1,groups.length,false);
+}
+
 function rivieraShell(b,S,w,h,d,x,z,room){
   valeMaterials();
   valePalette(b,S,x,z);
@@ -92,6 +136,11 @@ function rivieraShell(b,S,w,h,d,x,z,room){
   const repeat=stone?2.36:2.69+1.21*hash3(x,z,h,159);
   const lights=room&&MAPID===0?vellaraRoomLights(room):[];
   const fittings=room&&MAPID===0&&!stone?vellaraIronwork(room):null;
+  const finish=room&&MAPID===0&&!stone;
+  if(finish)stockSurface("vellaraWashCoat",
+    "@@SALVO_ASSET:assets/environment/riviera/plastered_wall_03_diff.webp@@",
+    "@@SALVO_ASSET:assets/environment/riviera/plastered_wall_03_nor_gl.webp@@",
+    [3.76,4.43,5.05],.78,.89);
   const tile=room?.52:Number.isInteger(b.i)?.77:2.4;
   const pieces=room?room.parts.filter(p=>p.role==="wall"):[{...b,y0:0}];
   for(const p of pieces) {
@@ -101,7 +150,9 @@ function rivieraShell(b,S,w,h,d,x,z,room){
     const g=new THREE.BoxGeometry(W,H,D,Math.ceil(W/pitch),Math.ceil(H/(fine?.235:.44)),Math.ceil(D/pitch));
     const X=(p.x0+p.x1)*.5,Y=(p.y0+p.h)*.5,Z=(p.z0+p.z1)*.5;
     rivieraPigment(g,X,Y,Z,x,z,h,repeat,lights,p.face,MAPID===0?room:null,fixture);
-    FerroOwners.withId(p.i+1,()=>put(stone?"valeStone":"valeLime",g,X,Y,Z,S.wall));
+    FerroOwners.withId(p.i+1,()=>finish
+      ?vellaraFinishWall(g,room,p.face,X,Y,Z,S.wall)
+      :put(stone?"valeStone":"valeLime",g,X,Y,Z,S.wall));
   }
 }
 function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room,fixture){

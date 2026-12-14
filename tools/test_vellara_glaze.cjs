@@ -32,7 +32,7 @@ const {field,material,init,assemble}=vm.runInNewContext([
     const b=room.box,t=room.thickness;
     FerroOwners.begin(room);
     const level=vellaraRoomLayout(room)[0],plan=vellaraRafterPlan(room,level);
-    const wallId=level.lamps.map(l=>FerroOwners.at(l.x,l.y,l.z)-1)[0];
+    const wallIds=level.lamps.map(l=>FerroOwners.at(l.x,l.y,l.z)-1);
     const p=plan?.pendant;
     const id=p?FerroOwners.at(p.x,plan.top+.009,p.z)-1:null;
     vellaraSlab(room,'entryTiles',b.w-t,.018,b.d-t,b.cx,b.y0+.008,b.cz,'#f2e9dc',2.24);
@@ -47,7 +47,7 @@ const {field,material,init,assemble}=vm.runInNewContext([
     FerroOwners.end();
     const children=Object.keys(BK).map(key=>BK[key].mesh(MAT[key]));
     if(expand)for(const m of children)m.geometry=m.geometry.toNonIndexed();
-    return {id,p,wallId,plan,g:children[0].geometry,ceiling:children[1].geometry,update:vellaraDeckLighting({children})};
+    return {id,p,wallIds,plan,g:children[0].geometry,ceiling:children[1].geometry,update:vellaraDeckLighting({children})};
   }
   ({field:vellaraGlazeField,material:MAT.entryTiles,init,assemble})`
 ].join('\n'),{THREE});
@@ -74,14 +74,14 @@ X.sim_set_map(0);X.sim_set_mode(0);X.sim_init(1123,0,1,1,10000);
 const layout=init(X);
 let lights=0,sconces=0;
 function verify(room,expanded){
-  const {id,p,wallId,plan,g,ceiling,update}=assemble(room,expanded);
+  const {id,p,wallIds,plan,g,ceiling,update}=assemble(room,expanded);
   const {tileContact:contact,color}=g.attributes,base=color.array.slice();
   assert(contact.normalized&&contact.array.BYTES_PER_ELEMENT===1);
   const mask=contact.array.slice();
   assert(mask.some(v=>v>=200)&&mask.some(v=>v===0),room.name+' missing contact or clear tile');
   const {color:paint,position,bid}=ceiling.attributes,original=paint.array.slice();
   assert(original.every(v=>v>=0&&Number.isFinite(v)));
-  if(wallId!==undefined){
+  for(const wallId of wallIds){
     update(new Set([wallId]));
     assert(paint.array.some((v,i)=>i%3===0&&original[i]-v>.04),'Stale sconce glow in '+room.name);
     if(!expanded)sconces++;
