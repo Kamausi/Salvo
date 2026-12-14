@@ -1,6 +1,22 @@
 # SALVO
 
-SALVO is a first-person shooter you can play offline in a browser. Open [index.html](index.html) locally or run `python3 -m http.server 8931 --bind 127.0.0.1` from this directory and visit [the local hub](http://127.0.0.1:8931/). Select **Multiplayer → Standard** and start a local match to explore the maps.
+SALVO is a first-person shooter you can play offline in a browser.
+
+**[Download the game and source from main](https://github.com/Kamausi/Salvo/archive/refs/heads/main.zip)** · [Walk the districts](docs/vertical-access.md) · [Review the maps](docs/map-reviews.md)
+
+1. Extract the ZIP. For Classic, open the top-level [index.html](index.html) directly in your browser.
+2. Choose **Multiplayer → Standard**, select **Vellara Old Town** and start a new local match.
+3. For the waterfront, run `python3 -m http.server 8931 --bind 127.0.0.1` from the extracted directory and select **Vellara / Pier 07** in [the local hub](http://127.0.0.1:8931/). For both games without a server, [build the linked offline package](#vellara-waterfront--pier-07).
+
+### Old Town through the shop window
+
+| From Little Square | Inside the West Market shop |
+| --- | --- |
+| [![Green shutters framing the grocer’s counter](docs/visual-targets/frames/vellara-match-street.webp)](docs/visual-targets/frames/vellara-match-street.webp) | [![The same balance and baskets beside the square-facing window](docs/visual-targets/frames/vellara-match-inside.webp)](docs/visual-targets/frames/vellara-match-inside.webp) |
+
+Both views come from the player camera in a local Team Deathmatch. The capture tool placed the player on each side of the window. Move sideways to see the shelves shift behind the frame. All 28 panes in the current local layout look into actual rooms. [See the window checks and repeat the walk](docs/vertical-access.md#old-town-window-checks).
+
+### Build and compatibility
 
 Classic runs a 60 Hz C++/WebAssembly simulation with Three.js r128. Its release baseline is revision 111, Relay Assault (2026-11-15, replay build `m43ghh`). The repository adds cloud saves, environment work and a separate Three.js r185 waterfront scene. [manifest.json](manifest.json) describes the imported release. Use `python3 tools/bundle.py --check` to verify the current browser build.
 
