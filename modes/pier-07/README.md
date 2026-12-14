@@ -76,7 +76,7 @@ The movie commands also need FFmpeg with libx264, AAC, the SSIM filter and ffpro
 
 ## What the trailer shows
 
-The recording runs the same movement, collision, patrol, damage, animation, HUD and rendering code as the interactive match. The input sequence in `tools/take.mjs` sends movement, look and action values at 60 Hz. It never assigns the player's position, score, health or outcomes. The recording clock samples 480 native 3840×2160 frames at 24 fps over 20 seconds. The camera follows the player at a nominal 1.65 metres. The capture harness leaves the gameplay view in place during the final half-second instead of opening the replay menu.
+The [recorded match](docs/measurements/README.md) precedes the additional canopy and interior lighting and the latest hillside changes. The recording runs the same movement, collision, patrol, damage, animation, HUD and rendering code as the interactive match. The input sequence in `tools/take.mjs` sends movement, look and action values at 60 Hz. It never assigns the player's position, score, health or outcomes. The recording clock samples 480 native 3840×2160 frames at 24 fps over 20 seconds. The camera follows the player at a nominal 1.65 metres. The capture harness leaves the gameplay view in place during the final half-second instead of opening the replay menu.
 
 The offline mix combines the recorded game events with an original score and shoreline sound bed. The video export takes as long as the GPU needs to render every frame. There is no upscaling, image interpolation, camera fly-through or pre-rendered background.
 

@@ -20,7 +20,13 @@ export function shoreline({tri,box,beam,rng}){
   function elevation(a,d){
     const r=d-seaEdge(a),x=d*sin(a),z=d*cos(a);
     const f=noise(x*.038,z*.038),g=noise(x*.095,z*.095);
-    const apron=.69+max(0,min(32,r-5))*.292+(.82*f+.43*g)*smooth(4,17,r);
+    // Keep the quay nearly level. Farther up, gullies divide the villas
+    // into separate hill neighborhoods with their own terraced profiles.
+    const bluff=noise(.025*x+.43,.032*z+1.77);
+    const fold=.5+.5*sin(24*a+.23+bluff*2.1);
+    const apron=.69+max(0,min(32,r-5))*(.292+.069*bluff)
+      +(.82*f+.43*g)*smooth(4,17,r)
+      +(5.65*fold*fold+1.6*bluff)*smooth(9,36,r);
     // Low, cultivated spurs fall off to the east. Leave the first 30 m
     // to the port and keep the olive belt below the limestone escarpment.
     const flank=11-8*sin(6*a+.35)+2*noise(.017*x,.026*z);
@@ -31,7 +37,8 @@ export function shoreline({tri,box,beam,rng}){
     const u=x+.21*z+3*f+1.4*g,v=z-.34*x+5*f;
     const basin=noise(.021*u,.016*v);
     const ridge=noise(.068*u,.031*v);
-    const main=bell((d-325-4*ridge-5*sin(7*a))/25)*(60-19*sin(4*a-.19)+6*basin);
+    const saddle=1.-.28*bell((sin(a)+.08)/.124)-.18*bell((sin(a)-.68)/.116);
+    const main=bell((d-325-4*ridge-5*sin(7*a))/25)*(60-19*sin(4*a-.19)+6*basin)*saddle;
     const spur=bell((d-286+4*basin+4*sin(5*a+.51))/21)*(31-16*sin(5*a+.49)+6*basin);
     let rock=0;
     for(let s=11;s>=1;s*=.49){
@@ -154,13 +161,13 @@ export function shoreline({tri,box,beam,rng}){
     const p=(u,v,w)=>[x+u*cos(yaw)-w*sin(yaw),v,z+w*cos(yaw)+u*sin(yaw)];
     const add=(m,u,v,w,l,h,b,color)=>box(m,p(u,v,w),[l,h,b],{color,rot:[0,-yaw,0]});
     const panel=(u,y,w,s,h,c)=>quad('plain',p(u-s,y,w),p(u+s,y,w),p(u+s,y+h,w),p(u-s,y+h,w),{color:c});
-    const W=uniform(2.48,3.21),D=uniform(1.97,2.57);
+    const W=uniform(2.22,3.20),D=uniform(1.91,2.63);
     const corners=[p(-W,0,D),p(W,0,D),p(-W,0,-D),p(W,0,-D)].map(q=>ground(q[0],q[2]));
     const base=max(corners[0],corners[1],.64)+uniform(.03,.23);
     const bottom=min(...corners)-.6;
-    const floorHeight=uniform(2.28,2.61);
+    const floorHeight=uniform(2.32,2.84);
     const top=base+storeys*floorHeight, height=top+uniform(.79,1.36);
-    const walls=pick(stucco),roof=pick(['#e0ad86','#b79a85','#f2c0a5','#d2a59a']);
+    const walls=pick(stucco),roof=pick(['#d5976b','#856c5c','#edc7a1','#ad7c65','#70645b','#d69d73']);
     // Subdivide the front around each opening, avoiding coplanar detail
     // as the depth buffer loses precision beyond two hundred metres.
     const front=r<=10;
@@ -232,7 +239,7 @@ export function shoreline({tri,box,beam,rng}){
     }
     if(shop){
       const c=pick(['#d48949','#ffdfae','#427071','#b76146']);
-      const count=z%2.3>0?9:1,edge=k=>W*(2*k/count-1);
+      const count=abs(z%2.3)>1.24?9:1,edge=k=>W*(2*k/count-1);
       for(let k=0;k<count;k++){
         const l=edge(k),u=edge(k+1),color=k%2?'#e6d9ca':c;
         quad('plain',p(l,base+1.84,D+1.63),p(u,base+1.84,D+1.63),
@@ -268,14 +275,26 @@ export function shoreline({tri,box,beam,rng}){
   const frontage=6.93;
   for(const [axis,n] of coves){
     const da=frontage/(seaEdge(axis)+5);
-    for(let lane=0;lane<4;lane++){
+    // The shore follows a continuous promenade, with occasional gaps
+    // between blocks for gardens. Higher streets thin out around the spurs.
+    for(let lane=0;lane<5;lane++){
+      const slope=sin(axis*26+lane*2.27);
       for(let i=0;i<n;i++){
         const u=i-(n-1)*.5;
         const spire=axis===-.17&&i===5&&lane===1;
-        if(!spire&&rng()<.027+.16*lane+.2*lane*abs(u)/n)continue;
-        const a=axis+(u+(lane%2)*.38-.3*lane)*da;
-        const levels=pick(lane?[1,2,2,2,3]:[1,2,2,2,3]);
-        house(a,6.62+lane*8.13+uniform(-1.42,1.32),levels,spire);
+        const a=axis+(u+(lane%2)*.38-.3*lane+.22*slope)*da;
+        const r=6.62+lane*8.13+uniform(-.94,1.12);
+        const clearing=sin(a*51+lane*1.14+axis*4);
+        if(!spire&&rng()<.10+.155*lane+.12*clearing+.23*lane*abs(u)/n){
+          if(clearing>.16&&lane<4){
+            const [x,,z]=world(a,seaEdge(a)+r,0);
+            crown(x-1.1,z,uniform(3.3,5.2));
+            crown(x+1.6,z-.9,uniform(6.1,9.8),true);
+          }
+          continue;
+        }
+        const levels=pick(lane?[1,1,2,2,2,3]:[1,2,2,3,3]);
+        house(a,r,levels,spire);
       }
     }
     for(let k=0;k<n;k++){
@@ -300,6 +319,7 @@ export function shoreline({tri,box,beam,rng}){
       const d=seaEdge(a),r=6+lane*5.2+1.84*sin(12*a+.46*lane),t=d+r;
       const [x,,z]=world(a,t,0),y=ground(x,z);
       const wild=noise(.058*x,.08*z)+.26*noise(.21*x,.24*z);
+      const orchard=noise(.026*x+.7,.044*z-5.4);
       const inTown=r<32&&coves.some(([b,n])=>abs(a-b)*d<(n*.5+1)*frontage);
       if(!inTown&&wild>-.62){
         const p=world(a,t-1.23,y+.24);
@@ -308,10 +328,11 @@ export function shoreline({tri,box,beam,rng}){
           quad('stone',foot(last),foot(p),p,last,{color:'#c7b99d'});
         }
         last=p;
-        const column=lane>2&&wild>.19;
-        const [u,,v]=world(a+uniform(-.003,.003),t+uniform(-.07,.5),0);
-        crown(u,v,column?uniform(2.87,4.58):uniform(1.37,2.76),column);
-        if(wild>.18)crown(x,z,uniform(1.31,2.12));
+        const column=lane>2&&wild>.34&&orchard>.04;
+        const [u,,v]=world(a+uniform(-.005,.005),t+uniform(-1.8,1.36),0);
+        if(orchard>-.24 || wild>.04)
+          crown(u,v,column?uniform(3.87,7.98):uniform(1.5,4.76),column);
+        if(wild>.18&&orchard>.15)crown(x,z,uniform(1.99,3.74));
       }else last=null;
       a+=uniform(2.14,3.38)/t;
     }

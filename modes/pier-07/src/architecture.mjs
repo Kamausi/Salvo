@@ -13,6 +13,13 @@ export const benchLights=[
   [ -5.01,1.86,-3.34,  1,.72,.47,  .98,1.47]
 ];
 
+// Positions of the downward facing lenses at the bottom of the shades.
+export const shopPendants=[-1.63,3.764,9.08].map(z=>[-7.26,3.061,z]);
+export const hallPendants=[-8.01,-4.14,-.4,3.37,7.154,11.11].map(z=>[7.75,5.34,z]);
+const archFace=4.5, armLength=.44;
+export const archLights=[-8.387,-.4,1.513,7.17,12.58]
+  .map(z=>[archFace-armLength,z===-.4?3.576:3.21,z]);
+
 export function architecture({ box, beam, tube, sign, tri, rng }) {
   const PI = Math.PI, X = PI / 2;
   const extent = { solid: true, bake: true };
@@ -69,7 +76,7 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
     }
   }
   function light(x,y,z,s) {
-    const cage=s>0, reach=cage ? .35 : .44;
+    const cage=s>0, reach=cage ? .35 : armLength;
     const at=(d,dy,dz=0)=>[x+s*d,y+dy,z+dz];
     const brass={color:'#b28b5e'},enamel={color:'#6a6459'};
     const center=at(reach,0);
@@ -722,11 +729,10 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
     const ironwork={color:'#a49781'};
     rod('metal',[4.392,3.718,-8.731],[4.392,3.718,12.893],.017,ironwork);
     for(let i=0;i<16;i++)part('rust',4.441,3.718,-8.506+1.417*i,.149,.068,.034);
-    for(const z of [-8.387,-.4,1.513,7.17,12.58]){
-      const y=z===-.4?3.576:3.21;
+    for(const [,y,z] of archLights){
       part('rust',4.424,3.718,z,.161,.122,.119);
       rod('metal',[4.423,3.718,z],[4.423,y+.256,z],.017,ironwork);
-      light(4.5,y,z,-1);
+      light(archFace,y,z,-1);
     }
   }
   function warehouse() {
@@ -772,7 +778,8 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
       part('roof',7.75+s*1.795,7.712,2,3.896,.199,22.61,{rot:[0,0,-s*.316],bake:true});
       part('wood',7.75+s*3.573,7.073,2,.128,.168,22.61,timber);
     }
-    for(const z of [-8.01,-4.14,-.4,3.37,7.154,11.11]){
+    for(const lens of hallPendants){
+      const [,,z]=lens;
       part('wood',7.75,6.792,z,5.85,.21,.175,timber);
       for(const s of [-1,1]){
         beam('wood',[7.75+s*2.91,6.787,z],[7.75,8.119,z],.138,timber);
@@ -780,17 +787,18 @@ export function architecture({ box, beam, tube, sign, tri, rng }) {
       }
       rod('metal',[7.75,6.809,z],[7.75,5.44,z],.015);
       rod('metal',[7.75,5.42,z],[7.75,5.5,z],.272,iron);
-      rod('plain',[7.75,5.34,z],[7.75,5.43,z],.153,warm);
+      rod('plain',lens,[7.75,5.43,z],.153,warm);
     }
   }
   function interiors(){
     part('stone',-7.3,.002,4.5,6.714,.014,16.31,{bake:true});
     part('stone',7.75,.002,2,5.86,.014,21.31,{bake:true});
     boatyard({box,beam,tube,tri,sign,rng},benchLights);
-    for(const z of [-1.63,3.764,9.08]){
+    for(const lens of shopPendants){
+      const [,,z]=lens;
       rod('metal',[-7.26,4.47,z],[-7.26,3.156,z],.016);
       rod('rust',[-7.26,3.089,z],[-7.26,3.199,z],.234);
-      rod('plain',[-7.26,3.061,z],[-7.26,3.104,z],.172,warm);
+      rod('plain',lens,[-7.26,3.104,z],.172,warm);
     }
     for (const [x,z] of [[-4.55,11.977],[-9.879,-2.814],[9.979,-7.59],[9.979,-6.25],[5.611,11.9],[5.611,10.65]]){
       part('wood',x,.602,z,1.03,1.196,1.145,{solid:true});

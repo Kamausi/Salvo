@@ -2,6 +2,9 @@
 // canopy and ironwork all sit on the same masonry as the collision shell.
 // All dimensions are metres. The two alleys face the upper town across
 // continuous stone parapets. There are no extra entrances through the boundary.
+const clockAxis=.32;
+export const loadingLights=[-1,1].map(side=>[clockAxis+side*1.855,3.061,12.521]);
+
 export function inland({box,tri,tube,beam,sign,rng}){
   const pi=Math.PI, iron='#574f48', soot='#332f29', cream='#e3d5b9';
   const part=(m,x,y,z,w,h,d,color,rot)=>box(m,[x,y,z],[w,h,d],{color,rot});
@@ -19,7 +22,7 @@ export function inland({box,tri,tube,beam,sign,rng}){
   }
   const front=facing((x,y,d)=>[x,y,13.28-d]);
   box('plaster',[0,3.7,13.58],[27,7.4,.6],{bake:true,solid:true});
-  const cx=.32;
+  const cx=clockAxis;
   function clock(){
     // Raised pediment and two courses of stone raking cornice.
     const top=[cx,8.93,13.09];
@@ -132,10 +135,10 @@ export function inland({box,tri,tube,beam,sign,rng}){
       beam('rust',[x,3.479,13.123],[x,3.247,11.956],.088);
       part('wood',x,3.273,13.017,.124,.657,.128);
       // A pair of enamel shades over the two door pockets.
-      const u=cx+s*1.855;
-      rod('metal',[u,3.16,12.521],[u,3.428,12.521],.022,iron);
-      rod('metal',[u,3.138,12.521],[u,3.207,12.521],.167,iron,9);
-      tube('plain',[u,3.061,12.521],[u,3.141,12.521],.086,{sides:9,emit:[4.7,2.08,.74]});
+      const fixture=loadingLights[s<0?0:1], [u,,z]=fixture;
+      rod('metal',[u,3.16,z],[u,3.428,z],.022,iron);
+      rod('metal',[u,3.138,z],[u,3.207,z],.167,iron,9);
+      tube('plain',fixture,[u,3.141,z],.086,{sides:9,emit:[4.7,2.08,.74]});
     }
   }
 

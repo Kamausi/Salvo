@@ -41,6 +41,8 @@ def run(args):
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.goto(f'http://127.0.0.1:{server.server_port}/?capture=1&w={width}&h={height}')
         page.wait_for_function('!!window.salvo',timeout=120000)
+        if errors:
+            raise RuntimeError(errors)
         for name,view in angles(args.turns):
             image=page.evaluate("""([view,width,height])=>{
               const [x,z,yaw,pitch]=view;

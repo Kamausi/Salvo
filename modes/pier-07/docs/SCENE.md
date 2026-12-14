@@ -23,6 +23,12 @@ The ten viewpoints and the turns between them live in `tools/walk.mjs`. The east
 
 After changing the layout, rebuild the plan with `node tools/walk.mjs`, refresh the images with `python3 tools/stills.py`, then run `python3 tools/review.py SALVO-Pier-07-Review.html`. The world test rejects a stale plan, a blocked stop or a broken return route. The standalone game excludes the review data.
 
+## Lighting at the thresholds
+
+The canopy lamps in `inland.mjs` and the arch lights and ceiling pendants in `architecture.mjs` share their positions with `surfaces.mjs`. The practical lights fade across the masonry thickness. The overhead shades cast down toward the walls, work surfaces and floor. The room masks approximate obstruction. Small objects cast no additional local shadows from these lights.
+
+The shoreline forms a separate ring of real terrain and buildings. A field of gullies breaks the terraces behind the promenade. The renderer projects cloud shading along the sun direction on the hills, then samples a thin layer of high humidity in four steps along distant view rays. The reflected views use the same world positions. This pass changes the scenery outside the lighting export and leaves the traced triangles unchanged.
+
 ## Where to edit
 
 | File under `src/` | Responsibility |
@@ -81,7 +87,7 @@ bash tools/bake.sh "$work/scene.txt" "$work/lightmap.bin" "$work/probes.bin" 16 
 1. `tools/scene.mjs` exports every mapped triangle plus triangles with at least one vertex satisfying both `abs(x) < 30` and `abs(z) < 32`. Distant scenery can therefore appear on screen without contributing indirect light. The exporter records a SHA-256 of the text input in `scene.json`.
 2. `tools/bake.sh` compiles `tools/bake.cpp` in a temporary directory. The tracer builds a four-way BVH, rasterizes chart receivers, and samples the sky, emissive geometry and bounced sunlight. The browser shades direct sunlight at the receiver using a filtered 2048 × 2048 depth map updated each frame to include the patrols. If changing time of day, match the direction in `engine.mjs` and strength in `surfaces.mjs` to the settings in `tools/bake.cpp`.
 3. `lightmap.bin` stores a 384 × 384 lower-left-origin RGB irradiance atlas. `probes.bin` stores a 12 × 4 × 17 grid at 2 m spacing from `[-11, 0.5, -19]`, X varying fastest. Each probe stores four RGB coefficients in order C0, Cx, Cy, Cz. Both files are headerless float32. The shader uses the atlas on mapped faces, evaluates the directional grid on nearby unmapped surfaces, and uses a sky approximation farther away.
-4. `bake.json` records the actual work. The static scene contains 309,610 triangles. Of those, 186,418 participate in the bake. The atlas has 81 charts, 83,615 mapped texels and 816 probes. At 768 samples this gives 64,843,008 primary paths. This count excludes subsequent bounce and visibility rays.
+4. `bake.json` records the actual work. The static scene contains 299,918 triangles. Of those, 186,418 participate in the bake. The atlas has 81 charts, 83,615 mapped texels and 816 probes. At 768 samples this gives 64,843,008 primary paths. This count excludes subsequent bounce and visibility rays.
 
 ## Verification and limits
 

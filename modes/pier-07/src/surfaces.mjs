@@ -1,7 +1,8 @@
 import {enamel} from './enamel.mjs';
 import {atmosphere,cloudLayer} from './daylight.mjs';
 import {seaSurface} from './water.mjs';
-import {benchLights} from './architecture.mjs';
+import {archLights,benchLights,shopPendants,hallPendants} from './architecture.mjs';
+import {loadingLights} from './inland.mjs';
 import {batchScene} from './batches.mjs';
 import {resource} from './resources.mjs';
 import * as T from '../vendor/three.module.min.js';
@@ -81,7 +82,14 @@ void main(){
   }
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`;
+// Shade locations are shared with the geometry generator. Split the rows by
+// room so a fixture never turns on as the camera crosses a distance boundary.
+const positions=row=>uniform(row.map(p=>new T.Vector3(...p)));
 const lightUniforms={
+  loadingLight:positions(loadingLights),
+  archLight:positions(archLights),
+  shopLight:positions(shopPendants),
+  hallLight:positions(hallPendants),
   benchPosition:{value:benchLights.map(([x,y,z,,,,,radius])=>new T.Vector4(x,y,z,radius))},
   benchColor:{value:benchLights.map(([,,,r,g,b,strength])=>new T.Vector3(r,g,b).multiplyScalar(strength))}
 };
@@ -97,6 +105,10 @@ uniform vec4 pavementBounds;
 uniform sampler3D grid;
 uniform mat4 sunClip,mirrorClip;
 uniform int reflecting;
+uniform vec3 loadingLight[${loadingLights.length}];
+uniform vec3 archLight[${archLights.length}];
+uniform vec3 shopLight[${shopPendants.length}];
+uniform vec3 hallLight[${hallPendants.length}];
 uniform vec4 benchPosition[${benchLights.length}];
 uniform vec3 benchColor[${benchLights.length}];
 in vec3 P,N,C,E;
@@ -137,6 +149,43 @@ vec3 lamp(vec3 p,vec3 n,vec3 loc){
   vec3 d=loc-p;float r=dot(d,d);
   return vec3(1.,.515,.155)*max(0.,dot(n,normalize(d)))*2.6*max(0.,1.-r*.096)/(.24+r);
 }
+// Cut off above the enamel shade. The cosine penumbra widens toward
+// the floor and the soft range limit keeps the edge of each pool invisible.
+vec3 pendant(vec3 n,vec3 lens,float power,float range){
+  vec3 d=lens-P;
+  float r2=dot(d,d);
+  vec3 l=d*inversesqrt(max(.0001,r2));
+  float shade=smoothstep(-.06,.46,l.y);
+  float fade=max(0.,1.-r2/(range*range));
+  float brdf=max(0.,dot(n,l));
+  return vec3(1.,.686,.394)*power*shade*brdf*fade*fade/(.2+r2);
+}
+vec3 practicals(vec3 n){
+  vec3 rgb=vec3(0.);
+  // Fade across the thickness of the masonry at open thresholds. A hard
+  // split here would draw a stripe on the continuous stone floor.
+  float west=smoothstep(-3.96,-3.6,P.x),east=smoothstep(4.5,4.86,P.x);
+  if(west>0. && east<1. && P.y<4.25){
+    rgb+=lamp(P,n,vec3(-3.25,3.04,6.83));
+    if(P.x>.7){
+      for(int i=0;i<${archLights.length};i++)rgb+=lamp(P,n,archLight[i]);
+    }
+    if(P.z>8.1){
+      for(int i=0;i<${loadingLights.length};i++)
+        rgb+=pendant(n,loadingLight[i],10.2,4.4);
+    }
+    rgb*=west*(1.-east)*(1.-smoothstep(3.69,4.25,P.y));
+  }
+  if(P.y<3.1 && west<1. && P.x> -10.9 && P.z> -4. && P.z<12.99){
+    float spill=(1.-west)*smoothstep(-4.,-3.64,P.z);
+    for(int i=0;i<${shopPendants.length};i++)rgb+=spill*pendant(n,shopLight[i],7.4,4.87);
+  }
+  if(P.y<5.4 && east>0. && P.x<10.9 && P.z> -9. && P.z<12.99){
+    float spill=east*smoothstep(-9.,-8.64,P.z);
+    for(int i=0;i<${hallPendants.length};i++)rgb+=spill*pendant(n,hallLight[i],9.4,7.45);
+  }
+  return rgb;
+}
 void main(){
   if((reflecting==1&&P.y<.035)||(reflecting==2&&P.y<-.621))discard;
   vec3 n=normalize(gl_FrontFacing?N:-N);
@@ -175,7 +224,7 @@ void main(){
       // marks foliage with more ambient occlusion toward the trunk.
       float twig=noise2(P.xy*vec2(3.3,2.)+P.z*1.65);
       float tuft=noise2(P.xy*vec2(1.6,.82)+P.z*.97+twig*.22);
-      base=C*(.26+tuft*.83+twig*.61)*(-V.x+.12)*(.68+.32*V.y);
+      base=C*(.24+tuft*.69+twig*.53)*(-V.x+.095)*(.66+.30*V.y);
       n=normalize(.48*n+vec3(.52*(twig-.5),.29+.48*(tuft-.5),.23));
     }else{
       // Continuous bedding planes run across adjacent crags. The transition
@@ -261,10 +310,21 @@ void main(){
     incoming+=vec3(.96,.89,.66)*visibility;
     ndl=.21+abs(dot(n,sunDir))*.92;
   }
+  // Cloud breaks on the far slopes. Project uphill toward the same sun
+  // for houses and scrub so the changes in light cross material seams.
+  if(dist>112.){
+    vec2 cloud=(P.xz-P.y*sunDir.xz/sunDir.y)*.016;
+    float openSky=noise2(cloud)+.24*noise2(cloud*3.74+.25);
+    float direct=smoothstep(.26,.79,openSky);
+    float coverage=smoothstep(112.,155.,dist);
+    incoming*=mix(1.,.38+.70*direct,coverage);
+    gi*=mix(1.,.76+.24*direct,coverage);
+  }
   vec3 illumination=gi+incoming*ndl;
   if(type==0 || type==4) illumination+=vec3(.29,.20,.115);
   if(type==0)base*=vec3(.83,.72,.82);
-  if(dist<27.)illumination+=lamp(P,n,vec3(-3.25,3.04,6.83))+lamp(P,n,vec3(4.1,3.38,1.65));
+  if(P.z> -12. && P.z<13.4 && abs(P.x)<11. && P.y<5.44)
+    illumination+=practicals(n);
   if(abs(P.x)>4. && P.y<5. && P.z>-6.){
     for(int i=0;i<${benchLights.length};i++){
       vec3 d=benchPosition[i].xyz-P;
@@ -303,7 +363,25 @@ void main(){
     float f=(.056+.82*pow(1.-nv,4.))*(wet*.93+.037*ground.r);
     rgb=mix(rgb,mirror,f);
   }
-  finalColor=vec4(air(rgb,-v,dist,P.y),1.);
+  rgb=air(rgb,-v,dist,P.y);
+  if(dist>228.){
+    // Moisture hanging in the saddle behind the town. Extinction accumulates
+    // along the view ray only in front of the surface, including in mirrors.
+    float path=min(dist-228.,122.);
+    float mist=0.;
+    for(int i=0;i<4;i++){
+      vec3 q=cameraPosition-v*(228.+path*(float(i)+.5)*.25);
+      vec2 cell=q.xz*.025+vec2(.64,3.72);
+      float fold=noise2(cell);
+      float wisp=noise2(q.xz*.096+q.y*.17+fold*2.);
+      float curl=noise2(q.xy*vec2(.32,.53)+wisp*2.);
+      float layer=(q.y-34.-14.*fold-6.5*wisp-1.7*curl)/3.36;
+      float pocket=noise2(q.xy*vec2(.038,.09)+.32*fold);
+      mist+=smoothstep(.43,.79,fold*.50+.18*wisp+.25*pocket+.07*curl)*exp(-layer*layer);
+    }
+    rgb=mix(rgb,vec3(.72,.78,.88),1.-exp(-.0041*path*mist));
+  }
+  finalColor=vec4(rgb,1.);
 }`;
 
 export function makeWorld(scene,data,U){
