@@ -27,6 +27,7 @@ const kit=vm.runInNewContext([
   between('function rng32(','let RND ='),
   ...['floorplan','owners','room-finish','vellara-gallery','vellara-keepsakes','vellara-tides','vellara-bellboard','vellara-coil'].map(env),
   `const MAPID=0,LAMPS=[];
+   function vellaraAlloy(){return 'metal';} // Tested by the clock check.
    function freightMaterial(key,w,h,paint){atlas(key,w,h,paint);BK[key]??=new Batch();}
    function inspect(room,level){
      const s=vellaraRoomLayout(room)[level];

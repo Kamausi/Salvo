@@ -219,6 +219,12 @@ function atmosphereSurface(sh){
       #include <fog_fragment>
     }
   `);
+  // Install the SALVO direct-light lobe after the backend declares its
+  // material inputs. Keep specialized leaf transmission on its own path.
+  sh.fragmentShader=sh.fragmentShader.replace('#include <shadowmap_pars_fragment>',`
+    #include <shadowmap_pars_fragment>
+    @@SALVO_INCLUDE:environment/old-town-brdf.glsl@@
+  `);
   atmosphereDepth(sh,true);
 }
 

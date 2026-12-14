@@ -1,3 +1,33 @@
+function vellaraAlloy(){
+  const alloy="vellaraClockwork";
+  // A shared tile of bruised gunmetal and lathe scratches. Material
+  // relief provides micro-normals and roughness as well as the colour.
+  freightMaterial(alloy,256,256,(g,w,h)=>{
+    const rand=rng32(1903),im=g.createImageData(w,h),d=im.data;
+    const grain=Float32Array.from({length:h},()=>rand()*15-8);
+    const stain=Float32Array.from({length:1024},()=>rand());
+    function cloud(x,y,n){
+      const a=x|0,b=y|0;
+      const row=j=>stain[(j&n)*32+(a&n)]*(1-x+a)+stain[(j&n)*32+((a+1)&n)]*(x-a);
+      return row(b)*(1-y+b)+row(b+1)*(y-b);
+    }
+    for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+      const pits=rand(),age=.58*cloud(x/32,y/32,7)+.42*cloud(x/8,y/8,31);
+      const oxide=Math.max(0,age+.14*pits-.66);
+      const tone=231+grain[y]+38*(pits-.5)-64*(age-.5)-(pits<.024?58:0);
+      d[i]=tone-242*oxide;d[i+1]=tone-100*oxide;d[i+2]=tone+42*oxide;d[i+3]=255;
+    }
+    g.putImageData(im,0,0);
+    for(let i=0;i<1200;i++){
+      g.fillStyle=i%3?"#43241642":"#fff8d582";
+      g.fillRect(rand()*w,rand()*h,1+rand()**3*37,.25+rand()*.65);
+    }
+  },.21,.51,.47,{roomLight:true});
+  MAT[alloy].envMap=MAT.metal.envMap||null;
+  MAT[alloy].envMapIntensity=.83;
+  return alloy;
+}
+
 // The lamp mesh, the patch traced offline and the warm pool on the floor
 // share a single mount. A missing beam leaves no residual light.
 function vellaraRafterPlan(room,storey){
@@ -622,32 +652,7 @@ const vellaraFurnishings=(()=>{
       const s=Math.min(size/1.43,(height-1.25)/1.26),axis=.61,high=level===2;
       const foot=((level?0:.017)-1.01)/s,head=(height-1.21)/s;
       const steel="#434039",oil="#201d19",edge="#f6d59a",verdigris="#51665c",cast="#996c42";
-      const alloy="vellaraClockwork";
-      // A shared tile of bruised gunmetal and lathe scratches. Material
-      // relief provides micro-normals and roughness as well as the colour.
-      freightMaterial(alloy,256,256,(g,w,h)=>{
-        const rand=rng32(1903),im=g.createImageData(w,h),d=im.data;
-        const grain=Float32Array.from({length:h},()=>rand()*15-8);
-        const stain=Float32Array.from({length:1024},()=>rand());
-        function cloud(x,y,n){
-          const a=x|0,b=y|0;
-          const row=j=>stain[(j&n)*32+(a&n)]*(1-x+a)+stain[(j&n)*32+((a+1)&n)]*(x-a);
-          return row(b)*(1-y+b)+row(b+1)*(y-b);
-        }
-        for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
-          const pits=rand(),age=.58*cloud(x/32,y/32,7)+.42*cloud(x/8,y/8,31);
-          const oxide=Math.max(0,age+.14*pits-.66);
-          const tone=231+grain[y]+38*(pits-.5)-64*(age-.5)-(pits<.024?58:0);
-          d[i]=tone-242*oxide;d[i+1]=tone-100*oxide;d[i+2]=tone+42*oxide;d[i+3]=255;
-        }
-        g.putImageData(im,0,0);
-        for(let i=0;i<1200;i++){
-          g.fillStyle=i%3?"#43241642":"#fff8d582";
-          g.fillRect(rand()*w,rand()*h,1+rand()**3*37,.25+rand()*.65);
-        }
-      },.21,.51,.47);
-      MAT[alloy].envMap=MAT.metal.envMap||null;
-      MAT[alloy].envMapIntensity=.83;
+      const alloy=vellaraAlloy();
       const strut=(x,y,z,w,h,d,c,a=0)=>block(x*s,y*s,z,w*s,h*s,d,c,alloy,a);
       const bolt=(x,y,z,r,c=steel)=>post(x*s,y*s,z,r*s,.009,c,"z",alloy);
       // Cache turned profiles in wall coordinates. The wall can contract

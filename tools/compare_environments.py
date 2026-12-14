@@ -484,7 +484,7 @@ function details(){
       'Eye (m)     '+vector(v.eye),'Target (m)  '+vector(v.target),
       'Post '+(v.post?'on':'off')+'   ·   Vehicles '+v.vehicles,
       'Full-size WebP  ·  Quality '+review.quality+'  ·  No image adjustments');
-  if(review.bounce)row('Fixed exposure '+v.exposure,'768 samples per texel · 4,096 probes',
+  if(review.bounce)row('Fixed exposure '+v.exposure,'768 samples per texel and probe',
       'Both views retain direct sunlight, sky visibility and emitters.');
   [pair.old,pair.new].forEach((frame,i)=>{
     const build=review.builds[i];

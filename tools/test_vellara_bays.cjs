@@ -127,7 +127,7 @@ const ctx=vm.createContext({
 vm.runInContext([
   part('function rng32(','function fbox('),
   part('const fpoint =','@@SALVO_INCLUDE:environment/floorplan.js'),
-  ...['floorplan','owners','room-finish','stairs','landmarks','terminal','facades'].map(env),
+  ...['floorplan','owners','room-finish','stairs','landmarks','terminal','facades','vellara-roofs'].map(env),
   part('function roofFor(','@@SALVO_INCLUDE:environment/landmarks'),
   part('function house(b,','// ---------- props built'),
   part('function townContent(boxes)','for (const b of boxes) {')+'}',
@@ -139,7 +139,7 @@ vm.runInContext([
 ].join('\n'),ctx);
 // Do not build the rest of the world. Keep roomFront, dressBay and the
 // decorative bay code intact, including RNG draws for omitted decorations.
-for(const name of ['buildRoom','rivieraShell','rivieraSteeple','valeGarden','valeGeraniums','valeBlossom'])
+for(const name of ['vellaraRoof','buildRoom','rivieraShell','rivieraSteeple','valeGarden','valeGeraniums','valeBlossom'])
   ctx[name]=noop;
 // A second settlement may have populated the shared material cache first.
 const probe={cx:1,cz:1};

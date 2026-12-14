@@ -104,5 +104,6 @@ function vellaraTowerBay(room,s,wall){
     }
   });
   s.dressing.push({f,u,w:1.04});
+  if(level===2)s.dressing.push({f,u:u-.84,w:.46});
   return true;
 }

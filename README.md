@@ -10,6 +10,24 @@ SALVO is a first-person shooter you can play offline in a browser with WebGL 2.
 
 **Looking for native source?** The [complete v52 project](versions/salvo-v52/) includes the [C++ simulation](versions/salvo-v52/sim.cpp), [match server](versions/salvo-v52/server/), [Rust services](versions/salvo-v52/services/) and [Salvo Script](versions/salvo-v52/salvoscript.js). See [how to run v52 separately](#salvo-v52-source).
 
+### Walk Old Town with a body camera
+
+Open **SALVO-Old-Town-Walk.html** from the [offline package](https://github.com/Kamausi/Salvo/actions/workflows/webpack.yml) or build it locally. The file includes the scene, textures, lighting, sound and movement simulation. It runs in a WebGL 2 browser without a server or account.
+
+```sh
+python3 tools/build_old_town_walk.py --out dist/SALVO-Old-Town-Walk.html
+```
+
+Start by the clock. Walk up to the gears, look down at the runner, then turn toward the tide ledger. The chart and the rooftops across the street are part of the same 3D scene. Exposure adapts as you turn. The separate walk keeps the match clock stopped and leaves your profile alone.
+
+| Clock room | Across the landing |
+| --- | --- |
+| ![Sun on the roofs beside the gears](docs/visual-targets/frames/vellara-walk-clock.webp) | ![View back to the weather ledger](docs/visual-targets/frames/vellara-walk-charts.webp) |
+
+Use **WASD** to walk, **Shift** to hurry, and the mouse, drag or arrow keys to look. **M** toggles the steady camera. **Esc** pauses. On touchscreens, drag on the left to move and the right to look.
+
+**1** takes you to the stairs, **2** to the bell board, **3** to the tide chart, **4** to the square, **5** to a bedroom and **6** to the clock. The shortcuts to upper floors use the actual stair routes. [How the lighting works and how to repeat the captures](docs/visual-targets/README.md#old-town-body-camera).
+
 ### Upstairs in Vellara Old Town
 
 Start a new local match and take the stairs above **Market Street**. Someone has left an open case beside the bed. A blue shirt hangs over the brass catches. Look up at the seams of the wallpaper, then turn toward the window and find the pale square where a photograph used to hang.

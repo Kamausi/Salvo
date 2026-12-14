@@ -4,6 +4,12 @@
 
 **Decision for Old Town — hold for visual work.** A passing traversal test establishes that a player can get through the building. A passing collapse test establishes the sequence of events and their physical effects. Neither is visual approval. Keep this district active until a walk of the current build covers both directions of approach, both gates, courtyards, upper floors and interiors, in dry weather and rain. Compare each of the 29 stops against its paired waterfront still and art reference. Review the 18 collapse frames separately. Record the build, views with defects, a retest after fixes and the visual decision. Leave outstanding hardware checks open.
 
+### Old Town at standing height
+
+Start the [free walk](../README.md#walk-old-town-with-a-body-camera) in the west clock room. Look for a seam in the brass highlights while turning past the window. Check the stone at arm’s length and the contact between the shoes and the runner. Walk down both flights and back. At the tide chart turn 180° without moving your feet. Check that the trim stays readable and the passage stays clear in the reverse shot.
+
+The [eight fixed cameras](../tools/tower_walk.py) cover both towers in Classic. The separate walk measures exposure over time. Compare the five-bounce bake with the zero-bounce control before judging the grade. Recheck the rooftops through both windows and the illuminated floor patch by the eastern stair. Keep the visual review open for changes in daylight after destruction, distant scenery and performance on target hardware.
+
 ### Bedrooms above the shops
 
 | Well Street, facing the headboard | Little Square, looking toward the case |

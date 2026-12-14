@@ -3,20 +3,20 @@
 function vellaraCoil(f,u,floor,east){
   const r=rng32(east?715251:715252),tau=Math.PI*2,m=east?-1:1;
   const put=(mat,g,x,h,z,c,o)=>fput(mat,g,f,u+x,floor+h,z,c,o);
-  const oak="valeTimber",h=2.147,turn={rx:tau/4};
+  const oak="valeTimber",metal=vellaraAlloy(),h=2.147,turn={rx:tau/4};
   fbox(oak,f,u,floor+h,.014,.095,.27,.019,"#865534",{tu:.68});
   fbox("wood",f,u,floor+h,.023,.079,.252,.006,"#704725",{tu:.75});
   for(const side of [-1,1]){
     const y=h+.106*side;
-    put("metal",new THREE.CylinderGeometry(.015,.016,.004,12),0,y,.027,"#49392e",turn);
-    put("metal",new THREE.CylinderGeometry(.007,.01,.008,6),0,y,.031,"#946341",turn);
+    put(metal,new THREE.CylinderGeometry(.015,.016,.004,12),0,y,.027,"#49392e",turn);
+    put(metal,new THREE.CylinderGeometry(.007,.01,.008,6),0,y,.031,"#946341",turn);
   }
   // The turned lip keeps the last wrap on the peg. A dark iron ferrule
   // and end grain interrupt the more polished sides of the neck.
   const profile=[[.04,.024],[.04,.027],[.034,.03],[.034,.114],[.045,.119],
     [.046,.129],[.042,.134],[.032,.135],[.032,.133],[.001,.133]];
   put(oak,new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),20),0,h,0,"#bd8250",turn);
-  put("metal",new THREE.CylinderGeometry(.0464,.0464,.006,20,true),0,h,.124,"#6c5138",turn);
+  put(metal,new THREE.CylinderGeometry(.0464,.0464,.006,20,true),0,h,.124,"#6c5138",turn);
   put("wood",new THREE.CylinderGeometry(.0318,.032,.006,20),0,h,.131,"#946039",turn);
 
   // Three raised crowns and recessed, shaded seams per cross section.

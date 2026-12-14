@@ -36,6 +36,41 @@ class Transport(unittest.TestCase):
         self.assertEqual([128,128,128,255],pixel(offset+PROBES-1))
         self.assertEqual(len(image),4*(GROUND+2*PROBES))
 
+    def test_gallery_layout_keeps_both_height_axes_and_neutral_moments(self):
+        west, east = (bytearray(8**3*48) for _ in range(2))
+        # Deliberately choose a different floor and Z for each tower.
+        for tower, x, y, z in [(west, 7, 4, 2), (east, 0, 2, 7)]:
+            p = x+8*(y+8*z)
+            rgb = (.5,.25,.125) if tower is west else (.25,.125,.5)
+            values = (*rgb,-1,-1,-1,.75,.75,.75,0,0,0)
+            struct.pack_into('<12f', tower, 48*p, *(v*math.pi for v in values))
+        field = gi.pack_towers([west, east], self.sky)
+        gi.mask_probes(field, ground=0)
+        self.assertEqual(len(field), 4*128*16)
+        self.assertEqual(field[:4], bytes(4))
+        self.assertEqual(field[4096:4100], bytes([128,128,128,255]))
+        for x, z, rgb in [(7+8*4, 2, [64,32,16]), (64+8*2, 7, [32,16,64])]:
+            i = 4*(x+128*z)
+            self.assertEqual(field[i:i+4], bytes(rgb+[255]))
+            self.assertEqual(field[i+4096:i+4100], bytes([32,200,128,255]))
+        for invalid in ([west], [west[:-48], east]):
+            with self.assertRaises(ValueError):
+                gi.pack_towers(invalid, self.sky)
+
+    def test_gallery_metadata_and_support(self):
+        manifest = json.loads((OUT/'manifest.json').read_text())
+        self.assertIn('  towers:', bindings(manifest))
+        field = (OUT/gi.TOWER_FILE).read_bytes()
+        meta = manifest['vellara']['towers']
+        self.assertEqual(meta, gi.tower_record(field, gi.BOUNCES))
+        self.assertEqual(meta['paths'], 2*8**3*768)
+        for side, center in enumerate((20, -20)):
+            self.assertEqual(meta['origins'][side], [-1.575, 6.62, center-1.575])
+            for level in range(8):
+                values = [field[4*(x+8*level+64*side+128*z)+3]
+                          for x in range(8) for z in range(8)]
+                self.assertGreater(sum(w == 255 for w in values), 32)
+
     def test_reject_invalid_bake(self):
         with self.assertRaises(ValueError):
             pack(self.ground[4:],self.sh,self.sky)
@@ -135,11 +170,20 @@ class BounceControl(unittest.TestCase):
             gi.mask_probes(field)
             (dest/'vellara.rgba').write_bytes(field)
             meta.update(bounces=0, sha256=gi.digest(field))
+            tower = bytearray((OUT/gi.TOWER_FILE).read_bytes())
+            original_tower = b64encode(tower)
+            probe = next(i for i in range(0, 4096, 4) if tower[i+3])
+            tower[probe:probe+3] = bytes(3)
+            gi.mask_probes(tower, ground=0)
+            (dest/gi.TOWER_FILE).write_bytes(tower)
+            meta['towers'] = gi.tower_record(tower, 0)
             (dest/'bindings.js').write_text(bindings({'vellara':meta}))
             manifest = dest/'manifest.json'
             manifest.write_text(json.dumps({'vellara':meta}))
             field[index+3] = 255
-            self.assertEqual(control(b'a'+original+b'b', dest), b'a'+b64encode(field)+b'b')
+            tower[probe+3] = 255
+            source = original+b':'+original_tower
+            self.assertEqual(control(source, dest), b64encode(field)+b':'+b64encode(tower))
             with self.assertRaises(ValueError):
                 gi.verify(dest)  # A control cannot pass shipping verification.
             for source in (b'', original+original):
@@ -150,7 +194,7 @@ class BounceControl(unittest.TestCase):
                                ('bvhNodes', meta['bvhNodes']+1)]:
                 manifest.write_text(json.dumps({'vellara':dict(meta, **{key:value})}))
                 with self.subTest(field=key), self.assertRaises(ValueError):
-                    control(original, dest)
+                    control(source, dest)
 
 
 if __name__=='__main__':

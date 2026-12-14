@@ -98,11 +98,38 @@ Use the level key in place of `vellara` for another Classic location. For Sublev
 
 `tools/export_lighting.js` traverses the actual Classic level once after the seeded geometry and surface maps have loaded. It exports opaque, stationary world triangles near the play area, tinting their albedo by sampled linear texture color. The atlas uses the flat native floor, avoiding coincident layers of pavement. Cutouts, instances, breakable parts, small trim and moving objects are omitted. The tracer handles skylight and indirect sunlight. The game still draws the direct sun, real-time shadows, rain and the planar reflection. In rain, the indirect contribution is reduced.
 
-The same BVH tracer as [Pier 07](../../modes/pier-07/tools/bake.cpp) reads an optional seven-line environment file. In order it supplies lattice counts, origin, spacing, sun direction, sun intensity in linear RGB, horizon and zenith. Defaults keep the separate Pier 07 bake unchanged. Each Classic bake uses 768 samples and five diffuse bounces, for 15,728,640 primary paths. The 128 × 128 horizontal irradiance map occupies the first 128 rows of a 128 × 192 linear RGBA8 texture. Rows 128–159 store four 32 × 32 probe slices at 0.5, 3, 5.5 and 8 m. Rows 160–191 store the signed first-order luminance moments. RGB is measured relative to the upward open sky integral. The shader blends bilinearly within each slice and between neighboring heights, deflecting the lookup away from walls. The result modulates the existing indirect diffuse term on textured opaque surfaces.
+The same BVH tracer as [Pier 07](../../modes/pier-07/tools/bake.cpp) reads an optional seven-line environment file. In order it supplies lattice counts, origin, spacing, sun direction, sun intensity in linear RGB, horizon and zenith. Defaults keep the separate Pier 07 bake unchanged. Each district base uses 768 samples and up to five diffuse bounces, for 15,728,640 primary paths. The 128 × 128 horizontal irradiance map occupies the first 128 rows of a 128 × 208 linear RGBA8 texture. Rows 128–159 store four 32 × 32 probe slices. Ferro places them at 0.5, 3, 5.5 and 8 m. Rows 160–191 store the signed first-order luminance moments. RGB is measured relative to the upward open sky integral. The shader blends bilinearly within each slice and between neighboring heights, deflecting the lookup away from walls. The result modulates the existing indirect diffuse term on textured opaque surfaces.
 
 Old Town samples light at heights of 0.5, 2.2, 3.9 and 5.6 m. A 3 m plane would cut through several decks. The renderer reads the vertical spacing from the bake record, discounts zero-energy probes in masonry and lets the sky take over above the grid.
 
-Only the current level's 96 KiB atlas is decoded. The [manifest](../../src/assets/environment/lighting/manifest.json) records which levels have a bake, the mesh and output hashes, solar parameters and receiver counts. A level without a bake uses the existing ambient term. These are coarse probes. Expect less precise darkness near narrow openings than in the dedicated waterfront scene, which has per-face charts. Canvas texture rasterization and compiler floating-point differences may affect data hashes across machines.
+Rows 192–199 hold two 8 × 8 × 8 fields of RGB irradiance for the upper bell chambers. Rows 200–207 hold their signed moments. Heights range from 6.62 to 9.07 m. Each extra volume uses 45 cm spacing horizontally and 35 cm vertically. The shader biases a sample 11.5 cm along the surface normal and fades to the district at the shell. Alpha marks valid samples so masonry cannot drag down the result. The towers add 786,432 paths, for 16,515,072 stored paths across Old Town.
+
+The sampler occupies 104 KiB, including 8 KiB reserved for both towers. The [manifest](../../src/assets/environment/lighting/manifest.json) records which levels have a bake, the mesh and output hashes, solar parameters and receiver counts. A level without a bake uses the existing ambient term. These are coarse probes. Expect less precise darkness near narrow openings than in the dedicated waterfront scene, which has per-face charts. Canvas texture rasterization and compiler floating-point differences may affect data hashes across machines.
+
+### Old Town body camera
+
+**Reference study.** The [interior of Giotto’s tower](https://commons.wikimedia.org/wiki/File:Florence,_Italy,_Inside_Giotto%27s_Bell_Tower.jpg) gives the scale of a narrow landing. Compare the [worn treads and cool window light](https://commons.wikimedia.org/wiki/File:Campanile_di_giotto,_scalini_inetrni.JPG) with the [warm stair fixtures](https://commons.wikimedia.org/wiki/File:Campanile_di_santa_maria_del_fiore,_interno.JPG). The [bronze at the opening](https://commons.wikimedia.org/wiki/File:Interior_of_Giotto%27s_Bell_Tower-3.jpg) has a dusty body and a much brighter lip. Use those differences to judge metal, stone and the transition outdoors. These photographs informed the design. The walk draws its own geometry and materials.
+
+**On the GPU.** Three.js r187 supplies scene transforms, cameras, buffers and WebGL 2. [Vellara’s direct response](../../src/environment/old-town-brdf.glsl) uses a rough diffuse lobe and height-correlated Smith GGX on participating opaque materials. Nine shadow comparisons filter the cached sun map. High quality applies depth-based ambient occlusion and a [ten-step single-scattering pass](../../src/environment/airlight.glsl) before bloom. Sun visibility changes along the camera ray. Rain keeps the mist but drops the shafts. Eligible planar reflections use half-float color if the device supports it.
+
+**Under motion.** The walk uses the native movement predictor and a 1.62 m standing camera. Distance drives stride. A separate walk model reuses the civilian leather boots, fits trouser folds between the hips and ankles and samples the native floor boxes under the heel and toe. The steady option removes camera roll, stride motion, vertical lag and optical distortion. The [meter](../../src/environment/exposure.glsl) averages log luminance over 135 weighted samples before bloom. It moves faster into sunlight than into shade and resets at each new location. Two alternating one-pixel targets store gain in two channels so small changes accumulate on RGBA8 as well as RGBA16F. The final pass grades and tone maps to sRGB. Fixed-exposure inspection and gameplay do not use this meter.
+
+**Repeat the review.** Install the [capture tools](#capture-protocol). Use a fresh output directory. The browser check steps only the walk’s animation callback, sends movement and mouse input and saves the WebGL drawing buffer. It leaves the camera and shaders in control of the image. Keep focus on the browser for pointer lock. The resulting images validate resolution and framing. They cannot measure live frame rate.
+
+```sh
+work=$(mktemp -d)
+python3 tools/build_old_town_walk.py --out "$work/Old-Town.html"
+node tools/test_old_town_walk.cjs . "$work/Old-Town.html"
+node tools/test_walk_feet.cjs
+node tools/test_vellara_roofs.cjs
+node tools/test_tower_probes.cjs
+python3 tools/test_walk_exposure.py
+python3 tools/test_walk_browser.py "$work/Old-Town.html" --width 3840 --out "$work/walk"
+python3 tools/tower_walk.py capture "$work/towers" --source
+python3 tools/tower_walk.py report "$work/towers"
+```
+
+For a [diffuse-only comparison](../studio-stack.md#bounced-light-review), keep the camera, sun, weather, occupancy and exposure identical between lighting bakes. For an art comparison, run `tower_walk.py capture` with `--entry` pointing at the previous Classic HTML. Supply the two output directories to `tower_walk.py compare`. Static irradiance still represents the original structure after a collapse. The dry, solo walk does not simulate matches or destruction.
 
 ## Vellara Old Town district and collapse reviews
 

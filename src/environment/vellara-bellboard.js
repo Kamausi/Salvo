@@ -59,7 +59,7 @@ function vellaraBellPaper(g){
 
 function vellaraBellBoard(f,u,floor,east){
   const r=rng32(east?4177:7071),sign=east?-1:1,pi=Math.PI;
-  const oak="valeTimber",metal="metal",walnut=east?"#995e36":"#815238";
+  const oak="valeTimber",metal=vellaraAlloy(),walnut=east?"#995e36":"#815238";
   const gold="#e5b86d",brass="#ad7944",iron="#504639",black="#39291f";
   const put=(m,g,x,h,z,c,o)=>fput(m,g,f,u+x,floor+h,z,c,o);
   const bar=(x,h,z,w,b,d,c,m=oak,o)=>fbox(m,f,u+x,floor+h,z,w,b,d,c,{tu:.71,...o});

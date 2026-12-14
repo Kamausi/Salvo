@@ -26,6 +26,13 @@ MARKS = (
 )
 
 
+# Walk to the tide station in each tower above the main district lattice.
+TOWERS = (
+    ('West Bell Tower', 24, 2, -.86, 18.69, -.99, 20.06, -.87, 7.99, 21.75),
+    ('East Bell Tower', 25, 2, .86, -18.69, .99, -20.06, .87, 7.99, -21.75),
+)
+
+
 def control(source, reference):
     gi.verify(gi.OUT)
     gi.verify(reference, 0)
@@ -34,17 +41,24 @@ def control(source, reference):
     for field in ('atlas', 'sceneSha256', 'environment', 'triangles', 'bvhNodes', 'samples', 'paths'):
         if before[field] != after[field]:
             raise ValueError('Control and shipping bake differ in '+field)
-    path = 'vellara.rgba'
-    production = (gi.OUT/path).read_bytes()
-    field = bytearray((reference/path).read_bytes())
-    gi.mask_probes(field, production)
-    original, replacement = b64encode(production), b64encode(field)
-    if source.count(original) != 1 or replacement == original:
-        raise ValueError("Expected a unique, distinct Vellara light field")
-    return source.replace(original, replacement)
+    if ('towers' in before) != ('towers' in after):
+        raise ValueError('Control and shipping bake disagree on tower coverage')
+    fields = [('vellara.rgba', gi.GROUND)]
+    if 'towers' in after:
+        fields.append((gi.TOWER_FILE, 0))
+    for path, ground in fields:
+        production = (gi.OUT/path).read_bytes()
+        field = bytearray((reference/path).read_bytes())
+        gi.mask_probes(field, production, ground=ground)
+        original, replacement = b64encode(production), b64encode(field)
+        if source.count(original) != 1 or replacement == original:
+            raise ValueError("Expected a unique, distinct Vellara light field in "+path)
+        source = source.replace(original, replacement)
+    return source
 
 
-def review(scene, out, width, threads):
+def review(scene, out, width, threads, *, towers=False):
+    marks = TOWERS if towers else MARKS
     out.mkdir(exist_ok=True, parents=True)
     reference = out/'reference'
     if not (reference/'manifest.json').exists():
@@ -54,6 +68,8 @@ def review(scene, out, width, threads):
     if (env != record['environment'] or
             gi.digest((scene/'vellara.scene').read_bytes()) != record['sceneSha256']):
         raise ValueError("Changed scene. Export both bakes again into a fresh directory.")
+    if towers and 'towers' not in record:
+        raise ValueError('Rebuild the reference with upper tower probes')
     source = bundle.build(str(gi.ROOT/'src'))
     with tempfile.TemporaryDirectory() as scratch:
         entry = Path(scratch)/'index.html'
@@ -61,12 +77,12 @@ def review(scene, out, width, threads):
             entry.write_bytes(html)
             args = [sys.executable, str(gi.ROOT/'tools/test_environments.py'), str(entry),
                     '--map', 'vellara', '--tier', '3', '--width', str(width), '--height',
-                    str(width*9//16), '--fov', '52', '--out', str(out/title)]
-            for _, *pose in MARKS:
-                args.extend(('--view', *map(str, pose)))
+                    str(width*9//16), '--fov', '54' if towers else '52', '--out', str(out/title)]
+            for _, *pose in marks:
+                args.extend(('--room' if towers else '--view', *map(str, pose)))
             subprocess.run(args, check=True)
     viewer.build(out/'zero', out/'five', out/'bounce.html', walk=True,
-                 labels=[m[0] for m in MARKS], bounce=True)
+                 labels=[m[0] for m in marks], bounce=True)
 
 
 if __name__ == '__main__':
@@ -75,5 +91,6 @@ if __name__ == '__main__':
     cli.add_argument('out', type=Path, help='Separate output directory for the reference bake and captures')
     cli.add_argument('--width', type=int, choices=(960, 1280, 1920, 3840), default=1920)
     cli.add_argument('--threads', type=int, default=3)
+    cli.add_argument('--towers', action='store_true', help='Inspect the upper galleries of both bell towers')
     args = cli.parse_args()
-    review(args.scene, args.out, args.width, args.threads)
+    review(args.scene, args.out, args.width, args.threads, towers=args.towers)

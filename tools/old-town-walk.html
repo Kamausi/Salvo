@@ -1,0 +1,73 @@
+<script>
+const walkMemory = Object.freeze({getItem(){return null},setItem(){},removeItem(){}});
+</script>
+<style>
+body > :not(#view,#walkGate,#walkPause,#walkStick,#fatal) { display:none !important }
+#view { touch-action:none; cursor:grab }
+#view:active { cursor:grabbing }
+#walkGate {
+  position:fixed; inset:0; z-index:6; display:flex; flex-direction:column;
+  align-items:flex-start; justify-content:safe flex-end; overflow:auto; touch-action:pan-y;
+  padding:max(28px,6vh) max(24px,6vw); color:#fff8e7;
+  background:linear-gradient(90deg,rgba(7,18,21,.64),transparent 85%),
+             linear-gradient(0deg,rgba(8,20,23,.9),rgba(8,20,23,.16) 54%,transparent);
+  text-shadow:0 2px 12px rgba(0,0,0,.52);
+}
+#walkGate > * { flex-shrink:0 }
+#walkGate header { display:flex; align-items:center; gap:12px; font:500 12px var(--f-mono); letter-spacing:.22em; text-transform:uppercase; color:#f2cf94 }
+#walkGate h1 { margin:.08em 0 .27em -.045em; font:normal clamp(58px,min(11vw,15vh),148px)/1 Georgia,"Times New Roman",serif; letter-spacing:-.055em }
+#walkGate p { margin:18px 0 0; font:400 14px/1.65 var(--f-body); color:#f3ebdb }
+#walkGate button,#walkPause { cursor:pointer; border:0; background:none; color:inherit; font:500 14px var(--f-body); padding:0; border-radius:0; text-shadow:inherit; touch-action:manipulation }
+#walkGate button:focus-visible,#walkPause:focus-visible { outline:2px solid white; outline-offset:4px }
+#walkGate #walkEnter { background:#ebcf99; color:#182327; padding:0 22px; min-height:51px; min-width:201px; display:flex; align-items:center; justify-content:space-between; gap:32px; text-shadow:none; font-weight:700 }
+#walkGate #walkEnter:hover:enabled { background:#ffe5b7 }
+#walkGate #walkEnter:disabled { cursor:progress; opacity:.75 }
+#walkGate nav { display:flex; flex-wrap:wrap; gap:0 21px; border-top:1px solid #ffe9c24a; margin-top:22px; padding-top:8px }
+#walkGate nav button,#walkGate #walkMotion { min-height:40px }
+#walkGate button b { color:#e7c692; font:500 12px var(--f-mono); margin-right:.5em }
+#walkGate nav button:hover,#walkGate nav button[aria-current],#walkGate #walkMotion:hover { color:#f4cb88 }
+#walkGate #walkMotion { margin-left:15px; font-size:13px }
+#walkActions { display:flex; align-items:center; flex-wrap:wrap; gap:4px }
+#walkPause { position:fixed; top:max(14px,env(safe-area-inset-top)); right:max(14px,env(safe-area-inset-right)); background:#0006; color:white; width:44px; height:44px; z-index:5; border-radius:50% }
+#walkStick { position:fixed; pointer-events:none; border-radius:50%; border:1px solid #fff9; background:#0002; width:96px; height:96px; margin:-48px; z-index:5 }
+#walkStick div { position:absolute; top:32px; left:32px; width:30px; height:30px; border-radius:50%; background:#fffc }
+#walkGate .walkTouch { display:none }
+@media (pointer:coarse) {
+  #walkGate .walkTouch { display:block }
+  #walkGate .walkDesktop,#walkGate b { display:none }
+  #walkGate nav button { min-height:44px }
+}
+@media (max-height:510px), (max-width:480px) {
+  #walkGate { padding:max(16px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left)) }
+  #walkGate h1 { font-size:56px; margin-bottom:.18em }
+  #walkGate p,#walkGate nav { margin-top:8px; font-size:13px }
+  #walkGate #walkMotion { margin-left:0 }
+  #walkActions { gap:4px 15px }
+}
+</style>
+<section id="walkGate" aria-labelledby="walkTitle">
+  <header><svg width="30" height="30" viewBox="-16 -16 32 32" aria-hidden="true" fill="currentColor">
+    <circle r="10" stroke="currentColor" fill="none"/><path d="M0-16 2-2 14 0 2 2 0 16-2 2-14 0-2-2Z"/>
+    <path d="M-7-7 7 7 M-7 7 7-7" stroke="currentColor"/>
+  </svg>Salvo &nbsp; / &nbsp; Vellara</header>
+  <h1 id="walkTitle">Old Town</h1>
+  <div id="walkActions">
+    <button id="walkEnter" type="button" disabled>
+      <span id="walkAction" aria-live="polite">Loading…</span>
+      <svg aria-hidden="true" width="26" height="14" viewBox="0 0 26 14"><path d="M0 7h24m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+    </button>
+    <button id="walkMotion" type="button" aria-pressed="false"><b>M</b><span id="walkMotionState">Steady camera off</span></button>
+  </div>
+  <p class="walkDesktop">WASD to walk · Shift to hurry · Mouse or drag to look · Esc to pause</p>
+  <p class="walkTouch">Drag on the left to walk and on the right to look around.</p>
+  <nav id="walkPlaces" aria-label="Choose a starting point" hidden>
+    <button type="button"><b>1</b>Stairs</button>
+    <button type="button"><b>2</b>Bell board</button>
+    <button type="button"><b>3</b>Tide chart</button>
+    <button type="button"><b>4</b>Square</button>
+    <button type="button"><b>5</b>Bedroom</button>
+    <button type="button"><b>6</b>Clock room</button>
+  </nav>
+</section>
+<button id="walkPause" type="button" aria-label="Pause walk" hidden>❚❚</button>
+<div id="walkStick" aria-hidden="true" hidden><div></div></div>

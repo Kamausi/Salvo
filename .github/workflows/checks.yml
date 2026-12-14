@@ -56,6 +56,12 @@ jobs:
       - run: node tools/test_arcade_pipes.cjs
       - run: node tools/test_vellara_clock.cjs
       - run: node tools/test_vellara_galleries.cjs
+      - run: node tools/test_reflection_precision.cjs
+      - run: node tools/test_tower_probes.cjs
+      - run: node tools/test_old_town_walk.cjs
+      - run: node tools/test_walk_feet.cjs
+      - run: node tools/test_vellara_roofs.cjs
+      - run: python3 -m unittest discover -s tools -p test_tower_walk.py
       - run: node tools/test_vellara_glaze.cjs
       - run: node tools/test_vellara_damp.cjs
       - run: node tools/test_vellara_orchard.cjs

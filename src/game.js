@@ -701,6 +701,8 @@ function gableRoof(x0, x1, z0, z1, y, alongX, rise, ov, wallCol, roofMat = "roof
   else box(roofMat, 0.26, 0.14, a1 - a0, bm, y + rise + 0.04, (a0 + a1) / 2, roofMat === "roof" ? "#c9c0b8" : roofCol, { tu: 2 });
 }
 
+@@SALVO_INCLUDE:environment/vellara-roofs.js@@
+
 function roofFor(b, S, ridgeX, room) {
   const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, h = b.h;
   if (S.roof === "pyramid") {
@@ -717,6 +719,7 @@ function roofFor(b, S, ridgeX, room) {
     return;
   }
   box("stone", w + 0.34, 0.26, d + 0.34, cx, h + 0.02, cz, S.cornice, { tu: 2 });
+  if (MAPID===0) return vellaraRoof(b,S,vellaraRoofPlan(b,RND));
   box("plaster", w - 0.2, 0.02, d - 0.2, cx, h + 0.16, cz, "#b9b0a2", { tu: 3 });
   for (let k = 0; k < 2; k++) { const chx = b.x0 + 0.8 + RND() * (w - 1.6), chz = b.z0 + 0.8 + RND() * (d - 1.6); box("plaster", 0.6, 1.1, 0.6, chx, h + 0.55, chz, S.wall, { tu: 3 }); box("stone", 0.76, 0.1, 0.76, chx, h + 1.12, chz, S.stone); }
   if (RND() < 0.6) put("metal", new THREE.CylinderGeometry(0.45, 0.45, 0.9, 12), b.x0 + 1 + RND() * (w - 2), h + 0.6, b.z0 + 1 + RND() * (d - 2), "#c9c9c2");
@@ -4358,7 +4361,7 @@ function tankShotFx(F, o) {
     const composite=shader(COMPOSE_FS,{...depthBindings(),tAO:{value:null},
       uInvProjection:ao.uniforms.uInvProjection,uAirWorld:{value:new THREE.Matrix4()},
       uAirShadow:{value:new THREE.Matrix4()},uAirSun:{value:new THREE.Vector3()},
-      tAirShadow:{value:null},uAirMode:{value:0}});
+      tAirShadow:{value:null},uAirMode:{value:0},uOldTown:{value:false}});
     composite.transparent=true;composite.blending=THREE.CustomBlending;composite.blendEquation=THREE.AddEquation;
     composite.blendSrc=THREE.OneFactor;composite.blendDst=THREE.SrcAlphaFactor;
     composite.blendSrcAlpha=THREE.ZeroFactor;composite.blendDstAlpha=THREE.OneFactor;
@@ -4446,12 +4449,13 @@ function tankShotFx(F, o) {
         renderer.autoClear=auto;renderer.setClearColor(clear,clearAlpha);renderer.setRenderTarget(target);renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);
       }
     }
-    function composeWorld(target,airSun,shadow,wet=false){
+    function composeWorld(target,airSun,shadow,wet=false,oldTown=false){
       if(!valid||disposed)return false;
       // Reuse the shadow map from this world draw. The viewmodel has its
       // own projection and is drawn only after the air and AO composite.
       const u=composite.uniforms;
       const tex=airSun&&!wet&&renderer.shadowMap.enabled&&shadow?.map?.depthTexture;
+      u.uOldTown.value=oldTown;
       u.uAirMode.value=!airSun?0:wet?-1:tex?2:1;
       u.tAirShadow.value=tex||null;
       if(airSun){
@@ -4481,7 +4485,7 @@ function tankShotFx(F, o) {
     return Object.freeze({capture,composeWorld,puffMaterial,reset,dispose,
       setEnabled(value){if(disposed)return false;const next=!!value;if(next===enabled)return enabled;enabled=next;faulted=false;if(!enabled){releaseTargets();clearSceneCache();lastReason='disabled';}return enabled;},
       stats:()=>({enabled,ready:valid,reason:lastReason,scale,width:w,height:h,fullWidth:fullW,fullHeight:fullH,targets:depth?3:0,
-        estimatedAttachmentBytes:depth?w*h*16:0,memoryEstimate:true,aoSamples:8,blurTaps:5,airMode:valid?composite.uniforms.uAirMode.value:0,fullscreenPasses:fullscreenDraws,
+        estimatedAttachmentBytes:depth?w*h*16:0,memoryEstimate:true,aoSamples:8,blurTaps:5,oldTownAir:valid&&composite.uniforms.uOldTown.value,airMode:valid?composite.uniforms.uAirMode.value:0,fullscreenPasses:fullscreenDraws,
         worldDepthDraws:draws,extraDraws:draws+fullscreenDraws,materialVariants:owned.length,materialCapacity:maxMaterials,objectCapacity:maxObjects,
         excludedNonOccluders:excluded,captures,failures,faulted,sourceFarMetres:sourceFar,captureFarMetres:captureFar,maxDistanceMetres:maxDistance,
         horizonExcludedEstimate:horizonExcluded,horizonUnknownBounds:horizonUnknown,softHorizonFadeMetres:2}),
@@ -14192,12 +14196,30 @@ const POST = (() => {
   const finiteScene = `
     bool validSample(vec3 c){return !(any(isnan(c)) || any(isinf(c)));}
   `;
-  const pre = mk(`${finiteScene}uniform sampler2D tSrc; uniform vec2 uHp; uniform float uExp, uThr; varying vec2 vUv;
-    vec3 tap(vec2 o) { vec3 c = texture2D(tSrc, vUv + o).rgb * uExp;
+  // Keep fixed exposure for gameplay, photo mode and the lighting tests.
+  // Only the freely moving inspection camera reads the live meter.
+  // Encode the two gain digits identically on half-float and byte targets.
+  // A single byte would stop adapting long before convergence at 60 Hz.
+  const gainCodec=`
+    float readGain(sampler2D tex){
+      return 2.*dot(round(texture2D(tex,vec2(.5)).rg*255.),vec2(1./255.,1./65025.));
+    }
+  `;
+  const metering=mk(`${finiteScene}${gainCodec}
+    @@SALVO_INCLUDE:environment/exposure.glsl@@
+  `,{tLinear:{value:null},tHistory:{value:null},uContinuous:{value:false},uInterval:{value:0}});
+  const meterParams={tGain:{value:null},uAdaptive:{value:false}};
+  const meteredGain=`${gainCodec}
+    uniform sampler2D tGain;
+    uniform bool uAdaptive;
+    float cameraGain(){return uAdaptive?readGain(tGain):1.;}
+  `;
+  const pre = mk(`${finiteScene}${meteredGain}uniform sampler2D tSrc; uniform vec2 uHp; uniform float uExp, uThr; varying vec2 vUv;
+    vec3 tap(vec2 o,float exposure) { vec3 c = texture2D(tSrc, vUv + o).rgb * exposure;
       if(!validSample(c))return vec3(0.);
       float b = max(c.r, max(c.g, c.b)); float k = clamp(b - uThr, 0.0, 1.5); return c * (k * k / (1.5 * max(b, 1e-4) + 1e-4)); }
-    void main() { gl_FragColor = vec4((tap(vec2(-uHp.x, -uHp.y)) + tap(vec2(uHp.x, -uHp.y)) + tap(vec2(-uHp.x, uHp.y)) + tap(uHp)) * 0.25, 1.0); }`,
-    { tSrc: { value: null }, uHp: { value: new THREE.Vector2() }, uExp: { value: 1 }, uThr: { value: 1.4 } });
+    void main() { float e=uExp*cameraGain(); gl_FragColor = vec4((tap(vec2(-uHp.x, -uHp.y),e) + tap(vec2(uHp.x, -uHp.y),e) + tap(vec2(-uHp.x, uHp.y),e) + tap(uHp,e)) * 0.25, 1.0); }`,
+    { tSrc: { value: null }, uHp: { value: new THREE.Vector2() }, uExp: { value: 1 }, uThr: { value: 1.4 },...meterParams });
   const down = mk(`uniform sampler2D tSrc; uniform vec2 uHp; varying vec2 vUv;
     void main() { vec3 s = texture2D(tSrc, vUv).rgb * 4.0 + texture2D(tSrc, vUv - uHp).rgb + texture2D(tSrc, vUv + uHp).rgb + texture2D(tSrc, vUv + vec2(uHp.x, -uHp.y)).rgb + texture2D(tSrc, vUv - vec2(uHp.x, -uHp.y)).rgb; gl_FragColor = vec4(s / 8.0, 1.0); }`,
     { tSrc: { value: null }, uHp: { value: new THREE.Vector2() } });
@@ -14205,27 +14227,33 @@ const POST = (() => {
     void main() { vec2 h = uHp; vec3 s = texture2D(tSrc, vUv + vec2(-h.x * 2.0, 0.0)).rgb + texture2D(tSrc, vUv + vec2(-h.x, h.y)).rgb * 2.0 + texture2D(tSrc, vUv + vec2(0.0, h.y * 2.0)).rgb + texture2D(tSrc, vUv + vec2(h.x, h.y)).rgb * 2.0
       + texture2D(tSrc, vUv + vec2(h.x * 2.0, 0.0)).rgb + texture2D(tSrc, vUv + vec2(h.x, -h.y)).rgb * 2.0 + texture2D(tSrc, vUv + vec2(0.0, -h.y * 2.0)).rgb + texture2D(tSrc, vUv + vec2(-h.x, -h.y)).rgb * 2.0; gl_FragColor = vec4(s / 12.0, 1.0); }`,
     { tSrc: { value: null }, uHp: { value: new THREE.Vector2() } }, true);
-  const fin = mk(`${finiteScene}uniform sampler2D tHdr, tBloom; uniform float uExp, uBloom, uTime, uVig, uGrain, uCA; uniform vec2 uRes; varying vec2 vUv;
+  const fin = mk(`${finiteScene}${meteredGain}uniform sampler2D tHdr, tBloom; uniform float uBarrel; uniform float uExp, uBloom, uTime, uVig, uGrain, uCA; uniform vec2 uRes; varying vec2 vUv;
     vec3 RRTAndODTFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
-    vec3 aces(vec3 c) {
+    vec3 aces(vec3 c,float gain) {
       const mat3 I = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
       const mat3 O = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
-      c *= uExp / 0.6; c = I * c; c = RRTAndODTFit(c); c = O * c; return clamp(c, 0.0, 1.0); }
+      c *= gain / 0.6; c = I * c; c = RRTAndODTFit(c); c = O * c; return clamp(c, 0.0, 1.0); }
     vec3 toSRGB(vec3 c) { return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 d = vUv - 0.5; vec3 c;
-      if (uCA > 0.0) { vec2 o = d * dot(d, d) * uCA; c = vec3(texture2D(tHdr, vUv + o).r, texture2D(tHdr, vUv).g, texture2D(tHdr, vUv - o).b); } else c = texture2D(tHdr, vUv).rgb;
+      float gain=uExp*cameraGain();
+      // Weak barrel distortion, corrected for non-square camera frames.
+      // Constrain all sample positions to the source image.
+      vec2 aspect=d*uRes;
+      float r2=4.*dot(aspect,aspect)/dot(uRes,uRes);
+      vec2 sensor=.5+d*(1.-uBarrel*(1.-r2));
+      if (uCA > 0.0) { vec2 o = d * dot(d, d) * uCA; c = vec3(texture2D(tHdr, sensor + o).r, texture2D(tHdr, sensor).g, texture2D(tHdr, sensor - o).b); } else c = texture2D(tHdr, sensor).rgb;
       if(!validSample(c)){
         // This path is cold. A neighbouring healthy texel preserves the
         // local surface colour while retaining the normal lighting pass.
         vec2 stepUV=vec2(2.)/uRes;
-        c=texture2D(tHdr,vUv+vec2(stepUV.x,0.)).rgb;
-        if(!validSample(c))c=texture2D(tHdr,vUv-vec2(0.,stepUV.y)).rgb;
+        c=texture2D(tHdr,sensor+vec2(stepUV.x,0.)).rgb;
+        if(!validSample(c))c=texture2D(tHdr,sensor-vec2(0.,stepUV.y)).rgb;
         if(!validSample(c))c=vec3(.18);
       }
-      c += texture2D(tBloom, vUv).rgb * uBloom / max(uExp, 0.05);
-      c = aces(c);
+      c += texture2D(tBloom, sensor).rgb * uBloom / max(gain, 0.05);
+      c = aces(c,gain);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       // Preserve detail in pale surfaces and keep saturated paint from
       // clipping to a primary colour in full sun.
@@ -14239,11 +14267,40 @@ const POST = (() => {
       c += (hash(vUv * uRes + fract(uTime) * 61.0) - 0.5) * uGrain;
       gl_FragColor = vec4(c, 1.0);
     }`,
-    { tHdr: { value: null }, tBloom: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.018 }, uCA: { value: 0.0 }, uRes: { value: new THREE.Vector2() } });
+    { ...meterParams, uBarrel:{value:0}, tHdr: { value: null }, tBloom: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.018 }, uCA: { value: 0.0 }, uRes: { value: new THREE.Vector2() } });
   let main=null,w=0,h=0,prevTM=THREE.ACESFilmicToneMapping,t=0,profile=null,prevTarget=null,prevAuto=true,inFrame=false;
   const lv=[],dbs=new THREE.Vector2();let NL=5;
   const capabilities={webgl2:true,colorBufferFloat:hdr,maxSamples:renderer.getContext().getParameter(renderer.getContext().MAX_SAMPLES),maxTextureSize:renderer.capabilities.maxTextureSize};
-  function dispose(){if(main)main.dispose();main=null;for(const r of lv)r.dispose();lv.length=0;profile=null;w=h=0;}
+  const meters=[];
+  let lastGain=-1;
+  function resetMeter(){
+    lastGain=-1;
+    meterParams.uAdaptive.value=false;
+    meterParams.tGain.value=null;
+    metering.uniforms.tHistory.value=metering.uniforms.tLinear.value=null;
+  }
+  function meterFrame(dt){
+    const active=STATE==='walk'&&MAPID===0;
+    fin.uniforms.uBarrel.value=active&&!document.documentElement.hasAttribute('data-walk-steady')?.052:0;
+    if(!active){if(lastGain>=0)resetMeter();return;}
+    if(!meters.length){
+      for(let i=0;i<2;i++)meters.push(new THREE.WebGLRenderTarget(1,1,opt));
+    }
+    const next=lastGain===0?1:0,u=metering.uniforms;
+    u.uInterval.value=Number.isFinite(dt)?Math.min(.2,Math.max(0,dt)):0;
+    u.uContinuous.value=lastGain>=0;
+    u.tLinear.value=main.texture;
+    u.tHistory.value=lastGain<0?main.texture:meters[lastGain].texture;
+    quad.material=metering;renderer.setRenderTarget(meters[next]);renderer.render(sc,cam);
+    meterParams.tGain.value=meters[next].texture;
+    meterParams.uAdaptive.value=true;
+    lastGain=next;
+  }
+  function dispose(){
+    resetMeter();
+    for(const target of meters)target.dispose();
+    meters.length=0;
+    if(main)main.dispose();main=null;for(const r of lv)r.dispose();lv.length=0;profile=null;w=h=0;}
   function restore(){if(!inFrame)return;renderer.toneMapping=prevTM;renderer.autoClear=prevAuto;renderer.setRenderTarget(prevTarget);inFrame=false;}
   function ensure(){
     renderer.getDrawingBufferSize(dbs);
@@ -14262,14 +14319,17 @@ const POST = (() => {
   const pass = (m, src, dst, hpFrom) => { quad.material = m; m.uniforms.tSrc.value = src.texture; m.uniforms.uHp.value.set(0.5 / hpFrom.width, 0.5 / hpFrom.height); renderer.setRenderTarget(dst); renderer.render(sc, cam); };
   return {
     on(){const enabled=!!(Q&&Q.post)&&CFG.post!==0;if(!enabled&&main)dispose();return enabled;},
-    stats:()=>profile?{...profile,allocated:true}:{allocated:false,targetCount:0,estimatedAttachmentBytes:0},
-    target:()=>main,restore,dispose,
+    stats:()=>profile?{...profile,allocated:true,metering:lastGain>=0,
+      targetCount:profile.targetCount+meters.length,postDraws:profile.postDraws+Number(lastGain>=0),
+      estimatedAttachmentBytes:profile.estimatedAttachmentBytes+meters.length*profile.profile.colorBytes}:{allocated:false,targetCount:0,estimatedAttachmentBytes:0},
+    target:()=>main,restore,dispose,resetMeter,
     begin(){ensure();prevTM=renderer.toneMapping;prevTarget=renderer.getRenderTarget();prevAuto=renderer.autoClear;inFrame=true;renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(main);},
     end(dt) {
       try{
       t += Number.isFinite(dt)?Math.max(0,Math.min(.25,dt)):0;
       const exp = renderer.toneMappingExposure;
       // bloom: bright pass at half size, down the chain, then back up adding each level in
+      meterFrame(dt);
       pre.uniforms.uExp.value = exp; pass(pre, main, lv[0], main);
       const ac = renderer.autoClear; renderer.autoClear = false;
       for (let k = 1; k < NL; k++) { renderer.setRenderTarget(lv[k]); renderer.clear(); pass(down, lv[k - 1], lv[k], lv[k - 1]); }
@@ -14323,7 +14383,7 @@ function frameRest(dt, now) {
   DEPTH_FX.capture(scene,camera);
   renderer.clear();
   renderer.render(scene, camera);
-  DEPTH_FX.composeWorld(renderer.getRenderTarget(),MAPID===1?SUN:null,sun.shadow,WEATHER===1);
+  DEPTH_FX.composeWorld(renderer.getRenderTarget(),MAPID===1||MAPID===0?SUN:null,sun.shadow,WEATHER===1,MAPID===0);
   if (STATE === "play" && vm.visible) { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   if (usePost) POST.end(dt);
   }finally{if(usePost)POST.restore();DIAG.gpu.end();}

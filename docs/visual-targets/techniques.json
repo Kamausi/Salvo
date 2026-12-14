@@ -79,13 +79,14 @@
           "classic": "open",
           "pier": "present",
           "sublevel": "open",
-          "notes": "Directional irradiance samples are available inside the bake extents. Check transitions to fallback ambient.",
+          "notes": "Check sky transitions at roof height and in both tower windows. The Old Town gallery probes carry signed first moments and validity masks. Recheck static transport after a collapse.",
           "sources": [
             "src/assets/environment/lighting/manifest.json",
             "src/environment/indirect.js",
             "modes/pier-07/tools/bake.cpp",
             "modes/pier-07/src/surfaces.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "tools/bake_environments.py"
           ],
           "overrides": {
             "vellara": "present",
@@ -97,12 +98,13 @@
           "classic": "open",
           "pier": "present",
           "sublevel": "open",
-          "notes": "Classic blends four height bands over a 32 by 32 grid. Pier interpolates a 12 by 4 by 17 field.",
+          "notes": "Classic blends four 32 × 32 height bands. Old Town also blends two 8 × 8 × 8 fields into the upper clock rooms. Pier interpolates a 12 × 4 × 17 field.",
           "sources": [
             "src/assets/environment/lighting/manifest.json",
             "src/environment/indirect.js",
             "modes/pier-07/src/surfaces.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "tools/test_tower_probes.cjs"
           ],
           "overrides": {
             "vellara": "present",
@@ -668,11 +670,12 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "open",
-          "notes": "Classic enables Three PCFSoftShadowMap. Pier filters nine comparison results with separable weights.",
+          "notes": "Classic uses PCF. In Old Town, participating opaque materials use nine comparison lookups for a weighted 5 × 5 penumbra. Pier filters nine comparison results with separable weights.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/surfaces.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/old-town-brdf.glsl"
           ]
         },
         {
@@ -1697,12 +1700,14 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Three standard materials use GGX. Pier computes a distribution, masking approximation and view-angle reflectance.",
+          "notes": "Old Town combines its own GGX distribution, correlated Smith visibility, Schlick reflectance and rough diffuse response on participating opaque materials. Other Classic surfaces use Three. Pier computes its own direct response.",
           "sources": [
             "src/vendor/three-r187.js",
             "src/game.js",
             "modes/pier-07/src/surfaces.mjs",
-            "src/modes/sublevel-five/environment.js"
+            "src/modes/sublevel-five/environment.js",
+            "src/environment/old-town-brdf.glsl",
+            "src/environment/atmosphere.js"
           ]
         },
         {
@@ -2457,7 +2462,7 @@
           "classic": "open",
           "pier": "present",
           "sublevel": "partial",
-          "notes": "Pier marches single-scattering mist. Ferro High combines analytic extinction with six sun-visibility samples in clear weather when shadows are available. Sublevel uses beam meshes.",
+          "notes": "Pier marches single scattering. Old Town and Ferro High integrate height fog and sample lit sections along the camera ray in clear weather. Check mist at doorways and transitions to distant fog. Sublevel uses authored beams.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/post.mjs",
@@ -2467,7 +2472,8 @@
             "tools/test_environments.py"
           ],
           "overrides": {
-            "ferro": "present"
+            "ferro": "present",
+            "vellara": "present"
           }
         },
         {
@@ -2487,7 +2493,7 @@
           "classic": "open",
           "pier": "present",
           "sublevel": "partial",
-          "notes": "Pier and dry Ferro High sample sun shadow depth along the view. Ferro marches up to 46 metres with valid post depth and shadows. Rain keeps the veil only. Sublevel uses moon beams.",
+          "notes": "Pier and dry Classic High in Old Town and Ferro sample sun shadows along the view ray. Old Town uses ten strata and forward scattering. Ferro samples six. Rain keeps the veil only. Sublevel uses authored beams.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/post.mjs",
@@ -2496,7 +2502,8 @@
             "tools/test_environments.py"
           ],
           "overrides": {
-            "ferro": "present"
+            "ferro": "present",
+            "vellara": "present"
           }
         },
         {
@@ -3164,13 +3171,15 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "open",
-          "notes": "Classic and Pier use linear HDR where supported. Pier separately offers extended display output behind capability checks.",
+          "notes": "Classic supports linear half-float scene color and bloom. Old Town uses the same range for eligible planar mirrors on float-capable devices. Classic resolves to sRGB. Pier offers optional extended display output.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/engine.mjs",
             "modes/pier-07/src/post.mjs",
             "modes/pier-07/src/hdr.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "src/environment/river.js",
+            "tools/test_reflection_precision.cjs"
           ]
         },
         {
@@ -3257,13 +3266,18 @@
           "classic": "open",
           "pier": "present",
           "sublevel": "open",
-          "notes": "Pier meters luminance and adapts WebGL exposure. Its optional HDR compositor uses static exposure. Classic sets exposure per theme.",
+          "notes": "The separate Old Town walk meters scene luminance before bloom and resets on relocation. Match and camera comparisons keep fixed theme exposure. Pier adapts WebGL exposure and uses fixed exposure for optional HDR output.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/post.mjs",
             "modes/pier-07/src/hdr.mjs",
-            "src/modes/sublevel-five/game.js"
-          ]
+            "src/modes/sublevel-five/game.js",
+            "src/environment/exposure.glsl",
+            "tools/test_walk_exposure.py"
+          ],
+          "overrides": {
+            "vellara": "partial"
+          }
         },
         {
           "name": "EV100 Exposure",
@@ -3416,13 +3430,18 @@
           "classic": "open",
           "pier": "present",
           "sublevel": "open",
-          "notes": "Pier WebGL applies radial lens warping. Check HUD alignment on wide displays and compare optional HDR.",
+          "notes": "The Old Town walk applies radial distortion in the final pass. Compare the same vertical lines with steady mode on. Match view is unchanged. Pier WebGL also applies radial lens warping.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/post.mjs",
             "modes/pier-07/src/hdr.mjs",
-            "src/modes/sublevel-five/game.js"
-          ]
+            "src/modes/sublevel-five/game.js",
+            "tools/old-town-walk.js",
+            "tools/test_walk_exposure.py"
+          ],
+          "overrides": {
+            "vellara": "partial"
+          }
         },
         {
           "name": "Sharpening",
@@ -4285,11 +4304,13 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Inspect posture smoothing, landing recovery and downed sway independently of raw look response.",
+          "notes": "Old Town walking camera motion follows distance, landing velocity and lateral acceleration. Check the steady setting on both flights and the stop against a wall. Review the separate match stance and downed sway.",
           "sources": [
             "src/game.js",
             "modes/pier-07/src/play.mjs",
-            "src/modes/sublevel-five/game.js"
+            "src/modes/sublevel-five/game.js",
+            "tools/old-town-walk.js",
+            "tools/test_old_town_walk.cjs"
           ]
         },
         {

@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 from math import isfinite, pi
 import os
+import shutil
 from pathlib import Path
 import struct
 import subprocess
@@ -16,6 +17,13 @@ WIDTH, GRID, LEVELS = 128, 32, 4
 SPP, BOUNCES = 768, 5
 GROUND = WIDTH**2
 PROBES = GRID*GRID*LEVELS
+# Two local 8³ volumes start just above the second tower landings. The
+# district grid still stops at 5.6 m, below the deck at 6.4 m.
+TOWER_N = 8
+TOWER_ORIGINS = [[-1.575, 6.62, 18.425], [-1.575, 6.62, -21.575]]
+TOWER_STEP = [.45, .35, .45]
+TOWER_PROBES = len(TOWER_ORIGINS)*TOWER_N**3
+TOWER_FILE = 'vellara-towers.rgba'
 LUMA = (.2126, .7152, .0722)
 
 
@@ -23,6 +31,19 @@ def pack(irradiance, coefficients, sky):
     """Pack linear daylight ratios as RGB8, biased signed moment vectors as RGB8."""
     if len(irradiance) != 12*GROUND or len(coefficients) != 48*PROBES:
         raise ValueError('Unexpected lightmap or probe grid size')
+    return _pack(irradiance, coefficients, sky)
+
+
+def pack_towers(fields, sky):
+    """Place west then east in each row. The tracer emits X, then Y, then Z."""
+    stride = TOWER_N**2*48
+    if len(fields) != len(TOWER_ORIGINS) or any(len(f) != TOWER_N*stride for f in fields):
+        raise ValueError('Unexpected gallery probe layout')
+    both = b''.join(f[z:z+stride] for z in range(0,TOWER_N*stride,stride) for f in fields)
+    return _pack(b'', both, sky)
+
+
+def _pack(irradiance, coefficients, sky):
     # Cosine integral of a linear horizon-to-zenith gradient.
     reference = [pi*(h+2*z)/3 for h,z in zip(sky[-2], sky[-1])]
     if len(reference) != 3 or not all(0 < c < 100 for c in reference):
@@ -36,7 +57,6 @@ def pack(irradiance, coefficients, sky):
         atlas.append(255)
     for rgb in struct.iter_unpack('<3f', irradiance):
         store((x/r for x,r in zip(rgb,reference)),128)
-    # Each height slice occupies a 32x32 square. Four sit side by side.
     # Retain RGB ambient and luminance-weighted first-order SH direction.
     points = list(struct.iter_unpack('<12f', coefficients))
     for directional in (False,True):
@@ -49,18 +69,19 @@ def pack(irradiance, coefficients, sky):
     return atlas
 
 
-def mask_probes(field, occupancy=None):
+def mask_probes(field, occupancy=None, *, ground=GROUND):
     """Weight missing Vellara samples before upload, with neutral SH moments.
 
     A reference run can see completely black rooms. Reuse the production
     mask there so the set of interpolated neighbours stays constant.
     """
-    for i in range(4*GROUND, 4*(GROUND+PROBES), 4):
+    moments = (len(field) - 4*ground)//2
+    for i in range(4*ground, 4*ground+moments, 4):
         valid = bool(occupancy[i+3]) if occupancy is not None else any(field[i:i+3])
         field[i+3] = 255 if valid else 0
         if not valid:
             field[i:i+3] = bytes(3)
-            j = i+4*PROBES
+            j = i+moments
             field[j:j+3] = bytes([128]*3)
 
 
@@ -79,7 +100,15 @@ def bindings(manifest):
             raise ValueError('Invalid vertical light probe spacing for '+key)
         levels[i] = [origin, step]
         rows.append(f"  {i}: '@@SALVO_ASSET:assets/environment/lighting/{key}.rgba@@',\n")
+    if 'towers' in manifest.get('vellara', {}):
+        rows.append(f"  towers: '@@SALVO_ASSET:assets/environment/lighting/{TOWER_FILE}@@',\n")
     return "{\n"+''.join(rows)+"  probeY: "+json.dumps(levels)+"\n}\n"
+
+
+def tower_record(field, bounces):
+    return dict(atlas=[WIDTH, 2*TOWER_N], grid=[TOWER_N]*3, origins=TOWER_ORIGINS,
+                step=TOWER_STEP, probes=TOWER_PROBES, samples=SPP, bounces=bounces,
+                paths=SPP*TOWER_PROBES, sha256=digest(field))
 
 
 def verify(dest, bounces=BOUNCES):
@@ -88,6 +117,7 @@ def verify(dest, bounces=BOUNCES):
         raise ValueError('Level order changed')
     if (dest/'bindings.js').read_text()!=bindings(manifest):
         raise ValueError('Stale light atlas bindings')
+    total = 0
     for key, meta in manifest.items():
         atlas = (dest/(key+'.rgba')).read_bytes()
         expected = dict(atlas=WIDTH,texels=GROUND,probes=PROBES,samples=SPP,
@@ -105,7 +135,45 @@ def verify(dest, bounces=BOUNCES):
         red=atlas[:GROUND*4:4]
         if max(red)-min(red)<30 or meta['triangles']<128:
             raise ValueError('No usable lighting variation on '+key)
-    print('Verified',len(manifest),'GI atlases,',len(manifest)*SPP*(GROUND+PROBES),'primary paths')
+        total += meta['paths']
+        if 'towers' in meta:
+            field = (dest/TOWER_FILE).read_bytes()
+            if (key != 'vellara' or len(field) != 8*TOWER_PROBES or
+                    meta['towers'] != tower_record(field, bounces)):
+                raise ValueError('Stale or incomplete tower lighting')
+            check = bytearray(field)
+            check[3::4] = bytes([255])*(2*TOWER_PROBES)
+            mask_probes(check, ground=0)
+            if field != check:
+                raise ValueError('Bad tower lighting weights')
+            total += meta['towers']['paths']
+    print('Verified', len(manifest), 'districts,', total, 'stored primary paths')
+
+
+def bake_towers(program, scene, config, meta, threads):
+    # Keep every triangle and its order. Only the district ground receiver
+    # resolution changes. The single throwaway ground texel is not packed.
+    work = program.parent
+    local = work/'tower.scene'
+    with scene.open('rb') as src, local.open('wb') as out:
+        _, count = src.readline().split()
+        out.write(b'1 '+count+b'\n')
+        shutil.copyfileobj(src, out)
+    env, light, sh = (work/name for name in ('tower.env','ignored','tower.sh'))
+    fields = []
+    for origin in TOWER_ORIGINS:
+        lattice = [[TOWER_N]*3, origin, TOWER_STEP, *config[3:]]
+        env.write_text(''.join(' '.join(map(str, row))+'\n' for row in lattice))
+        result = subprocess.run([program, local, light, sh, str(SPP), str(meta['bounces']),
+                                 str(threads), env], stdout=subprocess.PIPE, check=True)
+        run = json.loads(result.stdout)
+        if (run['probes'] != TOWER_N**3 or run['texels'] != 1 or
+                any(run[k] != meta[k] for k in ('triangles','bvhNodes','samples','bounces'))):
+            raise ValueError('Tower and district transport disagree')
+        fields.append(sh.read_bytes())
+    atlas = pack_towers(fields, config)
+    mask_probes(atlas, ground=0)
+    return atlas
 
 
 def bake(source, dest, maps, threads, *, reference=False):
@@ -138,6 +206,9 @@ def bake(source, dest, maps, threads, *, reference=False):
             atlas=pack(light.read_bytes(),sh.read_bytes(),config)
             if key=='vellara':
                 mask_probes(atlas)
+                towers = bake_towers(program, scene, config, meta, threads)
+                meta['towers'] = tower_record(towers, bounces)
+                (dest/TOWER_FILE).write_bytes(towers)
             manifest[key]=dict(meta,sceneSha256=digest(scene.read_bytes()),
                                environment=config,sha256=digest(atlas))
             (dest/(key+'.rgba')).write_bytes(atlas)

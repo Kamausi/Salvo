@@ -79,7 +79,9 @@ python3 tools/bundle.py
 
 Open `$work/light/bounce.html` offline. Press **G** to alternate between zero and five diffuse bounces, **S** to split the view and the arrow keys to walk the five stops. These shortcuts belong to the review file. The game keeps its regular controls.
 
-Both runs trace the same 16,384 ground texels and 4,096 directional probes at 768 samples each. The control keeps the sky, occlusion, visible emitters and real-time sunlight. The five-bounce bake defines interpolation weights for **both** runs. A dark but valid indoor probe must keep its weight when diffuse bounces are disabled. The script rejects stale scene or sky data and mismatched exposure, camera, render settings or draw counts. It substitutes the control atlas only in a temporary build. Full-size PNGs and their capture manifests stay beside the self-contained WebP viewer.
+Both runs trace the same 16,384 ground texels, 4,096 district probes and 1,024 tower probes at 768 samples each. The control keeps the sky, occlusion, visible emitters and real-time sunlight. The five-bounce bake defines interpolation weights for **both** runs. A dark but valid indoor probe must keep its weight when diffuse bounces are disabled. The script rejects stale scene or sky data and mismatched exposure, camera, render settings or draw counts. It substitutes the control atlas only in a temporary build. Full-size PNGs and their capture manifests stay beside the self-contained WebP viewer.
+
+Use `python3 tools/bounce_review.py "$work/scene" "$work/towers" --towers --width 1920` for the upper galleries. The same C++ BVH code resolves the two additional volumes using the exported opaque triangles, skylight and sun. See [the walk checks](visual-targets/README.md#old-town-body-camera) for the live camera and the fixed controls.
 
 ### Environment tools
 

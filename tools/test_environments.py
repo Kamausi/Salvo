@@ -250,14 +250,23 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze,idle])=>{
   }
   const air=typeof DEPTH_FX!=='undefined'?DEPTH_FX.stats():{};
   if(air.airMode!==undefined){
-    const inYard=MAPID===1&&CFG.gfx===3&&qLevel===3&&POST.on();
-    const mode=inYard?(WEATHER?-1:renderer.shadowMap.enabled&&sun.shadow.map?.depthTexture?2:1):0;
+    const high=CFG.gfx===3&&qLevel===3&&POST.on();
+    // Archived builds only expose airMode and only march the yard.
+    const local=MAPID===0&&air.oldTownAir!==undefined;
+    if(local&&air.oldTownAir!==high)throw Error('Missing Old Town air composite');
+    const mode=(local||MAPID===1)&&high?(WEATHER?-1:renderer.shadowMap.enabled&&sun.shadow.map?.depthTexture?2:1):0;
     if(air.airMode!==mode)throw Error('Unexpected atmosphere '+JSON.stringify(air));
   }
   const png=canvas.toDataURL('image/png');
   const error=gl.getError();
   const hasMirror=typeof activeMapReflection!=='undefined' && !!activeMapReflection;
   const planar=hasMirror && activeMapReflection.ready.value ? activeMapReflection.texture.value.image.width : 0;
+  const hdr=POST.on()&&POST.target().texture.type===THREE.HalfFloatType;
+  const planarHDR=!!planar&&activeMapReflection.texture.value.type===THREE.HalfFloatType;
+  if(hasMirror&&activeMapReflection.colorType!==undefined&&planar){
+    const half=MAPID===0&&renderer.extensions.has('EXT_color_buffer_float');
+    if(planarHDR!==half)throw Error('Unexpected planar reflection precision');
+  }
   if(typeof pavement==='function'){
     const expected=MAPID===0||MAPID===1||MAPID===6||(!!WEATHER&&MAPID===4);
     if(expected!==hasMirror)throw Error('Invalid reflection owner for map '+MAPID);
@@ -288,7 +297,7 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze,idle])=>{
   }
   if(max-min<6)throw Error('Blank or flat frame');
   return {feet,eye:camera.position.toArray(),exposure:renderer.toneMappingExposure,target:[tx,ty,tz],fov,width:canvas.width,height:canvas.height,
-     planar,depthBits,vehicles,airMode:air.airMode,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),blackSquare,png};
+     planar,hdr,planarHDR,depthBits,vehicles,airMode:air.airMode,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),blackSquare,png};
 }"""
 
 

@@ -21,6 +21,8 @@ jobs:
       - name: Build original and waterfront games
         run: |
           mkdir -p dist
+          python3 tools/build_old_town_walk.py --out dist/SALVO-Old-Town-Walk.html
+          node tools/test_old_town_walk.cjs . dist/SALVO-Old-Town-Walk.html
           python3 tools/bundle.py src dist
           python3 modes/pier-07/tools/review.py dist/SALVO-Pier-07-Review.html
           cmp index.html dist/index.html

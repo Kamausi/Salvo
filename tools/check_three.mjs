@@ -51,9 +51,12 @@ function verify(name,T){
   expect(/RE_Direct_Physical\([^)]*vec3 geometryPosition, const in vec3 geometryNormal/.test(
     chunks.lights_physical_pars_fragment),'leaf lighting signature');
   expect(chunks.shadowmap_pars_fragment.includes('sampler2DShadow directionalShadowMap'),'airlight PCF comparison');
+  expect(chunks.shadowmap_pars_fragment.includes('float getShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord )'),'Old Town comparison filter signature');
+  for (const field of ['specularColorBlended','diffuseContribution','multiScatteringCompensation'])
+    expect(chunks.lights_physical_pars_fragment.includes(field),'Old Town BRDF '+field);
   expect(chunks.lights_fragment_begin.includes(pointCall),'Sublevel room mask');
   for(const hook of ['normal_fragment_maps','fog_fragment','aomap_fragment','lights_fragment_begin',
-    'lights_fragment_end','lights_physical_pars_fragment','colorspace_fragment'])
+    'lights_fragment_end','lights_physical_pars_fragment','shadowmap_pars_fragment','colorspace_fragment'])
     expect(fragment.includes('#include <'+hook+'>'),hook);
   console.log(name+' r'+T.REVISION+(issues.length?' requires migration: '+issues.join(', '):' shader contracts matched'));
   if(issues.length)process.exitCode=1;

@@ -196,7 +196,7 @@ function vellaraTides(f,u,floor,east){
   const paper="vellaraTidePaper",rand=rng32(east?71113:71117);
   freightMaterial(paper,2048,1024,vellaraTidePrint,0,0,.8);
   const {PI,sin,cos}=Math,sign=east?1:-1,center=.154*sign;
-  const wood="valeTimber",metal="metal",oak="#805134",trim="#ae7b4f",dark="#452919";
+  const wood="valeTimber",metal=vellaraAlloy(),oak="#805134",trim="#ae7b4f",dark="#452919";
   const brass="#d1a665",bronze="#926738",black="#272423",gold="#ebca84";
   const add=(m,g,x,y,z,c,o)=>fput(m,g,f,u+x,floor+y,z,c,o);
   const bar=(x,y,z,w,h,d,c,m=wood,o={})=>fbox(m,f,u+x,floor+y,z,w,h,d,c,{tu:.77,...o});
@@ -374,7 +374,7 @@ function vellaraTides(f,u,floor,east){
   for(const d of [-.046,.049]){
     tube([[x+d,low+.001,.151],[x+d,low+.036,.154],[x+d,low+.059,.149],
       [x+d,low+.062,.102],[x+d,low+.061,.037],[x+d,low+.035,.029]],.0024,"#a38357","plain",14);
-    tube([[x+d,low+.063,.102],[x+d+.019,low+.071,.093],[x+d+.02,low+.068,.079],
+    tube([[x+d,low+.063,.102],[x+d+.015,low+.071,.083],[x+d+.029,low+.068,.087],
       [x+d,low+.063,.098],[x+d-.026,low+.067,.114]],.0017,"#a38357","plain",10);
   }
 }

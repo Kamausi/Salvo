@@ -525,6 +525,10 @@ function varnBanks(river,bed){
 let activeMapReflection=null;
 function createMapReflection(group,height,eligible,nearSurface=()=>true){
   activeMapReflection?.dispose();
+  // Keep bright sky and sunlit stone above 1.0 until Old Town composites
+  // the reflected light with the pavement and applies its final grade.
+  const colorType=MAPID===0&&renderer.extensions.has('EXT_color_buffer_float')
+    ?THREE.HalfFloatType:THREE.UnsignedByteType;
   const layer=27,mirror=new THREE.PerspectiveCamera();
   const texture={value:null},ready={value:0},viewProjection={value:new THREE.Matrix4()};
   const dir=new THREE.Vector3(),point=new THREE.Vector3(),size=new THREE.Vector2();
@@ -591,7 +595,7 @@ function createMapReflection(group,height,eligible,nearSurface=()=>true){
     if(!project()){ready.value=0;return}
     if(!rt||w!==rt.width||h!==rt.height){
       release();
-      rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,
+      rt=new THREE.WebGLRenderTarget(w,h,{type:colorType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,
         depthBuffer:true,stencilBuffer:true,generateMipmaps:false});
       rt.texture.name="SALVO / planar scene";
     }
@@ -615,7 +619,7 @@ function createMapReflection(group,height,eligible,nearSurface=()=>true){
       renderer.toneMapping=tm;sh.autoUpdate=auto;sh.needsUpdate=needs;
     }
   }
-  const api={texture,ready,viewProjection,capture,dispose};
+  const api={colorType,texture,ready,viewProjection,capture,dispose};
   activeMapReflection=api;
   return api;
 }
