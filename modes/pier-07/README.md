@@ -82,10 +82,17 @@ The offline mix combines the recorded game events with an original score and sho
 
 Open [the visual comparison](docs/review.html) to compare the original concept, first lighting pass, revised entry, gameplay capture and eye-height views. Choose **Walk the pier** and select a numbered camera to see the 1080p view from that position. The dashed line connects the cameras through the actual doorways. The amber sector indicates the view direction. The plan shows obstacles at standing height, with taller ones in a lighter tone.
 
+For a review that also shows the sides and rear of each location, capture the remaining headings and embed them in the review file. Each turn advances 60 degrees clockwise or counterclockwise. The ten original views use 1920×1080. The other fifty use 1280×720. These are stills from the WebGL game, captured with actors and HUD hidden for inspection.
+
+```sh
+python3 tools/stills.py --turns capture/headings
+python3 tools/review.py --turns capture/headings SALVO-Pier-07-Review.html
+```
+
 The viewmodel uses a separate visual prop. The repeated operator and the simplified distant settlement are visible limits of this prototype.
 
 ### Recording checks
 
-The stock capture exports 480 canvas frames at 3840 × 2160 and 24 frames per second of game time. The capture clock can advance more slowly than wall time. The encoder writes H.264 in BT.709 with stereo AAC. The verification command checks the framebuffer size, frame count, track timing, gameplay result and event order. It compares the decoded video with each original canvas export using structural similarity. This measures compression loss only. Use the reference comparison and live play to judge the art.
+The stock capture exports 480 canvas frames at 3840 × 2160 and 24 frames per second of game time. The capture clock can advance more slowly than wall time. The encoder writes H.264 in BT.709 with stereo AAC. The verification command checks the framebuffer size, frame count, track timing, gameplay result and event order. It checks for repeated source images, hashes the ordered sequence of their binary SHA-256 digests and compares the decoded video with each original canvas export using structural similarity. This measures compression loss only. Use the reference comparison and live play to judge the art.
 
 For a live performance test, run the 1080p test in a visible, focused tab. Save the JSON along with the machine model, display refresh rate, OS, browser version and power mode. Report the median and 95th-percentile frame time alongside mean FPS. A 60 Hz frame has 16.67 ms. Prefetching and cold startup belong in a separate run.

@@ -36,6 +36,10 @@ footer{justify-content:space-between;margin:1rem 0 3rem;align-items:baseline}p{m
 #step button{border:1px solid #586468;color:white;letter-spacing:0;min-width:46px;height:42px;font-size:1.3rem}
 #step button:hover{color:#ffcc86;border-color:#ffcc86}
 #prev{margin-left:auto}
+#heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .8rem;border-top:1px solid #364145;padding-top:.25rem}
+#turns{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+#turns button{color:#f7f3ee;min-height:40px;font-size:.7rem;text-transform:none}
+#bearing{color:#ffcc86;min-width:4.5em;text-align:center}
 #stopInfo{font-variant-numeric:tabular-nums;color:#c8d4d7;font-size:.9rem}
 @media(max-width:840px){
  #walk{grid-template-columns:1fr}
@@ -63,7 +67,14 @@ footer{justify-content:space-between;margin:1rem 0 3rem;align-items:baseline}p{m
    <button id="prev" aria-label="Previous stop">←</button>
    <button id="next" aria-label="Next stop">→</button>
   </div>
-  <p id="stopInfo"></p>
+  <div id="heading">
+   <p id="stopInfo"></p>
+   <div id="turns" hidden>
+    <button id="turnLeft">↶ Turn left</button>
+    <small id="bearing" aria-live="polite"></small>
+    <button id="turnRight">Turn right ↷</button>
+   </div>
+  </div>
  </div>
  <div id="plan" role="group" aria-label="Select a camera on the floor plan">
   <svg viewBox="-14 -21 28 36" aria-hidden="true">
@@ -101,7 +112,8 @@ const views=[
  ['Return view','quay','Toward the water','inland','Looking inland','The crane, lighthouse and sails mark the quay. The workshop, overhead services and warehouse arches guide the return route.']
 ];
 const get=id=>document.getElementById(id),nav=document.querySelector('nav'),slider=document.querySelector('input');
-function path(s){return s.endsWith('.png')?s:'stills/'+s+'.jpg'}
+const packed=window.pierStills;
+function path(s){return packed?packed[s]:s.endsWith('.png')?s:'stills/'+s+'.jpg'}
 views.forEach(([name,a,left,b,right,note],i)=>{
  const button=document.createElement('button');button.textContent=name;
  button.onclick=()=>{
@@ -136,12 +148,17 @@ for(const [x,y,width,height,wall] of pierWalk.footprints){
   rect.setAttribute(key,v);
  get('footprints').append(rect);
 }
-let current=0;
-function visit(i){
+let current=0,turn=0;
+get('turns').hidden=!packed?.['entry-1'];
+function visit(i,step=0){
+ turn=(step+6)%6;
  current=(i+stops.length)%stops.length;
  const {id,title,x,z,yaw}=stops[current];
- get('sight').setAttribute('transform','translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')');
- get('stopImage').src=path(id);get('stopImage').alt=title;
+ get('sight').setAttribute('transform','translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI+turn*60)+')');
+ const angle=turn===0?'Start':turn*60+'°';
+ get('bearing').textContent=angle;
+ get('stopImage').src=path(turn?id+'-'+turn:id);
+ get('stopImage').alt=title+(turn?' · '+angle+' clockwise':'');
  get('stopCount').textContent=String(current+1).padStart(2,'0')+' / '+stops.length;
  get('stopTitle').textContent=title;
  get('stopInfo').textContent='1.65 m eye height   ·   X '+x.toFixed(2)+' m   ·   Z '+z.toFixed(2)+' m';
@@ -149,8 +166,10 @@ function visit(i){
 }
 tour.onclick=()=>{
  for(const item of nav.children)item.setAttribute('aria-pressed',item===tour);
- get('pairs').hidden=true;get('walk').hidden=false;visit(current);
+ get('pairs').hidden=true;get('walk').hidden=false;visit(current,turn);
 };
+get('turnLeft').onclick=()=>visit(current,turn-1);
+get('turnRight').onclick=()=>visit(current,turn+1);
 get('prev').onclick=()=>visit(current-1);
 get('next').onclick=()=>visit(current+1);
 nav.children[0].click();
