@@ -1,0 +1,65 @@
+{
+  "tool": "tools/studio/keepsakes.py",
+  "encoder": "ImageMagick 7.1.1-43 Q16, libjpeg-turbo 2.1.5, libwebp 1.5.0",
+  "quality": 94,
+  "loans": {
+    "file": "src/assets/props/vellara/loans.webp",
+    "width": 2112,
+    "height": 1400,
+    "sha256": "6560431672d4b9659e526dfd3aacbda52a4eaac003552c9401e8ecd8e9c259ce",
+    "layout": "Italian First World War loan posters in source order, left to right. Each image was resized proportionally and centered on a colored paper border. Metadata was stripped for WebP packaging.",
+    "resize": "1040x1380",
+    "extent": "1056x1400",
+    "sources": [
+      {
+        "file": "sconto-original.jpg",
+        "sourceSHA256": "323aec5a996a35683e86b37b427b196675fd9edf4df151599df0f2b75c001932",
+        "pixels": [
+          1136,
+          1488
+        ],
+        "title": "Banca Italiana di Sconto",
+        "artist": "Enrico Lionne (1865–1921)",
+        "year": 1917,
+        "credits": "Library of Congress, Prints and Photographs Division, cph.3g12052 via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Manifesto_Banca_Italiana_di_Sconto.jpg",
+        "rights": "Public domain per Commons, CC Public Domain Mark 1.0. Published in 1917, artist died in 1921.",
+        "rightsSummary": "https://commons.wikimedia.org/wiki/File:Manifesto_Banca_Italiana_di_Sconto.jpg#Licensing",
+        "terms": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "upstream": "https://hdl.loc.gov/loc.pnp/cph.3g12052",
+        "permalink": "https://commons.wikimedia.org/wiki/Special:PermanentLink/1035020530",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Manifesto_Banca_Italiana_di_Sconto.jpg",
+        "background": "#ab8053"
+      },
+      {
+        "file": "credito.jpg",
+        "sourceSHA256": "62bfc8ad081f83032d0094ebd5133e20db400b39837163152c841b5c59a35e04",
+        "pixels": [
+          2066,
+          2939
+        ],
+        "title": "Sottoscrivete! Credito Italiano",
+        "artist": "Achille Lucien Mauzan (1883–1952)",
+        "year": 1917,
+        "credits": "Halloween HJB, Flickr via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:MAUZAN,_Achille_Lucien_(1883-1952)._Sottoscrivete!_Credito_Italiano,_1917.jpg",
+        "rights": "CC0 1.0 on the reproduction per Commons. Original poster published in 1917, artist died in 1952.",
+        "rightsSummary": "https://commons.wikimedia.org/wiki/File:MAUZAN,_Achille_Lucien_(1883-1952)._Sottoscrivete!_Credito_Italiano,_1917.jpg#Licensing",
+        "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "upstream": "https://www.flickr.com/photos/72185053@N00/49948891933/",
+        "permalink": "https://commons.wikimedia.org/wiki/Special:PermanentLink/1130996895",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/f/f9/MAUZAN%2C_Achille_Lucien_%281883-1952%29._Sottoscrivete%21_Credito_Italiano%2C_1917.jpg",
+        "background": "#b79561"
+      }
+    ]
+  },
+  "album": {
+    "file": "src/assets/props/vellara/album.webp",
+    "width": 1536,
+    "height": 1024,
+    "sha256": "44b4b04f69c1d087f6122e72ab841936d015dffd5d8301a9983089dc4bd7a709",
+    "source": "SALVO original fictional household album generated with OpenAI ImageGen.",
+    "processing": "Original dimensions, metadata stripped and encoded as WebP. The source PNG is an authoring input held outside the game repository.",
+    "sourceSHA256": "304487b4985f9945b953131d3d001bb106dd30727364d3a365b71dc77e00ddc2"
+  }
+}

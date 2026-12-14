@@ -162,6 +162,34 @@ Open `/tmp/vellara-paired.html` offline. Press **4** for impact at tick 45 or **
 
 The viewer requires matching builds, quality tiers, weather and camera marks. The second run must leave exactly one of the original supports standing. It records that wall ID as `evidence.survivor`. Only the full collapse can supply the district’s `--record` ledger. Keep both capture directories for the original PNGs. The separate HUD test follows a local match from the first warning through debris contact and respawn.
 
+### Street writing and upstairs rooms
+
+The ten street stops cover both towers, two sides of Bakers’ Row, the produce stalls, the market houses and the two historical posters. Compare the original lettering against the mineral finish in sunlight and rain. At the tower, follow one mortar joint under the holiday advertisement and the overlapping curfew notice. The joint should keep its phase. Check that the printed sheet retains readable ink, especially in the dark portion of Mauzan’s coat.
+
+```sh
+git show b4ac883:index.html > /tmp/old-town-before.html
+python3 tools/test_environments.py /tmp/old-town-before.html --map vellara --tier 3 --portals --inscriptions --width 1280 --height 720 --fov 52 --out /tmp/walls-before
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals --inscriptions --width 1280 --height 720 --fov 52 --out /tmp/walls-now
+python3 tools/compare_environments.py /tmp/walls-before /tmp/walls-now --walk --out /tmp/walls.html
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals --inscriptions --rain --width 1280 --height 720 --fov 52 --out /tmp/walls-rain
+```
+
+For a near and oblique paper check, use the six views below. The first three face the Market Street print, the bakery print and the tower. The last three approach the same surfaces from the side. Watch for floating paper, flicker, or lighting that rotates with the player.
+
+```sh
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals --width 1344 --height 756 --fov 41 \
+  --view 8.18 -6.98 7.92 1.56 -9 --view 4.1 -23.6 6 1.6 -23.34 --view -.55 23.85 -.28 1.48 22 \
+  --view 3.68 -22 6 1.57 -23.34 --view 6.45 -8.05 7.92 1.56 -9 --view -1.96 22.95 -.52 1.50 22 --out /tmp/pasted
+```
+
+The upstairs walk uses the current test driver for both builds. Each climb starts from a fresh movement state and finishes at standing eye height. Check both towers twice, once on each accessible floor. Reject a frame if the camera stops on a stair, a light is inside a frame, or the roof flickers through plaster.
+
+```sh
+python3 tools/upper_review.py capture /tmp/upper-before --entry /tmp/old-town-before.html
+python3 tools/upper_review.py capture /tmp/upper-now --entry index.html
+python3 tools/upper_review.py compare /tmp/upper-before /tmp/upper-now --out /tmp/upper.html
+```
+
 ### Old Town after curfew
 
 In the dry walk, stops 21 and 22 open on the upper row of the [courtyard study](vellara-court.png). **Study** restores the wider reference. **P** compares with Pier 07 and returns to the courtyard. In rain these two stops retain their original overcast reference. The lower row is for the service meter and flower basket. Compare wall contact, age, placement and the depth of the open door.

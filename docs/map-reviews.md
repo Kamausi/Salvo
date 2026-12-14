@@ -4,6 +4,18 @@
 
 **Decision for Old Town — hold for visual work.** A passing traversal test establishes that a player can get through the building. A passing collapse test establishes the sequence of events and their physical effects. Neither is visual approval. Keep this district active until a walk of the current build covers both directions of approach, both gates, courtyards, upper floors and interiors, in dry weather and rain. Compare each of the 29 stops against its paired waterfront still and art reference. Review the 18 collapse frames separately. Record the build, views with defects, a retest after fixes and the visual decision. Leave outstanding hardware checks open.
 
+### Paper on stone
+
+| Before the paste and fade treatment | Same camera with weathered paper |
+| --- | --- |
+| ![Two notices in front of the stone wall](visual-targets/frames/vellara-tower-before.webp) | ![Continuous mortar relief crossing the ink](visual-targets/frames/vellara-tower-bills.webp) |
+
+Both images use the player camera, High tier, a 41° vertical field of view and the same baked lighting. These are environment captures, with actors and the HUD hidden. [Repeat the six close and oblique views](visual-targets/README.md#street-writing-and-upstairs-rooms). The [wall test](../tools/test_vellara_paste.cjs) compares 2,210 vertices against the actual backing triangles in two mode layouts. Check both layers at the tower, where a curfew order covers an older tourism advertisement. Reject a detached sheet, a broken mortar line, unreadable type or a fragment that stays in mid-air after its wall falls.
+
+The [street walk](visual-targets/README.md#street-writing-and-upstairs-rooms) also checks eight hand-painted marks and the two 1917 loan prints. Upstairs, compare each home against the [household art target](visual-targets/vellara-household.webp). Nine walls now carry a hat and wool coat and eight display family or travel photographs. The repeated furniture and sparse tower rooms still need an art pass. Keep Old Town open for review.
+
+### Earlier Old Town reviews
+
 **Old Town bounced light · build `e36fe44105cb`.** [Rebuild the five-stop comparison](studio-stack.md#bounced-light-review). The [Afterlight lighting study](https://developers.openai.com/blog/building-afterlight-with-astra) prompted a check of the shaded plaster, floor and furniture with exposure held at 1.015. The East Arcade interior below showed the strongest change. Well Street in daylight showed the smallest.
 
 | East Arcade with direct light, sky and emitters | Same view with up to five diffuse bounces |

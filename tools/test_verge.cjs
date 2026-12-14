@@ -28,13 +28,15 @@ for(const name of [
   'vellaraDrain','vellaraStreetPlate','roofFor','vellaraEaves','rivieraFacadeAtlas','valeGarden',
   'vellaraStreet','vellaraEntries','vellaraWallStrip','crossesBay','rivieraPane','rivieraShutter',
   'valeGeraniums','parishService','parishFooting','shippingCase','vellaraCover','vellaraColumn','rivieraLoggia',
-  'piazzaEarth','stall','fountain','cart','barrel','tree','groveSpray','vellaraWashing','vellaraNotices','rivieraTownHorizon'
+  'piazzaEarth','stall','fountain','cart','barrel','tree','groveSpray','vellaraWashing','vellaraNotices','vellaraLoanBills','rivieraTownHorizon'
 ])ctx[name]=()=>{};
 for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','hedgeDepth','NEEDLE_DEPTH','FROND_DEPTH'])
   ctx[name]=null;
 
 const api=vm.runInNewContext([
   env('floorplan'),env('owners'),env('shelter'),env('props'),env('vellara-bench'),verge,
+  env('vellara-graffiti'),env('vellara-limewash'),env('vellara-paste'),
+  section(env('vellara-keepsakes'),'function vellaraBacking','function vellaraPrintBatch'),
   part('const COLC =','const SUN ='),
   part('const WET =','const MAT ='),
   part('const DUMMY =','const FLOWERS ='),

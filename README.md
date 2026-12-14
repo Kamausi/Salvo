@@ -10,6 +10,16 @@ SALVO is a first-person shooter you can play offline in a browser with WebGL 2.
 
 **Looking for native source?** The [complete v52 project](versions/salvo-v52/) includes the [C++ simulation](versions/salvo-v52/sim.cpp), [match server](versions/salvo-v52/server/), [Rust services](versions/salvo-v52/services/) and [Salvo Script](versions/salvo-v52/salvoscript.js). See [how to run v52 separately](#salvo-v52-source).
 
+### Street writing in Vellara
+
+Follow the fruit stalls to **Pane e pace**, then look beside the bakery on Little Square. The two 1917 loan posters in Old Town are reproductions of prints by Enrico Lionne and Achille Lucien Mauzan. Their ink fades toward the sunlit edges. Look closely at the torn paper on the bell tower to see the mortar joints continue through both sheets.
+
+| Bakers’ Row | Little Square |
+| --- | --- |
+| [![Hand-painted Pane e pace beside a market stall](docs/visual-targets/frames/vellara-pane-e-pace.webp)](docs/visual-targets/frames/vellara-pane-e-pace.webp) | [![Mauzan's worn loan poster beside the bakery](docs/visual-targets/frames/vellara-mauzan.webp)](docs/visual-targets/frames/vellara-mauzan.webp) |
+
+These are in-engine street views with the HUD and actors hidden. [Walk the ten street stops and all 22 upstairs landings](docs/visual-targets/README.md#street-writing-and-upstairs-rooms) · [Compare the tower notices](docs/map-reviews.md#paper-on-stone) · [Print credits](licenses/Vellara-Prints.json)
+
 ### Old Town through the shop window
 
 | From Little Square | Inside the West Market shop |

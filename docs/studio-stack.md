@@ -93,6 +93,35 @@ Both runs trace the same 16,384 ground texels and 4,096 directional probes at 76
 
 A 4K capture measures the render canvas. Individual asset sheets have their own resolutions. Movable table clutter, interactive switches and footprints emitted by moving players remain open.
 
+## Old Town paper and plaster
+
+[Street views](visual-targets/README.md#street-writing-and-upstairs-rooms) cover eight original paintings and ten pasted sheets in Vellara. The two older prints commemorate Italian war loans in 1917. The originals are Enrico Lionne’s *Banca Italiana di Sconto* and Achille Lucien Mauzan’s *Sottoscrivete!* The [print register](../licenses/Vellara-Prints.json) identifies the scans, dates, permissions, dimensions, hashes, and the original fictional household album.
+
+- [Graffiti](../src/environment/vellara-graffiti.js) uses hand-drawn paths in a seeded brush atlas. An exterior panel carries the brush coordinates in its existing opaque batch. A wall going down also removes its lettering. When changing districts, check that the shared lime and stone materials return to their ordinary shaders.
+- [Pasted paper](../src/environment/vellara-paste.js) retains its ink coordinates and projects the backing wall’s own surface coordinates through the print. The shared mineral scans produce the same mortar joints and plaster chips on both sides of a torn edge. Contact weakens with distance from the wall. Two overlapping bills use different depths. Upper edges and sun-facing sheets fade faster in the material treatment. This weathering is fixed in place.
+- [Household pictures](../src/environment/vellara-keepsakes.js) sit behind gilt trim in separate frames. Keep those, interior shop signs and all 16 loose leaflets out of the paste shader. The [coat rails](../src/environment/vellara-overcoat.js) use the existing canvas weave and drape at rest.
+
+Run these checks offline from the repository root.
+
+```sh
+python3 tools/studio/keepsakes.py
+node tools/test_vellara_paste.cjs
+node tools/test_vellara_fronts.cjs
+node tools/test_vellara_keepsakes.cjs
+node tools/test_vellara_overcoat.cjs
+```
+
+To reproduce the loan sheet, download the two source files linked in the register. Use the filenames in the register and the recorded ImageMagick build. For the household album, the shipped WebP is self-contained. Re-encoding requires the original generation PNG. The checker accepts either set independently.
+
+```sh
+python3 tools/studio/keepsakes.py --posters /tmp/scans --cook /tmp/poster-atlas
+python3 tools/studio/keepsakes.py --album /tmp/album.png --cook /tmp/album-atlas
+```
+
+## Evaluating photo scans
+
+The [SDFleap evaluation guide](sdfleap.md) covers a separate experiment on a CUDA workstation. The offline mesh checker reads the pinned PLY layout and measures geometry against a known span. It runs in the repository checks using the existing Well Street pitcher. The game package contains neither SDFleap nor any reconstructed scans from that workflow.
+
 ## Old Town tile material
 
 Export one repeat of the entrance floor as glTF 2.0. Use Node 22.2 or newer and a fresh output directory. The optional Blender check imports the file with factory settings, checks the dimensions, UVs and material connections, then exits without saving.

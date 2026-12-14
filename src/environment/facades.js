@@ -1,3 +1,25 @@
+// Wall paper and bare plaster must agree on the phase of the mineral
+// layer, the exposed undercoat and the strength of the relief.
+const valeShells=new WeakMap();
+const VALE_FINISH_GLSL=`
+  vec4 valeSurface(sampler2D mineral,sampler2D valePaint,vec2 coord){
+      vec2 coatUv=coord*vec2(.85,.92);
+      vec3 coat=texture2D(valePaint,coatUv).rgb*vec3(1.29,1.18,1.);
+      vec3 chip=texture2D(mineral,coord).rgb;
+      vec2 drift=vec2(coord.x*.95+coord.y*.63,coord.y-coord.x*.6);
+      // The flake threshold was authored on the sRGB red channel.
+      // Only that mask needs the encoded value. Albedo samples are linear.
+      float flake=sRGBTransferOETF(texture2D(valePaint,drift*.45)).r;
+      float weather=.52*flake+.22*cos(dot(coord,vec2(1.83,1.27)))+.13*sin(dot(coord,vec2(4.3,-3.3)));
+      weather+=.4*chip.r+.05*sin(coord.x*16.);
+      float valeCover=smoothstep(.33,.47,weather);
+      return vec4(mix(chip,coat,.1+.82*valeCover),valeCover);
+  }
+`;
+function valeWallUV(uv,i,X,Y,Z,nx,nz,x,z,repeat){
+  uv.setXY(i,(nx?-Z*nx:X*nz)/repeat+hash3(x,z,nx,912),Y/repeat+hash3(x,z,nz,41));
+}
+
 // Reuse the same CC0 source pairs in both settlements. Cache the material
 // separately from the desert palette, keeping its own albedo and normal gain.
 function valeMaterials(){
@@ -15,22 +37,15 @@ function valeMaterials(){
   // irregular erosion mask leaves quiet patches between exposed sections.
   const wall=MAT.valeLime,standard=wall.onBeforeCompile,key=wall.customProgramCacheKey;
   const coating=loadSurfaceTexture(RIVIERA_DATA.worn_cracked_plaster_diff);
+  wall.userData.coating=coating;
   wall.customProgramCacheKey=()=>key.call(wall)+'|vale-lime';
   wall.onBeforeCompile=(sh,renderer)=>{
     standard.call(wall,sh,renderer);
     sh.uniforms.valePaint={value:coating};
-    sh.fragmentShader='uniform sampler2D valePaint;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
-      vec2 coatUv=vMapUv*vec2(.85,.92);
-      vec3 coat=texture2D(valePaint,coatUv).rgb*vec3(1.29,1.18,1.);
-      vec3 chip=texture2D(map,vMapUv).rgb;
-      vec2 drift=vec2(vMapUv.x*.95+vMapUv.y*.63,vMapUv.y-vMapUv.x*.6);
-      // The flake threshold was authored on the sRGB red channel.
-      // Only that mask needs the encoded value. Albedo samples are linear.
-      float flake=sRGBTransferOETF(texture2D(valePaint,drift*.45)).r;
-      float weather=.52*flake+.22*cos(dot(vMapUv,vec2(1.83,1.27)))+.13*sin(dot(vMapUv,vec2(4.3,-3.3)));
-      weather+=.4*chip.r+.05*sin(vMapUv.x*16.);
-      float valeCover=smoothstep(.33,.47,weather);
-      diffuseColor.rgb*=mix(chip,coat,.1+.82*valeCover);
+    sh.fragmentShader=VALE_FINISH_GLSL+'uniform sampler2D valePaint;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
+      vec4 pigment=valeSurface(map,valePaint,vMapUv);
+      float valeCover=pigment.a;
+      diffuseColor.rgb*=pigment.rgb;
     `).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace(
       'mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.-.76*valeCover);'));
   };
@@ -138,6 +153,7 @@ function rivieraShell(b,S,w,h,d,x,z,room){
   if(MAPID===4&&S.roof==="flat")parishTilework(b,S);
   const stone=!!S.tower||MAPID===6&&hash3(x,h,z,97)<.29;
   const repeat=stone?2.36:2.69+1.21*hash3(x,z,h,159);
+  if(room&&MAPID===0)valeShells.set(room,{stone,x,z,repeat});
   const lights=room&&MAPID===0?vellaraRoomLights(room):[];
   const fittings=room&&MAPID===0?vellaraIronwork(room,stone):null;
   const finish=room&&MAPID===0&&!stone;
@@ -168,7 +184,7 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room,fixture){
     const X=v.getX(i)+cx,Y=v.getY(i)+cy,Z=v.getZ(i)+cz;
     const nx=n.getX(i),nz=n.getZ(i);
     if(!nx&&!nz)uv.setXY(i,X/repeat,Z/repeat);
-    else uv.setXY(i,(nx?-Z*nx:X*nz)/repeat+hash3(x,z,nx,912),Y/repeat+hash3(x,z,nz,41));
+    else valeWallUV(uv,i,X,Y,Z,nx,nz,x,z,repeat);
     // Match runoff on adjacent faces by sampling at a common world corner.
     const rain=hash3(X,1,Z,282),chip=hash3(X,Y,Z,114);
     const drip=(.32+rain*.23)*Math.exp((Y-h)*2.1);

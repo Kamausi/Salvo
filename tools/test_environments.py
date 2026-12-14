@@ -48,6 +48,21 @@ VIEWS = {
              ('town', -10.5, 3.14, -16.85, 1.9, 10.04)],
 }
 
+# Native street views. The two wall materials and both poster crops need
+# an eye-height inspection, including the far side of each market stall.
+INSCRIPTIONS = [
+    ('pane-e-pace', -3.48, -11.8, -6, 1.5, -12),
+    ('basta-guerra', -4.3, -20, -2, 1.49, -20.15),
+    ('vellara', -14.6, -10.25, -17, 1.46, -10),
+    ('initials', 14.7, 10, 17, 1.42, 10),
+    ('dove', 3.4, 12.2, 6, 1.56, 12),
+    ('sailboat', -15.1, 10.4, -18, 1.23, 10.6),
+    ('torna-presto', 15.7, -13.81, 18, 1.54, -13.43),
+    ('tallies', 4.3, 20, 2, 1.3, 19.82),
+    ('lionne', 8.18, -6.98, 7.92, 1.56, -9),
+    ('mauzan', 4.1, -23.6, 6, 1.6, -23.34),
+]
+
 # Storyboard lenses and sightlines for docs/visual-targets. These supplement
 # the wider, locked traversal review. The player eye remains at native height.
 # Each tuple is vertical field of view followed by the five camera coordinates.
@@ -149,9 +164,21 @@ LOAD = """async ([map,tier,weather])=>{
           geometries:geometries.size,vertices,triangles,geometryBytes:bytes};
 }"""
 
+# sim_dbg_place keeps velocity, mantle and climb state. Save an independent
+# copy of the native spawn pose once, before any ground or landing captures.
+IDLE_MOVE = """()=>{
+  X.sim_get_move(0);
+  return Array.from(new Float32Array(X.memory.buffer,X.sim_move_buf(),33));
+}"""
+
 # Walk up from the bottom pad using the real simulation. Do not synthesize
 # a camera elevation for the upper floors. This also catches missing slabs.
-SHOT = """([x,z,tx,ty,tz,fov,landing,freeze])=>{
+SHOT = """([x,z,tx,ty,tz,fov,landing,freeze,idle])=>{
+  if(idle && !freeze){
+    new Float32Array(X.memory.buffer,X.sim_move_buf(),33).set(idle);
+    X.sim_set_move(0);
+    X.sim_input_e(0,0,0,0,0,0,0,0,0,0,0);
+  }
   if(landing){
     const [id,level]=landing, room=floorplan.rooms.get(id);
     if(!room?.levels[level] || level<1)throw Error('Unknown landing '+landing);
@@ -166,8 +193,10 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze])=>{
       for(let i=0;;i++){
         X.sim_get_move(0);
         const dx=target.x-m[0],dz=target.z-m[2],d=Math.hypot(dx,dz);
+        if(!m[26] || m[7] || m[13] || m[21] || m[28] || m[8]<1.79)
+          throw Error('Lost standing posture in '+room.name);
         if(d<.06 && m[6] && Math.abs(m[1]-target.y)<.02)break;
-        if(i>=240 || m[13] || m[21] || m[8]<1.79)throw Error('Stair obstructed in '+room.name);
+        if(i>=240)throw Error('Stair obstructed in '+room.name);
         const k=d<.06?0:1/Math.max(d,.24);
         X.sim_clear_events();
         X.sim_input_e(0,dx*k,dz*k,0,0,0,0,0,dx/(d||1),0,dz/(d||1));
@@ -184,7 +213,9 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze])=>{
   const p=(freeze?X.sim_move_buf():X.sim_ents())>>2,feet=Array.from(F.subarray(p,p+3));
   if(!feet.every(Number.isFinite)||Math.hypot(feet[0]-x,feet[2]-z)>.025)
     throw Error('Native camera position rejected: '+feet);
-  const eyeHeight=(freeze?F[p+8]:F[(X.sim_state()>>2)+21]||1.8)-.18;
+  const height=freeze?F[p+8]:F[(X.sim_state()>>2)+21];
+  if(landing && !(Math.abs(height-1.8)<.002))throw Error('Unexpected stair stance height '+height);
+  const eyeHeight=(freeze?height:height||1.8)-.18;
   camera.position.set(feet[0],feet[1]+eyeHeight,feet[2]);
   camera.fov=fov;
   camera.updateProjectionMatrix();
@@ -382,6 +413,7 @@ def main():
     parser.add_argument('--shop-probe', action='store_true', help='Capture the Vellara counter reflection in linear RGBE')
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
+    parser.add_argument('--inscriptions', action='store_true', help='Walk the Old Town graffiti and loan bills')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
     parser.add_argument('--coverage', action='store_true',
                         help='Check one storyboard, four reverse headings and three traversal marks')
@@ -398,6 +430,9 @@ def main():
     args = parser.parse_args()
     if not (args.width > 0 and args.height > 0 and 0 < args.fov < 180):
         parser.error('Expected positive dimensions and a field of view between 0 and 180 degrees')
+    if args.inscriptions and (args.maps!=['vellara'] or args.view or args.landing or args.targets
+                              or args.coverage or args.export_light or args.collapse or args.shop_probe):
+        parser.error('Use --inscriptions with --map vellara and no other camera or export options')
     if args.portals and any(key not in ('vellara', 'ferro') for key in args.maps):
         parser.error('--portals requires --map vellara, ferro or both. Use tools/test_layouts.cjs for the other districts.')
     if args.landing and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
@@ -500,6 +535,8 @@ def main():
                         continue
                     poses = [('view'+str(n),*v) for n,v in enumerate(args.view or [],1)] or ([] if args.landing else VIEWS[key][:args.shots])
                     lens = args.fov
+                    if args.inscriptions:
+                        poses = INSCRIPTIONS
                     if args.targets:
                         lens, *target = TARGETS[key]
                         poses = [('target', *target)]
@@ -513,6 +550,7 @@ def main():
                             look = [x,z,x+10*math.sin(heading),1.62,z+10*math.cos(heading)]
                             plan.append(('turn-'+str(step*72),look,62))
                         plan.extend((label,coords,67) for label,*coords in VIEWS[key])
+                    idle = page.evaluate(IDLE_MOVE) if args.landing else None
                     for n,(building,level,tx,ty,tz) in enumerate(args.landing or [],1):
                         plan.append((f'landing-{building:g}-{level:g}-{n}',[building,level,tx,ty,tz],lens))
                     if args.collapse:
@@ -526,7 +564,7 @@ def main():
                             landing = coords[:2] if label.startswith('landing-') else None
                             if args.collapse and '-' not in label:
                                 record.setdefault('collapse',{})[label] = page.evaluate('('+scenario+')',[label,args.last_side])
-                            data = page.evaluate(SHOT,[*coords,lens,landing,args.collapse])
+                            data = page.evaluate(SHOT,[*coords,lens,landing,args.collapse,idle])
                             image = args.out / f'{i}-{key}-{label}.png'
                             pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)
                             image.write_bytes(pixels)

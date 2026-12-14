@@ -61,7 +61,7 @@ function review(mode,fracture){
           const u=t==='x'?x:z;
           assert(u>=p[t+'0']&&u<=p[t+'1']&&y>p.y0&&y<p.h,'paper crosses a native cut');
           const d=s*((a==='x'?x:z)-p[a+(s>0?'1':'0')]);
-          assert(d>.002&&d<.022,'poster behind plaster or unglued');
+          assert(d>.00095&&d<.0068,'poster behind plaster or unglued');
           assert(s*normal[i*3+(a==='x'?0:2)]>.9,'inverted poster');
         }else{
           const pavement=Math.abs(x)>6?0:Math.abs(x)>5.21?.009:.004;

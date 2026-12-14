@@ -1150,7 +1150,7 @@ const vellaraFurnishings=(()=>{
     }
   }
 
-  return function vellaraFurnishings(room,S,layout,tables){
+  return function vellaraFurnishings(room,S,layout,tables,items){
     if(MAPID!==0||!layout)return;
     stock??=kit();
     const trade=VELLARA_PRINTS.findIndex(([key])=>room.name.includes(key));
@@ -1177,6 +1177,7 @@ const vellaraFurnishings=(()=>{
         Math.abs(b.u-((p.x0+p.x1)*.5-b.f.cx)*b.f.tx-((p.z0+p.z1)*.5-b.f.cz)*b.f.tz)<1.25));
       const primary=ok||bays[0];
       const secondary=bays.find(b=>b!==primary&&b.f!==primary.f&&b.w>1.36);
+      const shelves=[];
       function place(slot,accent){
         if(!slot)return;
         const {f,u,w}=slot,[x,z]=fpoint(f,u,-.016);
@@ -1195,6 +1196,7 @@ const vellaraFurnishings=(()=>{
           const n=Math.min(accent?1:!level&&ground==="wine"?3:2,Math.floor((height-bottom-.224)/step));
           if(n<1)return;
           const width=Math.min(w,accent?1.024:ground==="wine"?2.08:1.52);
+          shelves.push({f,u,w:width});
           fittings(f,u,floor+bottom,rand).shelves(width,mode,n);
           if(above&&!tables?.has(p)&&!level&&(work==="market"||work==="bakery"||work==="water"))
             vellaraBench.underShelf(f,u,width,bottom,p,work);
@@ -1204,6 +1206,11 @@ const vellaraFurnishings=(()=>{
       place(primary,false);
       if(work!=="clock"&&room.box.w*room.box.d>=36)place(secondary,true);
       if(work==="wine")vellaraCellar.dress(room,storey,bays,primary,secondary,p);
+      if(level===1&&items){
+        const site=vellaraRailSite(room,storey,bays,shelves,items);
+        if(site)FerroOwners.withId(site.wall.i+1,()=>
+          vellaraCoatRail(site.f,site.u,floor,room.id*1609));
+      }
       rafters(room,storey,tint);
     }
   };

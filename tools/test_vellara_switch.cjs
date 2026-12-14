@@ -9,9 +9,10 @@ const part=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
 const env=n=>read('environment/'+n+'.js').toString();
 const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
-  ...['floorplan','owners','room-finish','vellara-damage'].map(env),
+  ...['floorplan','owners','vellara-keepsakes','room-finish','vellara-damage'].map(env),
   env('vellara-furnishings').split('  return function vellaraFurnishings(')[0]+'return {wallSpace};})();',
-  `const MAPID=0,LAMPS=[];
+  `const MAPID=0,LAMPS=[],MAT={},SHARED_MATS=new Set();
+   const std=m=>m,loadSurfaceTexture=()=>({});
    function oasisWaterSkin(){} function mixHex(){}
    function vellaraWallWear(){} function vellaraWainscot(){} function vellaraRoomDoor(){}
    function vellaraRoomWindow(){} function vellaraRoomStairs(){} function vellaraRosette(){}
@@ -36,7 +37,7 @@ const kit=vm.runInNewContext([
      return wall;
    };
    function build(room){
-     BK={wood:new Batch(),metal:new Batch(),plain:new Batch(),vellaraRoomPrint:new Batch()};
+     BK={valeTimber:new Batch(),wood:new Batch(),metal:new Batch(),plain:new Batch(),vellaraRoomPrint:new Batch()};
      let layout;
      ferroAssembly(room,()=>{layout=vellaraRoomFinish(room,{});});
      return layout;

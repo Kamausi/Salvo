@@ -457,7 +457,7 @@ function vellaraWainscot(room,{f,runs},{floor,top,rail},color,trim){
     vellaraWallStrip(room,f,top-.063,a,z,upper);
 }
 
-function vellaraRoomGallery(storey,trade){
+function vellaraRoomGallery(storey,trade,room){
   storey.dressing=[];
   const {floor,level,runs,lamps,landing}=storey;
   // An arrow only belongs on the approach, never halfway up a stair.
@@ -494,6 +494,7 @@ function vellaraRoomGallery(storey,trade){
   if(!wall)return;
   const {f,u}=wall;
   const height=frameHeight(wall);
+  if(level&&room&&vellaraAlbum(room,storey,wall,middle,height))return;
   const width=height*.8;
   // A gilt slip separates the paper from its dark hardwood frame.
   fbox("wood",f,u,middle,.017,width+.122,height+.122,.034,"#865c3f",{tu:1.17});
@@ -812,7 +813,7 @@ function vellaraRoomFinish(room,S){
     }
     vellaraRoomStairs(room,storey,color);
     for(const lamp of lamps)vellaraOpalLamp(lamp);
-    vellaraRoomGallery(storey,trade);
+    vellaraRoomGallery(storey,trade,room);
     for(const lamp of lamps)if(vellaraSwitch(room,storey,lamp))break;
   }
   return layout;

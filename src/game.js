@@ -642,8 +642,13 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-baggage.js@@
 @@SALVO_INCLUDE:environment/vellara-supper.js@@
 @@SALVO_INCLUDE:environment/vellara-household.js@@
+@@SALVO_INCLUDE:environment/vellara-keepsakes.js@@
+@@SALVO_INCLUDE:environment/vellara-graffiti.js@@
+@@SALVO_INCLUDE:environment/vellara-paste.js@@
+@@SALVO_INCLUDE:environment/vellara-overcoat.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
 @@SALVO_INCLUDE:environment/facades.js@@
+@@SALVO_INCLUDE:environment/vellara-limewash.js@@
 
 // Gable roof: two sloped planes plus plaster gable ends; ridge parallel to x when alongX.
 function gableRoof(x0, x1, z0, z1, y, alongX, rise, ov, wallCol, roofMat = "roof", roofCol = "#ffffff", gableMat = "plaster") {
@@ -680,14 +685,17 @@ function gableRoof(x0, x1, z0, z1, y, alongX, rise, ov, wallCol, roofMat = "roof
   else box(roofMat, 0.26, 0.14, a1 - a0, bm, y + rise + 0.04, (a0 + a1) / 2, roofMat === "roof" ? "#c9c0b8" : roofCol, { tu: 2 });
 }
 
-function roofFor(b, S, ridgeX) {
+function roofFor(b, S, ridgeX, room) {
   const w = b.x1 - b.x0, d = b.z1 - b.z0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, h = b.h;
   if (S.roof === "pyramid") {
     rivieraSteeple(b, S);
     return;
   }
   if (S.roof === "gable") {
-    box("plaster", w + 0.24, 0.2, d + 0.24, cx, h - 0.06, cz, S.cornice, { tu: 3 });
+    // Preserve the eaves line, but recess the underside from the room
+    // ceiling at h - .16. Coplanar fragments flickered across the plaster.
+    const lip = MAPID === 0 && room ? .188 : .2;
+    box("plaster", w + 0.24, lip, d + 0.24, cx, h + .04 - lip/2, cz, S.cornice, { tu: 3 });
     gableRoof(b.x0, b.x1, b.z0, b.z1, h, ridgeX === undefined ? w >= d : ridgeX, Math.min(w, d) * 0.27, 0.45, S.wall);
     if (RND() < 0.6) { const chx = b.x0 + 0.8 + RND() * (w - 1.6), chz = b.z0 + 0.8 + RND() * (d - 1.6); box("plaster", 0.55, 2.2, 0.55, chx, h + 1.1, chz, S.wall, { tu: 3 }); box("stone", 0.7, 0.1, 0.7, chx, h + 2.25, chz, S.stone); }
     return;
@@ -762,7 +770,7 @@ function buildHouse(b,S,onlyFace,ridgeX,room) {
     if(fa.plateExclusions)vellaraStreetPlate(fa);
   }
   FerroOwners.withId(room?.roof?.i+1,()=>{
-    roofFor(b, S, ridgeX);
+    roofFor(b, S, ridgeX,room);
     if(MAPID===0)vellaraEaves(b,S,onlyFace,ridgeX);
   });
 }
@@ -1625,6 +1633,7 @@ function buildWorld() {
   COVER_AVOID = renderBoxes.filter(b=>b.kind!==0);
   const W = MAPID === 1 ? yardContent(renderBoxes) : MAPID === 2 ? ridgeContent(renderBoxes) : MAPID === 3 ? wellsContent(renderBoxes) : MAPID === 4 ? valleyContent(renderBoxes) : MAPID === 5 ? basinContent(renderBoxes) : MAPID === 6 ? crossingContent(renderBoxes) : townContent(renderBoxes);
   if(MAPID===0)vellaraNotices(floorplan.rooms);
+  if(MAPID===0)vellaraLoanBills(floorplan.rooms);
   if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
   worldGroup = new THREE.Group();
   // With back-face-only shadow casters, the lit outside edge of a pier
@@ -1640,6 +1649,9 @@ function buildWorld() {
   BK = {};
   clearPropSources();
   if(MAPID===0)vellaraBench.finish(worldGroup);
+  if(MAPID===0)vellaraLimewash.finish(worldGroup,floorplan.rooms);
+  vellaraGraffiti.finish(worldGroup,MAPID===0?floorplan.rooms:null);
+  if(MAPID===0)vellaraPaste.finish(worldGroup,floorplan.rooms);
   SalvoCloth.batch();
   for (const m of WORLD_EXTRA) worldGroup.add(m);
   if (MAPID === 1 || MAPID === 2) for (const L of LAMPS) { // Only the dusk and snow palettes have halos

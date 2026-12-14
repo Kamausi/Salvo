@@ -6,7 +6,7 @@ function vellaraPaper(tile,w,h,seed,loose=false,crop=1){
   const shade=g.userData.hearthLight=new Float32Array(p.count);
   const a=rand()*(1-crop),b=rand()*(1-crop);
   const tear=.22+.56*rand(),fold=.3+rand()*.37,side=rand()<.5;
-  const bend=loose?.039:.008;
+  const bend=loose?.039:.003;
   for(let i=0;i<p.count;i++){
     const x=uv.getX(i),y=uv.getY(i);
     const edge=side?x:1-x;
@@ -70,7 +70,7 @@ function vellaraNotices(rooms){
         });
         if(!wall)continue;
         const paper=vellaraPaper(tile,w,h,3541*id+layer);
-        FerroOwners.withId(wall.i+1,()=>fput("vellaraPrint",paper,f,u,y,.004+.009*layer,
+        FerroOwners.withId(wall.i+1,()=>fput("vellaraPrint",paper,f,u,y,.001+.003*layer,
           layer?"#ebddc3":"#dbcfb7",{rz:angle}));
       }
     });

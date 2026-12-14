@@ -226,7 +226,7 @@ function buildRoom(room,S) {
     box("metal",onX?w-.042:.022,.007,onX?.022:d-.042,x-ox*lip,h-.001,z-oz*lip,"#aa8552");
   });
   if(household){
-    vellaraFurnishings(room,S,vellaraRoomFinish(room,S),household.tables);
+    vellaraFurnishings(room,S,vellaraRoomFinish(room,S),household.tables,household.items);
     vellaraDressFloors(room,household.items);
   }
 }
