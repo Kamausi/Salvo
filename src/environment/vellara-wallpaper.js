@@ -1,6 +1,6 @@
 // Two print runs share a single sheet. One drop spans two floral diamonds
 // or four ticking stripes. The unprinted right margin supplies the reverse.
-function vellaraDamask(g,w,h){
+function vellaraWallPaperStock(g,w,h){
   const rand=rng32(192618),tau=Math.PI*2;
   g.save();g.scale(w/2048,h/1024);
   g.fillStyle="#f8ebce";g.fillRect(0,0,2048,1024);
@@ -95,6 +95,14 @@ function vellaraDamask(g,w,h){
     g.fillStyle=i%3?"#59371711":"#fffbe333";
     g.fillRect(rand()*2048,rand()*1024,1+rand()**6*5,2+rand()**7*52);
   }
+  // Short pulp fibres and traces of the old ochre paste on the unprinted side.
+  for(let i=0;i<6700;i++){
+    const x=1728+rand()*316,y=rand()*1024;
+    g.strokeStyle=i%3?"#7d55292d":"#ffffefb6";
+    g.lineWidth=.6+rand()**3*2;
+    g.beginPath();g.moveTo(x,y);
+    g.lineTo(x+(rand()-.5)*9,y+1+rand()**4*16);g.stroke();
+  }
   g.restore();
   const data=g.getImageData(0,0,w,h),p=data.data;
   for(let i=0;i<p.length;i+=4){
@@ -131,12 +139,15 @@ function vellaraWallpaper(room,storey,fittings=[]){
     }
   }
   if(!drops.length)return;
-  freightMaterial("vellaraDamask",2048,1024,vellaraDamask,.095,0,.97);
+  freightMaterial("vellaraWallPaperStock",2048,1024,vellaraWallPaperStock,.095,0,.97);
   const plate=[5,9,10,16,19,20].includes(room.id)?880:16;
 
   // Moisture opens a seam beside the bed or at the window return.
   // Sheets can run behind cabinets. Only let them peel on uncovered drops.
   const fixed=fittings.filter(p=>p.f===f),candidates=[];
+  // Allow for both brass stops and the moving hem. The widest panel
+  // starts 63 mm past the opening and can sway another 23 mm sideways.
+  for(const bay of bays)if(!bay.door)fixed.push({u:bay.u,w:bay.width+1});
   for(const d of drops){
     if(d.b-d.a<.36||d.hi-d.lo<.87)continue;
     for(const sign of [-1,1]){
@@ -162,20 +173,47 @@ function vellaraWallpaper(room,storey,fittings=[]){
     const w=b-a,h=hi-lo,amp=Math.abs(rip),sign=rip<0?-1:1;
     const radius=Math.min(.39+.24*rand(),h*.46)*Math.sqrt(amp);
     const mid=lo+radius+(h-2*radius)*(.15+.54*rand());
-    const nx=rip?29:4,ny=Math.max(1,Math.ceil(h/(rip?.021:.145)));
+    // Put the fine rows at the split. Independent drop seeds keep a
+    // relocated tear from moving all the other damp patches in a room.
+    const chips=rng32(781*room.id+137*i),bias=chips()*.6-.3;
+    const above=Math.ceil((hi-mid-radius)/.12),below=Math.ceil((mid-radius-lo)/.12);
+    const cuts=Math.ceil(radius*2/.009);
+    const nx=rip?29:4,ny=rip?above+cuts+below:Math.ceil(h/.145);
+    const pulp=rip?new THREE.PlaneGeometry(1,1,2,cuts):null;
+    if(pulp)pulp.userData.roomRadiance=new Float32Array(9*(cuts+1));
     const g=new THREE.PlaneGeometry(1,1,nx,ny);
     const {position:v,uv}=g.attributes;
     const rgb=g.userData.roomRadiance=new Float32Array(v.count*3);
     const register=.982+.023*Math.cos(i*3.6+phase);
     for(let j=0;j<=ny;j++){
-      const y=hi-h*j/ny,t=rip?(y-mid)/radius:2;
+      let y=hi-h*j/ny;
+      if(rip){
+        if(j<above)y=hi-(hi-mid-radius)*j/above;
+        else if(j>above+cuts)y=lo+(mid-radius-lo)*(ny-j)/below;
+        else y=mid+radius*(1-2*(j-above)/cuts);
+      }
+      const t=rip?(y-mid)/radius:2;
       const curve=Math.sqrt(Math.max(0,1-t*t));
-      const chew=curve*amp*(.107+.033*Math.cos(t*5+phase)+.029*Math.sin(t*14)+.041*(rand()-.5));
-      const curl=curve*amp*(.118+.018*Math.cos(t*6-phase)+.007*rand());
+      const grain=.013*Math.sin(31*t+i)+.006*Math.sin(61*t+phase)+.009*(chips()-.5);
+      const chew=curve*amp*(.094+.028*Math.cos(t*5+phase)+.025*Math.sin(t*12+i)+grain);
+      const curl=curve*amp*(.115+.017*Math.cos(t*6-phase)+.004*chips());
+      // Bits of backing stayed in the paste on the other side of the seam.
+      // Keep the torn edge inside the cut and the paper on its own wall.
+      if(pulp&&j>=above&&j<=above+cuts){
+        const width=Math.min(chew*.8,.002+curve*(.009+.006*Math.sin(t*19)+.024*chips()**4));
+        for(let k=0;k<3;k++){
+          const at=3*(j-above)+k,v=sign>0?1-k*.5:k*.5;
+          const x=(sign>0?b:a)-sign*v*width;
+          const shade=(.44+.47*v)*(.82+.25*chips());
+          pulp.attributes.position.setXYZ(at,x,y,.0064);
+          pulp.attributes.uv.setXY(at,.912+(x-seam)*.094,(y-start)/.65);
+          pulp.userData.roomRadiance.set([shade,shade*.89,shade*.73],at*3);
+        }
+      }
       // The split opens into a roll, then a ragged, nearly flat return.
       // Give the long end a heavier sag without stretching the motif.
-      const tongue=Math.exp(-(((t+.32)*4.8)**2));
-      const flap=Math.min((w-chew-curl-.018)*.48,curve*amp*(.027+.014*Math.sin(t*11)+.073*tongue));
+      const tongue=Math.exp(-(((t+.27-bias)*4.8)**2));
+      const flap=Math.min((w-chew-curl-.018)*.48,curve*amp*(.029+.011*Math.sin(t*11)+.061*tongue+.012*(chips()-.5)));
       const angle=3.17+.115*Math.sin(t*4+phase),r=curl/angle;
       for(let k=0;k<=nx;k++){
         const index=j*(nx+1)+k,s=sign>0?k/nx:1-k/nx;
@@ -193,7 +231,8 @@ function vellaraWallpaper(room,storey,fittings=[]){
         const damp=(.32+.4*streak)*Math.exp(-(end-y)*(5-3*streak));
         const shadow=damp+.21*Math.exp(-15*(y-start))+.24*Math.exp(-8*(half-Math.abs(u)))+
           curve*.32*Math.exp(-19*Math.abs(reach-curl-flap));
-        const gain=register*Math.max(.28,fade-shadow);
+        const grime=curve*Math.exp(-reach*86)*(.29+4*grain);
+        const gain=register*Math.max(.22,fade-shadow-grime);
         let glow=0;
         for(const lamp of lamps){
           const dist=(lamp.x-f.cx-u*f.tx)**2+(lamp.z-f.cz-u*f.tz)**2+(lamp.y-y)**2;
@@ -204,8 +243,9 @@ function vellaraWallpaper(room,storey,fittings=[]){
     }
     g.computeVertexNormals();
     FerroOwners.withId(p.i+1,()=>{
-      fput("vellaraDamask",g,f,0,0,0,tint);
+      fput("vellaraWallPaperStock",g,f,0,0,0,tint);
       if(!rip)return;
+      fput("vellaraWallPaperStock",pulp,f,0,0,0,"#e2c9a1");
       // Only the lifted triangles need backs. Reverse their winding and
       // sample the unprinted stock so the motif cannot show in reverse.
       const back=g.clone(),indices=[],faces=g.index.array;
@@ -219,7 +259,7 @@ function vellaraWallpaper(room,storey,fittings=[]){
         paper.setX(k,.86+(uv.getX(k)-plate/2048)*.32);
         normal.setXYZ(k,-normal.getX(k),-normal.getY(k),-normal.getZ(k));
       }
-      fput("vellaraDamask",back,f,0,0,0,"#fff5df");
+      fput("vellaraWallPaperStock",back,f,0,0,0,"#fff5df");
     });
   }
   return f.id;

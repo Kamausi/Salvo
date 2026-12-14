@@ -290,6 +290,12 @@ The comparison checks all 18 routes, actual foot and eye positions, aim and fiel
 
 For the peeling paper, look along the wall above the washstands in both Arcade shops, both Bakers’ Row shops and the east Tanners’ Lane house. A sheet should lie flat under the shelf and curl into the room only on an exposed seam. Run `node tools/test_vellara_keepsakes.cjs` to check the lifted edges against the fitted shelves, coat rails and picture frames. Run `node tools/test_vellara_wallpaper.cjs` to check both sides of each roll, its supporting wall and the window openings.
 
+| West Arcade shop | West Bakers’ Row house |
+| --- | --- |
+| ![A torn seam just beyond the bookshelf above the washstand](frames/vellara-arcade-paper.webp) | ![Loose paper clear of the white curtain at the window](frames/vellara-curtain-paper.webp) |
+
+The paper and the folded fabric on Market Street use separate textures. Check a legacy replay before a fresh local match and repeat in reverse order. The cloth should keep its four woven swatches. Check the four bedroom window bays through the full swing of the curtains. The brass stops, rod and gathered fabric need half a metre of clearance beyond either jamb.
+
 For native 3840 × 2160 detail checks, each `--room` takes a building ID, floor, an XZ turn, an XZ stopping point and a world XYZ target. Repeat with `--rain` and a separate destination to check wet weather.
 
 ```sh
@@ -299,6 +305,10 @@ python3 tools/test_environments.py index.html --map vellara --tier 3 --portals -
   --room 9 1 21.1 -9.91 22.94 -13.32 23.8 4.24 -14.5 \
   --room 12 1 -19 -28.26 -20.36 -25.89 -22.14 3.56 -23.7 \
   --room 15 1 10.5 -28.38 7.36 -25.5 6.96 3.59 -22.88 \
+  --room 8 1 -21.10 9.91 -22.86 13.22 -22.63 4.17 15.73 \
+  --room 23 1 6.98 26.11 7.03 26.15 7.25 4.87 25.28 \
+  --room 18 1 -8.70 -2.13 -8.28 0.56 -11.65 4.04 0.15 \
+  --room 10 1 -20 -13.9 -20.1 -10.15 -23.73 4.85 -10.23 \
   --out "$work/detail"
 ```
 

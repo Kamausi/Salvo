@@ -36,9 +36,9 @@ const kit=vm.runInNewContext([
    const marks=[],mark=vellaraLimewash.pictureMark;
    vellaraLimewash.pictureMark=(room,s,covered,used)=>{
      const ghost=mark(room,s,covered,used);
-     const b=BK.vellaraDamask;
+     const b=BK.vellaraWallPaperStock;
      if(ghost)marks.push({room,s,covered,used,ghost,paper:b.data.position.slice(0,b.count*3)});
-     BK.vellaraDamask=new Batch();
+     BK.vellaraWallPaperStock=new Batch();
    };
    const vellaraBench={underShelf(){}},vellaraCellar={casework(){},dress(){}};
    let rows,active,railContext;
@@ -67,7 +67,7 @@ const kit=vm.runInNewContext([
    };
    function build(plan){
      rows=[];LAMPS.length=0;
-     BK=Object.fromEntries(['valeTimber','wood','metal','plain','lamp','vellaraRoomPrint','vellaraDuck','vellaraDamask'].map(k=>[k,new Batch()]));
+     BK=Object.fromEntries(['valeTimber','wood','metal','plain','lamp','vellaraRoomPrint','vellaraDuck','vellaraWallPaperStock'].map(k=>[k,new Batch()]));
      for(const room of plan.rooms.values()){
        const {tables,items}=vellaraHousehold(room);
        ferroAssembly(room,()=>vellaraFurnishings(room,{},vellaraRoomFinish(room,{}),tables,items));

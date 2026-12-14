@@ -18,7 +18,9 @@ Start a new local match and take the stairs above **Market Street**. Someone has
 | --- | --- |
 | [![An open travel case, loose scarf and rolled wallpaper beside the bed](docs/visual-targets/frames/vellara-packing.webp)](docs/visual-targets/frames/vellara-packing.webp) | [![A pale rectangular mark and an old nail hole on the plaster near the curtain](docs/visual-targets/frames/vellara-picture-mark.webp)](docs/visual-targets/frames/vellara-picture-mark.webp) |
 
-All 18 upstairs rooms in the homes and shops have beds. The two bell towers keep their public galleries. These are in-engine views at standing height with the HUD and characters hidden. [Walk the bedrooms and compare builds](docs/visual-targets/README.md#old-town-bedrooms) · [Check the floor plan and replay versions](docs/vertical-access.md#vellara-old-town-on-foot)
+All 18 upstairs rooms in the homes and shops have beds. The two bell towers keep their public galleries. In the [West Arcade bedroom](docs/visual-targets/frames/vellara-arcade-paper.webp), the paper has lifted above the washstand. The [Market Street close-up](docs/visual-targets/frames/vellara-wallpaper.webp) shows the pale backing and scraps still stuck to the plaster.
+
+These are in-engine views at standing height with the HUD and characters hidden. [Walk the bedrooms and compare builds](docs/visual-targets/README.md#old-town-bedrooms) · [Check the floor plan and replay versions](docs/vertical-access.md#vellara-old-town-on-foot)
 
 ### Street writing in Vellara
 
