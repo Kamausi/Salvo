@@ -68,9 +68,10 @@ python3 tools/stills.py
 python3 tools/capture.py capture/entry --frame 0
 python3 tools/capture.py capture/1080 --width 1920 --height 1080 --benchmark 120
 python3 tools/capture.py capture/movie --movie capture/Pier-07.mp4
+python3 tools/verify_movie.py capture/movie capture/Pier-07.mp4 --out capture/verification.json
 ```
 
-The movie command also needs FFmpeg with libx264 and AAC. Allow at least 2 GB working space. On a Linux machine with Mesa and a running X display, `--mesa` selects a headed ANGLE GL session. The browser smoke test accepts `PIER_MESA=1` instead. The command-line benchmark adds a synchronized pixel readback for each measured frame. It excludes four warm-ups and excludes JPEG encoding. Compare like-for-like measurements.
+The movie commands also need FFmpeg with libx264, AAC, the SSIM filter and ffprobe. Use a fresh destination for each take. Allow at least 2 GB working space. On a Linux machine with Mesa and a running X display, `--mesa` selects a headed ANGLE GL session. The browser smoke test accepts `PIER_MESA=1` instead. The command-line benchmark adds a synchronized pixel readback for each measured frame. It excludes four warm-ups and excludes JPEG encoding. Compare like-for-like measurements.
 
 ## What the trailer shows
 
@@ -79,3 +80,9 @@ The recording runs the same movement, collision, patrol, damage, animation, HUD 
 The offline mix combines the recorded game events with an original score and shoreline sound bed. The video export takes as long as the GPU needs to render every frame. There is no upscaling, image interpolation, camera fly-through or pre-rendered background.
 
 Open [the visual comparison](docs/review.html) to compare the original concept, first lighting pass, revised entry, gameplay capture and eye-height views. The viewmodel uses a separate visual prop. The repeated operator and the simplified distant settlement are visible limits of this prototype.
+
+### Recording checks
+
+The stock capture exports 480 canvas frames at 3840 × 2160 and 24 frames per second of game time. The capture clock can advance more slowly than wall time. The encoder writes H.264 in BT.709 with stereo AAC. The verification command checks the framebuffer size, frame count, track timing, gameplay result and event order. It compares the decoded video with each original canvas export using structural similarity. This measures compression loss only. Use the reference comparison and live play to judge the art.
+
+For a live performance test, run the 1080p test in a visible, focused tab. Save the JSON along with the machine model, display refresh rate, OS, browser version and power mode. Report the median and 95th-percentile frame time alongside mean FPS. A 60 Hz frame has 16.67 ms. Prefetching and cold startup belong in a separate run.

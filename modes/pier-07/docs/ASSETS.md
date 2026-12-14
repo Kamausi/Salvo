@@ -7,7 +7,7 @@ All packaged runtime dependencies are local. Check the asset inputs with `python
 - `references/target.png` is the original generated look target. The game never reads it. It sets the composition, material palette and atmosphere.
 - `assets/harbor.png` and `assets/paving.png` are original image-generated texture sources created for this district. The committed pixels are the canonical inputs. Image generation itself is stochastic.
 - `src/surfaces.mjs` extracts a 3×3 material grid and a tenth paving layer, blends tile boundaries, estimates relief gradients and roughness, and uploads mipmapped arrays. It decodes albedo in the shader. The height and normal channels are estimates derived from color. They are not calibrated scans.
-- `docs/stills/first-light.jpg` is an archival early render. Re-running `python3 tools/stills.py` refreshes the six unoccupied eye-height views. The gameplay still comes from frame zero of the recorded match.
+- `docs/stills/first-light.jpg` is an archival early render. Re-running `python3 tools/stills.py` refreshes the ten unoccupied eye-height views. The gameplay still comes from frame zero of the recorded match.
 
 ## Operator
 
