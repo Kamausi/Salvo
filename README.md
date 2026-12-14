@@ -70,6 +70,14 @@ The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, u
 
 At the gates, follow the runoff along the kerb. Inside, light from the door and hanging lamps reflects in worn terracotta tiles. Check the fitted limestone steps, the cupboards underneath and the pendulum in the tower. Curtain pairs move independently on either side of 28 clear windows. Fittings and local pools of light leave with their supports.
 
+**The curfew in Old Town.** At the bell tower someone has pasted a curfew order over a holiday advert. Torn copies have blown down the lane. Follow the shelter signs past four unattended handcarts to the square, then look in on the bakery. The radio beside the bread is silent. The carts keep their original collision bounds and the papers leave the streets clear.
+
+| At the tower and the shop entrance | Along the route to the square |
+| --- | --- |
+| [![Ivy beside the lane, the clock tower, a service meter and a hanging basket](docs/visual-targets/frames/vellara-court.webp)](docs/visual-targets/frames/vellara-court.webp) | [![Curfew order, fruit cart, bakery radio and shelter sign by the open door](docs/visual-targets/frames/vellara-curfew.webp)](docs/visual-targets/frames/vellara-curfew.webp) |
+
+*Eight in-engine views from [the 12-stop walk](docs/visual-targets/README.md#old-town-after-curfew). Compare the [courtyard art target](docs/visual-targets/vellara-court.png) with the actual corners. Return to the west market after a collapse and look for [the broken tile edges and undersides](docs/studio-stack.md#keeping-a-broken-roof-recognizable).*
+
 **Old Town in rain.** At East Gate, look between the shops at the farm roofs above the street. Follow the ridge behind the courtyard bell tower. Wind pushes short streaks across the lamps while low cloud breaks up the distant slopes. Low quality keeps the ridges and skips the distant orchards and farms.
 
 [![East Gate, West Gate, east courtyard and the rear tower lane in rain](docs/visual-targets/frames/vellara-rain.webp)](docs/visual-targets/frames/vellara-rain.webp)
@@ -121,6 +129,8 @@ node tools/test_vellara_sieves.cjs
 node tools/test_vellara_patterns.cjs
 node tools/test_vellara_glaze.cjs
 node tools/test_vellara_fronts.cjs
+node tools/test_vellara_carts.cjs
+node tools/test_vellara_notices.cjs
 node tools/test_vellara_cover.cjs
 node tools/test_vellara_skies.cjs
 node tools/test_vellara_bays.cjs

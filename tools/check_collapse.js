@@ -127,6 +127,19 @@
     if(dark&&!dimmed)throw Error("Missing workshop slab");
     if(label==="reset")delete window.qaFerroDeckTint;
   }
+  // Check the real plate cuts during the fall. A visually similar grey
+  // filler or a sole intact shell would still pass the box-state checks.
+  let roofCells=0;
+  if(town){
+    scene.traverse(o=>{
+      if(!evidence.roofs.includes(o.userData.roofPlate))return;
+      if(!o.userData.stoneCore||!o.castShadow||!o.visible||!o.geometry.attributes.uv2)
+        throw Error("Unfinished roof fragment at "+label);
+      roofCells++;
+    });
+    if(label==="fall"&&roofCells<2)throw Error("Market roof did not split into closed pieces");
+    if(!["fall","impact"].includes(label)&&roofCells)throw Error("Roof pieces outside collapse at "+label);
+  }
   if(label==="reset")delete window.qaCollapseControl;
-  return {...destruction.stats(),evidence,dimmed,relit,piles};
+  return {...destruction.stats(),evidence,dimmed,relit,piles,roofCells};
 }

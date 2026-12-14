@@ -4099,7 +4099,7 @@
           "classic": "open",
           "pier": "open",
           "sublevel": "open",
-          "notes": "Vellara and Ferro cut tagged surfaces with their UVs and colors. Falling sections lean toward lost support. Ferro siding folds along a scuffed crease. Material-specific impact thresholds trigger secondary breakup. Check masonry edges, openings and trim.",
+          "notes": "Follow the same roof, wall and fittings through release, impact and settlement. In Vellara, check paired jagged cuts, exposed edges, overhangs and the underside of falling roof plates. In Ferro, check folded siding. Verify secondary breakup and contact with debris against the playable route.",
           "sources": [
             "src/environment/floorplan.js",
             "src/environment/fracture-skin.js",
@@ -4743,8 +4743,11 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Inspect evidence of work and occupancy such as freight handling, abandoned equipment, market produce and transfer-room signage.",
+          "notes": "Identify what people were doing when they left and why they stopped. Read both approaches at eye height. Look for interruptions to everyday work, local warnings and damage that belongs to this district. In Old Town follow the curfew notices from the bell tower to the abandoned delivery.",
           "sources": [
+            "src/environment/vellara-notices.js",
+            "src/environment/vellara-furnishings.js",
+            "tools/test_vellara_notices.cjs",
             "src/environment/room-finish.js",
             "src/environment/dispatch.js",
             "src/environment/alpine.js",
@@ -4846,8 +4849,10 @@
           "classic": "present",
           "pier": "present",
           "sublevel": "present",
-          "notes": "Vellara packs seeded lemons, pears, citrus and apples into woven baskets. Inspect repetition at market stalls, empty surfaces upstairs and the placement of surviving props after damage.",
+          "notes": "Check open lanes and quiet work areas independently. Follow paper, abandoned containers, radios and other local objects down to their supporting surfaces. Check repeated dressing, rolling stock, wet ground contacts, visibility and fittings left floating after damage.",
           "sources": [
+            "tools/test_vellara_carts.cjs",
+            "tools/test_vellara_bread.cjs",
             "src/environment/props.js",
             "src/environment/stores.js",
             "src/environment/ferro-rooms.js",

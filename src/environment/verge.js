@@ -115,5 +115,18 @@ const townVerge=(()=>{
         damp?"#c4d39c":"#edd6a1");
     }
   }
-  return {get depth(){return depth;},bed,joint};
+  function tower(f,room){
+    if(room.id!==24||f.id!=="+z"||f.openings.length)return;
+    const p=room.parts.find(p=>p.role==="wall"&&p.face===f.id&&p.y0===0&&p.h>4);
+    if(!p)return;
+    FerroOwners.withId(p.i+1,()=>{
+      // Train new growth up the ironwork, then fan out under the arch.
+      for(const [u,y,scale,tint] of [[1.18,.051,.91,"#9cb275"],[1.36,.629,.86,"#ccd990"],
+        [1.04,1.146,.89,"#c4d081"],[1.27,1.757,.95,"#e0dd98"]]){
+        const [x,z]=fpoint(f,u,.016);
+        grow("ivy",x,y,z,f.yaw,scale,tint);
+      }
+    });
+  }
+  return {get depth(){return depth;},bed,joint,tower};
 })();

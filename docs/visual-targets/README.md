@@ -110,6 +110,33 @@ Open `/tmp/vellara-review/review.html` offline. Select **Pier 07** or press **P*
 
 The collapse test removes the ground-floor supports of market shop 16 and checks house 14 across the lane. Follow all three cameras in the six phases described below. Watch the downpipes, projecting trim, laundry anchors, shelves and light pools as their supports fall. Compare restored glazing and cabinet contents after reset. Use `node tools/test_vellara_collapse.cjs` to exercise all 22 buildings. See the [studio workflow](../studio-stack.md) for counter and plant assets.
 
+### Old Town after curfew
+
+In the dry walk, stops 21 and 22 open on the upper row of the [courtyard study](vellara-court.png). **Study** restores the wider reference. **P** compares with Pier 07 and returns to the courtyard. In rain these two stops retain their original overcast reference. The lower row is for the service meter and flower basket. Compare wall contact, age, placement and the depth of the open door.
+
+The following 12 positions check the two approaches, both details, the old and new notices, the reverse approach, the radio, the handcart, the two shelter directions, the market shop and loose paper. All use the native eye height. The [game sheet](frames/vellara-court.webp) uses positions 1–4, and the [close views](frames/vellara-curfew.webp) use 5, 8, 7 and 9.
+
+```sh
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals \
+  --width 1280 --height 720 --fov 65 --out /tmp/vellara-court \
+  --view -4.74 28.2 5.65 1.59 27.03 \
+  --view 26.38 5.44 14.55 1.64 0.87 \
+  --view 23.6 5.34 22.5 1.84 7 \
+  --view 3.8 28.5 6 2.1 29.05 \
+  --view -1.0 26 1.05 1.92 22 \
+  --view 4.55 24.1 -0.9 2.18 23.6 \
+  --view -22.89 -14.06 -23.49 1.05 -14.106 \
+  --view 6.76 24.7 8.79 0.84 21.55 \
+  --view 3.11 26.09 6 1.6 25.68 \
+  --view -10.23 6.4 -11.62 1.4 9 \
+  --view -3.11 -26.09 -6 1.55 -25.68 \
+  --view 1.4 24.8 1.0 .08 22.8
+```
+
+Check both turns for legible arrows beside the open doors. Lower the camera target at the last stop. Paper should stay above the flagstones right out to the gutter. The radio sits beside the bread basket on an existing counter. It has no sound or pickup action. Reset after collapsing the west market shop and confirm the posters disappear with the wall and return in place.
+
+The four [printed designs](../../src/assets/props/vellara/prints.webp) share a single original, image-generated WebP atlas. The committed WebP is the production source. The [paper meshes](../../src/environment/vellara-notices.js) crop it by quadrant and generate their own seeded tears and folds. No image generation service is used by the build or game. Run `node tools/test_vellara_notices.cjs`, `node tools/test_vellara_carts.cjs` and `node tools/test_vellara_bread.cjs` to check support, contact, alignment and repeatability.
+
 ## Ferro Yard district review
 
 Start with [the six compositions](ferro-study.png) and [eleven camera marks](ferro-views.json). Run from the repository root with a current bundle.

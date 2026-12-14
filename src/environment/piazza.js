@@ -1078,28 +1078,91 @@ function stall(b){
 function cart(b){
   vellaraMarket();
   const {L,D,pt,solid}=marketFrame(b),yaw=b.w>=b.d?0:-Math.PI/2;
-  solid("wood",L,.12,D,0,.718,0,"#94653e");
+  // The two deliveries facing the square arrived from opposite ends. All
+  // fittings are local to the native 2.6 x 1.5 m footprint, including grips.
+  const r=rng32(71083+b.i),dir=b.i%2?1:-1,end=L/2-.16,side=D/2-.14;
+  const oak=()=>mixHex('#845439','#c28b58',r()),iron='#52483e';
+  const spindle=(mat,u,y,v,radius,len,tint,n=10)=>{
+    const p=pt(u,y,v);
+    put(mat,new THREE.CylinderGeometry(radius,radius,len,n),p.x,y,p.z,tint,{ry:yaw,rx:Math.PI/2});
+  };
+  // A low slatted bed exposes the woven rims and keeps the fruit piles
+  // below the top of the cart's solid volume.
+  for(let i=-4;i<=4;i++)solid('wood',2*end,.062,.135,0,.729,i*.139,oak());
   for(const s of [-1,1]){
-    for(const y of [.828,.947,1.067]){
-      solid("wood",L,.111,.055,0,y,s*(D/2-.028),"#95603e");
-      solid("wood",.059,.111,D-.11,s*(L/2-.03),y,0,"#845737");
+    solid('wood',2*end,.085,.089,0,.658,s*.403,'#67452e');
+    solid('wood',.136,.232,.091,0,.505,s*.403,'#67452e');
+    for(let i=0;i<3;i++){
+      const y=.731+i*.085,h=.074+r()*.007;
+      solid('valeTimber',2*end-.047-r()*.013,h,.036,0,y,s*side,oak());
+      solid('valeTimber',.044,h,2*side+.026,s*(end-.022),y,0,oak());
     }
-    for(const u of [-1.18,-.72,.72,1.18])solid("metal",.048,.461,.026,u,.904,s*D/2,"#564d41");
-    const p=pt(0,.45,s*(D/2+.052));
-    put("metal",new THREE.TorusGeometry(.42,.04,6,24),p.x,p.y,p.z,"#49443a",{ry:yaw});
-    put("wood",new THREE.TorusGeometry(.382,.043,6,24),p.x,p.y,p.z,"#865b34",{ry:yaw});
-    for(let i=0;i<6;i++){
-      const u=.37*Math.cos(Math.PI*i/6),y=.37*Math.sin(Math.PI*i/6);
-      seg("wood",pt(u,.45+y,s*(D/2+.052)),pt(-u,.45-y,s*(D/2+.052)),.038,"#825939");
+    for(const u of [-1.048,-.683,.683,1.048]){
+      solid('metal',.044,.29,.018,u,.805,s*(side+.025),iron);
+      for(const y of [.734,.902])spindle('metal',u,y,s*(side+.039),.013,.012,'#b59870',6);
     }
-    put("metal",new THREE.CylinderGeometry(.088,.088,.173,10),p.x,p.y,p.z,"#9e8058",{ry:yaw,rx:Math.PI/2});
-    seg("wood",pt(L/2,.78,s*(D/2-.125)),pt(L/2+1,.3,s*(D/2-.125)),.07,"#81603c");
+
+    // Hardwood spokes, iron tyre and a capped axle. Each rim contacts the paving.
+    const v=s*(D/2-.082),p=pt(0,.4,v);
+    for(const [mat,radius,thick,color] of [['metal',.37,.03,iron],['wood',.334,.036,oak()]]){
+      put(mat,new THREE.TorusGeometry(radius,thick,8,28),p.x,p.y,p.z,color,{ry:yaw,ao:true});
+    }
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,u=Math.cos(a),h=Math.sin(a);
+      seg('wood',pt(.06*u,.4+.06*h,v),pt(.334*u,.4+.334*h,v),.032,oak());
+    }
+    spindle('wood',0,.4,v,.091,.093,oak(),14);
+    spindle('metal',0,.4,v+s*.044,.094,.025,iron,14);
+    spindle('metal',0,.4,v+s*.063,.046,.031,'#977857',6);
+    // Stowed shafts and iron shoes on the parking stand.
+    const leg=.92*dir;
+    solid('wood',.071,.594,.07,leg,.315,s*.403,'#745239');
+    solid('metal',.093,.052,.092,leg,.026,s*.403,iron);
+    seg('wood',pt(leg,.22,s*.403),pt(.535*dir,.63,s*.403),.048,'#805838');
+    solid('wood',.57,.065,.063,dir*(L/2-.286),.659,s*.403,oak());
+    solid('metal',.032,.078,.076,dir*1.145,.659,s*.403,iron);
   }
-  solid("metal",.128,.11,D+.118,0,.45,0,"#463d34");
+  spindle('metal',0,.4,0,.042,D-.154,iron);
+
+  // A single empty tray left on the suspended willow rack under the tail.
+  const rack=-dir*.764;
+  for(const u of [-.208,0,.208])solid('wood',.196,.039,.893,rack+u,.245,0,oak());
+  for(const s of [-1,1])for(const u of [-.26,.26])
+    solid('metal',.039,.412,.023,rack+u,.431,s*.41,iron);
+  const tray=pt(rack,.265,(r()-.5)*.228);
+  MarketProduce.basket(tray.x,tray.y,tray.z,.259,b.i*817,null);
+
+  if(b.i===70||b.i===71){
+    // Furled awning strapped across the tailboard. Use only one sun-bleached
+    // stripe band from the existing market atlas, including its stitched hem.
+    const u=-dir*(end+.063),y=.851,p=pt(u,y,0);
+    const roll=new THREE.CylinderGeometry(.066,.064,1.256,14,22);
+    const {position:P,normal,uv}=roll.attributes;
+    for(let i=0;i<P.count;i++){
+      const t=P.getY(i)/1.256+.5,fold=1+.04*Math.sin(55*t)+.026*Math.cos(119*t);
+      P.setXYZ(i,P.getX(i)*fold,P.getY(i),P.getZ(i)*fold);
+      // Keep the circular cuts planar so the weave has valid tangents.
+      const cap=Math.abs(normal.getY(i))>.99;
+      const a=cap ? .074+.041*uv.getX(i):t*.625,wrap=cap?uv.getY(i):uv.getX(i);
+      uv.setXY(i,a,1-((b.i%2)*128+2+124*wrap)/512);
+    }
+    roll.computeVertexNormals();
+    put('vellaraCanvas',roll,p.x,y,p.z,'#fff1d2',{ry:yaw,rx:Math.PI/2});
+    for(const s of [-1,1]){
+      const v=s*.417;
+      for(const dv of [-.008,.008]){
+        const q=pt(u,y,v+dv);
+        put('marketReed',new THREE.TorusGeometry(.066,.007,5,16),q.x,y,q.z,'#986b42',{ry:yaw});
+      }
+      seg('marketReed',pt(u,y+.067,v),pt(-dir*(end-.041),.948,v),.013,'#ac8050');
+      seg('marketReed',pt(u,y-.067,v),pt(-dir*(end-.02),.72,v),.013,'#ac8050');
+    }
+  }
+
+  // Retain all six deliveries and exactly three original town seed draws.
   for(let i=0;i<3;i++){
     const u=(i-1)*.779,seed=Math.floor(RND()*100000);
-    solid("wood",.742,.159,D-.151,u,.853,0,"#976a43");
-    for(const s of [-1,1])vellaraBasket(pt(u,.929,s*.307),.29,(i+(s>0?1:0))%4,seed+s);
+    for(const s of [-1,1])vellaraBasket(pt(u,.76,s*.307),.29,(i+(s>0?1:0))%4,seed+s);
   }
   MarketProduce.finish(b.i);
 }

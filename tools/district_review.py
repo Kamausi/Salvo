@@ -15,6 +15,7 @@ Presets use docs/visual-targets/<district>-views.json. List ground views [x,z]
 before landings [building,floor]. Each target is a world-space [x,y,z] point.
 Optionally name a 2×2 detailBoard and give selected views a detail number (1–4).
 Optionally supply a roomBoard for close-ups and roomCell numbers (1–4).
+Only dry runs embed an optional 2×2 courtBoard for views with courtCell (1–4).
 Only rainy runs embed an optional 2×2 rainBoard for views with rainCell (1–4).
 Each view opens on the most specific target and keeps its original study.
 The Vellara preset also offers the Pier 07 in-engine benchmark (P). To rebuild
@@ -142,6 +143,7 @@ def camera_args(key, preset, rain=False):
     validate_coverage(len(views), [v['label'] for v in views], [v['cell'] for v in views])
     validate_details(len(views), preset.get('detailBoard'), detail_cells(preset))
     validate_details(len(views), preset.get('roomBoard'), detail_cells(preset, 'roomCell'), 'room')
+    validate_details(len(views), preset.get('courtBoard'), detail_cells(preset, 'courtCell'), 'court')
     validate_details(len(views), preset.get('rainBoard'), detail_cells(preset, 'rainCell'), 'rain')
     if (any(type(preset[k]) is not int or preset[k] <= 0 for k in ('width','height','tier'))
             or preset['tier'] > 3 or type(preset['fov']) not in (int, float)
@@ -222,6 +224,7 @@ def capture(key, directory, entry=None, source=False, review=False, rain=False):
     board = preset_board(preset['board'])
     detail_board = preset_board(preset['detailBoard']) if 'detailBoard' in preset else None
     room_board = preset_board(preset['roomBoard']) if 'roomBoard' in preset else None
+    court_board = preset_board(preset['courtBoard']) if not rain and 'courtBoard' in preset else None
     rain_board = preset_board(preset['rainBoard']) if rain and 'rainBoard' in preset else None
     check_entry = not source and (not review or entry is not None)
     entry = (entry or ROOT/'index.html').resolve()
@@ -241,6 +244,7 @@ def capture(key, directory, entry=None, source=False, review=False, rain=False):
               [v['cell'] for v in preset['views']], expected=(preset, paths, entry_hash), rain=rain,
               detail_board=detail_board, details=detail_cells(preset), pier=key=='vellara',
               room_board=room_board, rooms=detail_cells(preset, 'roomCell'),
+              court_board=court_board, court_cells=detail_cells(preset, 'courtCell') if not rain else None,
               rain_board=rain_board, rain_cells=detail_cells(preset, 'rainCell') if rain else None)
         if not review:
             for name in [*paths, 'environments.json']:
@@ -305,12 +309,13 @@ def add_board(run, key, path):
 
 def build(board, directory, out, labels, cells=None, *, expected=None, detail_board=None,
           details=None, pier=False, rain=None, room_board=None, rooms=None,
-          rain_board=None, rain_cells=None):
+          rain_board=None, rain_cells=None, court_board=None, court_cells=None):
     directory = directory.resolve(strict=True)
     if out.suffix.lower() != '.html' or out.is_symlink():
         raise ValueError('Choose a separate .html output file')
     validate_details(len(labels), detail_board, details)
     validate_details(len(labels), room_board, rooms, 'room')
+    validate_details(len(labels), court_board, court_cells, 'court')
     validate_details(len(labels), rain_board, rain_cells, 'rain')
     run = load_run(directory, labels, cells, expected, rain=rain)
     if pier:
@@ -318,6 +323,7 @@ def build(board, directory, out, labels, cells=None, *, expected=None, detail_bo
     add_board(run, 'board', board)
     for key, field, path, indices in [('detailBoard', 'detail', detail_board, details),
                                      ('roomBoard', 'roomCell', room_board, rooms),
+                                     ('courtBoard', 'courtCell', None if rain else court_board, court_cells),
                                      ('rainBoard', 'rainCell', rain_board if rain else None, rain_cells)]:
         if path is not None:
             add_board(run, key, path)
@@ -424,6 +430,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
    <span id="refs" role="group" aria-label="Comparison reference" hidden>
     <button data-ref="board">Study</button><button data-ref="detailBoard">Detail</button>
     <button data-ref="roomBoard" hidden>Room</button>
+    <button data-ref="courtBoard" hidden>Court</button>
     <button data-ref="rainBoard" hidden>Rain</button>
     <button data-ref="pier" id="pier" hidden>Pier 07</button>
    </span>
@@ -467,12 +474,13 @@ get('#build').title='SHA-256 '+run.build;
 get('#hashes').textContent=['Build   '+run.build,'Board   '+run.boardHash,
   ...(run.detailBoardHash?['Detail  '+run.detailBoardHash]:[]),
   ...(run.roomBoardHash?['Room    '+run.roomBoardHash]:[]),
+  ...(run.courtBoardHash?['Court   '+run.courtBoardHash]:[]),
   ...(run.rainBoardHash?['Rain    '+run.rainBoardHash]:[]),
   ...frames.map(v=>v.path+'   '+v.sha256),
   ...(run.pier?['','Pier 07 · WebGL stills · 1.65 m eye · HUD and actors hidden',
     'Captured with modes/pier-07/tools/stills.py from the documented walk',
     ...Object.values(run.pier).map(v=>v.path+'   '+v.sha256)]:[])].join('\n');
-pair.classList.toggle('has-details',!!run.detailBoard||!!run.roomBoard||!!run.rainBoard||!!run.pier);
+pair.classList.toggle('has-details',!!run.detailBoard||!!run.roomBoard||!!run.courtBoard||!!run.rainBoard||!!run.pier);
 pair.classList.toggle('has-pier',!!run.pier);
 get('#pierHint').hidden=get('#pier').hidden=!run.pier;
 sheet.onload=()=>{
@@ -498,8 +506,12 @@ function layout(mode){
   photos.forEach(b=>b.setAttribute('aria-label',mode==='both'?
     (b.dataset.focus==='art'?'Enlarge reference':'Enlarge game capture'):'Return to comparison'));
 }
-// Most specific board first. The builder omits rain cells on dry runs.
-const fields={rainBoard:'rainCell',roomBoard:'roomCell',detailBoard:'detail',board:'cell'};
+// Most specific board first. Only the matching weather's board is embedded.
+const fields={rainBoard:'rainCell',courtBoard:'courtCell',roomBoard:'roomCell',detailBoard:'detail',board:'cell'};
+const cues={
+  rainBoard:'Compare mist layers, wet cobbles and roof separation',
+  courtBoard:'Compare greenery, shaded thresholds and the route to the cart'
+};
 function target(v){
   return Object.keys(fields).find(key=>v[fields[key]]);
 }
@@ -515,8 +527,7 @@ function reference(key){
   photo.hidden=!showPier;
   get('#referenceLabel').textContent=showPier?'Benchmark':'Art target';
   get('#gameLabel').textContent=showPier?run.name:'In game';
-  get('#cue').textContent=showPier?v.cue:key==='rainBoard'?
-    'Compare mist layers, wet cobbles and roof separation':'';
+  get('#cue').textContent=showPier?v.cue:cues[key]||'';
   if(showPier){
     const ref=run.pier[v.pier];
     get('#cell').textContent=ref.title;
@@ -534,7 +545,7 @@ function reference(key){
   sheet.style.height=rows*100+'%';
   sheet.style.left=-(cell%2)*100+'%';
   sheet.style.top=-Math.floor(cell/2)*100+'%';
-  sheet.alt=v.label+(key==='rainBoard'?' · rain target':detail?' · detail target':' · study target');
+  sheet.alt=v.label+' · '+({rainBoard:'rain',courtBoard:'courtyard',board:'study'}[key]||'detail')+' target';
   if(sheet.dataset.board!==key){
     sheet.dataset.board=key;
     sheet.src=run[key];

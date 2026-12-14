@@ -72,6 +72,8 @@ function valePalette(b,S,x,z){
     // The two sides of the piazza catch quite different amounts of sun.
     const lime=['#cf8767','#e9bb89','#bf795a','#edcfaa','#d2936d','#e5b795'];
     S.wall=mixHex(S.wall,lime[(b.i*5+Math.floor(r*3))%lime.length],.48);
+    // A single iron-oxide wash marks the turn into Tanners’ Lane.
+    if(MAPID===0&&b.i===23)S.wall=mixHex(S.wall,"#ca7f67",.71);
   }
   S.shutter=mixHex(S.shutter,trim[Math.floor(5*r)],village?.83:.68);
   S.door=mixHex(S.door,doors[Math.floor(5*hash3(x,z,r,284))],village?.91:.68);
@@ -135,7 +137,7 @@ function rivieraShell(b,S,w,h,d,x,z,room){
   const stone=!!S.tower||MAPID===6&&hash3(x,h,z,97)<.29;
   const repeat=stone?2.36:2.69+1.21*hash3(x,z,h,159);
   const lights=room&&MAPID===0?vellaraRoomLights(room):[];
-  const fittings=room&&MAPID===0&&!stone?vellaraIronwork(room):null;
+  const fittings=room&&MAPID===0?vellaraIronwork(room,stone):null;
   const finish=room&&MAPID===0&&!stone;
   if(finish)stockSurface("vellaraWashCoat",
     "@@SALVO_ASSET:assets/environment/riviera/plastered_wall_03_diff.webp@@",
@@ -194,7 +196,10 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room,fixture){
       }
       if(fixture){
         const {l,r,u:anchor,y,kind,meter}=fixture;
-        if(kind==="basket"||meter){
+        if(kind==="vine"){
+          // Moisture held by the climber. Stop below the bell openings.
+          stain+=.31*Math.exp(-5*(u-anchor)**2-2*Math.max(0,Y-y));
+        }else if(kind==="basket"||meter){
           const dx=u-anchor,dy=Y-y;
           if(dy<0)stain+=.29*Math.exp(-4.7*Math.abs(dx)+dy*.84);
           if(meter)shade+=.43*Math.exp(-16*dx*dx-11*(Y-meter)**2);
@@ -223,10 +228,13 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room,fixture){
 // The small shops share a mains feed. A ceramic cleat, its slack cable and
 // the associated hardware sit on one pier, so even the unsupported end of
 // a wire cannot remain suspended after its wall goes down.
-function vellaraIronwork(room){
+function vellaraIronwork(room,stone){
   const fittings=new Map(),b=room.box;
   for(const f of facesOf(b)){
-    if(f.W<5.5||b.h<5.7||!exposed(...fpoint(f,0,.31)))continue;
+    const trellis=stone&&room.id===24&&f.id==="+z";
+    const flowers=room.id===23&&f.id==="-x";
+    const service=room.id===11&&f.id==="-z";
+    if((stone&&!trellis)||(f.W<5.5&&!trellis&&!flowers)||b.h<5.7||!exposed(...fpoint(f,0,.31)))continue;
     const seed=room.id*431+f.nx*71+f.nz*31;
     const door=room.doors.find(d=>d.face===f.id);
     const bay=room.windows.find(w=>w.face===f.id);
@@ -236,10 +244,17 @@ function vellaraIronwork(room){
       const half=(f.nx?p.z1-p.z0:p.x1-p.x0)*.5;
       const l=Math.max(center-half+.12,-f.W*.5+.52);
       const r=Math.min(center+half-.12,f.W*.5-.52);
-      if(r-l<1.64||!exposed(...fpoint(f,l,.39))||!exposed(...fpoint(f,r,.39)))continue;
+      if(!exposed(...fpoint(f,l,.39))||!exposed(...fpoint(f,r,.39)))continue;
       const rand=rng32(seed+Math.sign(center)*281);
       let fitting;
-      if(!door&&!bay){
+      if(trellis&&l<.9&&r>1.44){
+        fitting={kind:"vine",u:1.21,y:3.32};
+      }else if(flowers&&l<1.13&&r>1.87){
+        fitting={kind:"basket",u:1.55,y:3.29,scroll:true};
+      }else if(stone||r-l<1.64)continue;
+      else if(service&&l<-2.79&&r>-1.39){
+        fitting={kind:"register",u:-2.18,y:2.39,meter:1.66};
+      }else if(!door&&!bay){
         // Pass above the *decorative* upper lintels, leaving the eaves
         // and all the clothes hooks free. Skip shorter returns.
         const lintel=b.h<6.7?3.64+(b.h-5)*.145+1.45:5.63;
@@ -259,7 +274,9 @@ function vellaraIronwork(room){
       if(!fitting)continue;
       fittings.set(p.i,fitting);
       FerroOwners.withId(p.i+1,()=>{
-        if(fitting.kind==="basket")vellaraWallBasket(f,fitting,rand);
+        if(fitting.kind==="vine")vellaraTrellis(f,fitting);
+        else if(fitting.kind==="register")vellaraRegister(f,fitting);
+        else if(fitting.kind==="basket")vellaraWallBasket(f,fitting,rand);
         else if(fitting.kind==="line")vellaraFeed(f,fitting);
         else vellaraShopLight(f,fitting,b.h,rand);
       });
@@ -271,6 +288,31 @@ function vellaraIronwork(room){
 function vellaraBend(f,path,radius,col,steps){
   const curve=new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(...p)));
   fput("metal",new THREE.TubeGeometry(curve,steps,radius,6),f,0,0,0,col);
+}
+
+// Wrought scrolls emerge tangentially from their rails and wind down to
+// a forged tip. Work in facade coordinates so the bends follow the wall.
+function vellaraScroll(f,u,y,z,side,span){
+  const path=[];
+  for(let i=0;i<=16;i++){
+    const t=i/16,a=t*2.57*Math.PI,r=span*(1-.87*t);
+    path.push([u+side*(span-r*Math.cos(a)),y+r*Math.sin(a),z]);
+  }
+  vellaraBend(f,path,.012,"#463b2f",22);
+}
+
+function vellaraTrellis(f,{u,y}){
+  for(const s of [-1,1]){
+    const x=u+s*.19;
+    fbox("metal",f,x,y*.5+.11,.095,.023,y-.22,.027,"#443a2c");
+    for(const v of [.31,1.83,y-.19]){
+      fbox("metal",f,x,v,.052,.038,.052,.112,"#765136");
+      fbox("metal",f,x,v,.109,.056,.033,.017,"#997047");
+    }
+    for(let k=0;k<4;k++)vellaraScroll(f,x,.58+k*.68+.24*s,.095,-s,.161);
+  }
+  vellaraBend(f,[[u-.19,y,.095],[u-.135,y+.175,.095],[u,y+.26,.095],
+    [u+.135,y+.175,.095],[u+.19,y,.095]],.016,"#493d32",14);
 }
 
 // Equal-height catenary between two glazed bobbins. Solve the sag in
@@ -337,12 +379,61 @@ function vellaraShopLight(f,{l,r,u,y,meter,kind},h,rand){
   fput("lamp",new THREE.SphereGeometry(.067,12,8),f,u,y-.247,.524,"#ffe0a4",{sy:1.26});
 }
 
-function vellaraWallBasket(f,{u,y},rand){
+// An older porcelain meter beside the bakery. The lead doubles back to
+// the ceramic cleat and enters from below, leaving a drip loop.
+function vellaraRegister(f,{u,y,meter}){
+  const iron="#3d3731",brass="#a37b4c",chalk="#d4c39f";
+  const disk=(x,h,z,r,d,c)=>fput("metal",new THREE.CylinderGeometry(r,r,d,20),f,x,h,z,c,{rx:Math.PI/2});
+  const riser=u+.39;
+  vellaraBend(f,[[riser,2.97,.045],[riser,2.01,.045],[riser,meter-.25,.045],
+    [u+.314,meter-.355,.046],[u+.173,meter-.36,.049],[u+.091,meter-.3,.058],
+    [u+.085,meter-.12,.064]],.016,iron,28);
+  for(const v of [1.55,1.99,2.49,2.88]){
+    fbox("metal",f,riser,v,.033,.104,.031,.068,brass);
+    for(const s of [-1,1])disk(riser+s*.036,v,.073,.008,.015,iron);
+  }
+  fbox("metal",f,riser,2.956,.034,.108,.113,.074,"#79634c");
+  vellaraBend(f,[[u-.68,y+.11,-.012],[u-.62,y+.076,.061],[u-.489,y+.051,.082],
+    [u-.17,y-.038,.093],[u,y-.1,.089],[u,meter+.16,.065]],.014,iron,21);
+  for(const [z,r,c] of [[.028,.046,iron],[.065,.063,chalk],[.099,.041,"#99886b"],
+    [.119,.059,chalk],[.141,.019,brass]])disk(u,y-.11,z,r,.041,c);
+  fbox("metal",f,u,meter,.058,.307,.438,.12,iron);
+  fbox("metal",f,u,meter,.117,.29,.418,.055,chalk);
+  fbox("metal",f,u,meter+.22,.094,.34,.021,.193,"#81715e",{rx:.134});
+  const dial=meter+.046;
+  disk(u,dial,.149,.105,.043,"#806446");
+  disk(u,dial,.173,.092,.015,iron);
+  disk(u,dial,.182,.082,.006,"#ceb98c");
+  for(let i=-6;i<=6;i++){
+    const a=i*.336;
+    fbox("metal",f,u+.067*Math.sin(a),dial+.067*Math.cos(a),.186,.005,i%3?.008:.016,.004,iron,{rz:-a});
+  }
+  fbox("metal",f,u-.019,dial+.024,.19,.005,.068,.006,"#93321f",{rz:.66});
+  disk(u,dial,.194,.011,.012,iron);
+  for(const side of [-1,1]){
+    for(const v of [-.167,.172])disk(u+side*.114,meter+v,.149,.009,.016,"#755139");
+    const x=u-.066+side*.031;
+    vellaraBend(f,[[x,meter-.18,.127],[x,meter-.242,.129],[x+.012,meter-.26,.121]],.005,brass,5);
+    fbox("metal",f,x+.012,meter-.304,.121,.04,.115,.016,side>0?"#932f21":"#b24934",{rz:.12*side});
+    disk(x+.012,meter-.27,.13,.006,.006,brass);
+  }
+  fbox("metal",f,u,meter-.104,.145,.092,.053,.018,iron);
+  for(let k=-2;k<=2;k++)fbox("plain",f,u+k*.016,meter-.104,.156,.01,.023,.005,k===2?"#b34832":chalk);
+}
+
+function vellaraWallBasket(f,{u,y,scroll},rand){
   const iron="#48372a",clay="#b9603a",z=.341;
   fbox("metal",f,u,y-.081,.027,.093,.32,.056,iron);
   vellaraBend(f,[[u,y-.211,.034],[u,y-.046,.216],[u,y-.012,z],[u,y+.04,z+.049],
     [u,y+.086,z],[u,y+.062,z-.036]],.017,iron,16);
   fbox("metal",f,u,y+.031,.164,.03,.037,.322,iron);
+  if(scroll){
+    vellaraBend(f,[[u,y,.031],[u+.151,y+.039,.032],[u+.333,y-.013,.032],
+      [u+.477,y-.142,.032],[u+.511,y-.278,.032]],.017,iron,14);
+    vellaraScroll(f,u+.511,y-.278,.032,-1,.133);
+    vellaraScroll(f,u+.118,y+.029,.032,1,.079);
+    fbox("metal",f,u+.506,y-.276,.026,.082,.231,.059,iron);
+  }
   const base=y-.683;
   for(let j=0;j<3;j++){
     const a=j*Math.PI*2/3+.31;

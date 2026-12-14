@@ -25,7 +25,8 @@ const SalvoDestruction = (() => {
     const parts=new Map(), fixed=new Map(), handles=new Map(), piles=new Map();
     const buildings=[], spawns=[], deaths=new Set(), removed=new Set();
     const chips=SalvoFragments.create(R,world,scene,heavy);
-    const wreckage=SalvoWreckage.create(scene,X.sim_map_id());
+    const map=X.sim_map_id();
+    const wreckage=SalvoWreckage.create(scene,map);
     const crush=SalvoCrush.create(X,i=>deaths.add(i));
     const count=X.sim_ent_count();
     let tick=0, disposed=false, changed=false, breaks=0, detached=0, panes=0, impacts=0;
@@ -133,7 +134,7 @@ const SalvoDestruction = (() => {
       }
     }
     const rubble=SalvoRubble.create(R,world,scene,{
-      heavy,cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind,speed){
+      heavy,map,cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind,speed){
         impacts++;fracture(b,p,key,kind);
         hooks.dust?.burst(p,key,true,kind,b);
         // Only a substantial landing can crush the props it lands on.

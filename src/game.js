@@ -720,6 +720,7 @@ function buildHouse(b,S,onlyFace,ridgeX,room) {
       const [px, pz] = fpoint(fa, 0, 0.7);
       if (!exposed(px, pz)) continue;
       towerFace(fa, b, S);
+      if(MAPID===0&&room)townVerge.tower(fa,room);
       if (fa.nx * -fa.cx + fa.nz * -fa.cz > 0) dressBay(fa,0,1,0,()=>doorAt(fa,0,S));
       continue;
     }
@@ -1596,6 +1597,7 @@ function crossingContent(boxes) {
 @@SALVO_INCLUDE:environment/surfaces.js@@
 @@SALVO_INCLUDE:environment/stores.js@@
 @@SALVO_INCLUDE:environment/vellara-cover.js@@
+@@SALVO_INCLUDE:environment/vellara-notices.js@@
 @@SALVO_INCLUDE:environment/ferro-detail.js@@
 function buildWorld() {
   views();
@@ -1618,6 +1620,7 @@ function buildWorld() {
     .map(b=>floorplan.rooms.get(b.i)?.box ?? b);
   COVER_AVOID = renderBoxes.filter(b=>b.kind!==0);
   const W = MAPID === 1 ? yardContent(renderBoxes) : MAPID === 2 ? ridgeContent(renderBoxes) : MAPID === 3 ? wellsContent(renderBoxes) : MAPID === 4 ? valleyContent(renderBoxes) : MAPID === 5 ? basinContent(renderBoxes) : MAPID === 6 ? crossingContent(renderBoxes) : townContent(renderBoxes);
+  if(MAPID===0)vellaraNotices(floorplan.rooms);
   if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
   worldGroup = new THREE.Group();
   // With back-face-only shadow casters, the lit outside edge of a pier

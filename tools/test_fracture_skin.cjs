@@ -218,3 +218,116 @@ function plaster(face,id=81){
 assert.notDeepEqual(plaster("+x"),plaster("+x",83));
 plaster("-z");
 console.log("Vellara wall seams interlock across both axes, close the exposed core and preserve paint, UVs and volume.");
+
+// Native roof contacts stop at the walls. The painted slab does not.
+// Exercise overhangs, an interior cell, a lightmapped underside, and a
+// narrower, overlapping finish. Separate debris seeds must still interlock.
+function roofCuts(id,layers,nx,nz){
+  const room={i:id,role:"roof",x0:-10.25,x1:-4.75,z0:5,z1:9,y0:6.09,h:6.25};
+  const scene=new THREE.Group(),plate=[],snapshots=[];
+  const width=room.x1-room.x0,depth=room.z1-room.z0;
+  for(const [lo,hi,rim,material] of layers){
+    const slab=new THREE.BoxGeometry(width+2*rim,hi-lo,depth+2*rim,rim?1:9,1,rim?1:7)
+      .translate((room.x0+room.x1)/2,(hi+lo)/2,(room.z0+room.z1)/2);
+    const g=material===trim?slab.toNonIndexed():slab;
+    if(slab!==g)slab.dispose();
+    const {position:p,uv}=g.attributes,paint=new Float32Array(p.count*3),light=uv.clone();
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      uv.setXY(i,x*.31+y*.08,z*.27);light.setXY(i,x*.04+.68,z*.04+.2);
+      paint.set([x*.01+.6,y*.06,z*.05],3*i);
+    }
+    g.setAttribute("color",new THREE.BufferAttribute(paint,3));
+    g.setAttribute("uv2",light);
+    g.setAttribute("bid",new THREE.BufferAttribute(new Float32Array(p.count).fill(id+1),1));
+    scene.add(new THREE.Mesh(g,material));
+    snapshots.push(p.array.slice());
+    const box=new THREE.Box3().setFromBufferAttribute(p),s=box.getSize(new THREE.Vector3());
+    plate.push({box,material,area:2*(s.x*s.z+s.x*s.y+s.y*s.z),volume:s.x*s.y*s.z});
+  }
+  const split=create(scene,0),corners=new Map(),seams=[[],[]],positions=[];
+  const returns=new Map();
+  let area=0,volume=0;
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+    const cell={...room,x0:room.x0+width*i/nx,x1:room.x0+width*(i+1)/nx,
+      z0:room.z0+depth*j/nz,z1:room.z0+depth*(j+1)/nz};
+    const m=split(room,cell,491*i+j),repeat=split(room,cell,56918);
+    assert.equal(m.userData.stoneCore,true);
+    assert.equal(m.scale.lengthSq(),3);
+    const {position:p,normal:n,color:c,uv,uv2,bid}=m.geometry.attributes;
+    assert.deepEqual(p.array,repeat.geometry.attributes.position.array);
+    repeat.geometry.dispose();
+    assert.ok(p.count<20000,"runaway roof clipping: "+p.count);
+    const vertex=k=>new THREE.Vector3().fromBufferAttribute(p,k).add(m.position);
+    const flux=new THREE.Vector3();
+    const groups=m.geometry.groups;
+    for(let q=0;q<groups.length;q++){
+      const {start,count,materialIndex}=groups[q],source=q<plate.length;
+      if(source)assert.equal(m.material[materialIndex],plate[q].material);
+      for(let k=start;k<start+count;k+=3){
+        const a=vertex(k),b=vertex(k+1),d=vertex(k+2);
+        const face=b.sub(a).cross(d.sub(a));
+        assert.ok(face.lengthSq()>1e-20,"degenerate roof facet");
+        flux.add(face);
+        volume+=a.dot(face)/6;
+        if(source)area+=face.length()*.5;
+        else{
+          // Each seam is monotone along its principal axis. Its projection
+          // is exactly the length of the plate times the exposed depth.
+          const material=m.material[materialIndex];
+          const projected=Math.max(Math.abs(face.x),Math.abs(face.z))*.5;
+          returns.set(material,(returns.get(material)||0)+projected);
+        }
+        for(let h=k;h<k+3;h++){
+          const pt=vertex(h),normal=new THREE.Vector3().fromBufferAttribute(n,h);
+          close(normal.length(),1);
+          assert.ok(face.dot(normal)>0,"inverted roof face");
+          assert.equal(bid.getX(h),0);
+          if(source){
+            close(uv.getX(h),pt.x*.31+pt.y*.08);close(uv.getY(h),pt.z*.27);
+            close(uv2.getX(h),pt.x*.04+.68);close(uv2.getY(h),pt.z*.04+.2);
+            close(c.getX(h),pt.x*.01+.6);close(c.getY(h),pt.y*.06);close(c.getZ(h),pt.z*.05);
+          }else{
+            const key=pt.toArray().map(x=>Math.round(x*10000)).join('/');
+            if(!corners.has(key))corners.set(key,new Set());
+            corners.get(key).add(i*nz+j);
+            const alongX=Math.abs(normal.z)>.71;
+            if(alongX&&j===0)seams[1].push(pt.z);
+            if(!alongX&&i===0)seams[0].push(pt.x);
+            if(i===0&&j===0)positions.push(pt.x,pt.z);
+          }
+        }
+      }
+    }
+    if(layers.length===1)close(flux.length(),0);
+    m.geometry.dispose();
+  }
+  for(const cells of corners.values())assert(cells.size>=2,"orphan roof seam");
+  for(const axis of seams){
+    const span=Math.max(...axis)-Math.min(...axis);
+    assert(span>.1&&span<.38,"straight or unbounded roof break");
+  }
+  close(area,plate.reduce((a,s)=>a+s.area,0));
+  close(volume,plate.reduce((a,s)=>a+s.volume,0));
+  // The overhanging course encloses the upper part of the soffit. Count
+  // this shared depth only once, while preserving all original surfaces.
+  for(let i=0;i<plate.length;i++){
+    const {box,material}=plate[i],size=box.getSize(new THREE.Vector3());
+    const h=(plate[i+1]?.box.min.y??box.max.y)-box.min.y;
+    close(returns.get(material),2*h*((nx-1)*size.z+(nz-1)*size.x));
+  }
+  const other=create(scene,1)(room,{...room,x1:-7.5},51);
+  assert.equal(other.userData.stoneCore,undefined,"non-Vellara roof changed");
+  other.geometry.dispose();
+  for(let i=0;i<scene.children.length;i++){
+    assert.deepEqual(scene.children[i].geometry.attributes.position.array,snapshots[i]);
+    scene.children[i].geometry.dispose();
+  }
+  return positions;
+}
+const gable=[[6.09,6.29,.12,opaque]];
+assert.notDeepEqual(roofCuts(21,gable,2,2),roofCuts(25,gable,2,2));
+roofCuts(42,[[6.14,6.4,.17,opaque]],3,3);
+roofCuts(60,[[6.11,6.24,.355,trim]],3,2);
+roofCuts(73,[[6.09,6.25,0,opaque],[6.14,6.4,.17,trim]],3,2);
+console.log("Old Town roof plates retain their full eaves, shared jagged returns, signed volume, paint and lightmaps.");

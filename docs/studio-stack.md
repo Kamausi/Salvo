@@ -199,6 +199,21 @@ After an intentional recipe change, run `node tools/studio/weeds.mjs --cook "$WE
 
 **In game.** [Piazza planters](../src/environment/piazza.js) place 14 sage, plantain, white clover and daisy plants per tree bed. [Façades](../src/environment/facades.js) place ivy, stonecrop and wall ferns on exposed joints clear of openings. [The decoder](../src/environment/verge.js) darkens roots and reuses the UV channel for transmission and wind amplitude. The double-sided material approximates backlighting and shares leaf motion with the shadow pass. These plants add no collision. Check wall contact from all four directions, clear entrances, moving shadows and plant removal and return after support loss and reset.
 
+## Keeping a broken roof recognizable
+
+In Old Town, find the roof by its native owner. When that support fails, [the fracture code](../src/environment/fracture-skin.js) measures pairs of broad horizontal faces, including overhangs and soffits. It closes each exposed edge through the combined thickness of the overlapping layers. Adjacent cells agree on each bend because they share the wall ID and the coordinates of the cut. Each face keeps its painted UVs and its lightmap channel. Thin tile slopes, chimneys and eaves retain their original thickness.
+
+The [rubble pool](../src/environment/rubble.js) tips the visible cells at different angles using the existing per-cell seeds. The original axis-aligned Rapier sweeps still govern contact, damage and settlement. This preserves replay timing and limits what a rotated edge can physically do. The [market test](../tools/check_collapse.js) checks that multiple closed pieces actually appear during the fall, cast shadows and disappear after settlement. Run the [camera sequence](visual-targets/README.md#vellara-old-town-district-and-collapse-reviews) alongside the geometry and sweep tests.
+
+| Public reference | Relevance to SALVO |
+| --- | --- |
+| [OpenFracture](https://github.com/dgreenheck/OpenFracture) | Use its distinction between preserving outside UVs and closing freshly cut surfaces as a review criterion. SALVO uses its own Three.js geometry routines. |
+| [Stress-Based Destruction](https://github.com/JonathanBenz/Stress-Based-Destruction) | Check support dependencies, top-down loading and secondary impacts separately. The current support graph models lost bearings and staged release. It has no per-link stress solver. |
+| [Shattergrid](https://github.com/JulianDr14/shattergrid) | Godot, Jolt and voxel rendering would change the collision and content pipelines. Keep the existing room parts and Rapier bodies. |
+| [Thermite](https://github.com/BredaUniversityGames/thermite) | Its ray-traced voxel world would require a different renderer and asset representation. The current page still loads offline in WebGL. |
+
+The comparison used the projects’ public documentation. The game includes no new third-party destruction code or extracted game data.
+
 ## Renderer compatibility
 
 The plant generator uses Three.js r187 in an isolated directory. Only its compact geometry and vertex data enter Classic. This avoids loading a second renderer during a match.

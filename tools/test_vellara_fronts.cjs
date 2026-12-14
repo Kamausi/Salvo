@@ -158,6 +158,17 @@ function review(mode){
   assert.equal(piers.length,2);
   for(const p of piers)assert(groups.has(p.i),'missing Market Street details');
   const has=(p,k)=>BK[k].data.bid.subarray(0,BK[k].count).includes(p.i+1);
+  // Look up walls by native room and their position, since panel IDs
+  // move when the mode preallocates more colliders.
+  for(const [id,face,axis,at,material] of [
+    [11,'-z','x',22.68,'plain'],[23,'-x','z',29.05,'valeBloom'],[24,'+z','x',1.21,'metal']
+  ]){
+    const room=rooms.find(r=>r.id===id);
+    const wall=room.parts.find(p=>p.role==='wall'&&p.face===face&&!p.y0&&
+      p[axis+'0']<at&&p[axis+'1']>at);
+    assert(wall&&groups.has(wall.i)&&has(wall,material)&&has(wall,'metal'),
+      'lost courtyard fixture or wall ownership at '+id+face);
+  }
   assert(piers.some(p=>has(p,'lamp')&&!has(p,'valeBloom'))&&piers.some(p=>has(p,'valeBloom')&&!has(p,'lamp')),
     'lamp and planter should break off independently');
   const hash=createHash('sha256');

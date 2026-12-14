@@ -28,7 +28,7 @@ for(const name of [
   'vellaraDrain','vellaraStreetPlate','roofFor','vellaraEaves','rivieraFacadeAtlas','valeGarden',
   'vellaraStreet','vellaraEntries','vellaraWallStrip','crossesBay','rivieraPane','rivieraShutter',
   'valeGeraniums','parishService','parishFooting','shippingCase','vellaraCover','vellaraColumn','rivieraLoggia',
-  'piazzaEarth','stall','fountain','cart','barrel','tree','groveSpray','vellaraWashing','rivieraTownHorizon'
+  'piazzaEarth','stall','fountain','cart','barrel','tree','groveSpray','vellaraWashing','vellaraNotices','rivieraTownHorizon'
 ])ctx[name]=()=>{};
 for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','hedgeDepth','NEEDLE_DEPTH','FROND_DEPTH'])
   ctx[name]=null;
@@ -143,6 +143,12 @@ function checkLayout({worldGroup,rows,floorplan,boxes}){
   assert.equal(rooms.length,22);
   assert.equal(beds.length,4);
   assert.ok(doors.length>=rooms.length);
+  const tower=rooms.find(r=>r.id===24);
+  const back=tower.parts.find(p=>p.face==='+z'&&p.role==='wall'&&!p.y0);
+  const trained=rows.filter(row=>row.id===back.i+1&&row.name==='ivy');
+  assert.equal(trained.length,4,'missing ivy from the tower trellis');
+  assert.ok(trained.some(row=>row.y<.1)&&trained.some(row=>row.y>1.7),
+    'growth must reach from the plinth to the top scroll');
   let vertices=0,indices=0,maxOut=0;
   for(const row of rows){
     const {base,name,id}=row,m=models.find(m=>m.name===name);

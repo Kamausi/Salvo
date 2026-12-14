@@ -108,7 +108,7 @@ function fbox(mat,f,x,y,z,w,h,d,color,o){
 const ctx=vm.createContext({
   THREE,MAPID:0,MAT,BK:{},Batch,LAMPS:[],SHARED_MATS:new Set(),SHARED_TEX:new Set(),
   canvasTex,std:o=>new THREE.MeshStandardMaterial(o),fbox,fput,put:noop,box:noop,
-  townVerge:{joint:noop},oasisWaterSkin:noop,rivieraSurfaces:noop,vellaraStreet:noop,
+  townVerge:{joint:noop,tower:noop},oasisWaterSkin:noop,rivieraSurfaces:noop,vellaraStreet:noop,
   vellaraStreetPlate:noop,vellaraDrain:noop,vellaraEaves:noop,gableRoof:noop,
   vellaraShopShelves(f,u,w){
     if(Batch.omit)return;

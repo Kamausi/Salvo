@@ -73,7 +73,7 @@ const SalvoRubble = (() => {
     // while it rests on intact support. Clamp the low edge to ground level.
     function lean(s,x,y,z){
       const travel=Math.max(0,s.startY-y);
-      const flex=s.priority===2?.35:s.kind==="metal"?.59:.44;
+      const flex=s.flex;
       // At upper-storey speeds a narrow piece can cross its whole tipping
       // radius in one tick. Start leveling it earlier (8 radians/s).
       const horizon=Math.max(s.reach,s.speed/8);
@@ -220,6 +220,16 @@ const SalvoRubble = (() => {
           }
           const len=Math.hypot(a,c);
           s.towardX=a/len;s.towardZ=c/len;
+          s.flex=slab?.35:kind==="metal"?.59:.44;
+          if(callbacks.map===0&&p.role==="roof"&&count>1){
+            // Individual tiles release at different inclinations. Use
+            // existing seed bits, leaving the native sweep and RNG intact.
+            const roll=((s.seed&255)/255-.5)*.45;
+            const ca=Math.cos(roll),sa=Math.sin(roll);
+            s.towardX=(a*ca-c*sa)/len;
+            s.towardZ=(a*sa+c*ca)/len;
+            s.flex=.2+((s.seed>>>16)&255)/255*.246;
+          }
           s.twist=((s.seed>>>8&255)/255-.5)*.47;
           s.reach=Math.max(.28,(Math.abs(s.towardX)*w+Math.abs(s.towardZ)*d)*.5);
           s.startY=y;

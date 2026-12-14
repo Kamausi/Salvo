@@ -522,7 +522,66 @@ const vellaraFurnishings=(()=>{
       ball(-.136,.323,.176,.101,.046,.074,"#efce93");
     }
 
-    function counter(work,tint){
+    // West bakery. A pocket transistor set stands in the narrow clear
+    // strip between the willow rim and the left end of the marble slab.
+    function bakeryRadio(){
+      const x=-.826,z=.29,dark="#211d18",teal="#244541";
+      for(const side of [-1,1]){
+        block(x+side*.038,.003,z,.017,.006,.054,dark,"plain");
+      }
+      // Rounded walnut sleeve and an inset brass lip worn through at
+      // the corners. Bevel the case so the work light grazes the edges.
+      const outline=new THREE.Shape();
+      outline.moveTo(-.042,-.084);outline.lineTo(.042,-.084);
+      outline.quadraticCurveTo(.05,-.084,.05,-.076);outline.lineTo(.05,.076);
+      outline.quadraticCurveTo(.05,.084,.042,.084);outline.lineTo(-.042,.084);
+      outline.quadraticCurveTo(-.05,.084,-.05,.076);outline.lineTo(-.05,-.076);
+      outline.quadraticCurveTo(-.05,-.084,-.042,-.084);
+      const shell=new THREE.ExtrudeGeometry(outline,{depth:.058,curveSegments:4,
+        bevelThickness:.004,bevelSize:.004,bevelSegments:2});
+      add("valeTimber",shell,x,.094,z-.029,"#bb784b");
+      block(x,.094,z+.033,.097,.166,.005,bronze,"metal");
+      block(x,.094,z+.036,.092,.161,.004,teal,"metal");
+      // Perforated speaker plate over a recessed dark cone. Stagger the
+      // punched slots, leaving a solid margin around the rivets.
+      const grille=new THREE.Shape();
+      grille.moveTo(-.042,-.04);grille.lineTo(.042,-.04);
+      grille.lineTo(.042,.04);grille.lineTo(-.042,.04);grille.closePath();
+      for(let row=-4;row<=4;row++){
+        const n=row%2?9:10;
+        for(let j=0;j<n;j++){
+          const hole=new THREE.Path();
+          hole.absarc((j-(n-1)/2)*.0078,row*.0078,.00265,0,tau,true);
+          grille.holes.push(hole);
+        }
+      }
+      block(x,.091,z+.039,.083,.079,.002,dark,"plain");
+      add("metal",new THREE.ShapeGeometry(grille,4),x,.091,z+.041,"#d8b77c");
+      for(const sign of [-1,1])for(const v of [.056,.126])
+        post(x+sign*.039,v,z+.041,.0018,.002,bronze,"z");
+      // Amber tuning cursor, pale station ticks and two knurled dials.
+      block(x,.152,z+.039,.084,.029,.004,brass,"metal");
+      block(x,.152,z+.042,.08,.024,.003,dark,"plain");
+      for(let i=-9;i<=9;i++)
+        block(x+.004*i,.153,z+.044,.001,i%3?.006:.013,.001,ivory,"plain");
+      block(x+.014,.152,z+.045,.0018,.022,.001,"#ff6838","plain");
+      for(const side of [-1,1]){
+        const u=x+side*.025;
+        post(u,.032,z+.04,.014,.004,brass,"z");
+        post(u,.032,z+.048,.012,.015,dark,"z");
+        post(u,.032,z+.056,.009,.002,brass,"z");
+        block(u+.003*side,.037,z+.057,.0015,.006,.001,dark,"plain",-.5*side);
+      }
+      // The stitched leather carrying loop clips under both brass studs.
+      const path=[[-.048,.18],[-.045,.215],[-.03,.223],[.032,.223],[.046,.214],[.048,.18]];
+      for(let i=1;i<path.length;i++){
+        const [a,b]=path[i-1],[c,d]=path[i];
+        diagonal(x+a,b,x+c,d,z,.008,walnut,"fabric");
+      }
+      for(const side of [-1,1])post(x+side*.047,.181,z,.005,.007,brass);
+    }
+
+    function counter(work,roomId){
       // Tall contents stay forward of the 46 mm picture-frame reveal.
       if(work==="thread")measure();
       else if(work==="books")account();
@@ -532,7 +591,10 @@ const vellaraFurnishings=(()=>{
         if(work==="bakery")bakeTable();
         else vellaraBalance(f,u,base);
         food(-.605,work==="bakery");
-        if(work==="market"||work==="bakery")food(.611,work==="bakery");
+        if(work==="market"||work==="bakery"){
+          food(.611,work==="bakery");
+          if(work==="bakery"&&roomId===10)bakeryRadio();
+        }
         else if(work==="water"){
           vellaraEwer(f,u+.583,base,.233);
           vessel(.79,0,.195,"bottle",ink);
@@ -1094,7 +1156,7 @@ const vellaraFurnishings=(()=>{
         const u=((p.x0+p.x1)*.5-f.cx)*f.tx+((p.z0+p.z1)*.5-f.cz)*f.tz;
         if(!bays.some(d=>Math.abs(u-d.u)<d.width*.5+.91)){
           const slab=work==="market"||work==="bakery"||work==="water";
-          FerroOwners.withId(p.i+1,()=>fittings(f,u,p.h+(slab?.018:0),rand).counter(work,S.stone));
+          FerroOwners.withId(p.i+1,()=>fittings(f,u,p.h+(slab?.018:0),rand).counter(work,room.id));
         }
       }
       const bays=wallSpace(storey);

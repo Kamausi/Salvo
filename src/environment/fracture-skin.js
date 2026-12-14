@@ -130,17 +130,69 @@ const SalvoFractureSkin=(()=>{
     return {tessellate,bake};
   }
 
+  // The native roof is a single contact plane. Its finish can project
+  // past the walls and overlap a lit soffit or several stepped cornices.
+  // Measure paired, full rectangular faces once per released roof. Neither
+  // a chimney nor a lone pitched tile plane should generate a solid cap.
+  function roofPlates(p,runs){
+    const faces=[];
+    for(const {g,material,start,end} of runs){
+      const {position:v,normal:n}=g.attributes,idx=g.index?.array;
+      for(let i=start;i<end;i+=3){
+        const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;
+        const up=n.getY(a),y=v.getY(a);
+        if(Math.abs(up)<.999||v.getY(b)!==y||v.getY(c)!==y)continue;
+        let f=faces.find(t=>t.y===y&&t.up===up&&t.material===material);
+        if(!f){
+          f={y,up,material,x0:Infinity,x1:-Infinity,z0:Infinity,z1:-Infinity,area:0};
+          faces.push(f);
+        }
+        const x=v.getX(a),z=v.getZ(a),u=v.getX(b),w=v.getZ(b),r=v.getX(c),t=v.getZ(c);
+        f.x0=Math.min(f.x0,x,u,r);f.x1=Math.max(f.x1,x,u,r);
+        f.z0=Math.min(f.z0,z,w,t);f.z1=Math.max(f.z1,z,w,t);
+        f.area+=Math.abs((u-x)*(t-z)-(r-x)*(w-z))*.5;
+      }
+    }
+    const broad=faces.filter(f=>f.x1-f.x0>=(p.x1-p.x0)*.9&&f.z1-f.z0>=(p.z1-p.z0)*.9&&
+      Math.abs(f.x0+f.x1-p.x0-p.x1)<.0001&&Math.abs(f.z0+f.z1-p.z0-p.z1)<.0001&&
+      Math.abs(f.area-(f.x1-f.x0)*(f.z1-f.z0))<.0001*f.area).sort((a,b)=>a.y-b.y);
+    const slabs=[];
+    for(const a of broad){
+      if(a.up>0)continue;
+      const b=broad.find(f=>f.up>0&&f.y>a.y&&f.y-a.y<.5&&
+        Math.abs(f.x0-a.x0)+Math.abs(f.x1-a.x1)+Math.abs(f.z0-a.z0)+Math.abs(f.z1-a.z1)<.0001);
+      if(b)slabs.push({...a,h:b.y,material:b.material});
+    }
+    if(!slabs.some(a=>a.y<p.h&&a.h>p.y0))return null;
+
+    // The horizontal plates are nested in plan. Cap their union in height
+    // bands, avoiding duplicate faces through the thickness of the soffit.
+    const levels=[...new Set(slabs.flatMap(a=>[a.y,a.h]))].sort((a,b)=>a-b);
+    const bands=[];
+    slabs.sort((a,b)=>b.area-a.area);
+    for(let i=1;i<levels.length;i++){
+      const y=levels[i-1],h=levels[i];
+      const layer=slabs.find(a=>a.y<=y&&a.h>=h);
+      if(!layer)continue;
+      const last=bands[bands.length-1];
+      if(last?.layer===layer&&last.h===y)last.h=h;
+      else bands.push({layer,y,h});
+    }
+    return {bands,extent:slabs[0]};
+  }
+
   // A break in lime plaster crosses the stone courses in short, angular
   // runs. Both cells must derive exactly the same path, even though their
   // individual debris seeds differ. Never use a fragment's RNG for this.
-  function masonry(p,b,planes){
-    const depth=p.face?.endsWith("x")?0:p.face?.endsWith("z")?2:
+  function masonry(p,b,planes,roof){
+    const depth=roof?1:p.face?.endsWith("x")?0:p.face?.endsWith("z")?2:
       (p.x1-p.x0<p.z1-p.z0?0:2);
-    const side=2-depth,low=[p.x0,p.y0,p.z0],high=[p.x1,p.h,p.z1];
+    const e=roof?roof.extent:p;
+    const low=[e.x0,p.y0,e.z0],high=[e.x1,p.h,e.z1];
     const seams=[],start=[b.x0,b.y0,b.z0],end=[b.x1,b.h,b.z1];
     for(const [axis,,,,sign] of planes){
       if(axis===depth)return null;
-      const tangent=axis===1?side:1;
+      const tangent=3-depth-axis;
       const at=Math.round((sign>0?start:end)[axis]*1e6)/1e6;
       const length=high[tangent]-low[tangent];
       const n=Math.min(64,Math.max(4,Math.ceil(length/.145))),step=length/n;
@@ -260,22 +312,29 @@ const SalvoFractureSkin=(()=>{
     }
     // Close freshly exposed stone from exterior to interior. Use the same
     // polylines at both faces and clip the returns at crossing fractures.
-    function close(emit){
+    function close(emit,band){
       for(const seam of seams){
         const {axis,tangent,sign,points,step,n,cuts}=seam;
-        const first=Math.max(0,Math.floor((start[tangent]-.19-low[tangent])/step));
-        const last=Math.min(n,Math.ceil((end[tangent]+.19-low[tangent])/step));
+        // Exterior cells include the overhang. Clamp stepped courses to
+        // their own footprint while retaining the same crack underneath.
+        const min=band?(tangent===0?band.layer.x0:band.layer.z0):low[tangent];
+        const max=band?(tangent===0?band.layer.x1:band.layer.z1):high[tangent];
+        const edgeLo=band&&start[tangent]<=(tangent===0?p.x0:p.z0)+1e-5;
+        const edgeHi=band&&end[tangent]>=(tangent===0?p.x1:p.z1)-1e-5;
+        const first=edgeLo?0:Math.max(0,Math.floor((start[tangent]-.19-low[tangent])/step));
+        const last=edgeHi?n:Math.min(n,Math.ceil((end[tangent]+.19-low[tangent])/step));
         for(let j=first;j<last;j++){
+          if(band&&(low[tangent]+(j+1)*step<=min||low[tangent]+j*step>=max))continue;
           const slope=cuts[j+1][2],dir=-sign/Math.hypot(1,slope);
           const tone=.68+.24*Math.sin(points[j]*47+j*3.714);
           function corner(i,d){
-            const t=low[tangent]+i*step;
+            const knot=low[tangent]+i*step,t=band?Math.min(max,Math.max(min,knot)):knot;
             const v=[0,0,0,0,0,0,t*1.24,d*1.24,.64*tone,.5*tone,.35*tone,t*1.24,d*1.24];
-            v[axis]=points[i];v[tangent]=t;v[depth]=d;
+            v[axis]=band?cuts[j+1][3]-t*slope:points[i];v[tangent]=t;v[depth]=d;
             v[axis+3]=dir;v[tangent+3]=dir*slope;
             return v;
           }
-          const a=low[depth],b=high[depth];
+          const a=band?band.y:low[depth],b=band?band.h:high[depth];
           const quad=[corner(j,a),corner(j+1,a),corner(j+1,b),corner(j,b)];
           if(((tangent+1)%3===depth)===(sign>0))quad.reverse();
           for(const part of clip(quad,seam))emit(part);
@@ -286,7 +345,7 @@ const SalvoFractureSkin=(()=>{
   }
 
   function create(group,mapId){
-    const owners=new Map();
+    const owners=new Map(),roofs=new Map();
     // Batch coordinates are world metres. Loose sprites and pinned cloth
     // have separate owners and are never copied into a breaking slab.
     group.traverse(m=>{
@@ -320,7 +379,11 @@ const SalvoFractureSkin=(()=>{
         if(b[hi]<p[hi]-.00001)planes.push([axis,tangent,slope,b[hi]+bias,-1]);
       }
       const sheet=metal&&foldedSheet(p,b,origin,seed,planes),ranges=[];
-      const stone=mapId===0&&!metal&&p.role==="wall"&&planes.length&&masonry(p,b,planes);
+      const town=mapId===0&&!metal&&planes.length;
+      const overhead=town&&p.role==="roof";
+      if(overhead&&!roofs.has(p.i))roofs.set(p.i,roofPlates(p,runs));
+      const roof=overhead&&roofs.get(p.i);
+      const stone=town&&(p.role==="wall"||roof)&&masonry(p,b,planes,roof);
       let outside=null,inside=null;
       const g=new THREE.BufferGeometry(),mats=[],xyz=[],normal=[],uv=[],uv2=[],color=[];
       function push(v){
@@ -393,11 +456,12 @@ const SalvoFractureSkin=(()=>{
         }
       }
       if(!xyz.length)return null;
-      if(stone&&inside&&outside){
+      const closed=!!(stone&&(roof||inside&&outside));
+      if(closed)for(const band of roof?roof.bands:[null]){
         const start=xyz.length/3;
-        stone.close(emit);
+        stone.close(emit,band);
         const count=xyz.length/3-start;
-        if(count)g.addGroup(start,count,mats.push(outside)-1);
+        if(count)g.addGroup(start,count,mats.push(band?band.layer.material:outside)-1);
       }
       g.setAttribute("position",new THREE.Float32BufferAttribute(xyz,3));
       g.setAttribute("normal",new THREE.Float32BufferAttribute(normal,3));
@@ -410,8 +474,9 @@ const SalvoFractureSkin=(()=>{
       mesh.receiveShadow=true;
       mesh.castShadow=false;
       mesh.position.fromArray(origin);
+      if(roof&&closed)mesh.userData.roofPlate=p.i;
       if(ranges.length)mesh.userData.peel=sheet.bake(g,ranges);
-      else if(stone)mesh.userData.stoneCore=!!(inside&&outside);
+      else if(stone)mesh.userData.stoneCore=closed;
       else mesh.scale.setScalar(.99);
       return mesh;
     };

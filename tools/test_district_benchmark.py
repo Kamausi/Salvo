@@ -280,20 +280,32 @@ class DistrictBenchmark(unittest.TestCase):
         self.assertEqual(rain_review.relief(bytes([161, 163, 165])*100 + bytes([0, 255])*5), 4)
         self.assertEqual(rain_review.relief(bytes([87, 105, 113])*100), 26)
 
-    def test_rain_board_is_embedded_only_in_rainy_reviews(self):
+    def test_courtyard_coverage(self):
+        preset = json.loads((review.DOCS/'vellara-views.json').read_text())
+        self.assertEqual(review.preset_board(preset['courtBoard']).name, 'vellara-court.png')
+        self.assertEqual([(i, v['label'], v['courtCell']) for i, v in enumerate(preset['views'], 1)
+                          if 'courtCell' in v], [(21, 'East courtyard · return', 2), (22, 'Bell Tower · rear', 1)])
+        for invalid in (False, 0, 5, '2', None):
+            preset['views'][20]['courtCell'] = invalid
+            with self.subTest(cell=invalid), self.assertRaises(ValueError):
+                review.camera_args('vellara', preset)
+
+    def test_only_matching_weather_board_is_embedded(self):
         # Rebuild a small preset without launching a browser or writing images.
         views = [dict(label=str(i), cell=i, view=[i, 0], target=[0, 1, 0]) for i in range(1, 7)]
         for i in range(4):
             views[i]['rainCell'] = i+1
-        preset = dict(board='study.png', rainBoard='weather.png', views=views,
+        views[0]['courtCell'], views[1]['courtCell'] = 2, 1
+        preset = dict(board='study.png', rainBoard='weather.png', courtBoard='court.png', views=views,
                       width=1280, height=720, fov=65, tier=3, portals=False)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             (root/'ferro-views.json').write_text(json.dumps(preset))
             (root/'study.png').write_bytes(b'study')
             for rain in (False, True):
-                if rain:
-                    (root/'weather.png').write_bytes(b'rain reference')
+                # The other weather's board is deliberately absent.
+                path = root/('weather.png' if rain else 'court.png')
+                path.write_bytes(b'rain reference' if rain else b'court reference')
                 run = dict(weather=int(rain), frames=[dict(path=str(i)) for i in range(6)])
                 with self.subTest(rain=rain), patch.object(review, 'DOCS', root), \
                         patch.object(review, 'encode', side_effect=lambda p, quality: p.name.encode()), \
@@ -302,21 +314,23 @@ class DistrictBenchmark(unittest.TestCase):
                     page = (root/'review.html').read_text()
                     data = json.loads(page.split('type="application/json">')[1].split('</script>')[0])
                     self.assertTrue(data['board'].startswith('data:image/webp;base64,'))
-                    if rain:
-                        mime, payload = data['rainBoard'].split(',')
-                        self.assertEqual(mime, 'data:image/webp;base64')
-                        self.assertEqual(b64decode(payload, validate=True), b'weather.png')
-                        self.assertEqual(data['rainBoardHash'], review.digest(b'rain reference'))
-                    else:
-                        self.assertNotIn('rainBoard', data)
-                        self.assertNotIn('rainBoardHash', data)
+                    included, absent = ('rainBoard', 'courtBoard') if rain else ('courtBoard', 'rainBoard')
+                    mime, payload = data[included].split(',')
+                    self.assertEqual(mime, 'data:image/webp;base64')
+                    self.assertEqual(b64decode(payload, validate=True), path.name.encode())
+                    self.assertEqual(data[included+'Hash'], review.digest(path.read_bytes()))
+                    self.assertNotIn(absent, data)
+                    self.assertNotIn(absent+'Hash', data)
                     cells = [frame.get('rainCell') for frame in data['frames']]
                     self.assertEqual(cells, [1, 2, 3, 4, None, None] if rain else [None]*6)
+                    cells = [frame.get('courtCell') for frame in data['frames']]
+                    self.assertEqual(cells, [None]*6 if rain else [2, 1, None, None, None, None])
+                path.unlink()
 
     def test_page_navigation(self):
         # Run the real inline viewer with only the DOM operations it uses.
         # The JPEGs are verified above. Use short source markers for Node.
-        data = dict(self.run_data, pier={k: dict(v, src=k) for k, v in self.run_data['pier'].items()})
+        stills = {k: dict(v, src=k) for k, v in self.run_data['pier'].items()}
         script = review.PAGE.split('<script>')[1].split('</script>')[0]
         dom = r"""
 const assert=require('node:assert/strict');
@@ -328,14 +342,14 @@ const nodes=new Map(),handlers={},getNode=s=>{
 };
 class Image{}
 const document={querySelector:getNode,createElement:()=>node(),addEventListener:(k,f)=>handlers[k]=f,
-  querySelectorAll:s=>s==='[data-ref]'?['board','detailBoard','roomBoard','rainBoard','pier'].map(ref=>node({ref})):[]};
+  querySelectorAll:s=>s==='[data-ref]'?['board','detailBoard','roomBoard','courtBoard','rainBoard','pier'].map(ref=>node({ref})):[]};
 """
         check = r"""
 const press=key=>handlers.keydown({key,preventDefault(){}});
 assert.equal(sheet.src,'study');
 assert.equal(get('#place').textContent,'Vellara · '+(run.weather?'Rain':'Dry'));
 assert(document.title.includes(get('#place').textContent));
-const [study, detailRef, room, rain, pier]=refs;
+const [study, detailRef, room, court, rain, pier]=refs;
 assert.equal(rain.hidden,true);
 pier.onclick();
 for(const v of frames){
@@ -404,22 +418,48 @@ for(let i=0;i<4;i++){
   press('p');
   assert.equal(sheet.src,'rain');
 }
+for(const i of [20,21]){
+  buttons[i].onclick();
+  assert.equal(court.hidden,!!run.weather);
+  assert.equal(rain.hidden,!run.weather);
+  const active=run.weather?'rain':'court';
+  assert.equal(sheet.src,active);
+  const rightColumn=run.weather?i===21:i===20;
+  assert.equal(sheet.style.left,rightColumn?'-100%':'0%');
+  assert.equal(sheet.style.top,run.weather?'-100%':'0%');
+  if(!run.weather){
+    assert.equal(court['aria-pressed'],true);
+    assert(get('#hashes').textContent.includes(run.courtBoardHash));
+    assert.match(get('#cue').textContent,/greenery|cart/);
+    study.onclick();
+    assert.equal(sheet.src,'study');
+    court.onclick();
+    assert.equal(sheet.src,'court');
+  }
+  press('p');
+  assert.equal(get('#benchmark').src,frames[i].pier);
+  press('p');
+  assert.equal(sheet.src,active);
+}
 buttons[0].onclick();
+assert.equal(court.hidden,true);
 assert.equal(rain.hidden,true);
 assert.equal(sheet.src,'study');
 assert.equal(get('#cue').textContent,'');
 """
         # Use synthetic rain marks to exercise overlapping detail/rain
         # targets independently of which stops the live art study depicts.
-        data['frames'] = [dict(v) for v in data['frames']]
-        for v in data['frames']:
-            v.pop('rainCell', None)
         for weather in (0, 1):
-            data['weather'] = weather
+            data = dict(self.run_data, pier=stills, weather=weather,
+                        frames=[dict(v) for v in self.run_data['frames']])
+            for v in data['frames']:
+                v.pop('courtCell' if weather else 'rainCell', None)
             if weather:
                 data.update(rainBoard='rain', rainBoardHash='rain-digest')
                 for i in range(4):
                     data['frames'][14+i]['rainCell'] = i+1
+            else:
+                data.update(courtBoard='court', courtBoardHash='court-digest')
             program = dom+"getNode('#run').textContent="+json.dumps(json.dumps(data))+";\n"+script+check
             subprocess.run(['node', '-'], input=program, text=True, check=True)
 
