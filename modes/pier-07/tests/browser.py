@@ -1,4 +1,5 @@
 """Exercise the desktop game, including the offline single-file export, via real input."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -44,6 +45,8 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as playwright:
         assert (report['width'],report['height'])==(1920,1080)
         assert sum(report['frameMs'])>=20000 and report['meanFPS']>0
         assert page.evaluate('salvo.state.won')
+        if output:=os.getenv('PIER_REPORT'):
+            Path(output).write_text(json.dumps(report,indent=2)+'\n')
         print('Foreground benchmark OK',report['meanFPS'],report['frames'])
     page.locator('#go').click()
     page.wait_for_function('salvo.mode==="play" && salvo.state.elapsed>0')

@@ -59,7 +59,7 @@ python3 tools/review.py SALVO-Pier-07-Review.html
 
 Use Node 22 or later, Python 3.11 or later, Bash and a C++17 compiler. The checks require no network access. Rebuild the shipped lighting with `bash tools/lighting.sh 768 4`. This writes new lighting binaries and fresh timing metadata. Inspect changes before refreshing `assets.sha256`. No runtime path tracing is required.
 
-For optional browser tests and capture, install Python Playwright and a compatible local Chromium browser. Set `CHROMIUM` to the executable path if it is outside PATH. The browser test loads the bundled HTML with networking disabled using a local test response. It checks deployment, movement, firing, pause, resume, restart and viewport resize. Use `PIER_BENCH=1` to include the full presentation test.
+For optional browser tests and capture, install Python Playwright and a compatible local Chromium browser. Set `CHROMIUM` to the executable path if it is outside PATH. The browser test loads the bundled HTML with networking disabled using a local test response. It checks deployment, movement, firing, pause, resume, restart and viewport resize. Use `PIER_BENCH=1` to include the 20-second foreground test. Set `PIER_REPORT` to a JSON file path to retain the callback intervals, GPU description and percentiles.
 
 ```sh
 python3 tests/browser.py
@@ -87,6 +87,7 @@ For a review that also shows the sides and rear of each location, capture the re
 ```sh
 python3 tools/stills.py --turns capture/headings
 python3 tools/review.py --turns capture/headings SALVO-Pier-07-Review.html
+python3 tests/review.py --turns SALVO-Pier-07-Review.html
 ```
 
 The viewmodel uses a separate visual prop. The repeated operator and the simplified distant settlement are visible limits of this prototype.

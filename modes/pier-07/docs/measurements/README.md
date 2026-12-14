@@ -1,5 +1,23 @@
 # Pier 07 performance and recording
 
+## Current lighting and terraced coast
+
+These runs use commit [a60359e](https://github.com/Kamausi/Salvo/commit/a60359eb04ee6ee3d6b9c67bfee81bbfa29e25bf) on Linux with four CPU cores, Chromium 156 and Mesa llvmpipe through ANGLE. They ran sequentially, with the same gameplay route. There were 198 spatial batches and 307,610 scene triangles including scatter. WebGL rendered into a linear HDR buffer for SDR presentation.
+
+| Run | Samples | Mean FPS | Median ms | P95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| [1080p foreground callbacks](terraces-foreground-linux.json) | 16 | 0.76 | 1,066.60 | 5,516.50 |
+| [1080p synchronized readback](terraces-1080-linux.json) | 48 | 0.60 | 1,620.15 | 2,089.00 |
+| [Native UHD synchronized readback](terraces-2160-linux.json) | 8 | 0.29 | 3,469.45 | 4,140.80 |
+
+**The 60 FPS target remains unverified on Apple Silicon.** This software rasterizer missed the frame budget. The foreground test sampled the whole match over 20.92 seconds, with 14 of 16 callback intervals longer than 33.34 ms. The other two runs sampled the opening after four warm-up frames each. They wait for a pixel to come back from WebGL. The P95 of eight samples is their maximum. Workload, warm-up and scheduling affect all three measurements. The figures do not establish speedups over earlier sessions.
+
+Use the same readback commands as the waterfront run below. To record the foreground test offline in Chromium on a running Mesa display, use the following command in `modes/pier-07`. The `PIER_REPORT` option is available in the test harness accompanying these records.
+
+```sh
+PIER_MESA=1 LIBGL_ALWAYS_SOFTWARE=1 PIER_BENCH=1 PIER_REPORT=foreground.json python3 tests/browser.py
+```
+
 ## Waterfront environment
 
 The renderer and assets are from commit a85a728. The measurements ran on de95222, after the tracer gained the optional scene configuration. This was a Linux container with a four-core CPU limit and Chromium 156 using ANGLE GL and Mesa llvmpipe. The session used WebGL 2, a linear HDR intermediate and SDR display output.
