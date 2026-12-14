@@ -6,20 +6,30 @@ function ferroCeilings(room){
   const roof={x0:b.x0+t,x1:b.x1-t,z0:b.z0+t,z1:b.z1-t,y0:ceiling};
   const bays=[];
   for(const [k,floor] of levels.entries()){
-    const slabs=k===levels.length-1?[roof]:parts.filter(p=>p.role==="floor"&&p.h===levels[k+1]);
-    for(const {x0,x1,z0,z1,y0} of slabs){
+    const slabs=k===levels.length-1?(room.roofs??[roof]):parts.filter(p=>p.role==="floor"&&p.h===levels[k+1]);
+    for(const tile of slabs){
+      const {y0}=tile;
+      const x0=Math.max(roof.x0,tile.x0),x1=Math.min(roof.x1,tile.x1);
+      const z0=Math.max(roof.z0,tile.z0),z1=Math.min(roof.z1,tile.z1);
+      // Keep the unsplit lighting grid, even on a destructible deck.
+      // Each panel owns fixtures by their anchor, with half-open seams.
+      const span=tile.span??tile;
+      const ox=Math.max(roof.x0,span.x0),oz=Math.max(roof.z0,span.z0);
+      const width=Math.min(roof.x1,span.x1)-ox,depth=Math.min(roof.z1,span.z1)-oz;
       const W=x1-x0,D=z1-z0;
-      if(W<2||D<1.95)continue;
-      const cols=Math.max(1,Math.round(W/(office?2.78:4.1)));
-      const rows=Math.max(1,Math.round(D/(office?3.1:4.3)));
+      if(width<2||depth<1.95)continue;
+      const cols=Math.max(1,Math.round(width/(office?2.78:4.1)));
+      const rows=Math.max(1,Math.round(depth/(office?3.1:4.3)));
       const w=office?1.23:1.42,d=office?.238:.274;
       const y=y0-(office?.105:.364);
-      const lights=[];
+      const lights=[],field=[];
       for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
-        const x=x0+W*(i+.5)/cols,z=z0+D*(j+.5)/rows;
-        lights.push({x,y,z,w,d});
+        const x=ox+width*(i+.5)/cols,z=oz+depth*(j+.5)/rows;
+        const light={x,y,z,w,d,owner:tile.i};
+        field.push(light);
+        if(x>=x0&&x<x1&&z>=z0&&z<z1)lights.push(light);
       }
-      bays.push({x0,z0,W,D,rows,lights,top:y0,office});
+      bays.push({x0,z0,x1,z1,W,D,ox,oz,width,depth,field,rows,lights,top:y0,office,owner:tile.i});
     }
   }
   return bays;
@@ -29,11 +39,12 @@ function ferroRoomLights(room){
 }
 
 function ferroCeilingFinish(bay){
-  const {x0,z0,W,D,rows,lights,top,office}=bay;
+  const {x0,z0,x1,z1,W,D,ox,oz,width,depth,rows,lights,top,office}=bay;
   const p=TERMINAL,center=x0+W*.5;
   if(office)ferroOfficeCeiling(bay);
   for(let j=0;j<rows;j++){
-    const z=z0+D*(j+.5)/rows;
+    const z=oz+depth*(j+.5)/rows;
+    if(z<z0||z>=z1)continue;
     // Each shop light hangs from a saddle on the lower flange of the rolled
     // steel joist. Dispatch has a shallower surface raceway and flush fittings.
     if(office){
@@ -42,21 +53,23 @@ function ferroCeilingFinish(bay){
       box("metal",W,.223,.039,center,top-.116,z,p.lacquer);
       for(const dy of [.014,.227])
         box("metal",W,.027,.151,center,top-dy,z,p.edge);
-      for(let x=.41;x<W-.1;x+=1.48)
-        box("metal",.018,.19,.137,x0+x,top-.118,z,p.zinc);
+      for(let x=.41;x<width-.1;x+=1.48)
+        if(ox+x>=x0&&ox+x<x1)box("metal",.018,.19,.137,ox+x,top-.118,z,p.zinc);
     }
   }
   // Separate service and water runs. The saddles penetrate the underside
   // of the deck and sit clear of the lamp trays.
   if(!office){
     for(const [dx,r,ink] of [[.19,.046,"#854231"],[.31,.033,p.zinc]]){
-      const x=x0+dx,y=top-.343;
+      const x=ox+dx,y=top-.343;
+      if(x<x0||x>=x1)continue;
       const pipe=new THREE.CylinderGeometry(r,r,D,10).rotateX(Math.PI*.5);
       put("metal",pipe,x,y,z0+D*.5,ink);
-      for(let z=.45;z<D-.1;z+=1.96){
-        box("metal",.022,.344,.026,x,top-.17,z0+z,p.edge);
+      for(let z=oz+.45;z<oz+depth-.1;z+=1.96){
+        if(z<z0||z>=z1)continue;
+        box("metal",.022,.344,.026,x,top-.17,z,p.edge);
         const collar=new THREE.CylinderGeometry(r+.007,r+.007,.046,10).rotateX(Math.PI*.5);
-        put("metal",collar,x,y,z0+z,p.zinc);
+        put("metal",collar,x,y,z,p.zinc);
       }
     }
   }
@@ -245,7 +258,7 @@ function ferroRoomFinish(room){
   const {id,box:b,levels,thickness:t,doors,windows,routes,edge}=room;
   const office=id===8||id===9, name=id<6?0:id<8?1:office?id-6:4;
   const faces=facesOf(b).map(f=>face(f.id,f.cx-t*f.nx,f.cz-t*f.nz,-f.nx,-f.nz,f.W-2*t));
-  for(const bay of ferroCeilings(room))ferroCeilingFinish(bay);
+  for(const bay of ferroCeilings(room))FerroOwners.withId(bay.owner+1,()=>ferroCeilingFinish(bay));
   if(routes.length===1&&routes[0].length===2)ferroStairServices(room);
   for(const [k,floor] of levels.entries()){
     const top=levels[k+1]===undefined?room.ceiling:room.parts.find(p=>p.role==="floor"&&p.h===levels[k+1]).y0;
@@ -318,33 +331,37 @@ function ferroAcousticTiles(g,w,h){
   }
 }
 
-function ferroOfficeCeiling({x0,z0,W,D,lights,top}){
+function ferroOfficeCeiling({x0,z0,x1,z1,W,D,ox,oz,width,depth,field,top}){
   freightMaterial("ferroAcoustic",512,512,ferroAcousticTiles,.21,.01,.88);
-  const nx=Math.round(W/.61),nz=Math.round(D/.61);
-  const g=new THREE.PlaneGeometry(W,D,nx*2,nz*2).rotateX(Math.PI*.5);
+  const nx=Math.round(width/.61),nz=Math.round(depth/.61);
+  const g=new THREE.PlaneGeometry(W,D,Math.round(nx*2*W/width),Math.round(nz*2*D/depth)).rotateX(Math.PI*.5);
   const {position:p,uv}=g.attributes;
   const tint=g.userData.roomRadiance=new Float32Array(p.count*3);
   for(let i=0;i<p.count;i++){
-    const u=p.getX(i)+W*.5,v=p.getZ(i)+D*.5;
-    uv.setXY(i,nx*u/(4*W),nz*v/(4*D));
+    const u=p.getX(i)+W*.5+x0-ox,v=p.getZ(i)+D*.5+z0-oz;
+    uv.setXY(i,nx*u/(4*width),nz*v/(4*depth));
     let glow=0;
-    for(const lamp of lights){
-      const dx=Math.max(0,Math.abs(lamp.x-x0-u)-lamp.w*.46);
-      glow+=.39/(.31+dx*dx+(lamp.z-z0-v)**2);
+    for(const lamp of field){
+      const dx=Math.max(0,Math.abs(lamp.x-ox-u)-lamp.w*.46);
+      glow+=.39/(.31+dx*dx+(lamp.z-oz-v)**2);
     }
-    const shade=.63+.31*Math.min(1,u,v,W-u,D-v);
+    const shade=.63+.31*Math.min(1,u,v,width-u,depth-v);
     tint[i*3]=shade+glow;tint[i*3+1]=shade+.74*glow;tint[i*3+2]=shade+.44*glow;
   }
   put("ferroAcoustic",g,x0+W*.5,top-.012,z0+D*.5,"#ffffff");
-  const w=W/nx,d=D/nz,x=x0+1.5*w,z=z0+.5*d;
-  box("metal",w-.036,.018,d-.036,x,top-.021,z,"#d1cbbb");
-  for(let i=0;i<5;i++){
-    const k=.78-.127*i;
-    box("metal",w*k,.008,d*k,x,top-.033-i*.012,z,TERMINAL.edge);
-    box("metal",w*(k-.047),.007,d*(k-.047),x,top-.039-i*.012,z,"#aaa48d");
+  const w=width/nx,d=depth/nz,x=ox+1.5*w,z=oz+.5*d;
+  if(x>=x0 && x<x1 && z>=z0 && z<z1){
+    box("metal",w-.036,.018,d-.036,x,top-.021,z,"#d1cbbb");
+    for(let i=0;i<5;i++){
+      const k=.78-.127*i;
+      box("metal",w*k,.008,d*k,x,top-.033-i*.012,z,TERMINAL.edge);
+      box("metal",w*(k-.047),.007,d*(k-.047),x,top-.039-i*.012,z,"#aaa48d");
+    }
   }
-  put("metal",new THREE.CylinderGeometry(.083,.093,.053,14),x0+W-.54,top-.036,z0+D-.6,"#efead8");
-  put("lamp",new THREE.SphereGeometry(.008,6,4),x0+W-.54,top-.061,z0+D-.6,"#e98149");
+  if(x1>=ox+width-.001 && z1>=oz+depth-.001){
+    put("metal",new THREE.CylinderGeometry(.083,.093,.053,14),x1-.54,top-.036,z1-.6,"#efead8");
+    put("lamp",new THREE.SphereGeometry(.008,6,4),x1-.54,top-.061,z1-.6,"#e98149");
+  }
 }
 
 function ferroPortalFrame(f,door,top){

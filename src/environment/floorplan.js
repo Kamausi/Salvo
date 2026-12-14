@@ -308,6 +308,33 @@ const SalvoRooms = (() => {
     return room;
   }
 
+  // Breakable matches need separate collision IDs for each load-bearing
+  // segment. Keep the same floor outline and never quarter a stair landing.
+  function quarter(span) {
+    const x=(span.x0+span.x1)/2, z=(span.z0+span.z1)/2;
+    return [0,1,2,3].map(quadrant=>({...span,span,quadrant,
+      x0:quadrant&1?x:span.x0, x1:quadrant&1?span.x1:x,
+      z0:quadrant&2?z:span.z0, z1:quadrant&2?span.z1:z}));
+  }
+  function fractureRoom(room,nextPane) {
+    const {id,box:b,ceiling,thickness}=room;
+    room.roof={i:id,role:"roof",x0:b.x0,x1:b.x1,z0:b.z0,z1:b.z1,y0:ceiling,h:b.h};
+    room.roofs=quarter(room.roof);
+    room.parts=room.parts.flatMap(p=>p.role==="floor"&&p.x1-p.x0>4&&p.z1-p.z0>4?quarter(p):[p]);
+    if(room.map===1&&room.levels.length!==3)
+      for(const p of room.parts)if(p.role==="wall")p.material="metal";
+    // Glass has a query-only slot outside the WASM collider range.
+    for (const w of room.windows) {
+      const nx=w.face==="+x"?1:w.face==="-x"?-1:0,nz=w.face==="+z"?1:w.face==="-z"?-1:0;
+      const x=b.cx+nx*(b.w-thickness)*.5+nz*w.u,z=b.cz+nz*(b.d-thickness)*.5-nx*w.u;
+      const hx=nx?.014:w.width/2,hz=nz?.014:w.width/2;
+      Object.assign(w,{i:nextPane++,role:"glass",x0:x-hx,x1:x+hx,z0:z-hz,z1:z+hz,y0:w.bottom,h:w.top});
+    }
+    return nextPane;
+  }
+  const durability={roof:240,floor:220,landing:165,wall:170,divider:175,step:90,rail:60,
+    dispatch:70,records:95,pallet:65,service:110,switchgear:85,cart:75,rack:115};
+
   function install(X,h) {
     const rooms=new Map(),shellIds=new Set(), layout={rooms,shellIds,revision:null};
     // Replays without a revision and servers without the same collision
@@ -317,7 +344,8 @@ const SalvoRooms = (() => {
       throw Error("Unsupported building layout");
     const count=X.sim_box_count(), base=X.sim_boxes()>>>2;
     const f=new Float32Array(X.memory.buffer), kinds=new Int32Array(f.buffer);
-    let required=count;
+    const destructible=h.fracture===1 && h.map===1;
+    let required=count,nextPane=capacity;
     // Physics stores six floats and an int, while sim_boxes exposes seven
     // floats. Guard the pinned sim ABI and preflight every room before writes.
     for(const record of maps[h.map]) {
@@ -334,26 +362,32 @@ const SalvoRooms = (() => {
         const w=p.x1-p.x0,d=p.z1-p.z0;
         if(!(w>.1 && w<=40 && d>.1 && d<=40 && p.h>p.y0))throw Error("Invalid "+p.role+" in "+room.name);
       }
-      required+=room.parts.length;
+      if(destructible)nextPane=fractureRoom(room,nextPane);
+      required+=room.parts.length+(room.roofs?.length||0);
       rooms.set(i,room);
     }
     if(required>capacity)throw Error("Building layout requires "+required+" native slots");
-    for(const {id,box:b,parts,ceiling} of rooms.values()) {
+    if(nextPane>1023)throw Error("Too many window panes");
+    for(const {id,box:b,parts,ceiling,roofs} of rooms.values()) {
       // Preserve the permanent ID, height and any existing roof ladders.
       // Refresh the whole footprint through the native nav update path.
-      f[nativeBase+7*id+1]=f[base+7*id+1]=ceiling;
+      // On a segmented roof, retire the old full-footprint collider just
+      // as the sim does for a lost panel. Keep its ID for the original art.
+      f[nativeBase+7*id+1]=f[base+7*id+1]=roofs?-60:ceiling;
+      if(roofs)f[nativeBase+7*id+4]=f[base+7*id+4]=-59;
       const temp=X.sim_sc_box_add(b.cx,b.cz,b.w/2,b.d/2,ceiling,b.h,0);
       if(temp<0)throw Error("Roof refresh failed");
       X.sim_sc_box_remove(temp);
-      for(const p of parts) {
+      for(const p of roofs?[...parts,...roofs]:parts) {
         const index=X.sim_sc_box_add((p.x0+p.x1)/2,(p.z0+p.z1)/2,
-          (p.x1-p.x0)/2,(p.z1-p.z0)/2,p.y0,p.h,0);
+          (p.x1-p.x0)/2,(p.z1-p.z0)/2,p.y0,p.h,destructible?durability[p.role]:0);
         if(index<0)throw Error("Native collider allocation failed");
         p.i=index;
         shellIds.add(index);
       }
     }
-    layout.revision=revision;
+    layout.destructible=destructible;
+    layout.revision=destructible?revision+"-fracture1":revision;
     return layout;
   }
   function locate(layout,x,y,z) {

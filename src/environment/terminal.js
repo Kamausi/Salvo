@@ -326,7 +326,9 @@ function terminalEntrance(fa,index,door) {
     const [x,z]=fpoint(fa,u+s*.424,.764);
     LAMPS.push([x,2.399,z,.922]);
   }
-  terminalBoard(fa,u,2.65,1.42,1.981,.248,index);
+  // The enamel sign is out on the canopy lip, fixed to the door lintel.
+  const [x,z]=fpoint(fa,u,0);
+  FerroOwners.withId(FerroOwners.at(x,2.65,z),()=>terminalBoard(fa,u,2.65,1.42,1.981,.248,index));
   terminalCallBox(fa,.034,2.54);
   fbox("metal",fa,-2.857,1.532,.04,.24,.375,.078,p.edge);
   terminalPanel("ferroEnamel",fa,-2.857,1.532,.087,.219,.33,[384,384,256,384]);
@@ -467,7 +469,7 @@ function terminalOfficeCuts(fa,room){
   return room.doors.concat(room.windows).filter(d=>d.face===fa.id).map(d=>({
     left:d.u-d.width/2,right:d.u+d.width/2,
     bottom:d.bottom??room.box.y0,top:d.top??room.box.y0+d.height,
-    door:!!d.height
+    door:!!d.height,source:d
   })).sort((a,b)=>a.left-b.left);
 }
 
@@ -512,7 +514,7 @@ function ferroCasement(f,u,y,w,h,out=-.061,tint="#d8d9d4"){
 
 function terminalOfficeLights(fa,cuts,depth,seed){
   const p=TERMINAL;
-  for(const {left,right,bottom,top,door} of cuts){
+  for(const {left,right,bottom,top,door,source} of cuts){
     if(door)continue;
     const w=right-left,h=top-bottom,m=(left+right)/2,y=(bottom+top)/2;
     for(const s of [-1,1]){
@@ -529,8 +531,8 @@ function terminalOfficeLights(fa,cuts,depth,seed){
         fbox("ferroMullion",fa,x,y,-.061,.045,h+.032,.128,p.edge);
         fbox("ferroMullion",fa,x,y,.009,.026,h+.034,.014,"#67584c");
       }
-      ferroCasement(fa,u,y,pitch-.018,h-.014,-.061,
-        r<.42?"#a6b3b8":"#d8c9c0");
+      FerroOwners.withId(source.i+1,()=>ferroCasement(fa,u,y,pitch-.018,h-.014,-.061,
+        r<.42?"#a6b3b8":"#d8c9c0"));
     }
   }
 }
@@ -563,6 +565,25 @@ function terminalMasonry(fa,room,cuts) {
       uv.setXY(i,(fa.W===6?0:.5)+.002+u*.496,.002+.996*v);
     }
     fput("ferroMasonry",geo,fa,(x0+x1)/2,(y0+y1)/2,0,"#ffffff");
+  }
+  if(room?.roof){
+    // Match the removable wall pieces exactly. At the two short edges
+    // continue only the outer finish across the perpendicular corner seam.
+    const a=fa.nx?"z":"x",sign=fa.nx?fa.tz:fa.tx,origin=fa.nx?fa.cz:fa.cx;
+    const rim=side-(fa.nz?room.thickness:0);
+    for(const p of room.parts){
+      if(p.role!=="wall" || p.face!==fa.id)continue;
+      const lo=(p[a+"0"]-origin)*sign,hi=(p[a+"1"]-origin)*sign;
+      const left=Math.min(lo,hi),right=Math.max(lo,hi);
+      FerroOwners.withId(p.i+1,()=>slab(left<=-rim+.0001?-side:left,
+        right>=rim-.0001?side:right,p.y0,p.h));
+    }
+    for(const s of [-1,1]){
+      const x=fa.cx+fa.tx*s*side/2,z=fa.cz+fa.tz*s*side/2;
+      FerroOwners.withId(FerroOwners.at(x,room.box.h,z),()=>
+        slab(s<0?-side:0,s<0?0:side,room.ceiling,room.box.h));
+    }
+    return;
   }
   if(room){
     const rows=[...new Set([0,room.box.h,...cuts.flatMap(c=>[c.bottom,c.top])])].sort((a,b)=>a-b);
@@ -804,10 +825,14 @@ function terminalSedge(fa,u,length,height,out=.104) {
 }
 
 function office(b) {
+  const room=floorplan.rooms.get(b.i);
+  return ferroAssembly(room,()=>terminalOffice(b,room));
+}
+
+function terminalOffice(b,room) {
   terminalMaterials();
   packingMaterials();
   const p=TERMINAL,{w,d,cx,cz,h}=b,dispatch=cx<0?0:1;
-  const room=floorplan.rooms.get(b.i);
   if(room){
     terminalCasementMaterials();
     buildFerroRoom(room);
@@ -843,14 +868,33 @@ function office(b) {
     terminalPlant(fa);
     if(fa.W===7)yardLamp(fa,-2.3,3.315);
   }
+  terminalOfficeRoof(b,room);
+  const sign=-Math.sign(cz);
+  const clock=FerroOwners.at(cx-2.005*sign,7.711,cz+sign*d/2);
+  FerroOwners.withId(clock,()=>terminalBeacon(b,dispatch===1));
+}
+
+function terminalOfficeRoof(b,room){
+  const p=TERMINAL,{w,d,cx,cz,h}=b;
   // Roof plant and aviation beacon use the same extents as the old mast.
-  box("metal",w+.064,.066,d+.064,cx,h-.012,cz,p.lacquer);
-  box("conc",w+.046,.445,d+.046,cx,h+.229,cz,p.concrete,{tu:2.5});
-  box("metal",w+.15,.073,d+.15,cx,h+.469,cz,p.lacquer);
+  for(const tile of room?.roofs??[b]){
+    const layer=(m,margin,H,Y,c,o)=>{
+      const x0=tile.x0-(tile.x0===b.x0?margin:0),x1=tile.x1+(tile.x1===b.x1?margin:0);
+      const z0=tile.z0-(tile.z0===b.z0?margin:0),z1=tile.z1+(tile.z1===b.z1?margin:0);
+      box(m,x1-x0,H,z1-z0,(x0+x1)*.5,Y,(z0+z1)*.5,c,o);
+    };
+    FerroOwners.withId(tile.i+1,()=>{
+      layer("metal",.032,.066,h-.012,p.lacquer);
+      layer("conc",.023,.445,h+.229,p.concrete,{tu:2.5});
+      layer("metal",.075,.073,h+.469,p.lacquer);
+    });
+  }
   // Tie-off brackets on the parapet retain the roof conductor.
   for(const s of [-1,1]){
     const z=cz+s*(d*.5-.036);
-    box("metal",w-.244,.023,.024,cx,h+.613,z,p.zinc);
+    const halves=room?.roofs?2:1,length=(w-.244)/halves;
+    for(let j=0;j<halves;j++)
+      box("metal",length,.023,.024,cx+length*(j-(halves-1)/2),h+.613,z,p.zinc);
     for(const i of [-1,0,1]){
       const x=cx+i*(w*.5-.146);
       box("metal",.072,.141,.079,x,h+.561,z,p.edge);
@@ -870,7 +914,6 @@ function office(b) {
   for(const y of [2.16,3.45])box("metal",.796,.06,.06,cx+1.5,h+y,cz+1.5,p.edge);
   LAMPS.push([cx+1.5,h+4.05,cz+1.5,.8]);
   box("lamp",.12,.12,.12,cx+1.5,h+4.05,cz+1.5,"#ff5040");
-  terminalBeacon(b,dispatch===1);
 }
 
 function terminalShutter(g,w,h) {
@@ -964,10 +1007,14 @@ function terminalGable(fa,h,S) {
 }
 
 function shed(b,S,onlyFace) {
+  const room=floorplan.rooms.get(b.i);
+  return ferroAssembly(room,()=>terminalShed(b,S,onlyFace,room));
+}
+
+function terminalShed(b,S,onlyFace,room) {
   terminalMaterials();
   const w=b.x1-b.x0, d=b.z1-b.z0, cx=(b.x0+b.x1)/2, cz=(b.z0+b.z1)/2, h=b.h;
   const ridgeX=w>=d, rise=Math.min(w,d)*.1;
-  const room=floorplan.rooms.get(b.i);
   if(room){
     buildFerroRoom(room,S);
     for(const fa of facesOf(b))ferroShedOpenings(room,fa,S);
@@ -977,7 +1024,9 @@ function shed(b,S,onlyFace) {
     box("metal",w+.099,.058,d+.097,cx,.906,cz,S.trim);
     box("plain",w+.14,.278,d+.14,cx,h-.139,cz,S.trim);
   }
-  gableRoof(b.x0,b.x1,b.z0,b.z1,h,ridgeX,rise,.35,S.wall,"corr",S.roof,"ferroSkin");
+  if(room?.roofs)ferroGableSheets(room,ridgeX,rise,S);
+  else FerroOwners.withId(room?.roof?.i+1,()=>
+    gableRoof(b.x0,b.x1,b.z0,b.z1,h,ridgeX,rise,.35,S.wall,"corr",S.roof,"ferroSkin"));
   // Number the four walls of each loading hall together. Small workshops
   // and the buildings outside the fence have no berth identifier.
   let firstBay=0;
@@ -1039,4 +1088,38 @@ function shed(b,S,onlyFace) {
     put("metal",new THREE.CylinderGeometry(.28,.28,.731,10),x,h+rise+.289,z,"#8a8e90");
     put("metal",new THREE.ConeGeometry(.42,.236,10),x,h+rise+.75,z,"#7a7e80");
   }
+}
+
+// Four roof sections share one ridge and the same UV datum as gableRoof.
+// The triangular return and ridge web are backface culled while neighbouring
+// sections are in place. They close the open cut after one panel is lost.
+function ferroGableSheets(room,ridgeX,rise,S){
+  const b=room.box,h=b.h,half=(ridgeX?b.d:b.w)*.5;
+  const A=ridgeX?b.cx:b.cz,B=ridgeX?b.cz:b.cx;
+  const slope=rise/half,ov=.35,ey=h-slope*ov;
+  const v=(a,y,c)=>ridgeX?new THREE.Vector3(a,y,c):new THREE.Vector3(c,y,a);
+  const at=(a,y,d)=>v(a,y,B+d);
+  function surface(m,points,normal,uv,tint){
+    const g=new THREE.BufferGeometry().setFromPoints(points);
+    const n=new THREE.Vector3().subVectors(points[1],points[0])
+      .cross(new THREE.Vector3().subVectors(points[2],points[0]));
+    const idx=points.length===4?[0,1,2,0,2,3]:[0,1,2];
+    g.setIndex(n.dot(normal)<0?idx.reverse():idx);
+    g.setAttribute("uv",new THREE.Float32BufferAttribute(points.flatMap(uv),2));
+    g.computeVertexNormals();
+    put(m,g,0,0,0,tint);
+  }
+  for(const tile of room.roofs)FerroOwners.withId(tile.i+1,()=>{
+    const sign=(ridgeX?tile.z0:tile.x0)>=B?1:-1;
+    const end=(ridgeX?tile.x0:tile.z0)>=A?1:-1;
+    const edge=A+end*(ridgeX?b.w:b.d)/2,to=edge+end*ov*.6;
+    const eave=sign*(half+ov);
+    surface("corr",[at(A,ey,eave),at(to,ey,eave),at(to,h+rise,0),at(A,h+rise,0)],
+      v(0,1,sign),p=>[(ridgeX?p.x:p.z)/2,Math.hypot((ridgeX?p.z:p.x)-B-eave,p.y-ey)/3],S.roof);
+    for(const a of [A,edge])
+      surface("ferroSkin",[at(a,h,sign*half),at(a,h,0),at(a,h+rise,0)],
+        v(a===A?-end:end,0,0),p=>[(ridgeX?p.z:p.x)/3,p.y/3],a===A?S.trim:S.wall);
+    surface("ferroSkin",[at(A,h,0),at(edge,h,0),at(edge,h+rise,0),at(A,h+rise,0)],
+      v(0,0,-sign),p=>[(ridgeX?p.x:p.z)/3,p.y/3],S.trim);
+  });
 }

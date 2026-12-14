@@ -63,13 +63,14 @@ const PRIMS = [0, 1, 2, 3, 5, 6, 7, 8, 10], ALLW = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 const NAMES = ["Vale", "Kestrel", "Orin", "Brask", "Teo", "Mara", "Juno", "Rook", "Silas", "Ivo", "Nadia", "Fen", "Corvo", "Lark",
   "Dace", "Ember", "Quill", "Sable", "Halden", "Wren", "Pike", "Ostra", "Cato", "Lumi", "Basso", "Ryn", "Tarn", "Ilse", "Moss", "Gage", "Esk", "Pell"];
 
+@@SALVO_INCLUDE:vendor/rapier.js@@
 // ---------- WebAssembly ----------
 let X = null, F = null, U8 = null, ES = 20;
 function views() { if (!F || F.buffer !== X.memory.buffer) { F = new Float32Array(X.memory.buffer); U8 = new Uint8Array(X.memory.buffer); } }
 async function loadWasm() {
   const bin = atob(WASM_B64), bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const [{instance}] = await Promise.all([WebAssembly.instantiate(bytes, {}),globalThis.SALVO_RAPIER.init()]);
   X = instance.exports;
   ES = X.sim_ent_stride();
 }
@@ -481,6 +482,7 @@ class Batch {
     this.reserve(base + P.count, this.used + count);
     _nm.getNormalMatrix(m);
     const d = this.data;
+    const owner=CUR_BID || FerroOwners.owner(geo,m);
     const {roomRadiance: ambientRGB, hearthLight: ambient} = geo.userData;
     for (let i = 0; i < P.count; i++) {
       const j = base + i;
@@ -494,10 +496,10 @@ class Batch {
       d.color[j * 3] = c.r * (ambientRGB?.[i * 3] ?? k);
       d.color[j * 3 + 1] = c.g * (ambientRGB?.[i * 3 + 1] ?? k);
       d.color[j * 3 + 2] = c.b * (ambientRGB?.[i * 3 + 2] ?? k);
-      d.bid[j] = CUR_BID;
+      d.bid[j] = owner;
     }
     for (let i = 0; i < count; i++) this.indices[this.used + i] = base + (geo.index ? geo.index.getX(i) : i);
-    this.count += P.count; this.used += count; this.hasBid ||= CUR_BID !== 0;
+    this.count += P.count; this.used += count; this.hasBid ||= owner !== 0;
   }
   mesh(mat, cast = true) {
     if (!this.count) return null;
@@ -588,6 +590,17 @@ const fpoint = (fa, u, out) => [fa.cx + fa.tx * u + fa.nx * out, fa.cz + fa.tz *
 const FLOWERS = ["#c8324a", "#e88fb0", "#f1c84b", "#d9542c", "#f4f0e6", "#9b5fc0"];
 const GREENS = ["#3f6230", "#4a6e35", "#365428", "#557538"];
 @@SALVO_INCLUDE:environment/floorplan.js@@
+@@SALVO_INCLUDE:environment/owners.js@@
+@@SALVO_INCLUDE:environment/dust.js@@
+@@SALVO_INCLUDE:environment/scatter.js@@
+@@SALVO_INCLUDE:environment/support.js@@
+@@SALVO_INCLUDE:environment/fragments.js@@
+@@SALVO_INCLUDE:environment/fracture-skin.js@@
+@@SALVO_INCLUDE:environment/rubble.js@@
+@@SALVO_INCLUDE:environment/wreckage.js@@
+@@SALVO_INCLUDE:environment/crush.js@@
+@@SALVO_INCLUDE:environment/destruction.js@@
+let destruction=null;
 let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=null;
 @@SALVO_INCLUDE:environment/room-finish.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
@@ -1538,6 +1551,7 @@ function crossingContent(boxes) {
 }
 @@SALVO_INCLUDE:environment/surfaces.js@@
 @@SALVO_INCLUDE:environment/stores.js@@
+@@SALVO_INCLUDE:environment/ferro-detail.js@@
 function buildWorld() {
   views();
   HALF = X.sim_half();
@@ -1570,14 +1584,22 @@ function buildWorld() {
   for (const m of WORLD_EXTRA) worldGroup.add(m);
   if (MAPID === 1 || MAPID === 2) for (const L of LAMPS) { // Only the dusk and snow palettes have halos
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexL, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: [0, .29, .32, 0, 0, 0, 0][MAPID] }));
+    if(L[4]!==undefined)sp.userData.partId=L[4];
     sp.position.set(L[0], L[1], L[2]); sp.scale.setScalar((L[3] || 1.4) * (MAPID === 1 ? .62 : 1)); worldGroup.add(sp);
   }
   for(const material of [MAT.rivieraCobble,MAT.rivieraFlag,MAT.rivieraDirt,MAT.workingApron]){
     if(material)markPaving(material);
   }
   W.ground(worldGroup, bakeAO(W.foot));
+  if (MAPID === 1) ferroDetail(worldGroup);
   if (MAPID === 0 || MAPID === 4 || MAPID === 6) rivieraHills(worldGroup);
   scene.add(worldGroup);
+  drawMapBase(boxes);
+  builtLayout = floorplan.revision;
+  builtMap = MAPID;
+}
+
+function drawMapBase(boxes,removed,piles){
   // minimap base, 4 px per metre
   mapCanvas = document.createElement("canvas"); mapCanvas.width = mapCanvas.height = 2 * HALF * 4;
   const g = mapCanvas.getContext("2d");
@@ -1586,6 +1608,7 @@ function buildWorld() {
   else if (MAPID === 1) { g.fillStyle = "rgba(120,110,95,0.6)"; g.fillRect(0, (HALF - 1.6) * 4, mapCanvas.width, 12.8); }
   else if (MAPID === 3) { g.fillStyle = "rgba(170,140,105,0.4)"; g.fillRect(0, (HALF - 2.1) * 4, mapCanvas.width, 16.8); g.fillRect((HALF - 2.1) * 4, 0, 16.8, mapCanvas.height); }
   for (const b of boxes) {
+    if (removed?.has(b.i)) continue;
     if (b.kind === 0 || b.kind === 5 || floorplan.rooms.has(b.i) || (floorplan.shellIds.has(b.i) && b.y0 > 1.8)) continue;
     if (MAPID === 3 && (b.kind === 19 || b.kind === 21)) continue;
     if (b.kind === 27) { g.fillStyle = "rgba(70,120,150,0.75)"; g.fillRect((b.x0 + HALF) * 4, (b.z0 + HALF) * 4, b.w * 4, b.d * 4); continue; }
@@ -1593,10 +1616,14 @@ function buildWorld() {
     g.fillStyle = b.kind === 2 ? "rgba(236,230,214,0.78)" : b.kind === 12 || b.kind === 14 ? "rgba(214,170,130,0.62)" : "rgba(236,230,214,0.45)";
     g.fillRect((b.x0 + HALF) * 4, (b.z0 + HALF) * 4, b.w * 4, b.d * 4);
   }
+  if(piles) {
+    g.fillStyle="rgba(232,163,89,.95)";
+    for(const p of piles.values())g.fillRect((p.x0+HALF)*4,(p.z0+HALF)*4,(p.x1-p.x0)*4,(p.z1-p.z0)*4);
+  }
   // Cache a double chevron at the foot of each staircase. Draw in map
   // coordinates so its direction stays correct through every player turn.
   for(const room of floorplan.rooms.values()){
-    if(!room.routes.length)continue;
+    if(!room.routes.length||room.parts.some(p=>p.role==="step"&&removed?.has(p.i)))continue;
     const [a,c]=room.routes[0];
     g.save();
     g.translate((a.x+HALF)*4,(a.z+HALF)*4);
@@ -1610,8 +1637,6 @@ function buildWorld() {
     }
     g.restore();
   }
-  builtLayout = floorplan.revision;
-  builtMap = MAPID;
 }
 
 function townContent(boxes) {
@@ -4141,7 +4166,10 @@ function tankShotFx(F, o) {
       for(int i=-2;i<=2;i++){vec2 uv=vUv+uDirection*float(i);float z=distanceAt(uv);
         float w=exp(-float(i*i)*0.5)*exp(-abs(z-center)/max(0.06,center*0.003));sum+=texture2D(tAO,uv).r*w;weight+=w;}
       gl_FragColor=vec4(vec3(sum/max(weight,0.001)),1.0);}`;
-  const COMPOSE_FS='varying vec2 vUv; uniform sampler2D tAO; void main(){gl_FragColor=vec4(vec3(texture2D(tAO,vUv).r),1.0);}';
+  const COMPOSE_FS=`varying vec2 vUv; uniform sampler2D tAO; uniform mat4 uInvProjection;
+    ${DEPTH_GLSL}
+    @@SALVO_INCLUDE:environment/airlight.glsl@@
+    void main(){gl_FragColor=ferroAirlight(vUv,texture2D(tAO,vUv).r);}`;
   const SOFT_VS=`varying vec2 vUv;varying float vDistance;
     #include <common>
     #include <fog_pars_vertex>
@@ -4183,9 +4211,12 @@ function tankShotFx(F, o) {
     const shader=(fragmentShader,uniforms)=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending});
     const ao=shader(AO_FS,{...depthBindings(),uTexel:{value:new THREE.Vector2()},uInvProjection:{value:new THREE.Matrix4()},uRadius:{value:1.15},uProjectionScale:{value:1}});
     const blur=shader(BLUR_FS,{...depthBindings(),tAO:{value:null},uDirection:{value:new THREE.Vector2()}});
-    const composite=shader(COMPOSE_FS,{tAO:{value:null}});
+    const composite=shader(COMPOSE_FS,{...depthBindings(),tAO:{value:null},
+      uInvProjection:ao.uniforms.uInvProjection,uAirWorld:{value:new THREE.Matrix4()},
+      uAirShadow:{value:new THREE.Matrix4()},uAirSun:{value:new THREE.Vector3()},
+      tAirShadow:{value:null},uAirMode:{value:0}});
     composite.transparent=true;composite.blending=THREE.CustomBlending;composite.blendEquation=THREE.AddEquation;
-    composite.blendSrc=THREE.ZeroFactor;composite.blendDst=THREE.SrcColorFactor;
+    composite.blendSrc=THREE.OneFactor;composite.blendDst=THREE.SrcAlphaFactor;
     composite.blendSrcAlpha=THREE.ZeroFactor;composite.blendDstAlpha=THREE.OneFactor;
     const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),ao),sceneQuad=new THREE.Scene(),cameraQuad=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
     quad.frustumCulled=false;sceneQuad.add(quad);
@@ -4271,8 +4302,19 @@ function tankShotFx(F, o) {
         renderer.autoClear=auto;renderer.setClearColor(clear,clearAlpha);renderer.setRenderTarget(target);renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);
       }
     }
-    function composeWorld(target){
+    function composeWorld(target,airSun,shadow,wet=false){
       if(!valid||disposed)return false;
+      // Reuse the shadow map from this world draw. The viewmodel has its
+      // own projection and is drawn only after the air and AO composite.
+      const u=composite.uniforms;
+      const tex=airSun&&!wet&&renderer.shadowMap.enabled&&shadow?.map?.texture;
+      u.uAirMode.value=!airSun?0:wet?-1:tex?2:1;
+      u.tAirShadow.value=tex||null;
+      if(airSun){
+        u.uAirWorld.value.copy(depthCamera.matrixWorld);
+        u.uAirSun.value.copy(airSun);
+        if(tex)u.uAirShadow.value.multiplyMatrices(shadow.matrix,depthCamera.matrixWorld);
+      }
       const previous=renderer.getRenderTarget(),auto=renderer.autoClear;
       renderer.getViewport(composeViewport);renderer.getScissor(composeScissor);const test=renderer.getScissorTest();
       try{renderer.autoClear=false;renderPass(composite,target);return true;}
@@ -4295,14 +4337,14 @@ function tankShotFx(F, o) {
     return Object.freeze({capture,composeWorld,puffMaterial,reset,dispose,
       setEnabled(value){if(disposed)return false;const next=!!value;if(next===enabled)return enabled;enabled=next;faulted=false;if(!enabled){releaseTargets();clearSceneCache();lastReason='disabled';}return enabled;},
       stats:()=>({enabled,ready:valid,reason:lastReason,scale,width:w,height:h,fullWidth:fullW,fullHeight:fullH,targets:depth?3:0,
-        estimatedAttachmentBytes:depth?w*h*16:0,memoryEstimate:true,aoSamples:8,blurTaps:5,fullscreenPasses:fullscreenDraws,
+        estimatedAttachmentBytes:depth?w*h*16:0,memoryEstimate:true,aoSamples:8,blurTaps:5,airMode:valid?composite.uniforms.uAirMode.value:0,fullscreenPasses:fullscreenDraws,
         worldDepthDraws:draws,extraDraws:draws+fullscreenDraws,materialVariants:owned.length,materialCapacity:maxMaterials,objectCapacity:maxObjects,
         excludedNonOccluders:excluded,captures,failures,faulted,sourceFarMetres:sourceFar,captureFarMetres:captureFar,maxDistanceMetres:maxDistance,
         horizonExcludedEstimate:horizonExcluded,horizonUnknownBounds:horizonUnknown,softHorizonFadeMetres:2}),
       contract:()=>({depth:'packed RGBA world depth, perspective, bounded horizon; excludes blended transparency and custom shaders without customDepthMaterial',
         passes:[{id:'world-depth',reads:[],writes:['worldDepth']},{id:'ssao',reads:['worldDepth'],writes:['aoA']},
           {id:'bilateral-x',reads:['worldDepth','aoA'],writes:['aoB']},{id:'bilateral-y',reads:['worldDepth','aoB'],writes:['aoA']},
-          {id:'world-ao',reads:['aoA'],loads:['sceneColor'],writes:['sceneColor'],blend:'multiply',before:'viewmodel'},
+          {id:'world-ao',reads:['aoA','worldDepth','sunShadow'],loads:['sceneColor'],writes:['sceneColor'],blend:'scatter + transmittance * ao * scene',before:'viewmodel'},
           {id:'soft-puff',reads:['worldDepth','puffMap'],writes:['sceneColor'],blend:'alpha'}]})});
   }
   return Object.freeze({create,shaders:Object.freeze({ao:AO_FS,blur:BLUR_FS,compose:COMPOSE_FS,softVertex:SOFT_VS,softFragment:SOFT_FS})});
@@ -4323,6 +4365,11 @@ for (let k = 0; k < 150; k++) {
 function clearWorldFx(){
   DEPTH_FX.reset();
   FX_TRACERS.reset();FX_PUFFS.reset();
+  for(const f of fireballs){f.t=0;f.s.visible=false;}
+  for(const pool of [debris,scorches])for(const f of pool){f.t=0;f.m.visible=false;}
+  fbI=dbI=scI=shake=0;
+  COMBAT_LIGHTS.reset();
+  for(const l of FIRE_LIGHTS)l.intensity=0;
   for(const t of tracers){t.t=0;t.line.visible=false;t.line.material.opacity=0;}
   for(const q of puffs){q.t=0;q.s.visible=false;q.s.material.opacity=0;}
 }
@@ -4853,7 +4900,25 @@ function impact(m,random=Math.random){
   } else if (m === 'wood' || m === 'paintwood') {
     nz(o, t, 0.06, 'bandpass', 900, 500, 1.1, 0.7); tn(o, t, 0.06, 380, 160, 'sine', 0.55, 0.0008); nz(o, t, 0.02, 'bandpass', 1600, 1200, 1.5, 0.4);
     if (random() < 0.5) nz(o, t + rand(0.03, 0.1), 0.02, 'bandpass', rand(1200, 2000), 1200, 2, 0.15);
+  } else if (m === 'collapse') {
+    // Load-bearing seam opens, then the next fixings fail down the line.
+    for(let i=0;i<4;i++){
+      const at=i*.045+rand(0,.013);
+      nz(o,at,.055,'bandpass',rand(1300,2400),450,1.7,.32);
+      tn(o,at,.09,rand(370,570),90,'triangle',.17);
+    }
+    nz(o,0,.41,'lowpass',580,95,1.4,.71);
+    tn(o,.04,.39,122,49,'sine',.38);
+  } else if (m === 'land') {
+    tn(o,0,.25,114,42,'sine',.74,.003);
+    nz(o,0,.45,'lowpass',1100,150,1.2,.95);
+    for(let i=0;i<6;i++)
+      nz(o,rand(.05,.31),rand(.04,.12),'bandpass',rand(800,2300),410,1.6,.26);
   } else if (m === 'glass') {
+    for(let i=0;i<6;i++){
+      const f=rand(2300,5900);
+      tn(o,rand(.05,.19),rand(.053,.17),f,f*.94,'sine',.074);
+    }
     nz(o, t, 0.01, 'highpass', 2200, 2200, 0.8, 0.5); nz(o, t, 0.05, 'bandpass', 1800, 900, 1.1, 0.5); tn(o, t, 0.06, 280, 130, 'sine', 0.45, 0.0008);
     for (let i = 0; i < 3; i++) nz(o, t + rand(0.02, 0.12), 0.012, 'bandpass', rand(1400, 2600), 1800, 2, 0.16);
   } else if (m === 'leaf') {
@@ -5033,10 +5098,14 @@ const SalvoCombatAudio = (() => {
         }bank.set(key,buffers);return buffers;}catch(e){stats.failed++;return null;}
       })();pending.set(key,task);return task;
     }
-    async function warm(){for(const s of surfaces)for(const k of ['step','impact'])await prepare(k,s);}
+    const breakage=['glass','collapse','land'];
+    async function warm(){
+      for(const s of surfaces)for(const k of ['step','impact'])await prepare(k,s);
+      for(const s of breakage)await prepare('impact',s);
+    }
     function clear(){generation++;for(const v of [...voices])v.stop();clock=ctx.currentTime;tokens=32;}
     function play(kind,surface,{pos=null,listener={x:0,y:0,z:0},gain=1,occlusion=0,own=false}={}){
-      if(!surfaces.includes(surface)||!['step','impact'].includes(kind)||!finite(listener)||pos&&!finite(pos)||!Number.isFinite(gain)||gain<=0||ctx.state!=='running')return false;
+      if(!(surfaces.includes(surface)||kind==='impact'&&breakage.includes(surface))||!['step','impact'].includes(kind)||!finite(listener)||pos&&!finite(pos)||!Number.isFinite(gain)||gain<=0||ctx.state!=='running')return false;
       const d=own?0:pos?distance(pos,listener):0,max=kind==='step'?28:60;
       if(d>max)return false;
       const key=kind+':'+surface,ready=bank.get(key);
@@ -5767,10 +5836,60 @@ function nameOf(i) {
   return i === 0 ? "You" : NAMES[(i - 1) % NAMES.length];
 }
 // everything that decides a match, so a replay can rebuild it exactly
+function mountDestruction(h){
+  if(!floorplan.destructible)return;
+  const updateDeckLights=ferroDeckLighting(worldGroup,floorplan.rooms);
+  const extras=new Map();
+  worldGroup.traverse(m=>{
+    const id=m.userData.partId;
+    if(id===undefined)return;
+    if(!extras.has(id))extras.set(id,[]);
+    extras.get(id).push(m);
+    m.visible=true;
+  });
+  return SalvoDestruction.create(globalThis.SALVO_RAPIER,X,scene,floorplan,h.seed,{
+    cut:SalvoFractureSkin.create(worldGroup),dust:SalvoDust.create(scene),scatter:SalvoScatter.create(scene),
+    stage(id,level){
+      const slot=(id+1)*4, value=level*85;
+      if(BOX_STATE.d[slot]>=value)return;
+      BOX_STATE.d[slot]=value;
+      BOX_STATE.t.needsUpdate=true;
+      if(level===3){
+        renderer.shadowMap.needsUpdate=true;
+        if(extras.has(id))for(const m of extras.get(id))m.visible=false;
+      }
+    },
+    layout(removed,piles){
+      updateDeckLights(removed);
+      drawMapBase(WORLD_BOXES,removed,piles);
+      refreshAcoustics();
+      renderer.shadowMap.needsUpdate=true;
+    },
+    warn(){
+      if(STATE==="play"&&!KCAM) {
+        const label=$("announce");
+        label.textContent="Ceiling falling · Move";
+        label.className="announce bad";
+        annT=.84;
+      }
+    },
+    sound(point,kind){
+      if(document.hidden||STATE!=="play"&&STATE!=="theater"||
+         STATE==="theater"&&(TH.seekTo>=0||TH.paused))return;
+      const pos=new THREE.Vector3(point.x,point.y,point.z);
+      if(kind==="land"||kind==="collapse"){
+        const weight=Math.max(0,1-pos.distanceTo(camera.position)/16);
+        if(!CFG.calm)shake=Math.max(shake,weight*(kind==="land"?.35:.13));
+      }
+      COMBAT_AUDIO?.play("impact",kind,{pos,listener:camera.position,gain:1,occlusion:occluded(pos)});
+    }
+  });
+}
+
 function matchHeader(spectate) {
   if (([10,11,19,20,26].includes(CFG.mode)) && CFG.map < 4) CFG.map = 4; // never a large-scale mode on a small arena
   if (CFG.mode === 13 && CFG.map >= 4) CFG.map = 0; // and never a two-on-two on a 200 m map
-  return { v: REPLAY_V, build: BUILD_ID, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
+  return { v: REPLAY_V, build: BUILD_ID, fracture: CFG.map===1 && !spectate ? 1 : undefined, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoMissionReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -5807,12 +5926,19 @@ function startSim(spectate, hdr) {
   X.sim_set_view(0); // Fresh local/client input owns actor 0; Theater reapplies its recorded view afterward.
   X.sim_spectate(h.spect);
   X.sim_set_time_limit(h.time);
+  destruction?.dispose();
+  destruction=null;
   floorplan=SalvoRooms.install(X,h);
   MATCH = h; AppearanceUI.start(h);tickReset();
   scriptHud([]); SZ.data.clear(); scriptZones([]); scriptProps([]); NETBOX.clear();
   resetModeVisuals();
   const rebuild=builtMap!==MAPID || builtLayout!==floorplan.revision;
-  if (!rebuild) SalvoCloth.rewind();
+  if (!rebuild) {
+    SalvoCloth.rewind();
+    BOX_STATE.d.fill(0);BOX_STATE.t.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
+    RUBBLE.reset();refreshAcoustics();
+    if(floorplan.destructible)drawMapBase(WORLD_BOXES);
+  }
   if (rebuild || builtWeather !== WEATHER) {
     THEMES_NOW = WEATHER ? rainTheme(THEMES[MAPID]) : THEMES[MAPID];
     applyTheme(THEMES_NOW);
@@ -5828,6 +5954,7 @@ function startSim(spectate, hdr) {
     } else indirectField.load(MAPID,HALF,WEATHER);
     pavement(MAPID,WEATHER);
   }
+  destruction=mountDestruction(h);
   buildSoldiers();
   inp.yaw = -Math.PI / 2; inp.pitch = 0; killStreak = 0;
   resetPresentationMotion();
@@ -5923,21 +6050,23 @@ function handleEvents() {
       if ((F[o + 2] | 0) === 0 && v !== 0 && ((F[o + 6] | 0) & 3) === 2) { hitT = 0.18; $("hitm").className = "hit"; }
       if (v !== 0 && soldiers[v]) soldiers[v].flinch = 1;
       if (v === 0) {
-        const a = dmgArcs[dmgI++ % dmgArcs.length]; a.t = 1.2; a.x = F[o + 3]; a.z = F[o + 4];
+        if(destruction?.crushed(k))announce("Falling debris","bad");
+        else { const a = dmgArcs[dmgI++ % dmgArcs.length]; a.t = 1.2; a.x = F[o + 3]; a.z = F[o + 4]; }
         if(F[o+5]>0)hapticsPulse('damage');vigT = 0.5; blip(90, 0.14, 0.4, "sine");
       }
     } else if (type === 3) {
       const v = F[o + 1] | 0, a = F[o + 2] | 0, src = F[o + 3] | 0, head = (src & 3) === 1, frag = (src & 3) === 2, st = F[o + 7] | 0;
       views();
       const ep = X.sim_ents() >> 2, ta = F[ep + a * ES + 8] | 0, tv = F[ep + v * ES + 8] | 0;
-      addFeed(a, ta, v, tv, src);
+      const crushed=destruction?.crushed(k);
+      addFeed(a, ta, v, tv, src,crushed);
       qolKill(a, v, src, head, st); qolTrackStreak(a, v); rangeKill(a, v, src);
       if (soldiers[v]) { // fall away from whoever fired
         const vo = ep + v * ES, ax = F[ep + a * ES] - F[vo], az = F[ep + a * ES + 2] - F[vo + 2];
         soldiers[v].fall = ax * F[vo + 3] + az * F[vo + 5] > 0 ? -1 : 1;
         soldiers[v].fallSide = (Math.random() - 0.5) * 1.2;
       }
-      if (a === 0) {
+      if (a === 0 && !crushed) {
         if (v !== 0) {
           killStreak = st;
           if (SESS && !SESS.done && STATE === "play") {
@@ -5950,7 +6079,7 @@ function handleEvents() {
         blip(880, 0.07, 0.14, "triangle"); setTimeout(() => blip(1320, 0.09, 0.12, "triangle"), 70);
       }
       if (v === 0 && STATE === "play" && sessionProgressionAllowed()) PROG.rec.deaths++;
-      if (v === 0) { killStreak = 0; deathInfo = a === 0 ? "Caught in your own grenade" : `Killed by <b>${nameOf(a)}</b>${nemesisNote(a)}${(src >> 2) === 15 && (src & 3) < 2 ? " · knife" : (src & 3) === 2 && (src >> 2) === 7 ? " · rocket" : head ? " · headshot" : frag ? " · frag" : (src & 3) === 3 ? " · " + KS_NAMES[src >> 2].toLowerCase() : ""}`; deathPos.set(F[o + 4], F[o + 5], F[o + 6]); killerIdx = a; deathT = 0; if (STATE === "play") startKillcam(a); }
+      if (v === 0) { killStreak = 0; deathInfo = crushed ? "Crushed by falling debris" : a === 0 ? "Caught in your own grenade" : `Killed by <b>${nameOf(a)}</b>${nemesisNote(a)}${(src >> 2) === 15 && (src & 3) < 2 ? " · knife" : (src & 3) === 2 && (src >> 2) === 7 ? " · rocket" : head ? " · headshot" : frag ? " · frag" : (src & 3) === 3 ? " · " + KS_NAMES[src >> 2].toLowerCase() : ""}`; deathPos.set(F[o + 4], F[o + 5], F[o + 6]); killerIdx = crushed ? -1 : a; deathT = 0; if (STATE === "play" && !crushed) startKillcam(a); }
     } else if (type >= 13 && type <= 22) handleModeEvent(type, o);
     else if (type === 23) breakEvent(o);
     else if (type === 24) tactEvent(o);
@@ -5963,10 +6092,11 @@ function handleEvents() {
   }
 }
 const deathPos = new THREE.Vector3(); let killerIdx = -1, deathT = 0;
-function addFeed(a, ta, v, tv, src) {
+function addFeed(a, ta, v, tv, src,crushed=false) {
   const d = document.createElement("div");
   const cls = (i, t) => i === 0 ? "you" : t === 0 ? "a" : "e";
-  d.innerHTML = `<span class="${cls(a, ta)}">${nameOf(a)}</span><span class="w">${(src & 3) === 3 ? KS_NAMES[src >> 2] : (src & 3) === 2 ? ((src >> 2) === 7 ? "T-3" : "FRAG") : ((src >> 2) === 15 ? "KNIFE" : WEAPONS[src >> 2].short) + ((src & 3) === 1 ? " " + giSvg("head", "gi kfh") : "")}</span><span class="${cls(v, tv)}">${nameOf(v)}</span>`;
+  d.innerHTML = crushed ? `<span class="w">DEBRIS</span><span class="${cls(v,tv)}">${nameOf(v)}</span>` :
+    `<span class="${cls(a, ta)}">${nameOf(a)}</span><span class="w">${(src & 3) === 3 ? KS_NAMES[src >> 2] : (src & 3) === 2 ? ((src >> 2) === 7 ? "T-3" : "FRAG") : ((src >> 2) === 15 ? "KNIFE" : WEAPONS[src >> 2].short) + ((src & 3) === 1 ? " " + giSvg("head", "gi kfh") : "")}</span><span class="${cls(v, tv)}">${nameOf(v)}</span>`;
   const feed = $("feed"); feed.prepend(d);
   while (feed.children.length > 5) feed.lastChild.remove();
   setTimeout(() => d.remove(), 4600);
@@ -9491,6 +9621,9 @@ const MARKS = (() => {
   return M;
 })();
 function breakEvent(o) {
+  // Script collider IDs can already have been reused by a settled pile.
+  // Their original visual state is owned exclusively by the tick hook.
+  if(destruction && (F[o+6]|0)===28)return;
   if((F[o+6]|0)===29){tmpA.set(F[o+3],F[o+4],F[o+5]);addPuff(tmpA,0x9c967c,.35,.7,.3);return;} // F1 owns fortification collision and rebuilds
   if (NET.on && (F[o + 2] | 0) >= 3 && X.sim_box_remove && (F[o + 6] | 0) !== 28) { const bi = F[o + 1] | 0; queueMicrotask(() => X.sim_box_remove(bi)); } // mirror the server's destruction locally
   const i = F[o + 1] | 0, stage = F[o + 2] | 0, b = BRK.byBox[i]; if (!b) { coverBreak(o); return; }
@@ -10285,7 +10418,7 @@ const SalvoCapture = (() => {
   }
   function parse(o) {
     const c=o.capture,h=o.hdr;
-    if(!h || h.floorplan!==undefined || h.script!==undefined || h.params!==undefined || o.saveLog!==undefined || !c || c.v!==1 || !int(o.n,1,432000))fail();
+    if(!h || h.fracture!==undefined || h.floorplan!==undefined || h.script!==undefined || h.params!==undefined || o.saveLog!==undefined || !c || c.v!==1 || !int(o.n,1,432000))fail();
     const bounds={seed:[0,4294967295],team:[1,16],diff:[0,2],lim:[1,1000],map:[0,6],mode:[0,26],time:[0,7200],rules:[0,55]};
     for(const [k,[a,b]] of Object.entries(bounds))if(!int(h[k]??(k==='rules'?0:NaN),a,b))fail();
     if(h.mode===26&&(h.map<4||h.ranked===true||c.ne!==Math.min(h.team,4)+16))fail();
@@ -10353,6 +10486,8 @@ function parseServerReplay(txt, view) {
   if (typeof txt === "string" && txt.length > SalvoCapture.MAX_FILE) throw new Error("Recording exceeds the playback size limit");
   const o = typeof txt === "string" ? JSON.parse(txt) : txt;
   const appearanceLog=o?SalvoAppearance.recording(o,o.appearanceCount):null;
+  if(o?.hdr && (o.hdr.fracture!==undefined || o.hdr.floorplan!==undefined))
+    throw new Error("Unexpected local layout in a server recording");
   if (!o || o.kind !== "server" || o.v !== 1 || !o.hdr || typeof o.ops !== "string" || !(o.n > 0) || !(o.opSize >= 26)) throw new Error("not a Salvo server replay");
   for (const k of ["seed", "team", "diff", "lim", "map", "mode", "time"]) if (typeof o.hdr[k] !== "number") throw new Error("replay header is damaged");
   if (o.capture) {
@@ -10386,6 +10521,9 @@ function unpackReplay(txt) {
   const o = JSON.parse(txt);
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
+  if (o.hdr.fracture!==undefined && (o.hdr.fracture!==1||o.hdr.map!==1||
+      o.hdr.floorplan!==SalvoRooms.revision||o.capture||o.hdr.remoteAppearance))
+    throw new Error("Unknown structural replay");
   if (o.hdr.floorplan!==undefined && (o.hdr.floorplan!==SalvoRooms.revision ||
       !SalvoRooms.supports(o.hdr.map) || o.hdr.remoteAppearance)) throw new Error("Unknown floor plan");
   const bin = atob(o.d), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -10443,9 +10581,10 @@ function simTick(t) {
   if (t) applyTick(t);
   RT.prev.set(RT.cur);
   const e0 = X.sim_event_count();
+  destruction?.beforeTick();
   X.sim_tick();
-
   views();
+  destruction?.afterTick(e0);
   const p = X.sim_ents() >> 2; RT.cur.set(F.subarray(p, p + RT.cur.length));
   if (RT.fresh) { RT.prev.set(RT.cur); RT.fresh = false; }
   kcPush();
@@ -10791,6 +10930,7 @@ function theaterTick() {
   return true;
 }
 function theaterSeek(tick) {
+  clearWorldFx();
   resetPresentationMotion();
   for(const s of soldiers)if(s){SalvoReloadPresentation.reset(s.reloadPose);s.reloadProgress=0;s.reloadK=0;}
   theaterRosterClose();theaterDirectorReset();
@@ -10800,6 +10940,26 @@ function theaterSeek(tick) {
   if (TH.r.capture) { theaterStart(); TH.i = tick; captureApply(tick, true); TH.seekTo = -1; TH.cameraSnap=true; theaterDirectorBootstrap(); return; }
   if (tick < TH.i) { theaterStart(); TH.i = 0; }
   TH.seekTo = tick;
+}
+// Restore persistent damage during fast-forward without replaying impact
+// sounds or particles. A local structural tick owns its own recycled IDs.
+function seekBreaks(events,start,end){
+  for(let j=start;j<end;j+=8){
+    if(events[j]!==23)continue;
+    const kind=events[j+6]|0;
+    if(kind===29||(destruction&&kind===28))continue;
+    const id=events[j+1]|0,stage=events[j+2]|0;
+    if(id<0||id>=700)continue;
+    const b=BRK.byBox[id];
+    if(b){
+      const hide=stage===1?1:stage===2?3:b.planks.length;
+      b.planks.forEach((m,k)=>{if(k<hide)m.visible=false;});
+    }else{
+      BOX_STATE.d[(id+1)*4]=stage>=3?255:stage===2?170:85;
+      BOX_STATE.t.needsUpdate=true;
+    }
+    renderer.shadowMap.needsUpdate=true;
+  }
 }
 // Play only recorded outputs. No sim ticks, inputs, prediction, or rule execution.
 function captureApply(tick, seeking, directorPlaying=false) {
@@ -10819,11 +10979,7 @@ function captureApply(tick, seeking, directorPlaying=false) {
     const frame=c.frames[i],ev=frame.events;
     if(directorPlaying&&!seeking)theaterDirectorSample(frame.t,frame.data.subarray(SalvoCapture.prefix,SalvoCapture.prefix+c.ne*ES),c.ne);
     if(seeking) {
-      for(let j=0;j<ev.length;j+=8) if(ev[j]===23) {
-        const id=ev[j+1]|0,stage=ev[j+2]|0,b=BRK.byBox[id];
-        if(b){const hide=stage===1?1:stage===2?3:b.planks.length;b.planks.forEach((m,k)=>{if(k<hide)m.visible=false;});}
-        else if(id>=0 && id<700) { BOX_STATE.d[(id+1)*4]=stage>=3?255:stage===2?170:85; BOX_STATE.t.needsUpdate=true; }
-      }
+      seekBreaks(ev,0,ev.length);
     } else for(let j=0;j<ev.length;j+=512*8) {
       const chunk=ev.subarray(j,j+512*8);F.set(chunk,X.sim_events()>>2);X.sim_net_set_events(chunk.length/8);handleEvents();X.sim_clear_events();
     }
@@ -10851,7 +11007,12 @@ function theaterFrame(dt) {
   if (TH.r.capture) { capturePlayback(dt); return; }
   if (TH.seekTo >= 0) { // fast-forward in slices so the page stays responsive
     const t0 = performance.now();
-    while (TH.i < TH.seekTo && performance.now() - t0 < 12) { theaterTick(); X.sim_clear_events(); }
+    while (TH.i < TH.seekTo && performance.now() - t0 < 12) {
+      theaterTick();
+      const start=X.sim_events()>>>2;
+      seekBreaks(F,start,start+8*X.sim_event_count());
+      X.sim_clear_events();
+    }
     if (TH.i >= TH.seekTo) { TH.seekTo = -1; TH.cameraSnap=true; theaterDirectorBootstrap(); }
     ticksThisFrame = 0; acc = 0; return;
   }
@@ -13937,7 +14098,7 @@ function frameRest(dt, now) {
   DEPTH_FX.capture(scene,camera);
   renderer.clear();
   renderer.render(scene, camera);
-  DEPTH_FX.composeWorld(renderer.getRenderTarget());
+  DEPTH_FX.composeWorld(renderer.getRenderTarget(),MAPID===1?SUN:null,sun.shadow,WEATHER===1);
   if (STATE === "play" && vm.visible) { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   if (usePost) POST.end(dt);
   }finally{if(usePost)POST.restore();DIAG.gpu.end();}

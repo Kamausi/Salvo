@@ -11,7 +11,7 @@ const round = v => +v.toFixed(3);
 function reset(map) {
   x.sim_set_map(map); x.sim_set_mode(0); x.sim_spectate(0); x.sim_set_rules(0);
   x.sim_init(1123, 0, 1, 1, 30);
-  return plans.install(x, {map, floorplan:plans.revision});
+  return plans.install(x, {map, fracture:map===1?1:undefined, floorplan:plans.revision});
 }
 
 // Project the native boxes into facade coordinates. d points out of the room,

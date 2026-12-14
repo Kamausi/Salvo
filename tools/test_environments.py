@@ -140,7 +140,7 @@ LOAD = """async ([map,tier,weather])=>{
 
 # Walk up from the bottom pad using the real simulation. Do not synthesize
 # a camera elevation for the upper floors. This also catches missing slabs.
-SHOT = """([x,z,tx,ty,tz,fov,landing])=>{
+SHOT = """([x,z,tx,ty,tz,fov,landing,freeze])=>{
   if(landing){
     const [id,level]=landing, room=floorplan.rooms.get(id);
     if(!room?.levels[level] || level<1)throw Error('Unknown landing '+landing);
@@ -164,12 +164,16 @@ SHOT = """([x,z,tx,ty,tz,fov,landing])=>{
       }
     }
     x=m[0];z=m[2];
-  }else{X.sim_dbg_place(0,x,z,0);X.sim_tick();}
+  }else{
+    X.sim_dbg_place(0,x,z,0);
+    if(freeze)X.sim_get_move(0);
+    else X.sim_tick();
+  }
   X.sim_write_state();views();
-  const p=X.sim_ents()>>2,feet=Array.from(F.subarray(p,p+3));
+  const p=(freeze?X.sim_move_buf():X.sim_ents())>>2,feet=Array.from(F.subarray(p,p+3));
   if(!feet.every(Number.isFinite)||Math.hypot(feet[0]-x,feet[2]-z)>.025)
     throw Error('Native camera position rejected: '+feet);
-  const eyeHeight=(F[(X.sim_state()>>2)+21]||1.8)-.18;
+  const eyeHeight=(freeze?F[p+8]:F[(X.sim_state()>>2)+21]||1.8)-.18;
   camera.position.set(feet[0],feet[1]+eyeHeight,feet[2]);
   camera.fov=fov;
   camera.updateProjectionMatrix();
@@ -197,6 +201,12 @@ SHOT = """([x,z,tx,ty,tz,fov,landing])=>{
     } finally {renderer.setRenderTarget(lastTarget)}
     const packed=POST.stats().resources?.some(r=>r.format==='depth24-stencil8');
     if(packed&&depthBits<24)throw Error('Scene depth precision '+depthBits);
+  }
+  const air=typeof DEPTH_FX!=='undefined'?DEPTH_FX.stats():{};
+  if(air.airMode!==undefined){
+    const inYard=MAPID===1&&CFG.gfx===3&&qLevel===3&&POST.on();
+    const mode=inYard?(WEATHER?-1:renderer.shadowMap.enabled&&sun.shadow.map?.texture?2:1):0;
+    if(air.airMode!==mode)throw Error('Unexpected atmosphere '+JSON.stringify(air));
   }
   const png=canvas.toDataURL('image/png');
   const error=gl.getError();
@@ -232,7 +242,7 @@ SHOT = """([x,z,tx,ty,tz,fov,landing])=>{
   }
   if(max-min<6)throw Error('Blank or flat frame');
   return {feet,eye:camera.position.toArray(),target:[tx,ty,tz],fov,width:canvas.width,height:canvas.height,
-     planar,depthBits,vehicles,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),blackSquare,png};
+     planar,depthBits,vehicles,airMode:air.airMode,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),blackSquare,png};
 }"""
 
 
@@ -354,6 +364,7 @@ def main():
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
     parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
     parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances')
+    parser.add_argument('--collapse',action='store_true',help='Script a support failure and record gravity, impact, cover and reset in Ferro')
     parser.add_argument('--breakables', action='store_true', help='Audit damage stages and reset')
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
@@ -379,6 +390,8 @@ def main():
         parser.error('Use --targets or --view separately')
     if args.coverage and (args.targets or args.view or args.export_light or len(args.maps)!=1):
         parser.error('Use --coverage with one --map and no other camera or export options')
+    if args.collapse and (args.maps!=['ferro'] or args.view or args.coverage or args.export_light or args.landing):
+        parser.error('Use --collapse with only --map ferro and no custom views')
     if args.export_light and (args.rain or args.tier!=3):
         parser.error('Export the static clear-sky geometry with --tier 3 and no --rain')
     if args.source:
@@ -463,10 +476,21 @@ def main():
                         plan.extend((label,coords,67) for label,*coords in VIEWS[key])
                     for n,(building,level,tx,ty,tz) in enumerate(args.landing or [],1):
                         plan.append((f'landing-{building:g}-{level:g}-{n}',[building,level,tx,ty,tz],lens))
+                    if args.collapse:
+                        scenario = (ROOT / 'tools/check_collapse.js').read_text()
+                        # One uninterrupted run, all cameras on the same physics tick.
+                        angles = [('',[-14.7,-23.3,-22.1,2.25,-26.4],56),
+                                  ('side-',[-16.9,-28.65,-21.9,1.74,-26.75],63),
+                                  ('reverse-',[-28.6,-23.12,-23.9,1.82,-26.35],66)]
+                        plan = [(prefix+phase,coords,fov)
+                                for phase in ['intact','release','fall','impact','settled','reset']
+                                for prefix,coords,fov in angles]
                     for label,coords,lens in plan:
                         try:
                             landing = coords[:2] if label.startswith('landing-') else None
-                            data = page.evaluate(SHOT,[*coords,lens,landing])
+                            if args.collapse and '-' not in label:
+                                record.setdefault('collapse',{})[label] = page.evaluate('('+scenario+')',label)
+                            data = page.evaluate(SHOT,[*coords,lens,landing,args.collapse])
                             image = args.out / f'{i}-{key}-{label}.png'
                             pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)
                             image.write_bytes(pixels)

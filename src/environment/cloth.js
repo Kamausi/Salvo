@@ -5,7 +5,7 @@ const SalvoCloth = (() => {
   let ticks = 0, carry = 0;
 
   function panel({a,b,length,material,seed=1,sag=.025,pleat=.036,wind=1,
-                  rows=14,cols=14,floor=.02}) {
+                  rows=14,cols=14,floor=.02,partId}) {
     if (![...a,...b,length,seed,sag,pleat,wind,floor].every(Number.isFinite) ||
         a.length!==3 || b.length!==3 || length<=0 || !material ||
         ![rows,cols].every(n=>Number.isInteger(n) && n>=2 && n<=64))
@@ -60,6 +60,7 @@ const SalvoCloth = (() => {
     const mesh=new THREE.Mesh(geometry,material);
     mesh.castShadow=mesh.receiveShadow=true;
     mesh.userData.salvoCloth=true;
+    if(Number.isSafeInteger(partId))mesh.userData.partId=partId;
     mesh.matrixAutoUpdate=false;
     for(let i=pin;i<pos.length;i+=3)pos[i+1]=Math.max(floor,pos[i+1]);
     const sheet={mesh,pos,rest:pos.slice(),old:pos.slice(),normal,nx,nz,floor,wind,phase,pin,
@@ -145,6 +146,7 @@ const SalvoCloth = (() => {
     carry-=n*step;
     for(let i=0;i<panels.length;i++){
       const s=panels[i], bounds=s.mesh.geometry.boundingSphere;
+      if(!s.mesh.visible)continue;
       const contact=player && bounds.center.distanceToSquared(player)<(bounds.radius+1.8)**2 ? player : null;
       for(let j=1;j<=n;j++)integrate(s,(ticks+j)*step,contact);
       normals(s);

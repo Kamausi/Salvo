@@ -16,6 +16,18 @@ Look for stair chevrons on the minimap. The HUD names the building and floor. Cl
 
 ![Ferro Yard at player height, looking across the apron toward the dispatch clock](docs/visual-targets/frames/ferro.webp)
 
+## Ferro Yard collapse test
+
+Start a **new local match** on Ferro Yard. In the dock workshops, wall panels, roof sections, windows and fittings can break independently. When a bay loses support, the pieces fall under gravity. A falling section can crush furniture or kill an exposed player. An intact floor above the player can stop it. Watch for **Ceiling falling · Move**.
+
+Settled piles change movement and sightlines until cleared. Small fragments and dust are cosmetic. Restarting the match restores the district. The [access guide](docs/vertical-access.md) describes the eight building layouts and replay rules. This first implementation is local to Ferro. Previous recordings, the dedicated server and the other districts retain their existing physics.
+
+## Compare maps with Pier 07
+
+Open [the offline review](docs/visual-targets/review.html) from a local checkout. Select a location, compare its gameplay capture with Pier 07 and switch to its original art target. The [review register](docs/map-reviews.md) lists the walks, visual goals and structural checks. Source coverage and visual approval are tracked separately. Every location still has open work.
+
+Run `python3 tools/map_review.py` after updating a reference or the review catalog. Add `--standalone /tmp/salvo-review.html` to embed the images for offline use. Export review notes before closing the page.
+
 ## Verify a map change
 
 Run the following in the repository root with Python 3 and Node.js 22. These checks use the bundled simulation and local assets.
@@ -31,6 +43,10 @@ node tools/test_storeys.cjs
 node tools/test_windows.cjs
 node tools/test_cloth.cjs
 node tools/test_vellara_trees.cjs
+python3 tools/vendor_rapier.py
+node tools/test_support.cjs
+node tools/test_collapse.cjs
+python3 tools/map_review.py --check
 ```
 
 The [visual review guide](docs/visual-targets/README.md) covers captures, source materials and the shared Pier 07 lighting bake. The [Ferro study](docs/visual-targets/ferro-study.png) is original concept art for six locations. Only game captures appear in the map selector.
@@ -186,6 +202,7 @@ The docs list these as unfinished:
 SALVO uses third-party code and assets:
 
 - Poly Haven models and surface scans (CC0 1.0). See [Ferro models](src/assets/props/ferro/CREDITS.txt), [timber and concrete](src/assets/environment/common/CREDITS.txt), [Riviera](src/assets/environment/riviera/CREDITS.txt) and [desert](src/assets/environment/oasis/CREDITS.txt).
+- Rapier 3D 0.21.0 (Apache-2.0). See [offline physics build and provenance](licenses/Rapier-PROVENANCE.json).
 - three.js and GLTFLoader (MIT)
 - meshoptimizer (MIT)
 - Riposte foley and the Claude-of-Duty light pool (both MIT; see `licenses/`)

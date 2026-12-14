@@ -138,7 +138,7 @@ function dispatchKit(p){
 
 function ferroRecordsCabinet(room,p){
   const {part,pull,page,w,d,h,r}=dispatchKit(p);
-  if(room.id===8||room.id===9)ferroShiftWall(room,p,false);
+  if(room.id===8||room.id===9)FerroOwners.withId(0,()=>ferroShiftWall(room,p,false));
   const edge=TERMINAL.edge, enamel=["#495956","#496365","#58604e"][p.level];
   // Three separate folded-steel carcases. A few centimetres of inset
   // host the drawer handles and the pockets for the upper bound records.
@@ -180,7 +180,7 @@ function ferroRecordsCabinet(room,p){
 
 function ferroDispatchDesk(room,p){
   const kit=dispatchKit(p),{w,d,h,part,pull,page,mesh,r}=kit;
-  if(room.id===10||room.id===11)ferroShiftWall(room,p,true);
+  if(room.id===10||room.id===11)FerroOwners.withId(0,()=>ferroShiftWall(room,p,true));
   const brass=TERMINAL.brass,edge=TERMINAL.edge;
   const paint=["#546966","#58666d","#615f4f"][p.level],wide=w>2.1;
   const side=room.id%2?-1:1,t=w*.5-.28;

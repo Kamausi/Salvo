@@ -1,6 +1,6 @@
 # SALVO • Environment review
 
-Open [the comparison viewer](index.html) from a local checkout, or run the last command below to embed all nine comparisons into a single HTML file. Use the arrow keys to step through locations. Click a capture for a full-width inspection. The left image in each pair is generated concept art. The right image comes from the game at player eye height, with the HUD hidden for a clear view.
+Use the [map review register](../map-reviews.md) for district coverage and sign-off. Open [the comparison viewer](index.html) from a local checkout, or run the capture protocol to embed all nine comparisons into a single HTML file. Use the arrow keys to step through locations. Click a capture for a full-width inspection. The left image in each pair is generated concept art. The right image comes from the game at player eye height, with the HUD hidden for a clear view.
 
 | Location | Match the reference through | Render |
 |---|---|---|
@@ -14,7 +14,7 @@ Open [the comparison viewer](index.html) from a local checkout, or run the last 
 | Varn Crossing | Arch and waterwheel, dappled banks, boat | [Channel](frames/varn.webp) |
 | Sublevel Five | Tile band, damp floor, corroded doors, overhead fixtures | [Transfer](frames/transfer.webp) |
 
-[Coast board](coast.webp) covers Vellara old town, Ferro, Kessa and Harra in reading order. [Inland board](inland.webp) covers Kestrel, Qarat, Varn and Sublevel Five. [Pier 07](../../modes/pier-07/references/target.png) has its own full frame. All three concepts are original image-generation outputs. They remain in the documentation and are excluded from the game bundles.
+[Coast board](coast.webp) covers Vellara old town, Ferro, Kessa and Harra in reading order. [Inland board](inland.webp) covers Kestrel, Qarat, Varn and Sublevel Five. [Pier 07](../../modes/pier-07/references/target.png) has its own full frame. These boards and the two Ferro studies below are original image-generation outputs. They remain in the documentation and are excluded from the game bundles.
 
 ## Capture protocol
 
@@ -43,7 +43,7 @@ For a second-build review, run the default three cameras per map against both HT
 
 The primary art is procedural geometry and shader work in [src/environment](../../src/environment). The stone, timber, ground and wall scans come from Poly Haven, licensed CC0. See [common](../../src/assets/environment/common/CREDITS.txt), [coastal](../../src/assets/environment/riviera/CREDITS.txt) and [desert](../../src/assets/environment/oasis/CREDITS.txt) credits. Their manifests contain the source URLs and hashes. To verify the cook, save each original JPEG under its URL basename and run `python3 tools/environment_assets.py --originals /path/to/originals`.
 
-The two Vellara areas have separate loading boundaries. Classic runs the bundled WASM simulation. New local Old Town and Ferro Yard matches open the surveyed buildings, while older replays keep their recorded collision layout. Pier 07 uses its own traversable workshops, skirmish and baked lighting. The Classic wet streets and Varn river use one scene reflection at a time on supported quality tiers. The transfer hall has a separate local material response. Captures validate the camera, geometry and render path. They do not measure frame pacing on the target hardware.
+The two Vellara areas have separate loading boundaries. Classic runs the bundled WASM simulation. New local Old Town and Ferro Yard matches open the surveyed buildings, while older replays keep their recorded collision layout. Pier 07 uses its own traversable workshops, skirmish and baked lighting. The Classic wet streets and Varn river use one scene reflection at a time on supported quality tiers. The transfer hall has a separate local material response. Captures validate the camera, geometry and render path. Frame pacing requires separate measurements on target hardware.
 
 ## One-location lighting and camera review
 
@@ -82,4 +82,42 @@ Only the current level's 96 KiB atlas is decoded. The [manifest](../../src/asset
 
 ## Ferro Yard district review
 
-Run `python3 tools/district_review.py --capture ferro --out /tmp/ferro-review --entry index.html` after bundling. Open `/tmp/ferro-review/review.html` to compare the six original art targets with the ground and landing cameras in `ferro-views.json`. Each comparison distinguishes the concept from the actual player-height rendering. The board is a review aid and never enters the playable scene.
+Start with [the six compositions](ferro-study.png) and [eleven camera marks](ferro-views.json). Run from the repository root with a current bundle.
+
+```sh
+python3 tools/district_review.py --capture ferro --out /tmp/ferro-review --entry index.html
+```
+
+Open `/tmp/ferro-review/review.html`. Check both office landings, the upper shed stores and the approach from crane lane. Follow the [walkthrough](../vertical-access.md#ferro-yard-on-foot) in a live local match. Verify sightlines through the windows, movement around racks and the distinction between wall-mounted notices and items on the desks. These cameras show intact routes.
+
+## Ferro Yard collapse review
+
+Structural damage is active in new local Ferro player matches and their matching Theater replays. The [two-part concept](ferro-collapse.png) sets a visual target for partial damage and settled wreckage. Use a separate output directory for the scripted collapse.
+
+```sh
+python3 tools/test_environments.py index.html --map ferro --tier 3 --collapse --out /tmp/ferro-collapse
+python3 tools/collapse_review.py /tmp/ferro-collapse /tmp/ferro-collapse/review.html
+```
+
+The [scenario](../../tools/check_collapse.js) removes the ground-level wall supports of west dock workshop 10. The game calculates which parts detach, fall and settle. The opposite workshop 11 must retain its roof. The simulation advances once per phase. Each phase has three eye-height views of the same tick.
+
+| Phase | Tick at 60 Hz | Inspect in Main, Side and Reverse |
+| --- | ---: | --- |
+| Intact | 0 | Ground contact, clear doorways, fitted windows and furnished work areas |
+| Release | 5 | Missing supports, moving roof sections and attached cladding |
+| Fall | 26 | Visible material edges, trim, window fragments and gaps through the structure |
+| Impact | 45 | Dust and debris relative to the floor and remaining equipment |
+| Settled | 378 | Cleared air, grounded piles, usable gaps and any floating fittings or lingering shadows |
+| Reset | 0 | Restored surfaces, glass and furniture with zero remaining cover or moving debris |
+
+Open `/tmp/ferro-collapse/review.html`. Press **1–6** for a phase, **V** to cycle the camera and **T** to switch concept panels. The offline page embeds WebP previews and shares the phase counters across angles. Preserve all 18 original PNGs with `environments.json` for camera positions, hashes, tick counts and pile bounds. Confirm that the report has no failures and the build hash matches the file under review.
+
+The phase labels identify sample times. Individual impacts may occur earlier or later. Check the exposed and sheltered player cases, delayed rack failure and movement against rubble with `node tools/test_collapse.cjs`. Review warning timing, sound, stairs and the minimap during live play. The scripted workshop run cannot establish the outcome for every upper deck, damage sequence or viewing angle. The existing lighting bake remains static after a collapse.
+
+## Record a structural review
+
+For Ferro, record both the district walk and the collapse from one unchanged build. Use `tools/visual_review.py --update` for the walk, then add `--record` to the collapse review command. This saves the camera ledger and two player-height stills. Run `python3 tools/map_review.py` to refresh the [comparison with Pier 07](review.html). Validation checks hashes and requires all six phases in all three cameras.
+
+Run `python3 tools/test_debris_feedback.py index.html --out /tmp/ferro-feedback` separately with the HUD visible. A scripted roof failure tests the warning before impact, report of a debris death and respawn in a controlled match. It does not measure reaction time or frame pacing.
+
+The High preset uses Ferro's bounded depth and existing sun shadow texture for six samples of directional scattering and an integrated exponential height profile. Rain keeps the height component only. The lower presets keep their original distance fog. Inspect bright edges in motion and check the horizon transition. The cladding, yard and slabs now use the existing floor scan for small-scale relief. Broken fixtures remove the corresponding local light from the floor and expose a rougher dust layer. The indirect atlas still represents the intact district.

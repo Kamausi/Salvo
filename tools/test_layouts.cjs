@@ -114,9 +114,14 @@ function checkRooms(map, ref, original, layout, table, active) {
     const actual = Array.from(room.doors,d=>[d.face,d.u,d.width,d.height]);
     assert.deepEqual(actual.sort(),bays.sort(),name+' door position or dimensions');
     for(const bay of bays) checkDoor(room,table,bay);
-    // Only the bottom of a solid building is lifted to leave a 16 cm roof.
-    expected[id*7+1] = hi-.16;
-    for(const {i,role} of room.parts) {
+    if(room.roofs) {
+      expected[id*7+1]=-60;
+      expected[id*7+4]=-59;
+      assert.equal(room.roofs.length,4);
+      const area=room.roofs.reduce((a,p)=>a+(p.x1-p.x0)*(p.z1-p.z0),0);
+      assert.ok(Math.abs(area-b.w*b.d)<.0001,name+' lost roof coverage');
+    }else expected[id*7+1]=hi-.16;
+    for(const {i,role} of [...room.parts,...(room.roofs||[])]) {
       assert(i>=first && layout.shellIds.has(i) && !assigned.has(i),name+' collider ID '+i);
       assigned.add(i);
       const [a,y,c,d,top,f] = table.subarray(i*7,i*7+6);
@@ -146,7 +151,7 @@ function checkMap(ref, map) {
       worlds.push(before);
       spawnSlots+=x.sim_ent_count();
       flags+=x.sim_flag_count();
-      const layout = plans.install(x,{map,floorplan:active ? plans.revision : undefined});
+      const layout = plans.install(x,{map,fracture:map===1?1:undefined,floorplan:active ? plans.revision : undefined});
       const after = snapshot(x,count);
       assert.equal(x.sim_half(),ref.half,'World boundary changed');
       const table = new Float32Array(x.memory.buffer,x.sim_boxes(),x.sim_box_count()*7);

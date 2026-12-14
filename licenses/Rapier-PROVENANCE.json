@@ -1,0 +1,18 @@
+{
+  "package": "@dimforge/rapier3d-compat",
+  "version": "0.21.0",
+  "repository": "https://github.com/dimforge/rapier",
+  "commit": "b716d375efc0201003f0cd9ef7168eee0b62c177",
+  "copyright": "Copyright 2020 Dimforge EURL",
+  "license": "Apache-2.0",
+  "tarball": "https://registry.npmjs.org/@dimforge/rapier3d-compat/-/rapier3d-compat-0.21.0.tgz",
+  "integrity": "sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA==",
+  "npmSigningKey": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+  "upstreamSha256": {
+    "package/dist/rapier.cjs": "fca22b2f33d4e88d2992215f42df6312093476db7fea4197816fb8e4ce17cba4",
+    "package/LICENSE": "4c05555705e3efde601fb1252ae48f1d63992af8a8fb8947745b7fa834e8f519"
+  },
+  "adaptation": "SALVO wraps the CommonJS build with a private exports object, publishes globalThis.SALVO_RAPIER, includes the Apache license and omits the external source map directive. The library code and embedded WebAssembly are unchanged.",
+  "verification": "python3 tools/vendor_rapier.py",
+  "reproduction": "Download the pinned npm tarball and run python3 tools/vendor_rapier.py --tarball rapier3d-compat-0.21.0.tgz"
+}

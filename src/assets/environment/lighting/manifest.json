@@ -50,14 +50,14 @@
   },
   "ferro": {
     "atlas": 128,
-    "triangles": 66290,
-    "bvhNodes": 10569,
+    "triangles": 67470,
+    "bvhNodes": 10787,
     "texels": 16384,
     "probes": 4096,
     "samples": 768,
     "bounces": 5,
     "paths": 15728640,
-    "sceneSha256": "5166f0a75f8620a389764aae11e1aba4cafd26b6ce5a9372a6398b79df457807",
+    "sceneSha256": "223879be1e773244d6db6736cef3ed643612f6ad3e47204cbade206f45d7f045",
     "environment": [
       [
         32.0,
@@ -95,6 +95,6 @@
         0.47403
       ]
     ],
-    "sha256": "a5f546c0b09988b55c32b0fab11f67dd9e7bca08fd5df7c68df1f7563505bfe1"
+    "sha256": "3165d2ac3adf4ab71baa3728ec29f37c223b55c2892ceb066966f7ed0c591b2a"
   }
 }

@@ -579,6 +579,12 @@ body.calm *, body.calm *::before, body.calm *::after { animation-duration: 0.001
 .overlay .big { font-family: var(--f-display); font-weight: 800; font-size: clamp(40px, 8vw, 72px); text-transform: uppercase; letter-spacing: 0.04em; line-height: 0.95; }
 .overlay .sub { color: var(--muted); margin-top: 8px; font-size: 14px; }
 .overlay .sub b { color: var(--enemy); }
+#deathO .big { text-shadow: 0 2px 9px #090b0bd6; }
+#deathSub {
+  background: linear-gradient(90deg, transparent, #12171bdd 8%, #12171bdd 92%, transparent);
+  color: var(--bone); padding: 5px clamp(26px, 4vw, 60px); line-height: 1.45;
+  text-shadow: 0 1px 2px #070909;
+}
 .panel { pointer-events: auto; background: var(--panel); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 4px; padding: 22px 24px; width: min(520px, 100%); display: grid; gap: 16px; text-align: left; }
 .panel .big { text-align: left; }
 .panel { max-height: calc(100dvh - 32px); overflow: auto; }
@@ -609,7 +615,7 @@ body.calm *, body.calm *::before, body.calm *::after { animation-duration: 0.001
 .unl { font-size: 12px; color: var(--amber); }
 
 /* ---------- domination ---------- */
-.flags { display: flex; gap: 6px; justify-content: center; margin-top: 6px; }
+.flags { display: flex; gap: 6px; justify-content: center; }
 .fl { position: relative; width: 30px; height: 30px; display: grid; place-items: center; font-family: var(--f-display); font-weight: 800; font-size: 15px; background: var(--panel); border: 2px solid var(--bone); border-radius: 3px; color: var(--bone); overflow: hidden; }
 .fl.a { border-color: var(--ally); color: var(--ally); } .fl.e { border-color: var(--enemy); color: var(--enemy); }
 .fl i { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; }
@@ -620,16 +626,21 @@ body.calm *, body.calm *::before, body.calm *::after { animation-duration: 0.001
 .capbar b i { display: block; height: 100%; width: 0; }
 @media (prefers-reduced-motion: reduce) { .fl.moving { animation: none; } }
 
-/* ---------- killstreaks ---------- */
-.announce { position: absolute; top: calc(78px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); font-family: var(--f-display); font-weight: 800; font-size: 22px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; white-space: nowrap; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+/* Flags, script lines and announcements follow the score and wrapped rules.
+   Absolute positioning prevents long notices from widening the score strip. */
+.hud-notices {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+  display: grid; gap: 4px; text-align: center; overflow-wrap: anywhere;
+  font-family: var(--f-display); font-weight: 800; text-transform: uppercase;
+  text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.6);
+}
+.schud { display: grid; gap: 2px; font-size: 15px; letter-spacing: .08em; color: var(--amber); white-space: pre-wrap; }
+.announce { opacity: 0; font-size: 22px; line-height: 1.1; letter-spacing: .1em; text-wrap: balance; }
 .announce.good { color: var(--ally); } .announce.bad { color: var(--enemy); }
-#hud.survival .announce { top:calc(110px + env(safe-area-inset-top,0px)); }
-#hud.survival .schud { top:calc(144px + env(safe-area-inset-top,0px)); }
-body.touch #hud.survival .announce { font-size:16px; }
+
+/* ---------- killstreaks ---------- */
 .uavtag { position: absolute; top: calc(186px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ally); background: var(--panel); padding: 2px 7px; border-radius: 2px; }
 .sqhud { position: absolute; top: calc(222px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); display: grid; gap: 2px; font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; color: #9fd89f; text-shadow: 0 1px 2px rgba(0,0,0,.7); pointer-events: none; }
-/* rule-script HUD lines (modifiers): under the score, never in the way of the crosshair */
-.schud { position: absolute; top: calc(114px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: grid; gap: 2px; justify-items: center; font-family: var(--f-display); font-weight: 800; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); text-shadow: 0 1px 3px rgba(0,0,0,.8); pointer-events: none; white-space: pre; }
 .sqhud b { font-weight: 500; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .sqhud .dn { opacity: .45; text-decoration: line-through; }
 body.touch .sqhud { display: none; }

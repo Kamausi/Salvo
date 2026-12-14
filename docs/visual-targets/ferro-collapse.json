@@ -1,0 +1,296 @@
+{
+  "key": "ferro",
+  "build": "583d9cf16ee3b772bf0809872b7d2123a9fc6d44becd4d21e1c286255cfb3600",
+  "weather": 0,
+  "tier": 3,
+  "hz": 60,
+  "phases": [
+    {
+      "phase": "intact",
+      "tick": 0,
+      "breaks": 0,
+      "detached": 0,
+      "impacts": 0,
+      "cover": 0,
+      "active": 0,
+      "chips": 0
+    },
+    {
+      "phase": "release",
+      "tick": 5,
+      "breaks": 15,
+      "detached": 9,
+      "impacts": 0,
+      "cover": 0,
+      "active": 74,
+      "chips": 112
+    },
+    {
+      "phase": "fall",
+      "tick": 26,
+      "breaks": 15,
+      "detached": 9,
+      "impacts": 17,
+      "cover": 4,
+      "active": 42,
+      "chips": 144
+    },
+    {
+      "phase": "impact",
+      "tick": 45,
+      "breaks": 15,
+      "detached": 9,
+      "impacts": 33,
+      "cover": 4,
+      "active": 26,
+      "chips": 144
+    },
+    {
+      "phase": "settled",
+      "tick": 378,
+      "breaks": 17,
+      "detached": 9,
+      "impacts": 59,
+      "cover": 8,
+      "active": 0,
+      "chips": 0
+    },
+    {
+      "phase": "reset",
+      "tick": 0,
+      "breaks": 0,
+      "detached": 0,
+      "impacts": 0,
+      "cover": 0,
+      "active": 0,
+      "chips": 0
+    }
+  ],
+  "target": "f31c1127c79b96d507dedad2523e3acdde460e43c1f32fd7497edac03f4718c9",
+  "cameras": {
+    "Main": {
+      "intact": {
+        "label": "Intact",
+        "cell": 1,
+        "path": "1-ferro-intact.png",
+        "sha256": "4126c0c721bbfea8c1ae39ebc4993b4b9161fdf7191ae80c595dc69c33b08da5",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 56,
+        "floor": "0.00",
+        "calls": 228
+      },
+      "release": {
+        "label": "Release",
+        "cell": 2,
+        "path": "1-ferro-release.png",
+        "sha256": "71726747aaca737f5507746c9f5a57d1a97ff54d4c2d1f8fec907a2781c1ceb2",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 56,
+        "floor": "0.00",
+        "calls": 740
+      },
+      "fall": {
+        "label": "Fall",
+        "cell": 3,
+        "path": "1-ferro-fall.png",
+        "sha256": "e222fcfbb080fea49770afb4e57299308c110d9abf93e6817902e773f0cb880a",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 56,
+        "floor": "0.00",
+        "calls": 522,
+        "webp": "3427a3a75b0d2dea57b89be9d903fb863090082a259924504cc72376b408aeba"
+      },
+      "impact": {
+        "label": "Impact",
+        "cell": 4,
+        "path": "1-ferro-impact.png",
+        "sha256": "6ccb27460a9fac4ca87aac44d74ff5447e9bd6a3463026c6c1f2cab332beed91",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 56,
+        "floor": "0.00",
+        "calls": 408
+      },
+      "settled": {
+        "label": "Settled",
+        "cell": 5,
+        "path": "1-ferro-settled.png",
+        "sha256": "2874ede5165a350712ca6828517f14c6d87e090d3048f5dec26aad049e7ef62a",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 56,
+        "floor": "0.00",
+        "calls": 242,
+        "webp": "a00326e591f2da4327d487953e84c0a68a830e43dcb855453ddda72948f2830e"
+      },
+      "reset": {
+        "label": "Reset",
+        "cell": 6,
+        "path": "1-ferro-reset.png",
+        "sha256": "c6c27f2a107544603af2c67820427daa8cbb535fa1d2a715ea60f91c1fcc5d91",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 56,
+        "floor": "0.00",
+        "calls": 228
+      }
+    },
+    "Side": {
+      "intact": {
+        "label": "Intact",
+        "cell": 1,
+        "path": "1-ferro-side-intact.png",
+        "sha256": "76b99bee6781c31afc44e2f6cf90d80ef3ab8fb889484b5dc8e83036e49cdf89",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 63,
+        "floor": "0.00",
+        "calls": 239
+      },
+      "release": {
+        "label": "Release",
+        "cell": 2,
+        "path": "1-ferro-side-release.png",
+        "sha256": "58234481fb8af326fb53c7fbaae154ba66927e686d51bf0fee964d2b7a85bace",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 63,
+        "floor": "0.00",
+        "calls": 751
+      },
+      "fall": {
+        "label": "Fall",
+        "cell": 3,
+        "path": "1-ferro-side-fall.png",
+        "sha256": "65867a31b39e60114ec234934e148dba2a229dd78c534e5a495fab356eb03ba9",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 63,
+        "floor": "0.00",
+        "calls": 533
+      },
+      "impact": {
+        "label": "Impact",
+        "cell": 4,
+        "path": "1-ferro-side-impact.png",
+        "sha256": "e8c21cd9fc5a2b40e5663846ca79440648e14129bfe88859498762d1133f5b30",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 63,
+        "floor": "0.00",
+        "calls": 419
+      },
+      "settled": {
+        "label": "Settled",
+        "cell": 5,
+        "path": "1-ferro-side-settled.png",
+        "sha256": "f2eece6626d5932591638cc33d0b158ff944bdb0f6df9cf61b7403a2bc7ad0b5",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 63,
+        "floor": "0.00",
+        "calls": 253
+      },
+      "reset": {
+        "label": "Reset",
+        "cell": 6,
+        "path": "1-ferro-side-reset.png",
+        "sha256": "52cdb6278bda232e8cad46b3c241fd340abe42760dda86ce0109d20bd7dafa3a",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 63,
+        "floor": "0.00",
+        "calls": 239
+      }
+    },
+    "Reverse": {
+      "intact": {
+        "label": "Intact",
+        "cell": 1,
+        "path": "1-ferro-reverse-intact.png",
+        "sha256": "52fc704a33336265bfc944eaf60b9947751b6cf933e7013c901ae9c6baf13ac0",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 66,
+        "floor": "0.00",
+        "calls": 281
+      },
+      "release": {
+        "label": "Release",
+        "cell": 2,
+        "path": "1-ferro-reverse-release.png",
+        "sha256": "c53f0a504c809bff74a46adbfdbadea67a4a3c5edf498d38f51408b3a787ea2f",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 66,
+        "floor": "0.00",
+        "calls": 793
+      },
+      "fall": {
+        "label": "Fall",
+        "cell": 3,
+        "path": "1-ferro-reverse-fall.png",
+        "sha256": "ec055ec1763b764347c88d102d1c13a3a5ce7f2eff636df7bf9697e14209c818",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 66,
+        "floor": "0.00",
+        "calls": 575
+      },
+      "impact": {
+        "label": "Impact",
+        "cell": 4,
+        "path": "1-ferro-reverse-impact.png",
+        "sha256": "1c053ff15a703a13ee2724c5fe36ecd42aacce51094f4cc089371821b355988d",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 66,
+        "floor": "0.00",
+        "calls": 461
+      },
+      "settled": {
+        "label": "Settled",
+        "cell": 5,
+        "path": "1-ferro-reverse-settled.png",
+        "sha256": "943d0a0777cbcec17b06cfbecd4b219f830c6487ea514d0426f234d9e1168b47",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 66,
+        "floor": "0.00",
+        "calls": 295
+      },
+      "reset": {
+        "label": "Reset",
+        "cell": 6,
+        "path": "1-ferro-reverse-reset.png",
+        "sha256": "156147463190fc86706d95c477b8bdecef06b0bfd224258b238a092875e61daf",
+        "width": 1280,
+        "height": 720,
+        "eye": "1.62",
+        "fov": 66,
+        "floor": "0.00",
+        "calls": 281
+      }
+    }
+  }
+}

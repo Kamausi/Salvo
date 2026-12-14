@@ -1,6 +1,7 @@
 // Runs in the offline Classic harness after the real level has been built.
 // Sample the static opaque batches in world space, preserving tint and skylight.
-// Never bake moving, cutout, breakable or instanced geometry into a fixed shadow.
+// The diffuse solution includes the intact structural shell. Moving objects,
+// foliage cutouts and loose barricades only contribute live shadows.
 () => {
   const theme=THEMES[MAPID], size=128, probes=32, spacing=2*HALF/probes;
   const color=(css,gain)=>lin(css).toArray().map(c=>gain*c);
@@ -63,6 +64,7 @@
     return result;
   }
   const a=new THREE.Vector3(),b=a.clone(),c=a.clone(),e=a.clone(),f=a.clone();
+  const movable=tag=>tag>0&&!floorplan.shellIds.has(tag-1)&&!floorplan.rooms.has(tag-1);
   worldGroup.updateMatrixWorld(true);
   worldGroup.traverseVisible(obj=>{
     const m=obj.material,g=obj.geometry;
@@ -74,7 +76,7 @@
     const count=idx?.length??position.count;
     for(let t=0;t<count;t+=3){
       const i=idx?idx[t]:t,j=idx?idx[t+1]:t+1,k=idx?idx[t+2]:t+2;
-      if(bid && (bid.getX(i)||bid.getX(j)||bid.getX(k)))continue;
+      if(bid && (movable(bid.getX(i))||movable(bid.getX(j))||movable(bid.getX(k))))continue;
       a.fromBufferAttribute(position,i).applyMatrix4(obj.matrixWorld);
       b.fromBufferAttribute(position,j).applyMatrix4(obj.matrixWorld);
       c.fromBufferAttribute(position,k).applyMatrix4(obj.matrixWorld);

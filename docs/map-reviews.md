@@ -1,0 +1,81 @@
+# SALVO map review register
+
+**Current focus — Ferro Yard.** Finish one district at a time. Structural destruction is available only in local Ferro matches. The [workshop test](visual-targets/ferro-collapse.json) recorded 18 views. Nine pieces lost support. At tick 378 eight solid piles remained and all moving fragments had retired. Reset removed all eight. The [fall](visual-targets/frames/ferro-fall.webp) and [settled cover](visual-targets/frames/ferro-settled.webp) still need an art review against the [target](visual-targets/ferro-collapse.png). Every district still needs player review and target hardware measurements.
+
+Use the [standalone review viewer](visual-targets/review.html) and [17-category technique catalog](visual-targets/techniques.json) to log evidence, gaps and exclusions for each pass.
+
+Each technique has a source assessment for Classic, Pier 07 and Sublevel Five, with map-specific exceptions. **In source** records implementation evidence. **Partial** marks limited coverage. **Open** needs work or evidence. **Unsupported** identifies a platform constraint. **N/A** needs an artistic or gameplay reason. Do not total the techniques into a quality score. Compare shadows, surface response and readability in the same views before approving any work.
+
+Use the viewer’s **Behind Pier 07** filter to find missing or incomplete capabilities. Export the nine checks and findings for each location with its image hash. An export records the reviewer's decisions. Keep the build revision and hardware measurements with the evidence.
+
+## Evidence and next checks
+
+Start with the [nine side-by-side comparisons](visual-targets/index.html) and [capture metadata](visual-targets/captures.json). The targets are original concept art. The linked game frames are earlier eye-height captures with overlays hidden. Read the [coast](visual-targets/coast.webp) and [inland](visual-targets/inland.webp) sheets in reading order. Use [Pier 07](../modes/pier-07/references/target.png) as the shared benchmark for material depth, wet reflections and natural light. Keep each district's own climate and palette.
+
+Counts refer to permanent in-bounds buildings and street doors. **Survey** means the footprints and doors are inventoried. Interior access and upper floors still require verification. See [Classic routes](vertical-access.md) for the original layout and [lighting manifest](../src/assets/environment/lighting/manifest.json) for current Classic bakes.
+
+| Location and game frame | Current evidence | Target and required walk | Structural review still open |
+| --- | --- | --- | --- |
+| [Ferro Yard](visual-targets/frames/ferro.webp) | 8 buildings, 16 doors, 8 upper floors, 60 glazed openings, furnished offices, moving cloth, baked probes and local structural damage | Coast 2. Dispatch clock to desk, records landing, transfer deck and both sides of the dock shutters. Check rust, rain and the rear walls. | Workshop 10 with 11 as control, then a shed deck and three-storey office. Inspect independent roof sections and attached fixtures. |
+| [Vellara Old Town](visual-targets/frames/vellara.webp) | 22 buildings, 42 doors, 22 upper floors, denser square trees, baked probes | Coast 1. Wet fountain mosaic, shaded arcade, alley, shop and both tower galleries. Check canopy fullness, linen and window views. | Arcade bay and tower stair. Track supported gallery edges and railings. |
+| [Kessa Ridge](visual-targets/frames/kessa.webp) | Survey of 10 buildings and 20 doors | Coast 3. Lodge, gate, slope and rear cabin. Separate warm glazing from snow, split timber and dense firs. | Lodge eave. Check snow cap and exposed timber ends. |
+| [Harra Wells](visual-targets/frames/harra.webp) | Survey of 18 buildings and 32 doors | Coast 4. Follow striped shade cloth through palms and produce stalls to a mud-walled courtyard. Check the shaded return path. | Market awning. Check cloth anchors and stall clearance. |
+| [Kestrel Valley](visual-targets/frames/kestrel.webp) | Survey of 23 buildings and 46 doors | Inland 1. Chapel, vine-covered street, farm track, barn and field edge. Preserve limewash detail in sunlight. | Barn bay. Check panel thickness and attached vines. |
+| [Qarat Basin](visual-targets/frames/qarat.webp) | Survey of 24 buildings and 48 doors | Inland 2. Cross from caravan through the bright palm grove into the shaded compound. Read gravel, scrub and tower silhouettes. | Arcade pier. Check remaining lintels and courtyard routes. |
+| [Varn Crossing](visual-targets/frames/varn.webp) | Survey of 18 buildings and 36 doors, parapet damage check | Inland 3. Signal, village, town, both banks, mill and arch. Check dappled light, boat and moving reflections. | Mill deck. Check parapet growth, waterline and reflected debris. |
+| [Vellara · Pier 07](../modes/pier-07/docs/stills/entry.jpg) | Separate waterfront build, walkable workshop and warehouse | [Quay target](../modes/pier-07/references/target.png). Walk both interiors, entry and apron in both directions. Check wet patches, glazing and doorway contrast. | Workshop opening. Review the header, door fittings and reflected silhouette along the [walk routes](../modes/pier-07/docs/SCENE.md). |
+| [Sublevel Five](visual-targets/frames/transfer.webp) | Separate local mode, four sectors, purchasable gates and repairable barricades | Inland 4. Intake through laboratory and generator hall to crypt. Repeat with power off and on. Check wet tile, corroded doors and practical lights. | Test board loss, repair and retry first. Structural tests must preserve gate purchases and wave progression. |
+
+## Repeatable sign-off
+
+Classic uses the 60 Hz WebAssembly simulation and Three.js r128. Pier uses Three.js r185 and WebGL 2. Sublevel has a separate browser loop. Validate the active renderer and settings for each run. Record unsupported features explicitly.
+
+- [ ] **Art and routes.** Lock build, seed, weather, lens, tier and eye height. Compare the reference view, a full turn, opposing approaches, every exterior edge, interior corner, landing and perimeter route. Pair wide views with close material crops. Give every quiet wall and work area a plausible use. Keep routes and silhouettes clear.
+- [ ] **Access.** Log every entrance and playable storey. Walk and sprint in, take stairs or the designated ladder to each level and return. Require zero stuck turns, forced jumps, head collisions or invisible barriers. Check each transparent pane from both sides for visibility and hit registration, with a solid wall control. Respect mode locks.
+- [ ] **Surface and light.** Compare scale, roughness, edge wear, contact shadows, bounce, foliage volume and moving fabric at rest and in motion. Check bright-to-dark transitions, wet reflections, shadow leaks, popping and floating props. Use ordinary world lighting throughout. Reject background plates and scenes that need a flashlight to read.
+- [ ] **Lighting and assets.** Check seeded placement against collision, including debris and batched props. Inspect original texture provenance, micro-normals, wetness and roughness up close. For baked districts, match scene hashes, 768 samples and five diffuse bounces to the [offline lighting pipeline](visual-targets/README.md). Check irradiance, directional probes and sun shadows across thresholds. Inspect ambient occlusion, volumetrics, planar reflections, temporal trails, exposure, bloom, grading and optional HDR wherever implemented.
+- [ ] **Live match.** Repeat with players, HUD and sound. Check head motion, subtle inertia, lens effects and reduced motion while sprinting and stopping. Verify spawns, objectives, crossing times, room audio and resets in each supported mode. Record player and bot access separately. Keep local, replay and dedicated-host results separate.
+- [ ] **Performance and delivery.** Record three warm runs on the same Apple Silicon device and browser. Report model, resolution, tier, frame interval percentiles, draw calls and peak memory where available. Target 1080p p95 at or below 16.67 ms. Measure native 3840 × 2160 separately. Keep a 20-second native 4K gameplay take separate from timing evidence.
+
+## Destruction benchmark
+
+Use the [Ferro study](visual-targets/ferro-study.png), [camera marks](visual-targets/ferro-views.json) and [collapse concept](visual-targets/ferro-collapse.png). For each later location, prepare an original breakaway study matching its own materials before structural review. The other eight rows describe proposed cases.
+
+1. Capture **front, side and reverse** at player height for **intact, release, fall, impact, settled and reset**. Require 18 matched frames per case on the same simulation ticks. Add a sheltered interior and an accessible upper view wherever available. Record one uninterrupted gameplay clip with audio.
+2. Check partial damage before full support loss. Require zero airborne disconnected pieces after settling, zero detached trim left hanging and zero damage to the untouched control building. Verify broken edges show the right material, thickness and texture scale. Reject generic block fragments, stale shadows, ghost glass or persistent dust.
+3. Compare exposed contact with shelter under an intact floor. Verify impact timing, directional sound, settling, traversable gaps and real obstruction by remaining cover. Clear the pile and retest movement. Require matching event digests across repeated input runs and zero residual debris after restart.
+
+The [Ferro smoke scenario](../tools/check_collapse.js) scripts foundation loss at workshop 10. It samples release, fall, impact and settlement at ticks 5, 26, 45 and 378. Inspect `1-ferro-*.png` and the `collapse` records in `environments.json`. The scripted run covers one building. It leaves the manual match, other structures and art comparison open.
+
+## Reproduce
+
+Use the repository root and a freshly bundled `index.html`. See [capture prerequisites](visual-targets/README.md) and the [waterfront pipeline](../modes/pier-07/README.md). Keep each run in a new directory.
+
+```sh
+python3 tools/map_review.py --check
+python3 tools/map_review.py --standalone /tmp/map-review.html
+python3 tools/test_map_review.py
+node tools/test_layouts.cjs /tmp/layouts.json
+node tools/test_storeys.cjs /tmp/routes.json
+node tools/test_windows.cjs /tmp/windows.json
+node tools/test_cloth.cjs
+node tools/test_vellara_trees.cjs
+node tools/test_support.cjs
+node tools/test_fracture_skin.cjs
+node tools/test_collapse.cjs
+python3 tools/test_environments.py index.html --map ferro --tier 3 --coverage --breakables --portals --out /tmp/ferro-eyes
+python3 tools/angle_review.py /tmp/ferro-eyes /tmp/ferro-eyes.html
+python3 tools/district_review.py --capture ferro --out /tmp/ferro-study --entry index.html
+python3 tools/test_environments.py index.html --map ferro --tier 3 --collapse --out /tmp/ferro-collapse
+python3 tools/collapse_review.py /tmp/ferro-collapse /tmp/ferro-collapse.html
+python3 tools/test_debris_feedback.py index.html --out /tmp/ferro-feedback
+python3 tools/test_sublevel_environment.py --width 1920 --fov 60 --play --out /tmp/sublevel
+(
+  cd modes/pier-07
+  bash tools/check.sh
+  python3 tools/stills.py --turns /tmp/pier-headings
+  python3 tools/review.py --turns /tmp/pier-headings /tmp/pier-review.html
+)
+```
+
+Repeat the coverage command with `vellara`, `kessa`, `harra`, `kestrel`, `qarat` or `varn` and a matching output path. Use `--portals` for Vellara and Ferro only. Repeat Sublevel with `--power` and `--touch`. Archive the build hash, target, camera list, captures, test reports and reviewer decision together. Reopen the affected rows whenever geometry, lighting or collision changes.

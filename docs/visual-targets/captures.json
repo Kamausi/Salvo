@@ -38,7 +38,7 @@
     },
     "ferro": {
       "path": "1-ferro-target.png",
-      "sha256": "f16cf877e81ac0893875e58642d1807aa7fefb74cd6b0eb6f04570b4e4f6edfd",
+      "sha256": "c19069a721364d9a59f2eca5f18be59d460bc9ab3a4fc2ed6865a8a7eab1d721",
       "feet": [
         -2,
         0,
@@ -60,14 +60,15 @@
       "planar": 512,
       "depthBits": 24,
       "vehicles": 2,
-      "drawCalls": 258,
-      "renderedTriangles": 2916702,
+      "airMode": 2,
+      "drawCalls": 259,
+      "renderedTriangles": 2952042,
       "post": true,
       "blackSquare": 0,
-      "source": "6d03327ce1a3f693abd1de388bd82f4e7a8586ae81ec5345c8479e364adfdcb4",
+      "source": "583d9cf16ee3b772bf0809872b7d2123a9fc6d44becd4d21e1c286255cfb3600",
       "browser": "156.0.8078.79",
-      "webp": "be3064b59525765741faab74bc329a83aedc5ab7be7900b247af3fa5dfbe887d",
-      "tile": "4383275c554475f41a25eb01ac2b6d4c91cf34398edf3520e02719b95dd67c19"
+      "webp": "cff8801afed4d16c3c2a004c45de6521abc776f0721253270f5793a6b0c256b3",
+      "tile": "adceb694ff7d58806c74c6e93a28b4aecd8b884acc7dbea3b0561148302134fe"
     },
     "kessa": {
       "path": "2-kessa-target.png",

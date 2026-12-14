@@ -27,7 +27,8 @@ function ferroShedOpenings(room,f,S){
         const [x,z]=fpoint(f,d.u+s*(r+u),.183);
         return [x,height-.073,z];
       };
-      SalvoCloth.panel({a:at(-.021),b:at(.401),material:ferroOilcloth(),
+      const hook=at(.19),bid=FerroOwners.at(hook[0],hook[1],hook[2]);
+      SalvoCloth.panel({a:at(-.021),b:at(.401),material:ferroOilcloth(),partId:bid?bid-1:undefined,
         length:height-.173,seed:room.id*271+12*f.nx+18*f.nz+s,wind:.42,
         floor:.055,pleat:.054,sag:.023,cols:10,rows:15});
     }
@@ -43,7 +44,7 @@ function ferroShedOpenings(room,f,S){
     const {u,width:w,bottom,top}=d,y=(top+bottom)*.5,h=top-bottom;
     const n=Math.round(w/.817);
     for(let j=0;j<n;j++){
-      ferroCasement(f,u+w*((j+.5)/n-.5),y,w/n-.023,h,-.083);
+      FerroOwners.withId(d.i+1,()=>ferroCasement(f,u+w*((j+.5)/n-.5),y,w/n-.023,h,-.083));
       if(j)fbox("ferroMullion",f,u+w*(j/n-.5),y,-.076,.049,h,.141,p.edge);
     }
     for(const s of [-1,1]){
@@ -95,32 +96,112 @@ function ferroHandrails(room){
       const edges=path.length===2?[v,bottom[cross+"1"]-.049]:
         [(room.edge[0]==="+")!==(i===1)?bottom[cross+"1"]-.049:v];
       const A=bottom[axis+(sign>0?"0":"1")],B=top[axis+(sign>0?"1":"0")];
+      const n=room.roof?treads.length:1;
       // The return stair has open risers. Tie each step into two sloping
       // steel channels instead of leaving the individual treads floating.
       if(path.length>2){
         const length=Math.hypot(B-A,end-bottom.h);
         const angle=Math.atan2(-(end-bottom.h)*sign,Math.abs(B-A));
-        for(const side of [bottom.x0+.078,bottom.x1-.078]){
-          box("metal",.071,.133,length+.064,side,(bottom.h+end)/2-.184,
-            (A+B)/2,"#545652",{rx:angle});
-        }
+        for(let j=0;j<n;j++)FerroOwners.withId(treads[j].i+1,()=>{
+          const t=(j+.5)/n;
+          for(const side of [bottom.x0+.078,bottom.x1-.078]){
+            box("metal",.071,.133,length/n+(n===1?.064:0),side,bottom.h+(end-bottom.h)*t-.184,
+              A+(B-A)*t,"#545652",{rx:angle});
+          }
+        });
       }
       for(const rail of edges){
         const at=(t,off)=>{
           const u=A+(B-A)*t,y=bottom.h+(end-bottom.h)*t+off;
           return new THREE.Vector3(alongX?u:rail,y,alongX?rail:u);
         };
-        for(const h of [.482,.948])seg("metal",at(0,h),at(1,h),h>.5?.047:.03,paint);
+        for(let j=0;j<n;j++)FerroOwners.withId(treads[j].i+1,()=>{
+          for(const h of [.482,.948])seg("metal",at(j/n,h),at((j+1)/n,h),h>.5?.047:.03,paint);
+        });
         const count=Math.ceil(Math.abs(B-A)/1.05);
         for(let j=0;j<=count;j++){
           const t=j/count,m=at(t,.376);
-          box("metal",.044,1.16,.044,m.x,m.y,m.z,paint);
-          box("metal",.079,.11,.079,m.x,m.y-.374,m.z,"#3e3f3c");
+          FerroOwners.withId(treads[Math.min(n-1,Math.floor(t*n))].i+1,()=>{
+            box("metal",.044,1.16,.044,m.x,m.y,m.z,paint);
+            box("metal",.079,.11,.079,m.x,m.y-.374,m.z,"#3e3f3c");
+          });
         }
       }
     }
   }
 }
+
+// Rounded strips of light from the suspended fluorescents. Use the same
+// falloff at build time and when disconnecting a ceiling panel.
+function ferroLampPool(x,z,office,lights){
+  let light=0;
+  for(const l of lights){
+    const rx=Math.max(0,Math.abs(x-l.x)-.46),rz=z-l.z;
+    const q=(rx*rx+rz*rz)*(office?.77:.46);
+    light+=1.34/((1+q)*(1+q*.32));
+  }
+  return light;
+}
+function ferroDeckGain(channel,light){
+  return channel===0?1.44+light*1.42:channel===1?1.37+light:1.26+light*.52;
+}
+
+// The slab batch survives match restarts and replay seeks. Index contiguous
+// storeys once per geometry, including the half-landings between floors.
+// Keep the original contact shading and the contributions of surviving lamps.
+const ferroDeckLighting=(()=>{
+  const batches=new WeakMap();
+  return function(group,rooms){
+    const deck=group.children.find(m=>m.material===MAT.ferroDeck);
+    if(!deck)return ()=>{};
+    const {position:p,color}=deck.geometry.attributes;
+    let runs=batches.get(color);
+    if(!runs){
+      deck.geometry.setAttribute("deckDust",new THREE.BufferAttribute(new Uint8Array(p.count),1,true));
+      runs=[];
+      for(const room of rooms.values()){
+        const {x0,x1,z0,z1}=room.box,fixtures=ferroRoomLights(room);
+        const inside=i=>p.getX(i)>=x0&&p.getX(i)<=x1&&p.getZ(i)>=z0&&p.getZ(i)<=z1;
+        for(let i=0;i<p.count;){
+          if(!inside(i)){i++;continue;}
+          const start=i,h=p.getY(i);
+          do{i++;}while(i<p.count&&p.getY(i)===h&&inside(i));
+          const lights=fixtures.filter(l=>l.y>h+1&&l.y<h+4.45);
+          if(lights.length)runs.push({start,end:i,lights,office:room.levels.length===3,off:0});
+        }
+      }
+      batches.set(color,runs);
+    }
+    const dust=deck.geometry.attributes.deckDust;
+    function update(removed){
+      let dirty=false;
+      for(const run of runs){
+        const {lights,start,end,office}=run;
+        // Loss is monotonic until the next fresh simulation.
+        let off=0;
+        if(removed)for(const l of lights)if(removed.has(l.owner))off++;
+        if(off===run.off)continue;
+        run.off=off;
+        dirty=true;
+        const a=color.array;
+        if(!off){a.set(run.intact,3*start);dust.array.fill(0,start,end);continue;}
+        const intact=run.intact??=a.slice(3*start,3*end);
+        const live=lights.filter(l=>!removed.has(l.owner));
+        for(let i=start;i<end;i++){
+          const x=p.getX(i),z=p.getZ(i),j=3*i,k=3*(i-start);
+          const old=ferroLampPool(x,z,office,lights),now=ferroLampPool(x,z,office,live);
+          for(let c=0;c<3;c++)a[j+c]=intact[k+c]*ferroDeckGain(c,now)/ferroDeckGain(c,old);
+          // The falling fixture bays dust the sealant below them. Blend
+          // overlapping footprints so adjoining intact bays keep their gloss.
+          dust.array[i]=Math.round(255*(1-now/old));
+        }
+      }
+      if(dirty)color.needsUpdate=dust.needsUpdate=true;
+    }
+    update();
+    return update;
+  };
+})();
 
 // Interior slabs share the apron scan but have their own dry, sealed finish.
 // Vertex lighting supplies the short-range falloff around feet, furniture,
@@ -131,6 +212,19 @@ function ferroInteriorSlab(room,base){
     const m=std({map,normalMap,roughness:.61,normalScale:new THREE.Vector2(.39,.39)});
     m.color.setRGB(1.12,1.37,1.57);
     m.userData.paving=true; // sheltered from the outdoor water film
+    // A dust-covered slab no longer reflects a bright patch of sunset.
+    // Loose fracture skins and legacy decks have no accumulation channel.
+    m.defaultAttributeValues={deckDust:[0]};
+    const compile=m.onBeforeCompile,key=m.customProgramCacheKey;
+    m.customProgramCacheKey=()=>key.call(m)+"|ferro-deck";
+    m.onBeforeCompile=(sh,r)=>{
+      compile.call(m,sh,r);
+      sh.vertexShader="attribute float deckDust;\nvarying float vDeckDust;\n"+
+        sh.vertexShader.replace("#include <color_vertex>","#include <color_vertex>\n vDeckDust=deckDust;");
+      sh.fragmentShader="varying float vDeckDust;\n"+sh.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        "#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,1.,vDeckDust);");
+    };
     SHARED_MATS.add(m);
     MAT.ferroDeck=m;
   }
@@ -147,21 +241,14 @@ function ferroInteriorSlab(room,base){
   for(let i=0;i<p.count;i++){
     const x=p.getX(i)+dx,z=p.getZ(i)+dz;
     uv.setXY(i,x/3.28,-z/3.28);
-    let d=1, light=0;
+    let d=1;
     for(const o of occluders){
       const sx=Math.max(o.x0-x,x-o.x1,0),sz=Math.max(o.z0-z,z-o.z1,0);
       d=Math.min(d,sx*sx+sz*sz);
     }
-    // Rounded strips of light from the actual suspended fluorescents.
-    for(const l of lights){
-      const rx=Math.max(0,Math.abs(x-l.x)-.46),rz=z-l.z;
-      const q=(rx*rx+rz*rz)*(office?.77:.46);
-      light+=1.34/((1+q)*(1+q*.32));
-    }
+    const light=ferroLampPool(x,z,office,lights);
     const shade=(1-.42*Math.exp(-d*8)-.36*Math.exp(-d*125));
-    color[3*i]=shade*(1.44+light*1.42);
-    color[3*i+1]=shade*(1.37+light);
-    color[3*i+2]=shade*(1.26+light*.52);
+    for(let c=0;c<3;c++)color[3*i+c]=shade*ferroDeckGain(c,light);
   }
   put("ferroDeck",g,dx,h,dz,"#f4e9d5");
   if(office||base)return;
@@ -196,9 +283,13 @@ function buildFerroRoom(room,S){
   terminalCasementMaterials();
   packingMaterials();
   const office=levels.length===3;
-  box("precast",b.w,b.h-ceiling,b.d,b.cx,(ceiling+b.h)*.5,b.cz,"#c0b9ad",{tu:2.66});
+  for(const tile of room.roofs??[{...b,y0:ceiling}]) {
+    const {x0,x1,z0,z1,h,y0}=tile;
+    FerroOwners.withId(tile.i+1,()=>box("precast",x1-x0,h-y0,z1-z0,
+      (x0+x1)/2,(y0+h)/2,(z0+z1)/2,"#c0b9ad",{tu:2.66}));
+  }
   ferroInteriorSlab(room);
-  for(const p of room.parts){
+  for(const p of room.parts)FerroOwners.withId(p.i+1,()=>{
     const {role,y0,h,x0,x1,z0,z1}=p;
     const w=x1-x0,d=z1-z0,H=h-y0,x=(x1+x0)/2,z=(z1+z0)/2,y=(h+y0)*.5;
     if(role==="wall"){
@@ -223,7 +314,7 @@ function buildFerroRoom(room,S){
     else if(role==="service")ferroLineStation(room,p);
     else if(role==="cart"||role==="switchgear")ferroFixture(p);
     else if(role==="rack"||role==="pallet")ferroStores(room,p);
-  }
+  });
   ferroHandrails(room);
   ferroRoomFinish(room);
 }

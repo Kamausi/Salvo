@@ -98,12 +98,12 @@ function controller() {
   };
 }
 
-function checkMap(map, expectedLevels, expectedDoors) {
+function checkMap(map, expectedLevels, expectedDoors, fracture) {
   reset(map);
   const original = boxes().slice(), ids=[];
   for (let i=0; i<original.length; i+=7)
     if ([2,24].includes(original[i+6])) ids.push(i/7);
-  const install = () => plans.install(x,{map,floorplan:plans.revision});
+  const install = () => plans.install(x,{map,fracture,floorplan:plans.revision});
   // Historical recordings and remote hosts still use the original solids.
   plans.install(x,{map});
   plans.install(x,{map,floorplan:plans.revision,remoteAppearance:true});
@@ -115,7 +115,8 @@ function checkMap(map, expectedLevels, expectedDoors) {
   const table=boxes();
   for(let i=0;i<original.length;i++){
     const building=plan.rooms.get(Math.floor(i/7));
-    const expected=building&&i%7===1?Math.fround(building.ceiling):original[i];
+    const expected=building?.roofs&&i%7===4?-59:
+      building&&i%7===1?(building.roofs?-60:Math.fround(building.ceiling)):original[i];
     assert.equal(table[i],expected,'Original map geometry changed at '+i);
   }
   const result = {map,colliders:x.sim_box_count(),layout:hash(boxes()),buildings:[]};
@@ -131,7 +132,7 @@ function checkMap(map, expectedLevels, expectedDoors) {
     assert(room.doors.length, 'No entrance to '+room.name);
     assert.equal(room.levels.length,expectedLevels(id),'Storeys in '+room.name);
     assert.equal(room.routes.length,room.levels.length-1,'Missing stair in '+room.name);
-    for(const part of room.parts){
+    for(const part of [...room.parts,...(room.roofs||[])]){
       const [x0,y0,z0,x1,h,z1]=table.subarray(7*part.i,7*part.i+6);
       const e=.00002;
       assert(x0>=b.x0-e && x1<=b.x1+e && z0>=b.z0-e && z1<=b.z1+e &&
@@ -221,6 +222,7 @@ function checkMap(map, expectedLevels, expectedDoors) {
 }
 
 // Both wine annexes are single-storey. Each clock tower has two upper levels.
+checkMap(1, id => id<=7 ? 2 : id<=9 ? 3 : 1, 16); // earlier replays
 const maps = [checkMap(0, id => id===6 || id===7 ? 1 : id>=24 ? 3 : 2, 42),
-  checkMap(1, id => id<=7 ? 2 : id<=9 ? 3 : 1, 16)];
+  checkMap(1, id => id<=7 ? 2 : id<=9 ? 3 : 1, 16, 1)];
 if (process.argv[2]) fs.writeFileSync(process.argv[2],JSON.stringify({simulation:hash(wasm),maps},null,2)+'\n');

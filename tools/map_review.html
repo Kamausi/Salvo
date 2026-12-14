@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SALVO — Environment field review</title>
+<style>
+:root{color-scheme:dark;--paper:#eeede7;--bronze:#f6bf77;--hair:#383d3d;--fog:#abb5b8;--bg:#111516;--panel:#1b2021}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px/1.47 system-ui,sans-serif;color:var(--paper)}
+main{max-width:1640px;padding:0 clamp(14px,3.2vw,60px) 5rem;margin:auto}
+header,nav,.bar,.filters,.stack,.title{display:flex;gap:1em;align-items:center;flex-wrap:wrap}
+header,.bar,.title{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid var(--hair)}
+.logo{font:950 22px/1 Arial,sans-serif;letter-spacing:.13em}.rule{color:var(--hair);padding:0 14px}
+small,.meta,h3,figcaption,.status,#count{font:600 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em}
+small,.secondary,p{color:var(--fog)}
+small{display:inline-block} h1,h2,h3,p,figure{margin:0}
+h1{font:750 clamp(35px,4.2vw,68px)/1.05 Arial,sans-serif;letter-spacing:-.045em}
+h2{font-size:21px;letter-spacing:-.03em}
+h3,.meta,#count{color:var(--bronze)}
+button,select,input,textarea{font:inherit;max-width:100%;color:inherit;background:var(--panel);border:1px solid #465052;border-radius:4px;padding:9px 11px}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--bronze)}
+:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+input,textarea{font-size:16px}
+nav{gap:7px}
+.title{margin:25px 0 20px}
+.title p{margin-top:8px}
+.title .status{padding:6px 10px;border:1px solid #80563f;color:#ffc387}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+figure>button{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;padding:0;overflow:hidden;cursor:zoom-in}
+figure img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
+img.sheet{width:200%;height:200%;object-fit:fill}
+figcaption{display:flex;justify-content:space-between;align-items:center;margin-top:9px;gap:10px}
+.compare{background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--bronze);border:0;padding:3px 0}
+#lightbox{width:min(98vw,1920px,166vh);padding:0;background:transparent;border:none}
+#lightbox::backdrop{background:#0b0d0ef5}
+#lightbox button{cursor:zoom-out}
+#lightbox figcaption{color:white;padding:3px 5px}
+#proof{margin:0 0 12px}#proof .pair{margin:14px 0}
+.route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:22px 0}
+.route p{color:#e5e8e4;margin-top:6px}
+details{border-top:1px solid var(--hair);padding:12px 0}
+summary{font-weight:620}
+details p{margin-top:8px;color:#d1d5d4}
+details[open] summary{color:var(--bronze)}
+.cols{display:grid;gap:4px 24px;grid-template-columns:1fr 1fr;margin-top:10px}
+.gate{padding:12px 0;border-top:1px solid var(--hair)}
+.gate p{font-size:14px;margin:6px 0 10px}
+.bar{padding:21px 0 9px;border-top:1px solid var(--hair)}
+.filters{margin:16px 0;gap:8px}
+.filters input{flex:1;min-width:145px}
+#listing details{padding:13px 0}
+#listing summary{font-size:16px}
+summary small{float:right;margin:3px 0 0 12px}
+.record{display:grid;grid-template-columns:1.7fr 1fr 1fr 4fr;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid #303637}
+.record strong{font-size:14px;font-weight:600}
+.record .status{font-size:11px}
+.record .text{font-size:14px;color:#c4cccb;overflow-wrap:anywhere}
+.label{margin-top:15px;padding:7px 0}
+.status.present{color:#92d8c2}.status.partial{color:#f4c078}.status.open{color:#ff9d86}
+.status.unsupported,.status.na{color:#a8aeb5}
+a{color:#b6d2e2;overflow-wrap:anywhere;text-decoration-color:#58676c;text-underline-offset:3px}
+.text a{display:inline-block;margin:5px 12px 0 0;font:12px/1.5 ui-monospace,monospace}
+textarea{width:100%;margin:10px 0;display:block;resize:vertical;min-height:74px}
+#empty{margin:15px 0}
+footer{border-top:1px solid var(--hair);padding:20px 0;display:flex;gap:16px;flex-wrap:wrap}
+@media(max-width:850px){
+.record{grid-template-columns:1.6fr 1fr 1fr;gap:8px}
+.record .text{grid-column:1/-1}
+.record.label small:last-child{display:none}
+.filters>*{flex:1 0 43%}
+}
+@media(max-width:680px){
+.pair,.cols,.route{grid-template-columns:1fr}
+.route{margin:15px 0;gap:15px}
+nav{width:100%}nav select{flex:1;min-width:0}
+nav button{font-size:13px}
+h1{font-size:35px}
+.title{gap:10px;margin:19px 0 15px}
+small,figcaption,.meta,#count,.record .status{font-size:10px;letter-spacing:.04em}
+.record strong{font-size:13px}
+.record{grid-template-columns:1.35fr 1fr 1fr}
+summary small{float:none}
+.filters>*{flex-basis:100%}
+}
+</style>
+<main>
+<header><div><span class="logo">SALVO</span><span class="rule">/</span><span class="meta">Environment review</span></div>
+<nav><select aria-label="Review location" id="location"></select><button id="export">Export notes</button></nav></header>
+<div class="title"><div><h1 id="name"></h1><p id="evidence"></p></div><span class="status">Art sign-off pending</span></div>
+<section class="pair" aria-label="Visual comparison">
+<figure><button aria-label="Enlarge gameplay capture"><img id="game" alt=""></button><figcaption><span>Gameplay capture</span><small id="hash"></small></figcaption></figure>
+<figure><button aria-label="Enlarge reference"><img id="reference" alt=""></button><figcaption><span id="refname"></span><button class="compare" id="switch"></button></figcaption></figure>
+</section>
+<dialog id="lightbox"><figure><button aria-label="Close enlarged view"></button><figcaption></figcaption></figure></dialog>
+<div class="route"><section><h3>Walkthrough</h3><p id="walk"></p></section><section><h3>Structural test</h3><p id="damage"></p></section></div>
+<details id="proof" hidden><summary>Structural capture <small id="run"></small></summary>
+<section class="pair">
+<figure><button aria-label="Enlarge collapse frame"><img id="fall" alt="Falling sections"></button><figcaption>During collapse <span id="released"></span></figcaption></figure>
+<figure><button aria-label="Enlarge settled frame"><img id="settled" alt="After settlement"></button><figcaption>After settlement <span id="rest"></span></figcaption></figure>
+</section><p id="sample"></p></details>
+<details><summary>Player-height review <small id="completed"></small></summary>
+<p>Attach a build and capture reference to each decision. Export notes before closing this tab. Changing maps keeps your work in this session.</p>
+<div class="cols" id="protocol"></div>
+<label for="notes">Build, capture references and findings</label>
+<textarea id="notes" rows="3" placeholder="Record the route, settings, measured results and any open defects."></textarea></details>
+<div class="bar"><h2>Technical coverage</h2><span id="count" aria-live="polite"></span></div>
+<p>Source evidence describes available techniques. Check their visual results on the route above. Alternatives can meet the same artistic goal.</p>
+<div class="filters">
+<input type="search" placeholder="Search techniques and evidence" aria-label="Search techniques and evidence" id="query">
+<select id="category" aria-label="Category"><option value="">All categories</option></select>
+<select id="status" aria-label="Coverage"><option value="">All coverage</option><option value="gap">Behind Pier 07</option></select>
+<button id="reset">Clear filters</button>
+</div>
+<div id="listing"></div>
+<p id="empty" hidden>No matching techniques. Choose another category or clear the filters.</p>
+<footer><a id="register">Map review register</a><a id="guide">Capture guide</a><a id="catalog">Source catalog</a></footer>
+</main>
+<script type="application/json" id="data">@@CATALOG@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {maps,images,categories,gates,repo}=JSON.parse($('data').textContent);
+const states={present:'In source',partial:'Partial',open:'Open',unsupported:'Unsupported',na:'N/A'};
+const keys=Object.keys(maps);
+let key,showArt=false;
+const reports=Object.fromEntries(keys.map(k=>[k,{capture:maps[k].sha,notes:'',checks:gates.map(()=> 'Unreviewed')}]));
+const element=(tag,text='',cls='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node;};
+for(const k of keys)$('location').add(new Option(maps[k].name,k));
+for(const c of categories)$('category').add(new Option(c.name,c.name));
+for(const [s,label] of Object.entries(states))$('status').add(new Option(label,s));
+$('register').href=repo+'docs/map-reviews.md';
+$('guide').href=repo+'docs/visual-targets/README.md';
+$('catalog').href=repo+'docs/visual-targets/techniques.json';
+function reference(){
+  const m=maps[key],art=showArt||key==='pier',q=art?m.quadrant:-1;
+  const img=$('reference');
+  img.src=images[art?m.target:maps.pier.frame];
+  img.className=q<0?'':'sheet';
+  img.style.left=q>=0&&q%2?'-100%':'0';
+  img.style.top=q>=2?'-100%':'0';
+  img.alt=$('refname').textContent=art?'Original art target':'Pier 07 · Gameplay';
+  $('switch').hidden=key==='pier';
+  $('switch').textContent=art?'Compare Pier 07 ↗':'View art target ↗';
+}
+for(const btn of document.querySelectorAll('.pair figure > button'))btn.onclick=()=>{
+  const box=$('lightbox');
+  box.querySelector('button').replaceChildren(btn.firstElementChild.cloneNode(true));
+  box.querySelector('figcaption').textContent=btn.firstElementChild.alt;
+  box.showModal();
+};
+$('lightbox').onclick=()=>$('lightbox').close();
+$('switch').onclick=()=>{showArt=!showArt;reference();};
+function progress(){
+  const checks=reports[key].checks;
+  $('completed').textContent=checks.filter(s=>s==='Verified').length+' / '+checks.length+' verified';
+}
+function selectMap(k){
+  key=k;
+  const m=maps[k],r=reports[k];
+  $('location').value=k;
+  $('name').textContent=m.name;
+  $('hash').textContent='Image SHA · '+m.sha.slice(0,9);
+  $('game').src=images[m.frame];
+  $('game').alt=m.name+' · Gameplay';
+  for(const field of ['evidence','walk','damage'])$(field).textContent=m[field];
+  $('proof').hidden=!m.phases;
+  if(m.phases){
+    const [,release,fall,,settled,reset]=m.phases;
+    $('fall').src=images[m.fall];$('settled').src=images[m.settled];
+    $('run').textContent='Build '+m.build.slice(0,10);
+    $('released').textContent='Tick '+fall.tick+' · '+fall.active+' moving';
+    $('rest').textContent='Tick '+settled.tick+' · '+settled.cover+' solid piles';
+    $('sample').textContent='Scripted support loss at player height. Three angles, six phases. '+
+      release.detached+' sections lost support. '+settled.active+' heavy pieces remained in motion at settlement. '+
+      reset.cover+' piles remained after reset.';
+  }
+  $('notes').value=r.notes;
+  $('protocol').replaceChildren();
+  gates.forEach((text,i)=>{
+    const item=element('div','','gate'),input=element('select');
+    input.setAttribute('aria-label','Check '+(i+1));
+    for(const label of ['Unreviewed','Issue found','Verified','Excluded with reason'])input.add(new Option(label));
+    input.value=r.checks[i];
+    input.onchange=()=>{r.checks[i]=input.value;progress();};
+    item.append(element('h3','Check '+String(i+1).padStart(2,'0')),element('p',text),input);
+    $('protocol').append(item);
+  });
+  progress();reference();filter();
+}
+function filter(){
+  const m=maps[key],term=$('query').value.trim().toLowerCase(),cat=$('category').value,s=$('status').value;
+  const list=$('listing');
+  let count=0;
+  list.replaceChildren();
+  for(const c of categories){
+    if(cat&&cat!==c.name)continue;
+    const rows=[];
+    for(const t of c.items){
+      const state=t.overrides?.[key]??t[m.engine];
+      if(s==='gap'){
+        if(state==='na'||!((t.pier==='present'&&state!=='present')||(t.pier==='partial'&&['unsupported','open'].includes(state))))continue;
+      }else if(s&&state!==s)continue;
+      if(term&&!([c.name,t.name,t.notes,...t.sources].join(' ').toLowerCase().includes(term)))continue;
+      const row=element('div','','record'),evidence=element('div',t.notes,'text');
+      const links=element('div');
+      for(const path of t.sources){
+        const link=element('a',path.split('/').pop());
+        link.href=repo+path;link.title=path;link.target='_blank';link.rel='noopener';
+        links.append(link);
+      }
+      evidence.append(links);
+      row.append(element('strong',t.name),element('span',states[state],'status '+state),
+        element('span',states[t.pier],'status '+t.pier),evidence);
+      rows.push(row);
+    }
+    if(!rows.length)continue;
+    const group=element('details'),heading=element('summary',c.name);
+    heading.append(element('small',rows.length+' / '+c.items.length));
+    group.open=!!term||!!cat||!!s||count===0;
+    const label=element('div','','record label');
+    for(const str of ['Technique','This map','Pier 07','Evidence and limits'])label.append(element('small',str));
+    group.append(heading,label,...rows);list.append(group);
+    count+=rows.length;
+  }
+  $('empty').hidden=!!count;
+  $('count').textContent=count+' techniques · '+list.childElementCount+' categories';
+}
+$('location').onchange=()=>{location.hash=$('location').value;};
+$('notes').oninput=()=>{reports[key].notes=$('notes').value;};
+$('query').oninput=$('category').onchange=$('status').onchange=filter;
+$('reset').onclick=()=>{$('query').value=$('category').value=$('status').value='';filter();};
+$('export').onclick=()=>{
+  const file=new Blob([JSON.stringify({gates,reports},null,2)],{type:'application/json'});
+  const link=element('a');link.download='salvo-map-review.json';link.href=URL.createObjectURL(file);link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
+function navigate(){
+  const k=location.hash.slice(1);
+  selectMap(keys.includes(k)?k:keys[0]);
+}
+window.onhashchange=navigate;navigate();
+</script>
+</html>
