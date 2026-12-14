@@ -41,8 +41,8 @@ The mirrored clock-office entries shift 1.397 m along the original facades to me
 - **Windows.** Both districts allow sight and hits through the listed openings from either side. The adjacent intact wall blocks the line. A crossing shot, a nearby blast or loss of every supporting wall segment can shatter the glass. Vellara has one sheet per upper opening. Ferro’s narrow mullions share one break state per opening. Separate glass sensors sit outside the native row count. Decorative storefronts are excluded.
 - **Structure.** Each building checks its own path to ground after damage. Old Town has one roof support per lot. Once released, a roof splits into separately moving pieces. Ferro roofs have four independent sections, as do floor pieces wider and deeper than 4 m. Stair landings retain their outline. Individual steps and rails can break. Losing a step clears the building's gold chevrons. Intact-route checks apply before damage.
 - **Furnishings.** Old Town sideboards and Ferro desks, records cabinets, pallets, racks, carts, service stations and switchgear have solid footprints. They can break directly, drop with the support underneath or be struck by a falling section. Small items follow their parent fixture and share its collision. Wall-mounted boards follow their wall.
-- **Falling debris.** An exposed player under a failing overhead section can receive a “Ceiling falling · Move” warning. Heavy falling pieces use swept contact tests at 60 Hz and can injure or kill players. An intact intervening floor provides shelter. Small chips and glass splinters are visual. Collision uses simplified boxes, so irregular edges can differ from the physical boundary.
-- **After impact.** Selected ground impacts can leave up to 32 solid, breakable piles. Placement rejects occupied space and protects spawn points, flags, entrances and stair route marks. Amber rectangles on the minimap show the piles. Layout changes also refresh sound occlusion. A match restart clears debris and restores the original structure.
+- **Falling debris.** Progressive damage can trigger “Ceiling cracking” and a spatial strain sound before the ceiling breaks. Exposed players see “Ceiling falling · Move” on release, including a break with no prior cracking stage. The interval depends on further damage. There is no fixed grace period. Heavy falling pieces use swept contact tests at 60 Hz and can injure or kill players. An intact intervening floor provides shelter. Small chips and glass splinters are visual. Collision uses simplified boxes, so irregular edges can differ from the physical boundary.
+- **After impact.** Selected ground impacts can leave up to 32 solid, breakable piles. Placement rejects occupied space and protects spawn points, flags, entrances and stair route marks. Amber rectangles on the minimap show the piles. Pieces can come to rest on unstable panels and fall again when those panels break. Layout changes also refresh sound occlusion. Switching to or from Holdout refreshes the structural identifiers when the number of native obstacles changes. A match restart clears debris and restores the original structure. The two arcade drains stand on iron feet because the native climb routes stay active after the walls fall. The brackets and hoppers come away with their supporting surfaces.
 
 ## District coverage
 
@@ -64,7 +64,15 @@ For every district, start with the existing landmarks, spawn paths and objective
 
 A structure is an in-bounds permanent building in Classic's collision table. Rows of scenery beyond the map boundary have no walkable footprint. Pier 07 and Sublevel Five have separate worlds. This table covers local Classic matches and their Theater recordings. It describes player traversal. The supplied simulation's bot navigation has no authored multi-floor routes.
 
-New local player matches record `floorplan=storeys-1` with `fracture=2` in Old Town or `fracture=1` in Ferro. Theater uses the map and both flags to rebuild the layout. Spectator starts and older recordings with only the floor plan retain fixed stairs and the earlier mode 0 layouts of 664 rows in Old Town and 494 in Ferro. These layouts have no structural collapse. Recordings without a floor plan and remote matches keep the original geometry. The dedicated host is distributed separately.
+New local player matches record `cascade=1` and `floorplan=storeys-1` with `fracture=2` in Old Town or `fracture=1` in Ferro. Theater uses the map and the recorded flags to rebuild the layout. A fracture recording without `cascade` keeps its original immediate release, gravity and collision response. The server reader rejects local layout and collapse flags. Spectator starts and older recordings with only the floor plan retain fixed stairs and the earlier mode 0 layouts of 664 rows in Old Town and 494 in Ferro. These layouts have no structural collapse. Recordings without a floor plan and remote matches keep the original geometry. The dedicated host is distributed separately.
+
+## Timing a collapse
+
+Direct damage takes effect immediately. The support graph checks the remaining paths to the ground. For disconnected pieces, the simulation measures the height difference from a failed support and schedules release at 65 ms per metre, rounded to 1–48 simulation ticks. A pending section still blocks travel and supports its glazing. A direct hit can break it early. Pause and replay seek follow the simulation clock. Restart discards pending releases.
+
+The local Rapier world runs at 60 Hz with a downwards acceleration of 16.5 m/s². This choice gives the fall more weight at game scale. It leaves the player’s movement constants alone. Heavy slabs tilt visually toward the failed bearing. The damage test uses their swept boxes. Dust and small stones run in two instanced batches. The particles never decide who takes damage. The 32 ms initial camera compression affects presentation only.
+
+Look for broken limestone, roof tile and exposed wood in Old Town. In Ferro, look for bent bars on torn concrete, distinct from the folded metal cladding. Check the camera from both sides of a pile and compare where movement stops with the visible outline. The fine projecting bars and chips have no individual movement collision.
 
 ## Building and testing
 
@@ -89,6 +97,8 @@ node tools/test_fragments.cjs
 node tools/test_fracture_skin.cjs
 node tools/test_wreckage.cjs
 node tools/test_scatter.cjs
+node tools/test_cascade.cjs
+node tools/test_impact.cjs
 node tools/test_collapse.cjs
 node tools/test_vellara_collapse.cjs
 python3 tools/test_environments.py --source --map vellara --tier 3 --portals --coverage --breakables --out /tmp/vellara

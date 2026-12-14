@@ -7,11 +7,11 @@ const {createHash}=require('node:crypto');
 const THREE=require('../src/vendor/three-r128.js');
 const source=fs.readFileSync(path.join(__dirname,'../src/environment/wreckage.js'),'utf8');
 const library=vm.runInNewContext(source+'\nSalvoWreckage',{THREE});
-// Pin three pre-Old Town vertex streams, including normals, UVs and tints.
+// Pin representative post-fracture vertex streams including normals, UVs and tints.
 const ferro={
-  concrete:'854b02172abaf5c2b4ac8fb1ea5fd508d1655d5c08b90f1a75b0b1eeed381b0e',
-  wood:'a9bd80d94be874817f096c29227c8daab149ca93cbcc0e70de83c2447609d253',
-  metal:'6cdf6c14a3bfa8171b7beed33a060bce08317fb78be095ca0afba8ed9a34a9ee'
+  concrete:'6152ffec241be740f577c7b276ef88764eeabfcc6b26c7fd017460a7176617f5',
+  wood:'dde6cc13f9ae97f06c8ab7557b0ba4a09a5cdd9175ee86232239980fc09053ec',
+  metal:'c40908b2d282683f4b750f33129029c8fe0fcc96f7172603fa7b60f1386bda1e'
 };
 
 function check(map){
@@ -30,7 +30,24 @@ function check(map){
   const expected=new Map();
   const vertex=new THREE.Vector3(),n=new THREE.Vector3();
   const epsilon=.00001;
+  const barCounts=new Set();
   const digest=()=>createHash('sha256').update(original.subarray(0,g.drawRange.count*buffer.stride)).digest('hex');
+
+  // The second ring of each rod sits exactly on a torn stone face. Check
+  // this in world coordinates after nonuniform fitting and axis swaps.
+  function anchored(start,rod){
+    const ring=new THREE.Vector3(),face=new THREE.Triangle(),near=new THREE.Vector3();
+    for(let j=0;j<5;j++)ring.add(near.fromBufferAttribute(position,rod+30+6*j));
+    ring.multiplyScalar(.2);
+    for(let i=start;i<rod;i+=3){
+      if(uv.getX(i)>.5||uv.getY(i)>.5)continue;
+      face.a.fromBufferAttribute(position,i);
+      face.b.fromBufferAttribute(position,i+1);
+      face.c.fromBufferAttribute(position,i+2);
+      if(face.closestPointToPoint(ring,near).distanceTo(ring)<epsilon)return true;
+    }
+    return false;
+  }
 
   function verify(){
     assert.equal(fx.stats().active,expected.size);
@@ -50,7 +67,7 @@ function check(map){
       assert(t[0]>b.x1-b.x0&&t[10]>b.z1-b.z0);
       const actual=new THREE.Box3();
       const faces=[0,0,0,0];
-      let grounded=0,clayFeet=0;
+      let grounded=0,clayFeet=0,steel=0;
       for(let i=start;i<start+count;i++){
         vertex.fromBufferAttribute(position,i);
         actual.expandByPoint(vertex);
@@ -59,6 +76,10 @@ function check(map){
         assert(uv.getX(i)>0&&uv.getX(i)<1&&uv.getY(i)>0&&uv.getY(i)<1);
         const tile=(uv.getY(i)>.5?2:0)+(uv.getX(i)>.5?1:0);
         faces[tile]++;
+        if(!town&&tile===3&&uv.getY(i)<176/256){
+          if(steel%(43*3)===0)assert(anchored(start,i),'Floating rod at the split face');
+          steel++;
+        }
         if(town&&tile===2){
           assert(color.getX(i)>1.6*color.getY(i),'Missing fired clay tint');
           if(Math.abs(vertex.y-b.y0)<epsilon)clayFeet++;
@@ -66,14 +87,20 @@ function check(map){
         assert(color.getX(i)>0&&color.getY(i)>0&&color.getZ(i)>0);
       }
       assert(grounded>=100,'Loose stones lost ground contact');
-      if(town){
+      if(kind==='wood'){
+        assert(faces[1]>500&&faces[2]+faces[3]===0,'Timber mixed with roof tiles or metal');
+      }else if(town){
         const [stone,timber,pans,plaster]=faces;
         assert(stone>1000&&timber>120&&pans>500&&plaster>=72,'Incomplete town finish');
         assert(clayFeet>0,'Loose terracotta off the ground');
       }else{
         if(kind==='metal')assert(faces[2]>=1000&&faces[3]>0,'Missing folded panels or torn hems');
-        if(kind==='concrete')assert(faces[3]>0,'No exposed reinforcement');
       }
+      if(!town&&kind==='concrete'&&(b.x1-b.x0)*(b.z1-b.z0)>=.44&&b.h-b.y0>=.42){
+        const bars=steel/(43*3); // Four five-sided segments and a single cut end.
+        assert(bars===2||bars===3,'Missing or partial reinforcement');
+        barCounts.add(bars);
+      }else assert.equal(steel,0,'Exposed steel outside a large concrete slab');
       assert(actual.min.distanceTo(new THREE.Vector3(b.x0,b.y0,b.z0))<epsilon);
       assert(actual.max.distanceTo(new THREE.Vector3(b.x1,b.h,b.z1))<epsilon);
       start+=count;
@@ -103,6 +130,16 @@ function check(map){
   const properties=m.bumpMap.image.data;
   const hasMetal=properties.some((v,i)=>i%4===2&&v>0);
   assert.equal(hasMetal,!town,'Old Town plaster and clay must be nonmetallic');
+  const sample=(x,y,channel)=>properties[4*(y*256+x)+channel];
+  const matrix=[];
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++)matrix.push([sample(x,y,0),sample(x,y,1)]);
+  assert(matrix.some(([height,rough])=>height<65&&rough>220),'Missing rough cavities');
+  assert(matrix.some(([height,rough])=>height>163&&rough<184),'Missing raised aggregate');
+  if(!town){
+    const ribs=Array.from({length:115},(_,i)=>sample(i+134,151,0));
+    const peaks=ribs.filter((r,i)=>r>165&&r>ribs[i-1]&&r>ribs[i+1]);
+    assert(peaks.length>=12,'Steel has no transverse rib relief');
+  }
   assert(!fx.add(4,bounds,'glass',1));
   assert(!fx.add(4,{...bounds,h:NaN},'wood',2));
   assert(!fx.add(4,{...bounds,z1:bounds.z0},'metal',3));
@@ -113,12 +150,16 @@ function check(map){
     z0:-27.786191269038476,z1:-26.963808730961524},'concrete',589105391);
   verify();
   remove(10);
+  add(1,{...bounds,x1:-.25},'concrete',1123);
+  add(2,{...bounds,h:.21},'concrete',1123);
+  verify();remove(1);remove(2);
 
   for(const kind of ['concrete','wood','metal']){
     add(10,bounds,kind,1123);
     verify();
     const first=digest();
-    if(!town)assert.equal(first,ferro[kind],'Original Ferro '+kind+' pile changed');
+    if(!town)assert.equal(first,ferro[kind],'Ferro '+kind+' pile changed');
+    if(town&&kind==='concrete')assert.equal(first,'515af8d56cb0a14cfd7806204c78da4aae2e1ee8f3c67dcdf7161f19b8aa5707');
     assert(!fx.add(10,bounds,kind,1123));
     remove(10);
     assert(!fx.remove(10));
@@ -135,6 +176,7 @@ function check(map){
     add(i,{x0:x,x1:x+w,y0:y,h:y+.76+.01*i,z0:z,z1:z+d},'concrete',i*349+1123);
   }
   verify();
+  if(!town)assert.equal(barCounts.size,2,'Missing two- or three-bar variant');
   const full=digest();
   assert(!fx.add(50,bounds,'wood',5));
   assert.equal(digest(),full);

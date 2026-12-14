@@ -716,14 +716,61 @@ function rivieraLoggia(b){
   }
 }
 
+// A visible, unreachable landmark above the western arcade. The belfries
+// flank the dome on the city-facing axis so one cannot silhouette the other
+// along the main street. Their open recesses remain hollow at oblique angles.
 function rivieraBasilica(x,z){
-  const tau=Math.PI*2,cream="#eadab8",jade="#568379",dark="#375b57";
-  const ring=(r,h,y,col,mat="stone",top=r)=>put(mat,new THREE.CylinderGeometry(top,r,h,32),x,y,z,col);
+  const tau=Math.PI*2,cream="#dfcfb2",stone="#cbb295",flint="#827868";
+  const gold="#b48d57",iron="#3d3930",oxide="#365c58",lead="#67998b";
+  const random=rng32(478201);
+  freightMaterial("patinatedCopper",256,256,(g,w,h)=>{
+    // Standing seams, variable sheet age, streaks from water running down
+    // the plates. All surfaces share these repeatable sheets.
+    g.fillStyle="#446761";g.fillRect(0,0,w,h);
+    for(let sy=0;sy<h;sy+=64)for(let sx=0;sx<w;sx+=32){
+      const k=random()*22;
+      g.fillStyle=rgba(47+k,79+k*1.5,81+k*1.3);
+      g.fillRect(sx+1,sy+1,30,62);
+      for(let j=0;j<22;j++){
+        g.fillStyle=j%3?"#8fb8ab2b":"#1a23291f";
+        g.fillRect(sx+random()*31,sy+3,1+random()*4,random()*58);
+      }
+      g.fillStyle="#97cabe80";g.fillRect(sx,sy+1,1.1,62);
+      g.fillStyle="#1b292eb0";g.fillRect(sx+31,sy,.93,64);g.fillRect(sx,sy,32,1.25);
+    }
+  },.061,.23,.62);
+  const round=(u,v,y,r,h,top,c,m="stone",steps=28)=>{
+    const g=new THREE.CylinderGeometry(top,r,h,steps);
+    put(m,g,u,y,v,c);
+  };
+  const ring=(r,h,y,col,mat="stone",top=r)=>round(x,z,y,r,h,top,col,mat,40);
+  const sphere=(u,y,v,r,c)=>put("metal",new THREE.SphereGeometry(r,12,8),u,y,v,c);
+  const point=(u,v,r,y,a)=>new THREE.Vector3(u+r*Math.sin(a),y,v+r*Math.cos(a));
+  function cap(u,v,start,section,flutes,trim){
+    const g=new THREE.LatheGeometry(section.map(([r,y])=>new THREE.Vector2(r,y)),flutes*3);
+    const uv=g.attributes.uv;
+    for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*flutes*.5,uv.getY(k)*2);
+    put("patinatedCopper",g,u,start,v,"#e1edee");
+    for(let j=0;j<flutes;j++){
+      const a=tau*j/flutes;
+      for(let i=1;i<section.length;i++){
+        const [r,y]=section[i-1],[s,h]=section[i];
+        seg("stone",point(u,v,r+trim*.22,start+y,a),point(u,v,s+trim*.22,start+h,a),
+          trim,j%2?lead:"#8caf9d");
+      }
+    }
+  }
+  function finial(u,v,y,s){
+    round(u,v,y+.21*s,.19*s,.42*s,.107*s,iron,"metal",10);
+    sphere(u,y+.412*s,v,.211*s,gold);
+    round(u,v,y+.94*s,.055*s,1.18*s,.035*s,iron,"metal",8);
+    box("metal",.69*s,.083*s,.098*s,u,y+1.19*s,v,iron,{ry:-.93});
+  }
   box("plaster",15,13,21,x,6.5,z,cream,{tu:3});
   box("plaster",22,11,10,x,5.5,z,cream,{tu:3});
   gableRoof(x-7.5,x+7.5,z-10.5,z+10.5,13,false,2.2,.35,cream);
-  ring(6.65,5.7,16,cream);ring(7,.3,14.8,"#bcaa8a");ring(7.1,.46,18.8,cream);
-  ring(6.98,.24,19.12,dark,"metal");
+  ring(6.65,5.7,16,stone);ring(7,.3,14.8,flint);
+  ring(7.1,.46,18.8,cream);ring(6.98,.24,19.12,oxide,"metal");
   for(let i=0;i<16;i++){
     const a=tau*i/16,dx=Math.cos(a),dz=Math.sin(a);
     const f=face("bay",x+dx*6.64,z+dz*6.64,dx,dz,2.6);
@@ -731,31 +778,58 @@ function rivieraBasilica(x,z){
     fput("plain",new THREE.CircleGeometry(.52,12),f,0,17.56,.071,"#413f38");
     fbox("stone",f,0,16.72,.082,.08,2.6,.06,cream);
     for(const u of [-.9,.9])fput("stone",new THREE.CylinderGeometry(.156,.19,3.62,8),f,u,16.72,.02,cream);
+    fbox("stone",f,0,18.44,.051,2.56,.23,.35,cream);
+    fbox("stone",f,0,15.31,.051,1.36,.24,.47,cream);
   }
-  const shape=[];
-  for(let j=0;j<=14;j++){
-    const t=j*Math.PI/28;
-    shape.push(new THREE.Vector2(6.88*Math.cos(t),8.35*Math.sin(t)));
+  const shell=[];
+  for(let i=0;i<=10;i++){
+    const t=i*.138;
+    shell.push([6.88*Math.cos(t),8.35*Math.sin(t)]);
   }
-  put("metal",new THREE.LatheGeometry(shape,48),x,19.18,z,jade);
-  for(let i=0;i<16;i++){
-    const a=tau*i/16;
-    const p=v=>new THREE.Vector3(x+(v.x+.035)*Math.cos(a),19.18+v.y,z+(v.x+.035)*Math.sin(a));
-    for(let j=0;j<13;j++)seg("metal",p(shape[j]),p(shape[j+1]),.148,dark);
-  }
-  ring(1.65,.28,27.46,cream);ring(1.22,2.38,28.62,"#423e35","plain");
-  for(let j=0;j<10;j++)put("stone",new THREE.CylinderGeometry(.136,.167,2.38,8),
-    x+1.29*Math.cos(j*tau/10),28.62,z+1.29*Math.sin(j*tau/10),cream);
-  ring(1.58,.23,29.9,cream);ring(1.48,1.74,30.87,jade,"metal",.12);
-  ring(.078,1.37,32.12,"#af8549","metal");put("metal",new THREE.SphereGeometry(.25,10,6),x,32.74,z,"#c39758");
+  cap(x,z,19.18,shell,16,.153);
+  ring(1.67,.29,27.44,cream);ring(1.426,.29,27.62,flint);
+  ring(.88,2.37,28.64,"#51463e","plain");
+  for(let j=0;j<10;j++)round(x+1.25*Math.sin(j*tau/10),z+1.25*Math.cos(j*tau/10),
+    28.67,.167,2.38,.139,cream,"stone",8);
+  ring(1.58,.23,29.9,cream);
+  cap(x,z,29.99,[[1.38,0],[1.26,.49],[.75,.89],[.39,1.12],[.23,1.56]],10,.073);
+  finial(x,z,31.52,1.18);
+
+  const profile=[[1.82,0],[1.62,.32],[1.52,.8],[1.38,1.14],[.97,1.57],[.61,1.69],[.4,2.25],[.25,2.4]];
+  const bell=new THREE.LatheGeometry([[.61,0],[.64,.078],[.49,.21],[.32,.78],[.274,.87],[.038,.93]]
+    .map(([r,y])=>new THREE.Vector2(r,y)),16);
   for(const s of [-1,1]){
-    const X=x+8.4*s,Z=z-7.8;
+    const X=x+6.31+s*5.38,Z=z-4.52+s*7.61;
     box("plaster",3.35,18,3.35,X,9,Z,"#d6bb95",{tu:2});
-    for(const y of [15,17.9,21.4])box("stone",3.94,.32,3.94,X,y,Z,cream);
-    box("plain",2.83,3.3,2.83,X,19.65,Z,"#554e44");
-    for(const u of [-1.55,1.55])for(const v of [-1.55,1.55])
-      box("stone",.37,3.43,.37,X+u,19.65,Z+v,cream);
-    put("metal",new THREE.ConeGeometry(2.88,4.8,4),X,23.89,Z,jade,{ry:Math.PI/4});
+    for(const y of [15,17.94,21.72]){
+      box("stone",3.81,.19,3.81,X,y-.194,Z,flint);
+      box("stone",3.99,.26,3.99,X,y,Z,cream);
+    }
+    for(const u of [-1.33,1.33])for(const v of [-1.33,1.33]){
+      box("stone",.82,3.64,.82,X+u,19.8,Z+v,stone);
+      box("stone",.93,.194,.93,X+u,19.94,Z+v,cream);
+      box("stone",.94,.298,.94,X+u,18.24,Z+v,cream);
+      round(X+u,Z+v,22.13,.185,.59,.143,cream,"stone",8);
+      sphere(X+u,22.47,Z+v,.158,cream);
+    }
+    for(const f of facesOf({x0:X-1.55,x1:X+1.55,z0:Z-1.55,z1:Z+1.55})){
+      rivieraSpandrel(f,2.15,1.07,.36,19.92,stone);
+      fbox("stone",f,0,21.352,0,3.41,.33,.41,cream);
+      fbox("plain",f,0,16.59,.126,.58,1.36,.085,iron);
+      for(const u of [-1.31,1.31])fput("stone",new THREE.CylinderGeometry(.13,.15,3.256,8),f,u,19.76,.236,cream);
+      for(let k=0;k<9;k++){
+        const a=(k+.5)*Math.PI/9;
+        fbox("stone",f,1.05*Math.cos(a),19.92+1.119*Math.sin(a),.196,.188,.386,.169,
+          k%2?cream:stone,{rz:a});
+      }
+    }
+    box("wood",.346,.36,3.13,X,20.729,Z,"#574432");
+    round(X,Z,20.341,.077,.56,.09,iron,"metal",8);
+    put("metal",bell,X,19.141,Z,"#574634");
+    round(X,Z,19.143,.041,.43,.041,iron,"metal",6);
+    sphere(X,18.938,Z,.125,iron);
+    cap(X,Z,21.81,profile,12,.067);
+    finial(X,Z,24.2,.93);
   }
 }
 
@@ -800,6 +874,43 @@ function rivieraValleyHorizon() {
   if (MAPID === 6) rivieraAqueduct();
 }
 
+// Small silhouettes beyond the playable walls. Work in ridge coordinates
+// and derive the base height at the roof pitch, including the uphill edge.
+function vellaraRooftop(cx,cz,w,d,y,rise,along,lot,style){
+  if(qLevel<1)return;
+  const rng=rng32(37203+lot*139);
+  const length=along?w:d,half=(along?d:w)*.5;
+  const at=(u,h,v)=>new THREE.Vector3(cx+(along?u:v),y+h,cz+(along?v:u));
+  const rod=(a,b,r,color)=>seg("metal",a,b,r,color);
+  const oxide="#5a4c42",clay="#a25235",ridge=rise+.025;
+  seg("stone",at(-length/2-.21,ridge,0),at(length/2+.21,ridge,0),.15,clay);
+  if(rng()>.81)return;
+  const u=(rng()-.5)*(length-1.9),v=half*(.23+rng()*.38)*(rng()>.5?1:-1);
+  const pitch=rise/half;
+  const base=rise-pitch*(Math.abs(v)+.41)-.075;
+  const [x,z]=along?[cx+u,cz+v]:[cx+v,cz+u];
+  const top=Math.max(base+1.04,rise+.07+rng()*.84);
+  const soot=mixHex(style.wall,"#564638",.4);
+  box("plaster",.64,top-base,.68,x,y+(base+top)*.5,z,style.wall,{tu:1.31});
+  box("stone",.71,.094,.74,x,y+top-.11,z,soot);
+  box("plain",.52,.249,.56,x,y+top+.121,z,"#42332a");
+  for(const dx of [-.255,.255])for(const dz of [-.274,.274])
+    box("stone",.125,.28,.133,x+dx,y+top+.116,z+dz,style.cornice);
+  box("stone",.833,.099,.87,x,y+top+.287,z,clay);
+  if(qLevel<2||rng()>.35)return;
+  // Flush straps tie the mast to the rear of the flue.
+  const a=u+.352,b=top+1.36+rng()*.98;
+  const tip=at(a,b,v),silver="#8f8376";
+  rod(at(a,base+.33,v),tip,.052,oxide);
+  const skew=rng()*.55-.27;
+  rod(at(a-1,b,v-skew),at(a+1,b,v+skew),.032,oxide);
+  for(let i=-4;i<=4;i++){
+    const t=i*.229,l=.56+t*.19;
+    rod(at(a+t,b,v+t*skew-l),at(a+t,b,v+t*skew+l),.025,silver);
+  }
+  rod(at(a,b-.73,v),at(a+.69,b,v+.69*skew),.024,oxide);
+}
+
 function rivieraTownHorizon() {
   for (let k = 0; k < 110; k++) {
     const a = RND() * Math.PI * 2, r = 44 + RND() * 50;
@@ -821,7 +932,11 @@ function rivieraTownHorizon() {
     }
     if (RND() < .65) {
       const along = RND() < .5;
-      if (clear) gableRoof(lot.x0, lot.x1, lot.z0, lot.z1, h, along, Math.min(w, d) * .27, .35, style.wall);
+      if (clear) {
+        const rise=Math.min(w,d)*.27;
+        gableRoof(lot.x0,lot.x1,lot.z0,lot.z1,h,along,rise,.35,style.wall);
+        vellaraRooftop(cx,cz,w,d,h,rise,along,k,style);
+      }
     } else if (clear) {
       box("stone", w + .3, .25, d + .3, cx, h, cz, style.cornice, {tu: 2});
     }

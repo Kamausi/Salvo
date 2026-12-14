@@ -637,6 +637,14 @@ body.calm *, body.calm *::before, body.calm *::after { animation-duration: 0.001
 .schud { display: grid; gap: 2px; font-size: 15px; letter-spacing: .08em; color: var(--amber); white-space: pre-wrap; }
 .announce { opacity: 0; font-size: 22px; line-height: 1.1; letter-spacing: .1em; text-wrap: balance; }
 .announce.good { color: var(--ally); } .announce.bad { color: var(--enemy); }
+.announce.hazard {
+  justify-self: center;
+  padding: .12em .55em .15em;
+  color: #ffe19b;
+  background: rgba(22,17,12,.93);
+  border-inline: .16em solid #ffc25c;
+}
+.announce.hazard.urgent { color: #fff8ee; border-color: #ff724c; }
 
 /* ---------- killstreaks ---------- */
 .uavtag { position: absolute; top: calc(186px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ally); background: var(--panel); padding: 2px 7px; border-radius: 2px; }

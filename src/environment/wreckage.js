@@ -13,6 +13,29 @@ const SalvoWreckage=(()=>{
     };
   }
 
+  // Crushed stone in cement, or shell inclusions and small dissolution
+  // cavities in limestone. Deposit angular grains on top of the matrix so
+  // their edges affect relief, roughness and colour at the same locations.
+  function aggregate(town,paint,finish,byte){
+    const rand=random(town?78119:34074);
+    for(let i=0;i<1520;i++){
+      const x=3+122*rand(),y=3+122*rand(),a=rand()*Math.PI;
+      const c=Math.cos(a),s=Math.sin(a),pit=rand()<(town?.48:.25);
+      const w=.62+(pit?1.04:2.16)*rand()**2,d=w*(.45+.49*rand());
+      const tone=pit?-94:rand()<.41?-77:58;
+      for(let j=Math.floor(y-w);j<=y+w;j++)for(let k=Math.floor(x-w);k<=x+w;k++){
+        const u=((k-x)*c+(j-y)*s)/w,v=((j-y)*c-(k-x)*s)/d;
+        const edge=Math.max(Math.abs(v),Math.abs(u)+.45*Math.abs(v+.36*u));
+        const mask=Math.min(1,(1.16-edge)*2.3);
+        if(mask<=0)continue;
+        const t=4*(256*j+k);
+        for(let channel=0;channel<3;channel++)paint[t+channel]=byte(paint[t+channel]+tone*mask);
+        finish[t]=byte(finish[t]+(pit?-83:35-18*v)*mask);
+        finish[t+1]=byte(finish[t+1]+(pit?27:town?-17:-46)*mask);
+      }
+    }
+  }
+
   // Reuse the yard's sheet/oxide quadrants for kiln-fired clay and lime
   // plaster in Old Town. Height, roughness and metalness share one sampler.
   function surface(town){
@@ -23,9 +46,9 @@ const SalvoWreckage=(()=>{
       const n=rand()-.5,m=.5*Math.sin(.157*x+Math.cos(y*.31))+.5*Math.sin(y*.121-x*.059);
       let v,relief,rough,metal=0;
       if(tile===0){
-        const pit=rand()<.075?58:0;
-        v=202+29*m+74*n-pit;
-        relief=131+26*m+88*n-pit;rough=225+22*n;
+        const bed=town?Math.cos(.35*y+1.67*m+.028*x):m;
+        v=198+17*m+9*bed+68*n;
+        relief=131+19*m+13*bed+74*n;rough=216+31*n-13*m;
       }else if(tile===1){
         const vein=y+.81*Math.sin(.049*x+y*.199)+m*.23;
         const line=Math.cos(vein*1.86)+Math.sin(vein*.47);
@@ -37,6 +60,19 @@ const SalvoWreckage=(()=>{
         v=clay?209+27*m+46*n+8*streak+grit*39:229+16*m+35*n-42*grit;
         relief=clay?118+21*n+9*streak+grit*28:124+64*n+15*m-grit*54;
         rough=clay?173+25*m+32*n+grit*28:231+31*n;
+      }else if(tile===3&&y<176){
+        // A narrow strip along the steel. Alternating sloped ribs meet
+        // a longitudinal seam. Rust builds up between the raised edges.
+        const arc=(y-132)/39;
+        const seam=Math.cos(arc*4*Math.PI);
+        const rib=Math.max(0,Math.cos(1.09*x+2.2*seam))**2;
+        const ridge=Math.max(rib,Math.max(0,seam)**14);
+        const rust=m+.66*n-.92*ridge>.16;
+        v=143+45*n+72*ridge;
+        paint[i]=byte(v*(rust?1.14:1));
+        paint[i+1]=byte(v*(rust?.63:.98));
+        paint[i+2]=byte(v*(rust?.36:.95));
+        relief=86+123*ridge+23*n;rough=rust?208:152-64*ridge;metal=rust?48:207;
       }else{
         const oxide=m+n*.68>(tile===3?-.33:.64);
         v=oxide?137+76*n:218+42*n;
@@ -49,6 +85,7 @@ const SalvoWreckage=(()=>{
       finish[i]=byte(relief);finish[i+1]=byte(rough);finish[i+2]=metal;
       paint[i+3]=finish[i+3]=255;
     }
+    aggregate(town,paint,finish,byte);
     function texture(data){
       const map=new THREE.DataTexture(data,256,256,THREE.RGBAFormat);
       map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
@@ -62,22 +99,27 @@ const SalvoWreckage=(()=>{
 
   // A fallen section of the pan-tiled eaves. The chipped limestone core,
   // broken render and split laths all share the pitch of the surviving pans.
-  function oldTown(rand,lean,kind,tri,quad,fracture){
+  function oldTown(rand,lean,tri,quad,fracture){
     const pitch=new THREE.Quaternion().setFromEuler(new THREE.Euler(
       (rand()-.5)*.38,(rand()-.5)*1.55,lean*(.23+rand()*.34),"YXZ"));
-    const center=new V((rand()-.5)*.127,.443,(rand()-.5)*.138);
+    const center=new V((rand()-.5)*.127,.394+.075*rand(),(rand()-.5)*.138);
     const point=(x,y,z)=>new V(x,y,z).applyQuaternion(pitch).add(center);
     const base=[],rim=[],edge=[],cap=[];
-    const outline=[[-.45,-.21],[-.26,-.31],[.14,-.29],[.41,-.23],
-      [.47,.06],[.33,.24],[.04,.31],[-.33,.26],[-.47,.08]];
+    // Split both long edges through the section. The deepest bites expose
+    // recessed masonry below the laths and interrupt the white plaster lip.
+    const gapX=(rand()-.5)*.32;
+    const outline=[[-.45,-.21],[-.26,-.31],[gapX-.061,-.31],[gapX,-.135],
+      [gapX+.069,-.29],[.41,-.23],[.47,.06],[.33,.24],
+      [-gapX+.083,.27],[-gapX,.158],[-gapX-.062,.31],[-.33,.26],[-.47,.08]];
     for(const [x,z] of outline){
-      const k=.69+.31*rand(),lip=.014+rand()**2*.104;
-      const foot=point(x*k,-.168-.062*rand(),z*k);
+      const k=.62+.38*rand(),lip=.012+rand()**2*.075;
+      const foot=point(x*k,-.169-.097*rand(),z*k);
       foot.y=Math.max(.012,foot.y);
       base.push(foot);
-      rim.push(point(x,-.159+.024*rand(),z));
-      edge.push(point(.98*x,-lip,.98*z));
-      const chip=.71+.29*rand();
+      rim.push(point(x,-.159+.048*rand(),z));
+      const flake=.76+.24*rand();
+      edge.push(point(flake*x,-lip,flake*z));
+      const chip=flake*(.76+.24*rand());
       cap.push(point(chip*x,0,chip*z));
     }
     const plaster=[0xf1dec2,0xe3c897,0xe6d4b9,0xead6a7][rand()*4|0];
@@ -85,11 +127,12 @@ const SalvoWreckage=(()=>{
     for(let i=0;i<outline.length;i++){
       const j=(i+1)%outline.length;
       tri(foot,base[i],base[j],0x806349,0);
-      quad(base[i],rim[i],rim[j],base[j],0xb99b73,0,.72+.42*rand());
-      quad(rim[i],edge[i],edge[j],rim[j],0xd4b687,0,.8+.3*rand());
-      quad(edge[i],cap[i],cap[j],edge[j],0xfae8c9,3);
+      const torn=i===2||i===3||i===8||i===9;
+      quad(base[i],rim[i],rim[j],base[j],0xb99b73,0,.62+.39*rand());
+      quad(rim[i],edge[i],edge[j],rim[j],0xd4b687,0,torn?.49:.76+.33*rand());
+      quad(edge[i],cap[i],cap[j],edge[j],torn?0xab9378:0xf0e0c6,torn?0:3);
       tri(center,cap[j],cap[i],plaster,3);
-      if(i%2===0)fracture(base[i],rim[i],rim[j]);
+      if(i%2===0||torn)fracture(rim[i],edge[i],edge[j]);
     }
 
     // A V-shaped split in each lath shows bare end grain beneath the stain.
@@ -146,7 +189,7 @@ const SalvoWreckage=(()=>{
     }
     const gap=rand()*3|0;
     for(let i=0;i<6;i++){
-      if(i===gap||i===gap+3||(kind==="wood"&&i===5))continue;
+      if(i===gap||i===gap+3)continue;
       const x=(i-2.5)*.127;
       const tilt=(rand()-.5)*.34,skew=(rand()-.5)*.37;
       const at=(u,v,w)=>point(x+u+w*skew,.037+v+Math.abs(w*tilt)+w*tilt,w);
@@ -196,14 +239,33 @@ const SalvoWreckage=(()=>{
       normal.crossVectors(ab.subVectors(b,a),ac.subVectors(c,a)).normalize();
       const nx=Math.abs(normal.x),ny=Math.abs(normal.y),nz=Math.abs(normal.z);
       const end=nx>ny&&nx>nz,top=!end&&ny>nz;
+      // Give small broken faces enough texels to resolve the aggregate.
+      // Project each facet as a unit without clamping individual UVs.
+      let scale=.29,u=.25,t=.25;
+      if(!tile){
+        const x=end?"z":"x",y=top?"z":"y";
+        const left=Math.min(a[x],b[x],c[x]),right=Math.max(a[x],b[x],c[x]);
+        const bottom=Math.min(a[y],b[y],c[y]),upper=Math.max(a[y],b[y],c[y]);
+        scale=.42/Math.max(.54,right-left,upper-bottom);
+        u=Math.max(.032-left*scale,Math.min(.468-right*scale,u));
+        t=Math.max(.032-bottom*scale,Math.min(.468-upper*scale,t-(top?0:.5*scale)));
+      }
       for(const v of [a,b,c]){
         low.min(v);high.max(v);
         const shade=gain*(.78+.21*normal.y)*(1-.81*Math.exp(-7*Math.max(0,v.y)));
         data[ptr++]=v.x;data[ptr++]=v.y;data[ptr++]=v.z;
         ptr+=3; // normals follow the final nonuniform scale
         data[ptr++]=color.r*shade;data[ptr++]=color.g*shade;data[ptr++]=color.b*shade;
-        data[ptr++]=(tile&1)*.5+.25+.29*Math.max(-.8,Math.min(.8,end?v.z:v.x));
-        data[ptr++]=(tile>>1)*.5+.25+.29*Math.max(-.8,Math.min(.8,top?v.z:v.y-.5));
+        if(!tile){
+          data[ptr++]=u+scale*(end?v.z:v.x);
+          data[ptr++]=t+scale*(top?v.z:v.y);
+        }else if(tile===4){
+          data[ptr++]=v.ribU;data[ptr++]=v.ribV;
+        }else{
+          const y=.25+.29*Math.max(-.8,Math.min(.8,top?v.z:v.y-.5));
+          data[ptr++]=(tile&1)*.5+.25+.29*Math.max(-.8,Math.min(.8,end?v.z:v.x));
+          data[ptr++]=tile===3&&!town?.6875+.625*y:(tile>>1)*.5+y;
+        }
       }
     }
     function quad(a,b,c,d,hex,tile,gain){
@@ -231,40 +293,58 @@ const SalvoWreckage=(()=>{
         tri(p,q,t,color,0);tri(q,s,t,color,0);tri(s,p,t,color,0);
       }
     }
-    function rock(x,y,z,w,h,d,sides){
-      const base=[],rim=[],cap=[],phase=rand()*Math.PI;
-      const center=new V(x,y+h,z),foot=new V(x,y,z);
-      const shade=.82+rand()*.27;
+    // Angular wedges with a sloping break, a sheared lip and one broad
+    // bedding plane. Bury the cut sides in the core, leave feet on the slab.
+    function rock(x,z,w,h,d,sides){
+      const base=[],rim=[],phase=rand()*Math.PI*2;
+      const dx=Math.cos(phase),dz=Math.sin(phase),shear=.03+.13*rand();
+      const center=new V(x+dx*w*.133,h,z+dz*d*.133),foot=new V(x,0,z);
+      const shade=.67+rand()*.46;
+      const color=town?[0xd1b188,0xbba483,0xb48c65,0xe6d7b5]:[0x887e72,0xa19c90,0x68625e,0xaaa69a];
+      const tone=color[rand()*color.length|0];
       for(let i=0;i<sides;i++){
-        const angle=phase+(i+rand()*.31)*Math.PI*2/sides;
-        const dx=w*.5*Math.cos(angle),dz=d*.5*Math.sin(angle);
-        const r=.75+rand()*.25,t=.54+rand()*.32;
-        base.push(new V(x+dx*r,y,z+dz*r));
-        rim.push(new V(x+dx,y+h*(.36+rand()*.36),z+dz));
-        cap.push(new V(x+dx*t,y+h*(.72+.26*rand()),z+dz*t));
+        const angle=(i+.33*rand())*Math.PI*2/sides;
+        const u=Math.cos(angle),v=Math.sin(angle);
+        const r=.39+rand()*.13,t=.29+rand()*.19;
+        const px=u*dx-v*dz,pz=u*dz+v*dx;
+        base.push(new V(x+w*px*r,0,z+d*pz*r));
+        rim.push(new V(x+w*(t*px+shear*dx),h*(.51+.365*u+.124*rand()),z+d*(t*pz+shear*dz)));
       }
       for(let i=0;i<sides;i++){
         const j=(i+1)%sides;
         tri(foot,base[i],base[j],town?0x775843:0x544c45,0);
-        quad(base[i],rim[i],rim[j],base[j],town?0xa58963:0x716861,0,shade);
-        quad(rim[i],cap[i],cap[j],rim[j],town?0xd5b17a:0x8c8076,0,shade);
-        tri(center,cap[j],cap[i],town?0xe4ceac:0x999186,0,shade);
+        quad(base[i],rim[i],rim[j],base[j],tone,0,shade*(i===1?.58:.86));
+        tri(center,rim[j],rim[i],tone,0,shade*1.12);
       }
     }
-    function steel(a,b,r){
-      const axis=new V().subVectors(b,a).normalize();
-      const u=new V(0,0,1).cross(axis).normalize(),v=new V().crossVectors(axis,u);
-      const low=[],high=[];
-      for(let i=0;i<6;i++){
-        const angle=i*Math.PI/3;
-        const p=u.clone().multiplyScalar(r*Math.cos(angle)).addScaledVector(v,r*Math.sin(angle));
-        low.push(p.clone().add(a));high.push(p.add(b));
+    // A continuous tube around the bent centreline. Share each bend ring,
+    // keep the short end buried in the tear, cap only the broken end.
+    function steel(path,reference,radius){
+      const lengths=[0];
+      for(let i=1;i<path.length;i++)
+        lengths.push(lengths[i-1]+path[i].distanceTo(path[i-1]));
+      let prev;
+      for(let j=0;j<path.length;j++){
+        const tangent=new V().subVectors(path[Math.min(j+1,path.length-1)],path[Math.max(0,j-1)]).normalize();
+        const u=new V().crossVectors(reference,tangent).normalize();
+        const v=new V().crossVectors(tangent,u);
+        const ring=[];
+        for(let i=0;i<=5;i++){
+          const angle=(i%5)*Math.PI*2/5;
+          const p=path[j].clone().addScaledVector(u,radius*Math.cos(angle))
+            .addScaledVector(v,radius*Math.sin(angle));
+          p.ribU=(133+117*lengths[j]/lengths[lengths.length-1])/256;
+          p.ribV=(132+39*i/5)/256;
+          ring.push(p);
+          if(prev&&i)quad(prev[i-1],prev[i],p,ring[i-1],0x766a60,4);
+        }
+        prev=ring;
       }
-      for(let i=0;i<6;i++){
-        const j=(i+1)%6;
-        quad(low[i],low[j],high[j],high[i],0x996447,3);
-        tri(b,high[i],high[j],0xcc9768,3);
+      for(let i=0;i<5;i++){
+        prev[i].ribU=(244+5*Math.cos(i*Math.PI*2/5))/256;
+        prev[i].ribV=(151+5*Math.sin(i*Math.PI*2/5))/256;
       }
+      for(let i=1;i<4;i++)tri(prev[0],prev[i],prev[i+1],0xb6a598,4);
     }
     const lean=rand()<.5?-1:1;
     // Split cast slabs. Anchor the bars in the actual slope of a torn end.
@@ -301,14 +381,18 @@ const SalvoWreckage=(()=>{
         fracture(low[i],rim[i],rim[j]);
         fracture(top,cap[j],cap[i]);
       }
-      if(!upper)return;
-      const bars=rand()<.41?2:1;
+      if(!upper||(b.x1-b.x0)*(b.z1-b.z0)<.44||b.h-b.y0<.42)return;
+      // Place the steel on a single torn face. The first point is under
+      // the chipped edge, so even the short bar touches the actual slab.
+      const bars=rand()<.5?2:3;
+      const along=new V(1,0,0).applyQuaternion(rotation);
       for(let i=0;i<bars;i++){
-        const z=(i-.4)*.197;
-        const a=point(side*.26,0,z),b=point(side*.494,.018,z);
-        const c=b.clone().add(new V(side*.076,.043+rand()*.125,rand()*.115));
-        steel(a,b,.013);steel(b,c,.013);
-        steel(c,c.clone().add(new V(-side*.063,.031,rand()*.17)),.013);
+        const t=.12+.76*i/(bars-1);
+        const anchor=low[5].clone().lerp(rim[5].clone().lerp(rim[6],t),.72);
+        const lift=.041+.109*rand(),sweep=(rand()-.5)*.155,reach=.162+rand()*.13;
+        const bend=(x,y,z)=>new V(x,y,z).applyQuaternion(rotation).add(anchor);
+        steel([bend(0,0,-.083),anchor,bend(0,.011,reach*.49),
+          bend(sweep*.35,lift*.48,reach*.9),bend(sweep,lift,reach)],along,.008+.003*rand());
       }
     }
 
@@ -379,22 +463,24 @@ const SalvoWreckage=(()=>{
         previous=points;
       }
     }
-    if(town||kind!=="wood"){
-      // Both include 192 toe triangles. Ferro peaks at 978 with its bars
-      // and trim. Town uses 258 ground + 132 core + 84 timber + 308 clay.
+    if(kind!=="wood"){
+      // Old Town worst case 172 bed + 16 brace + 212 split core + 84
+      // timber + 308 clay + 164 toe. Reserve the shared 1024-triangle slot.
       if(town){
-        rock(0,0,0,.79,.417,.72,7);
+        rock(0,0,.81,.417,.74,7);
         for(let i=0;i<4;i++){
           const a=i*Math.PI/2+rand()*.64;
-          rock(.306*Math.cos(a),0,.32*Math.sin(a),.32+.2*rand(),.21+.22*rand(),.34+.12*rand(),4);
+          rock(.269*Math.cos(a),.27*Math.sin(a),.42+.16*rand(),.23+.17*rand(),.39+.14*rand(),4);
         }
-      }else rock(0,0,0,.89,.41,.85,7);
+        // Wedge beneath the lifted corner keeps the broken eaves supported.
+        rock(.228*lean,.1*(rand()-.5),.41,.466,.37,4);
+      }else rock(0,0,.89,.41,.85,7);
       for(let i=0;i<4;i++){
         const a=i*Math.PI/2+rand()*.794;
-        rock(.337*Math.cos(a),0,.31*Math.sin(a),.3+rand()*.18,.12+rand()*.161,.39,5);
+        rock(.337*Math.cos(a),.31*Math.sin(a),.3+rand()*.18,.12+rand()*.161,.39,5);
       }
       if(town){
-        oldTown(rand,lean,kind,tri,quad,fracture);
+        oldTown(rand,lean,tri,quad,fracture);
       }else if(kind==="concrete"){
         slab(-lean,false);slab(lean,true);flashing();
       }else{
@@ -436,7 +522,8 @@ const SalvoWreckage=(()=>{
     // Smaller loose aggregate rests on the same support plane all around.
     for(let i=0;i<8;i++){
       const a=(i+rand()*.93)*Math.PI/4;
-      rock(.44*Math.cos(a),0,.44*Math.sin(a),.094+rand()*.097,.036+rand()*.091,.157,4);
+      rock(.412*Math.cos(a),.412*Math.sin(a),.122+rand()*.133,.048+rand()*.114,.19,4);
+      if(i%3===0)rock(.475*Math.cos(a+.21),.475*Math.sin(a+.21),.089,.044,.124,3);
     }
     const w=b.x1-b.x0,h=b.h-b.y0,d=b.z1-b.z0;
     const size=high.sub(low),p=new V(),q=new V(),r=new V();

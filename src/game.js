@@ -616,12 +616,15 @@ const GREENS = ["#3f6230", "#4a6e35", "#365428", "#557538"];
 @@SALVO_INCLUDE:environment/rubble.js@@
 @@SALVO_INCLUDE:environment/wreckage.js@@
 @@SALVO_INCLUDE:environment/crush.js@@
+@@SALVO_INCLUDE:environment/impact.js@@
 @@SALVO_INCLUDE:environment/destruction.js@@
 let destruction=null;
 let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=null;
 @@SALVO_INCLUDE:environment/room-finish.js@@
 @@SALVO_INCLUDE:environment/counter.js@@
 @@SALVO_INCLUDE:environment/vellara-stock.js@@
+@@SALVO_INCLUDE:environment/vellara-cellar.js@@
+@@SALVO_INCLUDE:environment/vellara-tailor.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
@@ -4409,6 +4412,7 @@ function clearWorldFx(){
   for(const f of fireballs){f.t=0;f.s.visible=false;}
   for(const pool of [debris,scorches])for(const f of pool){f.t=0;f.m.visible=false;}
   fbI=dbI=scI=shake=0;
+  SalvoLanding.reset();
   COMBAT_LIGHTS.reset();
   for(const l of FIRE_LIGHTS)l.intensity=0;
   for(const t of tracers){t.t=0;t.line.visible=false;t.line.material.opacity=0;}
@@ -4941,6 +4945,14 @@ function impact(m,random=Math.random){
   } else if (m === 'wood' || m === 'paintwood') {
     nz(o, t, 0.06, 'bandpass', 900, 500, 1.1, 0.7); tn(o, t, 0.06, 380, 160, 'sine', 0.55, 0.0008); nz(o, t, 0.02, 'bandpass', 1600, 1200, 1.5, 0.4);
     if (random() < 0.5) nz(o, t + rand(0.03, 0.1), 0.02, 'bandpass', rand(1200, 2000), 1200, 2, 0.15);
+  } else if (m === 'strain') {
+    // A low bending resonance followed by short fractures across the joint.
+    tn(o,0,.28,184,74,'triangle',.28,.014);
+    nz(o,0,.22,'bandpass',622,270,3.7,.37,.008);
+    for(let i=0;i<4;i++){
+      const at=.048*i+rand(.01,.035);
+      nz(o,at,.075,'bandpass',rand(1850,3210),470,1.6,.29);
+    }
   } else if (m === 'collapse') {
     // Load-bearing seam opens, then the next fixings fail down the line.
     for(let i=0;i<4;i++){
@@ -4951,7 +4963,10 @@ function impact(m,random=Math.random){
     nz(o,0,.41,'lowpass',580,95,1.4,.71);
     tn(o,.04,.39,122,49,'sine',.38);
   } else if (m === 'land') {
-    tn(o,0,.25,114,42,'sine',.74,.003);
+    tn(o,0,.32,106,36,'sine',.66,.003);
+    tn(o,.031,.48,65,29,'sine',.29,.009);
+    nz(o,0,.078,'bandpass',2200,680,1.5,.44);
+    nz(o,.04,.62,'lowpass',455,89,1.1,.51,.01);
     nz(o,0,.45,'lowpass',1100,150,1.2,.95);
     for(let i=0;i<6;i++)
       nz(o,rand(.05,.31),rand(.04,.12),'bandpass',rand(800,2300),410,1.6,.26);
@@ -5139,7 +5154,7 @@ const SalvoCombatAudio = (() => {
         }bank.set(key,buffers);return buffers;}catch(e){stats.failed++;return null;}
       })();pending.set(key,task);return task;
     }
-    const breakage=['glass','collapse','land'];
+    const breakage=['glass','collapse','land','strain'];
     async function warm(){
       for(const s of surfaces)for(const k of ['step','impact'])await prepare(k,s);
       for(const s of breakage)await prepare('impact',s);
@@ -5878,11 +5893,12 @@ function nameOf(i) {
 }
 // everything that decides a match, so a replay can rebuild it exactly
 function mountDestruction(h){
+  SalvoLanding.reset();
   if(!floorplan.destructible)return;
   const updateDeckLights=MAPID===1 ? ferroDeckLighting(worldGroup,floorplan.rooms) :
     MAPID===0 ? vellaraDeckLighting(worldGroup) : ()=>{};
   const extras=new Map();
-  worldGroup.traverse(m=>{
+  const collect=m=>{
     const {partId,partIds}=m.userData;
     if(partId===undefined && !partIds)return;
     for(const id of partIds||[partId]){
@@ -5890,7 +5906,9 @@ function mountDestruction(h){
       extras.get(id).push(m);
     }
     m.visible=true;
-  });
+  };
+  worldGroup.traverse(collect);
+  if(MAPID===0)BRK.g.traverse(collect);
   return SalvoDestruction.create(globalThis.SALVO_RAPIER,X,scene,floorplan,h.seed,{
     cut:SalvoFractureSkin.create(worldGroup,MAPID),dust:SalvoDust.create(scene,MAPID),scatter:SalvoScatter.create(scene,MAPID),
     impulse(hit,radius){if(MAPID===0)SalvoCloth.impulse(hit,radius,3);},
@@ -5911,19 +5929,22 @@ function mountDestruction(h){
       refreshAcoustics();
       renderer.shadowMap.needsUpdate=true;
     },
-    warn(){
+    warn(cracking){
       if(STATE==="play"&&!KCAM) {
         const label=$("announce");
-        label.textContent="Ceiling falling · Move";
-        label.className="announce bad";
-        annT=.84;
+        label.textContent=cracking?"Ceiling cracking":"Ceiling falling · Move";
+        label.className=cracking?"announce hazard":"announce hazard urgent";
+        annT=1.25;
       }
+    },
+    landing(p,speed,volume,kind){
+      if(!CFG.calm&&STATE==="play"&&!document.hidden&&!KCAM)SalvoLanding.hit(p,camera.position,speed,volume,kind);
     },
     sound(point,kind){
       if(document.hidden||STATE!=="play"&&STATE!=="theater"||
          STATE==="theater"&&(TH.seekTo>=0||TH.paused))return;
       const pos=new THREE.Vector3(point.x,point.y,point.z);
-      if(kind==="land"||kind==="collapse"){
+      if(kind==="land"&&h.cascade!==1||kind==="collapse"){
         const weight=Math.max(0,1-pos.distanceTo(camera.position)/16);
         if(!CFG.calm)shake=Math.max(shake,weight*(kind==="land"?.35:.13));
       }
@@ -5935,7 +5956,7 @@ function mountDestruction(h){
 function matchHeader(spectate) {
   if (([10,11,19,20,26].includes(CFG.mode)) && CFG.map < 4) CFG.map = 4; // never a large-scale mode on a small arena
   if (CFG.mode === 13 && CFG.map >= 4) CFG.map = 0; // and never a two-on-two on a 200 m map
-  return { v: REPLAY_V, build: BUILD_ID, fracture: spectate ? undefined : SalvoRooms.fractureVersion(CFG.map), floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
+  return { v: REPLAY_V, build: BUILD_ID, cascade: !spectate&&SalvoRooms.fractureVersion(CFG.map)?1:undefined, fracture: spectate ? undefined : SalvoRooms.fractureVersion(CFG.map), floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoMissionReport=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -5979,7 +6000,10 @@ function startSim(spectate, hdr) {
   MATCH = h; AppearanceUI.start(h);tickReset();
   scriptHud([]); SZ.data.clear(); scriptZones([]); scriptProps([]); NETBOX.clear();
   resetModeVisuals();
-  const rebuild=builtMap!==MAPID || builtLayout!==floorplan.revision;
+  // Holdout reserves extra native rows before the room parts. Reusing an
+  // earlier batch would apply damage, skins and lights to the wrong IDs.
+  const rebuild=builtMap!==MAPID || builtLayout!==floorplan.revision ||
+    WORLD_BOXES.length!==X.sim_box_count();
   if (!rebuild) {
     SalvoCloth.rewind();
     BOX_STATE.d.fill(0);BOX_STATE.t.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
@@ -6003,6 +6027,7 @@ function startSim(spectate, hdr) {
   }
   destruction=mountDestruction(h);
   buildSoldiers();
+  annT=0;$("announce").style.opacity=0;
   inp.yaw = -Math.PI / 2; inp.pitch = 0; killStreak = 0;
   resetPresentationMotion();
   $("feed").innerHTML = "";
@@ -6252,6 +6277,7 @@ function updateCamera(dt) {
     const k = Math.sin(Math.PI * (1 - vmThrowT / 0.55));
     vm.position.y -= 0.22 * k; vm.position.x += 0.05 * k; vm.rotation.x -= 0.5 * k; vm.rotation.z -= 0.3 * k;
   }
+  SalvoLanding.apply(camera,dt,alive&&!CFG.calm&&STATE==="play");
   if (shake > 0 && !CFG.calm) {
     camera.position.x += (Math.random() - 0.5) * shake * 0.12; camera.position.y += (Math.random() - 0.5) * shake * 0.1;
     camera.rotation.z += (Math.random() - 0.5) * shake * 0.05; camera.rotation.x += (Math.random() - 0.5) * shake * 0.03;
@@ -9551,6 +9577,37 @@ const BRK = { g: new THREE.Group(), byBox: {} }; scene.add(BRK.g);
 const LADDER_M = new THREE.MeshStandardMaterial({ color: lin("#6d7174"), roughness: 0.5, metalness: 0.7 });
 const PIPE_M = new THREE.MeshStandardMaterial({ color: lin("#4a5052"), roughness: 0.45, metalness: 0.75 });
 SHARED_MATS.add(LADDER_M); SHARED_MATS.add(PIPE_M);
+// Vellara's arcade drainpipes remain native climb routes even after
+// demolition. Keep a footed iron riser at the climb axis and release
+// only the wall ties and roof hopper with their actual structural owners.
+function arcadeDownpipe(g,x,z,nx,nz,top){
+  if(MAPID!==0||!floorplan.destructible)return false;
+  const u=x-.2*nx,v=z-.2*nz;
+  const holds=p=>u>=p.x0&&u<=p.x1&&v>=p.z0&&v<=p.z1;
+  for(const room of floorplan.rooms.values()){
+    const wall=room.parts.find(p=>p.role==="wall"&&p.y0===0&&holds(p));
+    const roof=room.roofs.find(p=>holds(p)&&Math.abs(p.h-top)<.002);
+    if(!wall||!roof)continue;
+    const ties=new THREE.Group();
+    ties.userData.partId=wall.i;
+    const profile=[[0,0],[.11,0],[.11,.052],[.093,.067],[.087,.239],[.068,.287],[.059,.29]];
+    for(let y=.6;y<top-.09;y+=1.1){
+      profile.push([.059,y-.036],[.072,y-.031],[.072,y+.031],[.059,y+.036]);
+      const br=new THREE.Mesh(new THREE.BoxGeometry(.127,.046,.089),PIPE_M);
+      br.position.set(0,y,-.144);
+      ties.add(br);
+    }
+    profile.push([.059,top-.033],[.069,top-.031],[.069,top],[.049,top],[.049,top-.14],[0,top-.14]);
+    const pipe=new THREE.Mesh(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),14),PIPE_M);
+    pipe.position.z=-.06;pipe.castShadow=true;
+    const inlet=new THREE.Mesh(new THREE.CylinderGeometry(.12,.065,.18,12),LADDER_M);
+    inlet.position.set(0,top-.094,-.06);
+    inlet.userData.partIds=[wall.i,roof.i];
+    g.add(pipe,ties,inlet);
+    return true;
+  }
+  return false;
+}
 function rebuildProps() {
   views();
   while (BRK.g.children.length) { const c = BRK.g.children[0]; BRK.g.remove(c); disposeTree(c); }
@@ -9568,6 +9625,7 @@ function rebuildProps() {
     const o = lo + k * 6, x = F[o], z = F[o + 1], nx = F[o + 2], nz = F[o + 3], top = F[o + 4], kind = F[o + 5] | 0;
     const g = new THREE.Group(); g.position.set(x + nx * 0.06, 0, z + nz * 0.06); g.rotation.y = Math.atan2(nx, nz);
     if (kind === 1) { // drainpipe with wall brackets and a hopper at the top
+      if(arcadeDownpipe(g,x,z,nx,nz,top)){BRK.g.add(g);continue;}
       const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, top + 0.1, 10), PIPE_M); pipe.position.set(0, (top + 0.1) / 2, -0.06); pipe.castShadow = true; g.add(pipe);
       for (let y = 0.6; y < top; y += 1.1) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.1), PIPE_M); br.position.set(0, y, -0.1); g.add(br); }
       const hop = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.06, 0.18, 10), PIPE_M); hop.position.set(0, top - 0.05, -0.06); g.add(hop);
@@ -10465,7 +10523,7 @@ const SalvoCapture = (() => {
   }
   function parse(o) {
     const c=o.capture,h=o.hdr;
-    if(!h || h.fracture!==undefined || h.floorplan!==undefined || h.script!==undefined || h.params!==undefined || o.saveLog!==undefined || !c || c.v!==1 || !int(o.n,1,432000))fail();
+    if(!h || h.cascade!==undefined || h.fracture!==undefined || h.floorplan!==undefined || h.script!==undefined || h.params!==undefined || o.saveLog!==undefined || !c || c.v!==1 || !int(o.n,1,432000))fail();
     const bounds={seed:[0,4294967295],team:[1,16],diff:[0,2],lim:[1,1000],map:[0,6],mode:[0,26],time:[0,7200],rules:[0,55]};
     for(const [k,[a,b]] of Object.entries(bounds))if(!int(h[k]??(k==='rules'?0:NaN),a,b))fail();
     if(h.mode===26&&(h.map<4||h.ranked===true||c.ne!==Math.min(h.team,4)+16))fail();
@@ -10533,7 +10591,7 @@ function parseServerReplay(txt, view) {
   if (typeof txt === "string" && txt.length > SalvoCapture.MAX_FILE) throw new Error("Recording exceeds the playback size limit");
   const o = typeof txt === "string" ? JSON.parse(txt) : txt;
   const appearanceLog=o?SalvoAppearance.recording(o,o.appearanceCount):null;
-  if(o?.hdr && (o.hdr.fracture!==undefined || o.hdr.floorplan!==undefined))
+  if(o?.hdr && (o.hdr.cascade!==undefined || o.hdr.fracture!==undefined || o.hdr.floorplan!==undefined))
     throw new Error("Unexpected local layout in a server recording");
   if (!o || o.kind !== "server" || o.v !== 1 || !o.hdr || typeof o.ops !== "string" || !(o.n > 0) || !(o.opSize >= 26)) throw new Error("not a Salvo server replay");
   for (const k of ["seed", "team", "diff", "lim", "map", "mode", "time"]) if (typeof o.hdr[k] !== "number") throw new Error("replay header is damaged");
@@ -10568,6 +10626,7 @@ function unpackReplay(txt) {
   const o = JSON.parse(txt);
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
+  if(o.hdr.cascade!==undefined&&(o.hdr.cascade!==1||o.hdr.fracture===undefined))throw new Error("Unknown collapse dynamics");
   if (o.hdr.fracture!==undefined && (o.hdr.fracture!==SalvoRooms.fractureVersion(o.hdr.map)||
       o.hdr.floorplan!==SalvoRooms.revision||o.capture||o.hdr.remoteAppearance))
     throw new Error("Unknown structural replay");

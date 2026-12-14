@@ -13,22 +13,13 @@ const vellaraFurnishings=(()=>{
   // transform and combine their vertices, including any structural tag.
   function kit(){
     const turned=(points,n=9)=>new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),n);
-    const casing=new THREE.Shape();
-    casing.moveTo(.09,0);casing.lineTo(.22,0);casing.lineTo(.21,.2);
-    casing.quadraticCurveTo(.21,.285,.132,.285);
-    casing.lineTo(-.217,.266);casing.lineTo(-.217,.156);casing.lineTo(-.155,.156);
-    casing.lineTo(-.143,.205);casing.lineTo(.045,.196);
-    casing.quadraticCurveTo(.124,.19,.09,0);
     return {
       cylinder:new THREE.CylinderGeometry(1,1,1,8),
-      tube:new THREE.CylinderGeometry(1,1,1,8,1,true),
       oval:new THREE.SphereGeometry(1,8,5),
       ring:new THREE.TorusGeometry(1,.107,5,15),
       wheel:new THREE.TorusGeometry(1,.048,6,40),
       bowl:turned([[.001,0],[.053,0],[.091,.019],[.128,.047],[.124,.051],
         [.088,.025],[.039,.012],[0,.012]],16),
-      machine:new THREE.ExtrudeGeometry(casing,{depth:.078,bevelSize:.009,bevelThickness:.008,
-        bevelSegments:2,curveSegments:6})
     };
   }
 
@@ -54,9 +45,7 @@ const vellaraFurnishings=(()=>{
       vellaraStock(add,x,y,z,type,col,rand);
     }
     function spool(x,y,z,col){
-      add("fabric",stock.tube,x,y+.071,z,col,{sx:.041,sy:.107,sz:.041});
-      for(const dy of [.012,.128])post(x,y+dy,z,.047,.014,"#bf9061","y","wood");
-      post(x,y+.142,z,.017,.017,walnut,"y","wood");
+      vellaraBobbin(f,u+x,base+y,z,col);
     }
     function books(x,y,z,num){
       for(let i=0;i<num;i++){
@@ -105,6 +94,7 @@ const vellaraFurnishings=(()=>{
       }
       if(mode==="thread"){
         for(let i=-2;i<=2;i++)post(i*width*.17,-.038,.064,.013,.113,bronze,"z");
+        vellaraSwatches(f,u,base,width);
         // Open shears on a brass hook.
         for(const s of [-1,1]){
           hoop(s*.032,-.091,.101,.035,iron);
@@ -115,35 +105,7 @@ const vellaraFurnishings=(()=>{
     }
 
     function measure(){
-      // Cast iron sewing machine. The fabric bends over the actual 40 cm
-      // worktop edge and pools in folds around the presser foot.
-      block(0,.018,.216,.606,.036,.236,walnut);
-      block(0,.043,.216,.563,.017,.205,iron,"metal");
-      add("metal",stock.machine,0,.053,.165,"#242925");
-      block(0,.279,.255,.345,.009,.006,brass,"metal");
-      ball(.151,.178,.254,.034,.045,.008,brass,"metal");
-      post(.073,.369,.203,.006,.065,iron);
-      post(.073,.368,.203,.019,.044,ivory,"y","fabric");
-      post(-.181,.148,.216,.008,.18,brass);
-      block(-.179,.066,.219,.023,.012,.042,"#a4a29a","metal");
-      post(-.214,.257,.203,.021,.083,brass);
-      post(.238,.289,.207,.021,.109,bronze,"x");
-      add("metal",stock.ring,.27,.289,.207,iron,{sx:.101,sy:.101,sz:.101,ry:tau/4});
-      for(let k=0;k<3;k++)add("metal",stock.cylinder,.27,.289,.207,brass,
-        {sx:.005,sy:.199,sz:.005,rx:k*tau/6});
-      const cloth=new THREE.PlaneGeometry(.26,.61,12,8),p=cloth.attributes.position;
-      const gains=cloth.userData.hearthLight=new Float32Array(p.count);
-      for(let i=0;i<p.count;i++){
-        const x=p.getX(i),t=.305-p.getY(i),wave=Math.sin(62*x+1.42*t);
-        const drop=Math.max(0,t-.24);
-        p.setXYZ(i,x-.181-.11*drop,.059-drop+.003*wave,.176+Math.min(.24,t)+drop*(.055+.04*wave));
-        gains[i]=.92+.16*wave;
-      }
-      cloth.computeVertexNormals();
-      add("fabric",cloth,0,0,0,linen);
-      for(let j=0;j<3;j++)spool(.459+.127*j,0,.231+.038*rand(),choose(bobbins));
-      for(let j=0;j<4;j++)block(-.612,.021+j*.04,.217,.391-.018*j,.04,.236,
-        j===1?choose(bobbins):ivory,"fabric");
+      vellaraTailor(f,u,base,rand);
     }
 
     function food(x,bread){
@@ -298,41 +260,148 @@ const vellaraFurnishings=(()=>{
     }
 
     function clock(size,level){
-      // Both wheel rims sit on visible bearings. Equal tooth pitch keeps the
-      // two gears in mesh across the different tower return widths.
-      const s=size/1.43;
-      const strut=(x,y,z,w,h,d,c,m)=>block(x*s,y*s,z,w*s,h*s,d,c,m);
+      const s=size/1.43, axis=.61, high=level===2;
+      const steel="#333431",oil="#211f1b",edge="#b69668",verdigris="#536253",cast="#745338";
+      const strut=(x,y,z,w,h,d,c,m="metal",a=0)=>block(x*s,y*s,z,w*s,h*s,d,c,m,a);
+      const bolt=(x,y,z,r,c=steel)=>post(x*s,y*s,z,r*s,.009,c,"z");
+      // Cache turned profiles in wall coordinates. The wall can contract
+      // in width and height but the available depth is fixed at 180 mm.
+      function lathe(key,x,y,z,profile,c,segments=20){
+        const g=stock[key]??=new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),segments);
+        add("metal",g,x*s,y*s,z,c,{sx:s,sy:1,sz:s,rx:tau/4});
+      }
+      const bush=(x,y,z,r,c)=>post(x*s,y*s,z,r*s,.014,c,"z");
       for(const k of [-1,1]){
-        strut(k*.602,.63,.037,.083,1.25,.071,walnut);
-        strut(0,.63+k*.539,.061,1.41,.098,.107,oak);
-        for(const t of [-1,1])post(k*.602*s,(.63+t*.539)*s,.122,.019,.018,brass,"z");
-      }
-      function wheel(x,y,n,phase,tint){
-        const r=.00775*n,z=.125;
-        strut(x,.63,.056,.086,1.05,.061,iron,"metal");
-        strut(x,y,.091,.153,.138,.049,bronze,"metal");
-        post(x*s,y*s,.107,.05*s,.106,brass,"z");
-        post(x*s,y*s,.158,.026*s,.043,iron,"z");
-        hoop(x*s,y*s,z,r*s,tint,"wheel");
-        for(let i=0;i<n;i++){
-          const a=(i+phase)*tau/n,dx=Math.cos(a),dy=Math.sin(a);
-          const radius=r+.016;
-          block((x+dx*radius)*s,(y+dy*radius)*s,z,.035*s,.024*s,.039,tint,"metal",a);
-        }
-        for(let k=0;k<6;k++){
-          const a=(k+phase)*tau/6;
-          diagonal(x*s,y*s,(x+r*Math.cos(a))*s,(y+r*Math.sin(a))*s,z,.025*s,tint);
+        strut(k*.608,.63,.033,.083,1.25,.063,"#936843","valeTimber");
+        strut(0,.63+k*.539,.057,1.41,.097,.106,"#a97a50","valeTimber");
+        strut(0,.63+k*.486,.064,1.37,.011,.102,steel);
+        for(const t of [-1,1]){
+          const x=k*.608,y=.63+t*.539;
+          strut(x,y,.114,.054,.147,.008,"#49453c");
+          bush(x,y,.122,.023,oil);
+          bolt(x,y,.132,.015,edge);
+          strut(x,y,.137,.021,.003,.002,oil,"metal",k*t*.72);
         }
       }
-      wheel(-.218,.613,44,0,level===1?bronze:brass);
-      wheel(.325,.613,20,.5,level===1?brass:bronze);
-      // Pulley and suspended counterweight, bracketed off the top bearer.
-      post(.502*s,.973*s,.072,.017,.144,iron,"z");
-      hoop(.502*s,.973*s,.112,.071*s,bronze);
-      post(.573*s,.659*s,.122,.005,.624*s,walnut);
-      post(.573*s,.275*s,.122,.045,.178*s,bronze);
-      post(.573*s,.364*s,.122,.051,.02,brass);
-      post(.573*s,.189*s,.122,.051,.02,brass);
+      // Sample involute flanks from the base circle through the pitch
+      // point to the tip. Leave backlash and a deeper root for the mate.
+      const modulePitch=.0165;
+      function rim(n){
+        const key="clockRim"+n;
+        if(stock[key])return stock[key];
+        const pitch=n*modulePitch/2,step=tau/n,pressure=tau/18;
+        const root=pitch-1.23*modulePitch,tip=pitch+modulePitch;
+        const base=pitch*Math.cos(pressure),inner=root-(n>30?.035:.022);
+        const involute=a=>Math.tan(a)-a;
+        const half=r=>.235*step+involute(pressure)-involute(Math.acos(Math.min(1,base/r)));
+        const foot=Math.max(base,root+.003),flank=[
+          [half(foot)+.053*step,root],[half(foot),foot],
+          [half(pitch),pitch],[half(tip),tip]
+        ];
+        const profile=flank.map(([a,r])=>[-a,r]).concat(flank.reverse());
+        const pos=[],rgb=[],indices=[],count=n*profile.length;
+        // Separate normal seams at the chamfers. Oil collects on the
+        // inner lip and at the roots, with polish on working tooth tips.
+        const sections=[
+          [inner,-.018,.38],[0,-.018,.48],[0,.014,.71],
+          [-.002,.017,1.27],[inner+.005,.017,.82],
+          [inner+.002,.016,.43],[inner,.013,.98],[inner,-.018,.35]
+        ];
+        for(let band=0;band<sections.length-1;band++){
+          const start=pos.length/3;
+          for(let i=0;i<count;i++){
+            const [da,r]=profile[i%profile.length],a=da+Math.floor(i/profile.length)*step;
+            const wear=(r-root)/(tip-root),ca=Math.cos(a),sa=Math.sin(a);
+            const patina=Math.max(0,.55*Math.sin(9*a)+.37*Math.cos(21*a)+.25*Math.sin(83*a));
+            for(const k of [band,band+1]){
+              const [radius,z,light]=sections[k],outer=radius<=0;
+              const rho=outer?r+radius:radius;
+              const age=patina*(outer?.53*(1-wear):.82);
+              const v=light*(outer?.64+.64*wear:1)*(.91+.09*Math.sin(197*a));
+              pos.push(rho*ca,rho*sa,z);
+              rgb.push(v*(1-.76*age),v*(1-.24*age),v*(1+.66*age));
+            }
+            const p=start+i*2,q=start+((i+1)%count)*2;
+            indices.push(p,q,q+1,p,q+1,p+1);
+          }
+        }
+        const g=new THREE.BufferGeometry();
+        g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+        g.setIndex(indices);
+        g.computeVertexNormals();
+        g.userData.roomRadiance=new Float32Array(rgb);
+        return stock[key]=g;
+      }
+      const main=high?40:44,pinion=high?24:20;
+      const left=-.214,right=left+(main+pinion)*modulePitch/2;
+      function wheel(x,n,phase,tint,large){
+        const r=n*modulePitch/2,reach=r-(large?.054:.041);
+        const z=.12;
+        strut(x,.63,.037,.081,1.04,.058,steel);
+        strut(x,axis,.073,.166,.165,.037,"#45443e");
+        for(const k of [-1,1]){
+          strut(x,axis+k*.438,.068,.131,.095,.042,cast);
+          bolt(x,axis+k*.438,.092,.018,steel);
+        }
+        // Only the main arbor carries a deep, cable-wound drum.
+        if(large){
+          lathe("clockDrum",x,axis,.065,[[.064,-.031],[.177,-.031],[.18,-.026],
+            [.18,-.021],[.157,-.018],[.157,.016],[.18,.019],[.18,.025],[.176,.028],[.061,.028]],cast,36);
+          for(let i=0;i<6;i++)
+            lathe("clockWinding",x,axis,.048+i*.006,[[.157,-.003],[.163,-.002],[.163,.001],[.157,.003]],i%2?oil:"#41392f",36);
+        }
+        add("metal",rim(n),x*s,axis*s,z,tint,{sx:s,sy:s,sz:1,rz:phase*tau/n});
+        const arms=large?high?8:6:5;
+        for(let i=0;i<arms;i++){
+          const a=(i+.18+phase)*tau/arms,dx=Math.cos(a),dy=Math.sin(a);
+          const rib=(p,w,h,d,depth,col)=>strut(x+dx*p,axis+dy*p,depth,w,h,d,col,"metal",a);
+          rib(reach/2,reach+.005,large?.033:.025,.023,z,tint);
+          rib(reach/2,reach-.01,.009,.006,z+.013,edge);
+          rib(reach-.008,.021,large?.056:.036,.028,z,cast);
+          bolt(x+dx*(reach-.009),axis+dy*(reach-.009),z+.016,large?.009:.006,steel);
+        }
+        post(x*s,axis*s,.107,.038*s,.11,oil,"z");
+        lathe("clockBearing",x,axis,.114,[[.032,-.018],[.06,-.018],[.069,-.011],
+          [.069,.021],[.065,.026],[.057,.026],[.055,.03],[.042,.03],[.042,.02],[.032,.02]],tint,28);
+        bush(x,axis,.14,.041,oil);
+        bush(x,axis,.151,.029,edge);
+        bush(x,axis,.163,.021,steel);
+        bolt(x,axis,.173,.012,cast);
+        for(let i=0;i<6;i++){
+          const a=i*tau/6;
+          bolt(x+.05*Math.cos(a),axis+.05*Math.sin(a),.146,.006,oil);
+        }
+      }
+      wheel(left,main,0,high?"#b28a53":"#a0764a",true);
+      wheel(right,pinion,.5,high?"#805f42":"#b58e58",false);
+      // Braced front bearing and a short winding crank on the pinion.
+      strut(left,.366,.155,.04,.485,.02,steel);
+      strut(left,.163,.141,.128,.047,.05,verdigris);
+      for(const k of [-1,1])bolt(left+.046*k,.163,.17,.012,cast);
+      strut(right+.043,axis-.074,.164,.175,.018,.012,"#644d38","metal",-tau/6);
+      bolt(right+.086,axis-.148,.174,.017,oil);
+      // The return line leaves the sheave tangentially and terminates
+      // at the weight eye. Collars break up the mass of the turned weight.
+      const px=.491,py=.978,cx=px+.081,cy=high?.421:.286;
+      strut(px,1.045,.064,.048,.214,.039,steel);
+      post(px*s,py*s,.099,.025*s,.103,oil,"z");
+      lathe("clockSheave",px,py,.119,[[.018,-.015],[.08,-.015],[.086,-.012],[.086,-.006],
+        [.076,-.003],[.076,.003],[.086,.006],[.086,.012],[.08,.015],[.018,.015]],cast,24);
+      bolt(px,py,.152,.014,edge);
+      const cable=(x,lo)=>post(x*s,(lo+py)*s/2,.119,.004,(py-lo)*s,"#413324");
+      cable(cx,cy+.132);
+      cable(px-.081,axis+(pinion*modulePitch/2-.029));
+      hoop(cx*s,(cy+.118)*s,.119,.018*s,steel);
+      const weight=stock.clockWeight??=new THREE.LatheGeometry([
+        [0,-.104],[.038,-.104],[.047,-.095],[.047,-.082],[.043,-.077],[.043,.074],
+        [.048,.08],[.048,.094],[.027,.102],[.01,.108],[0,.108]
+      ].map(p=>new THREE.Vector2(...p)),20);
+      add("metal",weight,cx*s,cy*s,.119,"#846443",{sx:s,sy:s,sz:s});
+      for(const k of [-1,1]){
+        post(cx*s,(cy+k*.077)*s,.119,.047*s,.008*s,edge);
+        post(cx*s,(cy+k*.064)*s,.119,.044*s,.005*s,oil);
+      }
+      post(cx*s,cy*s,.119,.044*s,.032*s,verdigris);
     }
     return {shelves,counter,clock};
   }
@@ -603,10 +672,12 @@ const vellaraFurnishings=(()=>{
           if(n<1)return;
           const width=Math.min(w,accent?1.024:ground==="wine"?2.08:1.52);
           fittings(f,u,floor+bottom,rand).shelves(width,mode,n);
+          if(work==="wine")vellaraCellar.casework(f,u,floor+bottom,width,mode,step,n);
         });
       }
       place(primary,false);
       if(work!=="clock"&&room.box.w*room.box.d>=36)place(secondary,true);
+      if(work==="wine")vellaraCellar.dress(room,storey,bays,primary,secondary,p);
       rafters(room,storey,tint);
     }
   };

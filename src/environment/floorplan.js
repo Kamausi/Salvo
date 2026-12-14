@@ -353,6 +353,7 @@ const SalvoRooms = (() => {
     const count=X.sim_box_count(), base=X.sim_boxes()>>>2;
     const f=new Float32Array(X.memory.buffer), kinds=new Int32Array(f.buffer);
     const destructible=h.fracture!==undefined;
+    if(h.cascade!==undefined&&(!destructible||h.cascade!==1))throw Error("Unknown structural dynamics");
     if(destructible && h.fracture!==fractureVersion(h.map))throw Error("Unknown structural layout");
     let required=count,nextPane=capacity;
     // Physics stores six floats and an int, while sim_boxes exposes seven
@@ -396,6 +397,7 @@ const SalvoRooms = (() => {
       }
     }
     layout.destructible=destructible;
+    if(destructible&&h.cascade===1)layout.cascade=1;
     layout.revision=destructible?revision+"-fracture"+h.fracture:revision;
     return layout;
   }

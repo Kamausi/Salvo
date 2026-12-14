@@ -126,6 +126,10 @@ const states={present:'In source',partial:'Partial',open:'Open',unsupported:'Uns
 const keys=Object.keys(maps);
 let key,showArt=false;
 const reports=Object.fromEntries(keys.map(k=>[k,{capture:maps[k].sha,notes:'',checks:gates.map(()=> 'Unreviewed')}]));
+for(const k of keys){
+  const {phases,build,hz,fixture}=maps[k];
+  if(phases)reports[k].collapse={phases,build,hz,fixture};
+}
 const element=(tag,text='',cls='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node;};
 for(const k of keys)$('location').add(new Option(maps[k].name,k));
 for(const c of categories)$('category').add(new Option(c.name,c.name));
@@ -167,14 +171,18 @@ function selectMap(k){
   for(const field of ['evidence','walk','damage'])$(field).textContent=m[field];
   $('proof').hidden=!m.phases;
   if(m.phases){
-    const [,release,fall,,settled,reset]=m.phases;
+    const [,release,fall,impact,settled,reset]=m.phases;
     $('fall').src=images[m.fall];$('settled').src=images[m.settled];
     $('run').textContent='Build '+m.build.slice(0,10);
     $('released').textContent='Tick '+fall.tick+' · '+fall.active+' moving';
     $('rest').textContent='Tick '+settled.tick+' · '+settled.cover+' solid piles';
-    $('sample').textContent='Scripted support loss at player height. Three angles, six phases. '+
-      release.detached+' sections lost support. '+settled.active+' heavy pieces remained in motion at settlement. '+
-      reset.cover+' piles remained after reset.';
+    const releaseNote=release.pending===undefined?'Release queue unavailable in this recording. ':
+      release.pending+' still awaited release. At tick '+fall.tick+', '+fall.pending+' remained queued. ';
+    $('sample').textContent='Scripted support loss at player height. Three angles, six phases at '+m.hz+' Hz. '+
+      'By tick '+release.tick+', '+release.detached+' sections had lost support. '+releaseNote+
+      'By tick '+impact.tick+', '+impact.impacts+' impacts had registered. '+
+      'Reset returned to tick '+reset.tick+' with '+reset.cover+' piles'+
+      (reset.pending===undefined?'':' and '+reset.pending+' queued sections')+'.';
   }
   $('notes').value=r.notes;
   $('protocol').replaceChildren();

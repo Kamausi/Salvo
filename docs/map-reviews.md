@@ -16,8 +16,8 @@ Counts refer to permanent in-bounds buildings and street doors. **Survey** means
 
 | Location and game frame | Current evidence | Target and required walk | Structural review still open |
 | --- | --- | --- | --- |
-| [Vellara Old Town](visual-targets/frames/vellara.webp) | 22 buildings, 42 doors, 22 upper floors, 22 breakable panes, furnished shops, simulated linen, baked probes, local floor lighting and rain shelter | Coast 1. Circle the fountain canopy, follow the shaded arcade, inspect the market baskets and Well Street pitcher, then check upstairs light and both tower views. | Market Street shop 16 with 14 as control. Check the counter, lamp pools, window, laundry anchors and new cover. Repeat on an arcade bay and tower stair. |
-| [Ferro Yard](visual-targets/frames/ferro.webp) | 8 buildings, 16 doors, 8 upper floors, 60 glazed openings, furnished offices, moving cloth, baked probes and local structural damage | Coast 2. Dispatch clock to desk, records landing, transfer deck and both sides of the dock shutters. Check rust, rain and the rear walls. | Workshop 10 with 11 as control, then a shed deck and three-storey office. Inspect independent roof sections and attached fixtures. |
+| [Vellara Old Town](visual-targets/frames/vellara.webp) | 22 buildings, 42 doors, 22 upper floors, 22 breakable panes, furnished shops, simulated linen, baked probes, local floor lighting and staged structural failure | Coast 1. Circle the fountain canopy, follow the shaded arcade, inspect the market baskets, wine shop and Well Street pitcher. Check the tailor’s table, both tower views and the copper dome from two streets. | Market Street shop 16 with 14 as control. Check the cabinet backing, lamp pools, window, laundry anchors and new cover. Repeat on an arcade bay and tower stair. |
+| [Ferro Yard](visual-targets/frames/ferro.webp) | 8 buildings, 16 doors, 8 upper floors, 60 glazed openings, furnished offices, moving cloth, baked probes and local structural damage | Coast 2. Dispatch clock to desk, records landing, transfer deck and both sides of the dock shutters. Check rust, rain and the rear walls. | Workshop 10 with 11 as control, then a shed deck and three-storey office. Inspect the roof sequence, folded siding and bent steel on concrete piles. |
 | [Kessa Ridge](visual-targets/frames/kessa.webp) | Survey of 10 buildings and 20 doors | Coast 3. Lodge, gate, slope and rear cabin. Separate warm glazing from snow, split timber and dense firs. | Lodge eave. Check snow cap and exposed timber ends. |
 | [Harra Wells](visual-targets/frames/harra.webp) | Survey of 18 buildings and 32 doors | Coast 4. Follow striped shade cloth through palms and produce stalls to a mud-walled courtyard. Check the shaded return path. | Market awning. Check cloth anchors and stall clearance. |
 | [Kestrel Valley](visual-targets/frames/kestrel.webp) | Survey of 23 buildings and 46 doors | Inland 1. Chapel, vine-covered street, farm track, barn and field edge. Preserve limewash detail in sunlight. | Barn bay. Check panel thickness and attached vines. |
@@ -43,14 +43,15 @@ Use each district’s own materials and architecture as the reference for its da
 
 | District | Art targets and camera positions | Recorded evidence |
 | --- | --- | --- |
-| Vellara Old Town | [Street and room study](visual-targets/vellara-study.png) · [Camera positions](visual-targets/vellara-views.json) · [Collapse target](visual-targets/vellara-collapse.png) | [Market Street log](visual-targets/vellara-collapse.json) · [Fall](visual-targets/frames/vellara-fall.webp) · [Settled cover](visual-targets/frames/vellara-settled.webp) |
+| Vellara Old Town | [Street and room study](visual-targets/vellara-study.png) · [Skyline and shop study](visual-targets/vellara-horizon.png) · [Camera positions](visual-targets/vellara-views.json) · [Collapse target](visual-targets/vellara-collapse.png) | [Market Street log](visual-targets/vellara-collapse.json) · [Fall](visual-targets/frames/vellara-fall.webp) · [Settled cover](visual-targets/frames/vellara-settled.webp) |
 | Ferro Yard | [Yard and workshop study](visual-targets/ferro-study.png) · [Camera positions](visual-targets/ferro-views.json) · [Collapse target](visual-targets/ferro-collapse.png) | [Workshop log](visual-targets/ferro-collapse.json) · [Fall](visual-targets/frames/ferro-fall.webp) · [Settled cover](visual-targets/frames/ferro-settled.webp) |
 
 1. Capture **front, side and reverse** at player height for **intact, release, fall, impact, settled and reset**. Require 18 matched frames per case on the same simulation ticks. Add a sheltered interior and an accessible upper view wherever available. Record one uninterrupted gameplay clip with audio.
 2. Check partial damage before full support loss. Require zero airborne disconnected pieces after settling, zero detached trim left hanging and zero damage to the untouched control building. Verify broken edges show the right material, thickness and texture scale. Reject generic block fragments, stale shadows, ghost glass or persistent dust.
 3. Compare exposed contact with shelter under an intact floor. Verify impact timing, directional sound, settling, traversable gaps and real obstruction by remaining cover. Clear the pile and retest movement. Require matching event digests across repeated input runs and zero residual debris after restart.
+4. Compare fixture strain, the first landing and the last settling sounds with [the captured event ticks](visual-targets/README.md#record-a-structural-review). Reject a second removal of the same visual owner, audible cracks during a seek, remaining camera motion after a restart or camera compression with reduced motion enabled.
 
-The [scripted scenarios](../tools/check_collapse.js) remove ground-level wall supports and sample release, fall, impact and settlement at ticks 5, 26, 45 and 378. Each run also records the intact building and a restart. Inspect the PNGs and the `collapse` records in each run’s `environments.json`.
+The [scripted scenarios](../tools/check_collapse.js) remove ground-level wall supports and sample release, fall, impact and settlement at ticks 5, 26, 45 and 378. For these two cases the release queue must contain supported-looking, still solid pieces at tick 5 and be empty from tick 26 onward. Each run also records the intact building and a restart. Inspect the PNGs and the `collapse` records in each run’s `environments.json`.
 
 - **Old Town.** West Market Street shop 16 loses support. West Little Square house 14 must remain intact. Inspect lime plaster, curved roof tiles, timber edges, glass, hanging fabrics and the loss of fixture light on entry tiles. Repeat manually in rain and check that an intact upper floor shelters the room below. Static probes stay baked.
 - **Ferro Yard.** West dock workshop 10 loses support. Workshop 11 must remain intact. Inspect folds in metal siding, ground deposits, deck illumination and the shadow change as the roof opens.
@@ -84,7 +85,8 @@ do
   python3 tools/test_environments.py index.html --map "$district" --tier 3 --collapse --out "/tmp/$district-collapse"
   python3 tools/collapse_review.py "/tmp/$district-collapse" "/tmp/$district-collapse.html"
 done
-python3 tools/test_debris_feedback.py index.html --out /tmp/ferro-feedback
+python3 tools/test_debris_feedback.py index.html --map ferro --out /tmp/ferro-feedback
+python3 tools/test_debris_feedback.py index.html --map vellara --out /tmp/vellara-feedback
 python3 tools/test_sublevel_environment.py --width 1920 --fov 60 --play --out /tmp/sublevel
 (
   cd modes/pier-07

@@ -21,8 +21,62 @@ from district_review import load_run, vector, webp
 from visual_review import DOCS, KEYS, ROOT, digest
 
 
-PHASES = ('intact', 'release', 'fall', 'impact', 'settled', 'reset')
+# The six shared samples in tools/check_collapse.js. Reset starts a fresh
+# simulation. A queue count measures structural parts, including the roof.
+SAMPLES = dict(intact=0, release=5, fall=26, impact=45, settled=378, reset=0)
+PHASES = tuple(SAMPLES)
 TICK_RATE = 60
+
+
+def validate_phases(rows, fixture=None):
+    """Apply the same timeline checks to raw captures and published ledgers."""
+    if tuple(row['phase'] for row in rows) != PHASES:
+        raise ValueError('Missing or reordered collapse phases')
+    # Pre-cascade recordings have no queue counter. Never report those as
+    # a measured zero or accept a sequence spliced from both versions.
+    staged = any('pending' in row for row in rows)
+    # A damaged sample always includes every directly removed ground support.
+    # Only old captures may lack the list of IDs used to trigger the test.
+    direct = 1
+    if staged or fixture is not None:
+        supports = fixture.get('supports') if isinstance(fixture, dict) else None
+        if (not isinstance(supports, list) or not supports or
+                any(type(i) is not int or i < 0 for i in supports) or
+                len(set(supports)) != len(supports)):
+            raise ValueError('Expected distinct ground support IDs')
+        direct = len(supports)
+    counters = ['tick', 'breaks', 'detached', 'impacts', 'cover', 'active', 'chips']
+    if staged:
+        counters.append('pending')
+    for i, row in enumerate(rows):
+        phase = row['phase']
+        if any(type(row.get(k)) is not int or row[k] < 0 for k in counters):
+            raise ValueError('Invalid counters for ' + phase)
+        if row['tick'] != SAMPLES[phase]:
+            raise ValueError('Unexpected simulation tick for ' + phase)
+        if phase in ('intact', 'reset'):
+            if any(row[k] for k in counters):
+                raise ValueError('Expected an undamaged building at ' + phase)
+            continue
+        if any(row[k] < rows[i-1][k] for k in ('breaks', 'detached', 'impacts')):
+            raise ValueError('Cumulative count regressed at ' + phase)
+        if staged and (row['pending'] > row['detached'] or
+                       (row['pending'] > 0) != (phase == 'release')):
+            raise ValueError('Incorrect structural release queue at ' + phase)
+        # Each unsupported section contributes one break only when released.
+        # Other direct breaks can accumulate during a collapse, never vanish.
+        released = row['detached'] - row.get('pending', 0)
+        if row['breaks'] < direct + released:
+            raise ValueError('Missing support or released section at ' + phase)
+        direct = row['breaks'] - released
+
+    _, release, fall, impact, settled, _ = rows
+    if not release['breaks'] or not release['detached']:
+        raise ValueError('Missing support failure at release')
+    if not fall['active'] or not impact['impacts']:
+        raise ValueError('Missing falling debris or impact')
+    if settled['active'] or settled['chips'] or not settled['cover']:
+        raise ValueError('Unsettled debris or missing solid cover')
 
 
 def statistics(collapse):
@@ -31,17 +85,14 @@ def statistics(collapse):
     for phase in PHASES:
         s = collapse[phase]
         row = {k: s[k] for k in ('tick', 'breaks', 'detached', 'impacts', 'cover')}
+        if 'pending' in s:
+            row['pending'] = s['pending']
         row.update(active=s['rubble']['active'], chips=s['chips']['active'])
-        if any(type(v) is not int or v < 0 for v in row.values()):
-            raise ValueError('Invalid counters for ' + phase)
-        if phase in ('intact', 'reset'):
-            if any(row.values()):
-                raise ValueError('Expected an undamaged building at ' + phase)
-        elif row['tick'] <= result[-1]['tick']:
-            raise ValueError('Out-of-order collapse ticks at ' + phase)
-        if phase == 'settled' and (row['active'] or row['chips'] or not row['impacts']):
-            raise ValueError('Missing impact or unsettled debris')
         result.append(dict(phase=phase, **row))
+    fixture = collapse['intact'].get('evidence')
+    if any(collapse[p].get('evidence') != fixture for p in PHASES):
+        raise ValueError('Building or component IDs changed between collapse samples')
+    validate_phases(result, fixture)
     return result
 
 
@@ -54,6 +105,7 @@ def read_capture(directory):
     if not isinstance(level['name'], str) or not level['name'].strip():
         raise ValueError('Missing district name')
     phases = statistics(level['collapse'])
+    fixture = level['collapse']['intact'].get('evidence')
     groups, labels, cells = {}, [], []
     prefix = str(level['id']) + '-' + key + '-'
     for v in level['views']:
@@ -91,7 +143,7 @@ def read_capture(directory):
         for frame in ordered:
             frame['src'] = webp(directory / frame['path'])
         cameras.append(dict(name=angle.replace('-', ' ').title() or 'Main', frames=ordered))
-    return dict(run, key=key, cameras=cameras, phases=phases, hz=TICK_RATE)
+    return dict(run, key=key, cameras=cameras, phases=phases, hz=TICK_RATE, fixture=fixture)
 
 
 def target(path, split):
@@ -116,6 +168,8 @@ def record(run):
     if run['board']['path'] != key+'-collapse.png':
         raise ValueError('Publish with the district target')
     log = {k:run[k] for k in ('key','build','weather','tier','hz','phases')}
+    if run.get('fixture') is not None:
+        log['fixture'] = run['fixture']
     log['target'] = run['board']['sha256']
     log['cameras'] = {}
     for camera in run['cameras']:
@@ -196,7 +250,7 @@ figcaption .controls button{font-size:12px;padding:5px 12px;min-height:32px}
 .photo img{display:block;width:100%;height:auto}
 #crop{display:block;overflow:hidden;position:relative}
 #board{position:absolute;left:0}
-dl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:18px 0}
+dl{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;margin:18px 0}
 dl div{border-left:1px solid var(--line);padding-left:clamp(10px,1.5vw,28px)}
 dl div:first-child{border:none;padding-left:0}
 dd{margin:4px 0 0;font:800 clamp(23px,2.15vw,35px)/1.1 Display,sans-serif;font-variant-numeric:tabular-nums}
@@ -211,18 +265,23 @@ footer{margin-top:19px;border-top:1px solid var(--line);padding-top:14px;gap:8px
 details{margin-top:12px;font-size:12px}
 summary{width:fit-content;cursor:pointer}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+@media(max-width:1120px){
+ dl{grid-template-columns:repeat(4,minmax(0,1fr))}
+ dl div:nth-child(5){border:0;padding:0}
+}
 @media(max-width:800px){
  .stage{grid-template-columns:minmax(0,1fr)}
  .title{margin:14px 0 8px}
  .title p{font-size:13px}
- dl,nav{grid-template-columns:repeat(3,minmax(0,1fr))}
- dl div:nth-child(4){border:0;padding:0}
+ nav{grid-template-columns:repeat(3,minmax(0,1fr))}
  dt{font-size:10px;letter-spacing:.04em}
  .keys{display:none}
  .group{gap:9px}
  .controls button{padding:7px 10px}
 }
 @media(max-width:550px){
+ dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ dl div:nth-child(odd){border:0;padding:0}
  header{gap:10px}
  header .controls,.title .group{width:100%}
  header .controls button,.title .controls button{flex:1}
@@ -268,12 +327,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 </section>
 <dl aria-label="In-engine simulation statistics">
  <div><dt id="tick"></dt><dd id="time"></dd></div>
- <div><dt>Detached parts</dt><dd id="detached"></dd></div>
+ <div><dt>Broken parts</dt><dd id="breaks"></dd></div>
+ <div><dt>Lost support</dt><dd id="detached"></dd></div>
+ <div><dt>Awaiting release</dt><dd id="pending"></dd></div>
  <div><dt>Active rubble</dt><dd id="active"></dd></div>
  <div><dt>Active chips</dt><dd id="chips"></dd></div>
  <div><dt>Impacts</dt><dd id="impacts"></dd></div>
  <div><dt>Cover piles</dt><dd id="cover"></dd></div>
 </dl>
+<p class="sub" id="queue"></p>
 <nav aria-label="In-engine phases"></nav>
 <footer>
  <span id="build"></span>
@@ -289,6 +351,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
 const $=s=>document.querySelector(s);
 const run=JSON.parse($('#data').textContent);
 const {cameras,phases,board}=run;
+$('#queue').textContent=phases[1].pending===undefined?
+  'This earlier recording has no release queue data.':
+  'Lost support counts all affected sections so far. Those awaiting release still have collision and remain visible.';
 const stage=$('.stage'), nav=$('nav'), picture=$('#frame'), crop=$('#crop');
 const modes=[...$('#layout').children], targets=[...$('#targets').children];
 let phase=0, angle=0, art=0;
@@ -346,14 +411,15 @@ function render(){
   $('#phase').textContent=' / '+frame.label;
   $('#tick').textContent='Sim tick '+s.tick;
   $('#time').textContent=(s.tick/run.hz).toFixed(2)+' s';
-  for(const k of ['detached','active','chips','impacts','cover'])$('#'+k).textContent=s[k];
+  for(const k of ['breaks','detached','pending','active','chips','impacts','cover'])$('#'+k).textContent=s[k]??'—';
   $('#camera').textContent='Eye '+frame.eye+' m · '+frame.fov+'° FOV';
   picture.src=frame.src;
   picture.alt=run.name+' · '+view.name+' · '+frame.label+' · in-engine capture';
   picture.title=frame.path;
   $('#build').textContent='Tier '+run.tier+' · '+frame.width+' × '+frame.height+' · '+run.hz+' Hz simulation · Build '+run.build.slice(0,12);
   $('#sources').textContent=[
-    frame.path+' · '+frame.calls+' draw calls · '+s.breaks+' broken parts',
+    frame.path+' · '+frame.calls+' draw calls',
+    ...(run.fixture?['Structural IDs   '+JSON.stringify(run.fixture)]:[]),
     'Build   '+run.build,board.path+'   '+board.sha256,
     ...cameras.flatMap(c=>c.frames.map(v=>v.path+'   '+v.sha256))
   ].join('\n');

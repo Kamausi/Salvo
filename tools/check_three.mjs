@@ -30,7 +30,7 @@ function verify(title,T,classicMode){
     expect(chunks.shadowmap_pars_fragment.includes('uniform sampler2D directionalShadowMap')&&
       !chunks.shadowmap_pars_fragment.includes('sampler2DShadow directionalShadowMap'),
       'airlight PCF depth sampler');
-    for(const hook of ['normal_fragment_maps','fog_fragment','aomap_fragment','lights_physical_pars_fragment'])
+    for(const hook of ['normal_fragment_maps','fog_fragment','aomap_fragment','lights_fragment_end','lights_physical_pars_fragment'])
       expect(fragment.includes('#include <'+hook+'>'),hook);
   }else{
     expect(T.REVISION===revision,'Sublevel floor reflection revision guard');

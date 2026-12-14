@@ -451,27 +451,30 @@ function rivieraPanel(f,u,y,out,w,h,x0,y0,dx,dy,scallop=false){
   const p=new THREE.PlaneGeometry(w,h,scallop?60:1,1),v=p.attributes.position,uv=p.attributes.uv;
   for(let k=0;k<uv.count;k++){
     const a=uv.getX(k),b=uv.getY(k);
-    if(!b&&scallop)v.setY(k,v.getY(k)-.057*Math.abs(Math.sin(a*10*Math.PI)));
+    if(!b&&scallop)v.setY(k,v.getY(k)-.031*Math.abs(Math.sin(a*10*Math.PI)));
     uv.setXY(k,(x0+Math.sign(dx)*2+a*(dx-Math.sign(dx)*4))/1024,1-(y0+2+(1-b)*(dy-4))/1024);
   }
   fput("rivieraGlass",p,f,u,y,out,"#ffffff");
 }
 function rivieraShade(f,u,y,w,id){
-  const d=.82,angle=.31,front=.068+d*Math.cos(angle),edge=y-d*Math.sin(angle);
+  // Vellara shop hoods. The cloth starts clear of the string moulding.
+  // Keep the lowest scallop within .19 m of the roller, even on a flat
+  // view across the square where perspective cannot lift it off the sign.
+  const rear=.128,d=.716,angle=.112,front=rear+d*Math.cos(angle),edge=y-d*Math.sin(angle);
   // Map the same canvas stripes to both faces, including the exposed lining.
   const cover=new THREE.BoxGeometry(w,.028,d),uv=cover.attributes.uv,v=cover.attributes.position;
   for(let i=0;i<uv.count;i++){
     uv.setXY(i,(256*id+128+252*v.getX(i)/w)/1024,1-(992+58*v.getZ(i)/d)/1024);
   }
-  fput("rivieraGlass",cover,f,u,(edge+y)*.5,(front+.068)*.5,"#ffffff",{rx:angle});
-  rivieraPanel(f,u,edge-.048,front+.011,w,.168,id*256,960,256,64,true);
-  fbox("metal",f,u,edge-.008,front-.02,w,.027,.043,"#473f35");
-  fbox("metal",f,u,y,.051,w+.06,.092,.099,"#554739");
+  fput("rivieraGlass",cover,f,u,(edge+y)*.5,(front+rear)*.5,"#ffffff",{rx:angle});
+  rivieraPanel(f,u,edge-.029,front+.002,w,.097,id*256,960,256,64,true);
+  fbox("metal",f,u,edge-.022,front-.022,w,.027,.043,"#473f35");
+  fbox("metal",f,u,y,.077,w+.06,.058,.154,"#554739");
   for(const s of [-1,1]){
-    const x=u+s*(w/2-.022);
-    fbox("metal",f,x,edge+.022,.043,.058,.498,.087,"#54412e");
-    fbox("metal",f,x,edge-.025,front*.5,.038,.044,front,"#4f4a3e");
-    fbox("metal",f,x,edge-.119,.232,.038,.043,.438,"#52432e",{rx:-.45});
+    const x=u+s*(w/2-.032);
+    fbox("metal",f,x,y-.158,.074,.058,.363,.145,"#54412e");
+    fbox("metal",f,x,edge-.034,(front+rear)*.5,.038,.041,front-rear,"#4f4a3e");
+    fbox("metal",f,x,edge-.138,.31,.038,.043,.394,"#52432e",{rx:-.48});
   }
 }
 function rivieraSign(f,u,y,w,id){
@@ -517,7 +520,8 @@ function shopAt(f,u,sp,S) {
   f.plateExclusions?.push([u,w*.5+.083]);
   rivieraStock(f,u,w,id);
   rivieraSign(f,u,2.687,w+.046,id);
-  if(f.awning)rivieraShade(f,u,3.385,w+.16,id);
+  // Keep the supports outside both brass rails and below the loft sill.
+  if(f.awning)rivieraShade(f,u,3.3,w+.34,id);
 }
 
 // The old stone footing is visible where the lowest coat of lime has
@@ -727,7 +731,12 @@ function rivieraFront(f,b,S) {
   for(const s of [-1,1]){
     const x=s*(f.W/2-.126);
     if(f.W<2.28)continue;
-    fbox("valeLime",f,x,b.h*.5,.029,.25,b.h-.133,.064,trim,{tu:1.1,ao:true});
+    // Anchor the tall return at its foot. At a mitred corner most of
+    // the plaster is outside the short wall's collision box. A nearest
+    // surface lookup can otherwise carry a whole strip away with the roof.
+    vellaraWallStrip(room,f,.55,x-.125,x+.125,(l,r)=>{
+      fbox("valeLime",f,(l+r)*.5,b.h*.5,.029,r-l,b.h-.133,.064,trim,{tu:1.1,ao:true});
+    });
     if(!Number.isInteger(b.i))continue;
     for(let k=0;k<5;k++)
       fbox("valeLime",f,x-s*(k%2)*.054,.782+k*.369,.048,k%2?.391:.293,.343,.113,k%2?S.stone:trim,{tu:.78});

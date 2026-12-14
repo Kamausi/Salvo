@@ -11,13 +11,20 @@ const SalvoDestruction = (() => {
   const material=b=>b.material||materials[b.role]||"concrete";
   function create(R,X,scene,plan,seed,hooks={}) {
     if(!plan.destructible)return null;
-    const world=new R.World({x:0,y:-9.81,z:0});
+    // Dynamics are versioned separately from the room geometry. Local
+    // recordings made before staged release retain their original solver.
+    const heavy=plan.cascade===1;
+    const world=new R.World({x:0,y:heavy?-16.5:-9.81,z:0});
+    const waiting=new Map();
+    let nextRelease=Infinity;
     world.timestep=1/60;
     const extent=X.sim_half()+8;
-    world.createCollider(R.ColliderDesc.cuboid(extent,.5,extent).setTranslation(0,-.5,0));
+    const ground=R.ColliderDesc.cuboid(extent,.5,extent).setTranslation(0,-.5,0);
+    if(heavy)ground.setFriction(.91).setRestitution(.025);
+    world.createCollider(ground);
     const parts=new Map(), fixed=new Map(), handles=new Map(), piles=new Map();
     const buildings=[], spawns=[], deaths=new Set(), removed=new Set();
-    const chips=SalvoFragments.create(R,world,scene);
+    const chips=SalvoFragments.create(R,world,scene,heavy);
     const wreckage=SalvoWreckage.create(scene,X.sim_map_id());
     const crush=SalvoCrush.create(X,i=>deaths.add(i));
     const count=X.sim_ent_count();
@@ -30,6 +37,7 @@ const SalvoDestruction = (() => {
       const c=centre(b);
       const shape=R.ColliderDesc.cuboid((b.x1-b.x0)/2,(b.h-b.y0)/2,(b.z1-b.z0)/2)
         .setTranslation(c.x,c.y,c.z).setCollisionGroups(0x0001ffff);
+      if(heavy&&material(b)==="concrete")shape.setFriction(.85).setRestitution(.05);
       if(b.role==="glass")shape.setSensor(true);
       const collider=world.createCollider(shape);
       fixed.set(b.i,collider);
@@ -56,7 +64,7 @@ const SalvoDestruction = (() => {
           p.h>=w.y0-.01 && p.y0<=w.h+.01).map(p=>p.i);
         bind(w);
       }
-      buildings.push({room,support});
+      buildings.push({room,support,pieces});
     }
     // Mirror non-structural cover too, so falling fragments land on crates.
     const base=new Float32Array(X.memory.buffer,X.sim_boxes(),X.sim_box_count()*7);
@@ -125,9 +133,9 @@ const SalvoDestruction = (() => {
       }
     }
     const rubble=SalvoRubble.create(R,world,scene,{
-      cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind){
+      heavy,cut:hooks.cut,settle,sweep:crush.sweep,deposit:hooks.scatter?.land,shatter(b,p,key,kind,speed){
         impacts++;fracture(b,p,key,kind);
-        hooks.dust?.burst(p,key,true,kind);
+        hooks.dust?.burst(p,key,true,kind,b);
         // Only a substantial landing can crush the props it lands on.
         if((b.x1-b.x0)*(b.z1-b.z0)>.5 && b.y0>.24){
           for(const target of parts.values()){
@@ -135,6 +143,10 @@ const SalvoDestruction = (() => {
             if(Math.abs(b.y0-target.h)<.07&&b.x0<target.x1-.02&&b.x1>target.x0+.02&&
                b.z0<target.z1-.02&&b.z1>target.z0+.02)secondary.add(target.i);
           }
+        }
+        if(heavy&&speed>0){
+          const volume=(b.x1-b.x0)*(b.z1-b.z0)*(b.h-b.y0);
+          hooks.landing?.(p,speed,volume,kind);
         }
         if(tick>=nextImpact){
           hooks.sound?.(p,"land");
@@ -149,43 +161,120 @@ const SalvoDestruction = (() => {
       fracture(b,point,hash(b.i),"glass");
       if(tick>=nextGlass){hooks.sound?.(point,"glass");nextGlass=tick+3;}
     }
-    function breakParts(ids,points){
-      const lost=[...ids].sort((a,b)=>a-b);
-      if(!lost.length)return;
-      for(const {room,support} of buildings){
-        for(const i of support.remove(ids)){
-          X.sim_sc_box_remove(i);
-          lost.push(i);detached++;
-        }
-        if(!room.roofs.some(p=>support.active(p.i)))hooks.stage?.(room.id,3);
-        for(const w of room.windows)if(!w.bearings.some(i=>support.active(i)))glass(w,centre(w));
+    const retiredRooms=new Set();
+    function roomFixtures(room,gone){
+      // Each shell owns a single set of fixtures. Further impacts inside
+      // the footprint can still release a pane on surviving wall segments.
+      if(!retiredRooms.has(room.id)&&room.roofs.every(p=>gone(p.i))){
+        retiredRooms.add(room.id);
+        hooks.stage?.(room.id,3);
       }
-      // Finish removing supports before adding any dynamic body.
-      for(const i of lost){
-        unbind(i);
-        removed.add(i);hooks.stage?.(i,3);
+      for(const w of room.windows)if(w.bearings.every(gone))glass(w,centre(w));
+    }
+
+    // Until its scheduled tick a bearing failure is internal to the support
+    // graph. Keep the pane, visual owner, WASM collision and Rapier shape
+    // together. A second direct break can always preempt a waiting release.
+    function release(rows){
+      for(const {p} of rows){
+        waiting.delete(p.i);unbind(p.i);
+        removed.add(p.i);hooks.stage?.(p.i,3);
       }
-      let overhead=null;
-      const x=X.sim_sc_get(0,0),y=X.sim_sc_get(0,1),z=X.sim_sc_get(0,2);
-      for(const i of lost){
-        const p=parts.get(i), kind=material(p), key=hash(i), hit=points.get(i)||centre(p);
-        rubble.spawn(p,hit,key,kind);
+      if(heavy)for(const {room} of buildings)roomFixtures(room,i=>removed.has(i));
+      for(const {p,hit,key,support} of rows){
+        const kind=material(p);
+        rubble.spawn(p,hit,key,kind,support);
         fracture(p,hit,key,kind);
-        hooks.dust?.burst(hit,key,false,kind);
+        hooks.dust?.burst(hit,key,false,kind,p);
+      }
+      breaks+=rows.length;changed=true;
+    }
+    function advanceRelease(){
+      if(tick<nextRelease)return;
+      nextRelease=Infinity;
+      const due=[];
+      for(const job of waiting.values()){
+        if(job.at<=tick)due.push(job);
+        else nextRelease=Math.min(nextRelease,job.at);
+      }
+      if(!due.length)return;
+      due.sort((a,b)=>a.p.y0-b.p.y0||a.p.i-b.p.i);
+      for(const {p} of due)X.sim_sc_box_remove(p.i);
+      release(due);
+      hooks.sound?.(due[0].support,"strain");
+    }
+    function lostBearing(p,pieces,ids){
+      const c=centre(p);
+      let root=null,distance=Infinity;
+      for(const b of pieces){
+        if(!ids.has(b.i))continue;
+        const q=nearest(b,c);
+        const d=(q.x-c.x)**2+(q.z-c.z)**2+(q.y-c.y)**2;
+        if(d<distance){root=b;distance=d;}
+      }
+      return root;
+    }
+    let cautionUntil=0;
+    function overheadWarning(batch,cracking){
+      const x=X.sim_sc_get(0,0),y=X.sim_sc_get(0,1),z=X.sim_sc_get(0,2);
+      let overhead=null;
+      for(const {p} of batch){
+        if(cracking&&(removed.has(p.i)||waiting.has(p.i)))continue;
         if((p.role==="roof"||p.role==="floor"||p.role==="landing")&&p.y0>y+1.7&&
            inside(p,x,z,.24)&&(!overhead||p.y0<overhead.y0))overhead=p;
       }
       if(overhead&&X.sim_sc_get(0,3)>0){
-        // Do not warn a player protected by a surviving upper deck.
-        const shield=[...parts.values()].some(p=>!removed.has(p.i)&&p.h<=overhead.y0&&
+        const shield=[...parts.values()].some(p=>!removed.has(p.i)&&!waiting.has(p.i)&&p.h<=overhead.y0&&
           p.y0>y+1.7&&inside(p,x,z,0));
-        if(!shield)hooks.warn?.();
+        if(!shield){
+          // A low ceiling can reach the player in under a third of a second.
+          // Give progressive damage a distinct cue while the slab still holds.
+          // A real release always takes priority over this early warning.
+          if(cracking){
+            if(tick<cautionUntil)return null;
+            hooks.sound?.(centre(overhead),"strain");
+          }
+          cautionUntil=tick+60;
+          hooks.warn?.(cracking);
+        }
       }
-      const origin=parts.get(lost[0]);
-      hooks.sound?.(overhead?centre(overhead):points.get(origin.i)||centre(origin),
-        overhead||lost.length>1||origin.role==="roof"||origin.role==="floor"?"collapse":material(origin));
-      breaks+=lost.length;
-      changed=true;
+      return overhead;
+    }
+    function breakParts(ids,points){
+      const direct=[...ids].sort((a,b)=>a-b);
+      if(!direct.length)return;
+      const batch=direct.map(i=>{
+        const p=parts.get(i);
+        return {p,key:hash(i),hit:points.get(i)||centre(p)};
+      });
+      const now=batch.slice();
+      for(const {room,support,pieces} of buildings){
+        const fallen=support.remove(ids);
+        for(const i of fallen){
+          const p=parts.get(i),hit=centre(p);
+          const job={p,hit,key:hash(i)};
+          detached++;batch.push(job);
+          if(heavy){
+            // Propagate upwards at 65 ms per metre. A storey takes
+            // roughly 12 ticks. Every lateral bay shares the same clock.
+            const root=lostBearing(p,pieces,ids);
+            job.support=root?nearest(root,hit):hit;
+            const rise=p.y0-(root?.y0??0);
+            job.at=tick+clamp(Math.round(60*.065*rise),1,48);
+            waiting.set(i,job);
+            nextRelease=Math.min(nextRelease,job.at);
+          }else{
+            X.sim_sc_box_remove(i);
+            now.push(job);
+          }
+        }
+        if(!heavy)roomFixtures(room,i=>!support.active(i));
+      }
+      release(now);
+      const overhead=overheadWarning(batch,false);
+      const origin=batch[0];
+      hooks.sound?.(overhead?centre(overhead):origin.hit,
+        overhead||batch.length>1||origin.p.role==="roof"||origin.p.role==="floor"?"collapse":material(origin.p));
     }
 
     function line(a,b,glazing){
@@ -225,6 +314,7 @@ const SalvoDestruction = (() => {
     function beforeTick(){
       if(X.sim_event_count()===0)deaths.clear();
       tick++;chipBudget=7;hooks.dust?.tick();
+      advanceRelease();
       if(!rubble.stats().active&&!chips.stats().active)return;
       rubble.beforeStep();
       crush.beginTick();
@@ -235,6 +325,7 @@ const SalvoDestruction = (() => {
     }
     function afterTick(first){
       const pending=new Set(),points=new Map(),glazing=new Map(),shocks=[];
+      let cracks;
       if(first<512&&first===X.sim_event_count()&&!secondary.size&&!changed)return;
       for(const id of secondary){
         const hp=X.sim_box_hp(id);
@@ -259,7 +350,10 @@ const SalvoDestruction = (() => {
           if(piles.has(id)){
             if(stage>=3)pending.add(id);
           }else if(parts.has(id)&&!removed.has(id)){
-            if(stage<3)hooks.stage?.(id,stage);
+            if(stage<3){
+              hooks.stage?.(id,stage);
+              if(heavy&&stage===2)(cracks??=[]).push({p:parts.get(id)});
+            }
             else pending.add(id);
             if(!points.has(id))points.set(id,{x:data[o+3],y:data[o+4],z:data[o+5]});
           }else if(stage>=3)unbind(id);
@@ -277,6 +371,7 @@ const SalvoDestruction = (() => {
         fracture(p,centre(p),hash(i),material(p));changed=true;
       }
       breakParts(pending,points);
+      if(cracks)overheadWarning(cracks,true);
       for(const {point,r} of shocks){
         rubble.shock(point,r);
         hooks.impulse?.(point,r);
@@ -285,12 +380,12 @@ const SalvoDestruction = (() => {
     }
     function dispose(){
       if(disposed)return;
-      disposed=true;
+      disposed=true;waiting.clear();nextRelease=Infinity;
       chips.dispose();rubble.dispose();wreckage.dispose();hooks.dust?.dispose();hooks.scatter?.dispose();
       world.free();
     }
-    return {beforeTick,afterTick,dispose,crushed:k=>deaths.has(k),
-      stats:()=>({tick,breaks,detached,panes,impacts,cover:piles.size,crush:crush.stats(),
+    return {beforeTick,afterTick,dispose,queued:id=>waiting.has(id),crushed:k=>deaths.has(k),
+      stats:()=>({tick,breaks,detached,panes,impacts,cover:piles.size,...(heavy?{pending:waiting.size}:{}),crush:crush.stats(),
         rubble:rubble.stats(),chips:chips.stats()}),
       cover:()=>[...piles.values()].map(p=>({...p}))};
   }

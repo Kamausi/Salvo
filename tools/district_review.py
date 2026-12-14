@@ -10,6 +10,8 @@ python3 tools/district_review.py BOARD CAMERA_DIR OUTPUT.html --labels A B C D E
 
 Presets use docs/visual-targets/<district>-views.json. List ground views [x,z]
 before landings [building,floor]. Each target is a world-space [x,y,z] point.
+Optionally name a 2×2 detailBoard and give selected views a detail number (1–4).
+These open on the detail with the original study available for comparison.
 """
 import argparse
 from base64 import b64encode
@@ -37,6 +39,23 @@ def validate_coverage(count, labels, cells):
         raise ValueError('Cover all six board cells and supply one --cells number per capture')
 
 
+def validate_details(count, board, details):
+    if board is None and details is None:
+        return
+    if (not board or not details or len(details) != count or not any(details)
+            or any(n is not None and (type(n) is not int or not 1 <= n <= 4) for n in details)):
+        raise ValueError('Supply a 2×2 detail board and a matching list of detail cells (1–4)')
+
+
+def detail_cells(preset):
+    cells = []
+    for v in preset['views']:
+        if 'detail' in v and v['detail'] is None:
+            raise ValueError('Omit detail for views with only a study reference')
+        cells.append(v.get('detail'))
+    return cells if any(n is not None for n in cells) else None
+
+
 def vector(v, n):
     return (isinstance(v, list) and len(v) == n and
             all(type(x) in (int, float) and math.isfinite(x) for x in v))
@@ -48,6 +67,7 @@ def camera_args(key, preset):
     if not isinstance(views, list) or any(not isinstance(v, dict) for v in views):
         raise ValueError('Expected a list of named cameras')
     validate_coverage(len(views), [v['label'] for v in views], [v['cell'] for v in views])
+    validate_details(len(views), preset.get('detailBoard'), detail_cells(preset))
     if (any(type(preset[k]) is not int or preset[k] <= 0 for k in ('width','height','tier'))
             or preset['tier'] > 3 or type(preset['fov']) not in (int, float)
             or not 0 < preset['fov'] < 180 or type(preset['portals']) is not bool):
@@ -105,12 +125,18 @@ def verify_preset(report, level, preset, paths, entry_hash):
         raise ValueError('Duplicate image digests')
 
 
+def preset_board(name):
+    board = (DOCS/name).resolve(strict=True)
+    if board.parent != DOCS:
+        raise ValueError('Choose a board in docs/visual-targets')
+    return board
+
+
 def capture(key, directory, entry=None, source=False):
     preset = json.loads((DOCS/f'{key}-views.json').read_text(encoding='utf-8'))
     args, paths = camera_args(key, preset)
-    board = (DOCS/preset['board']).resolve(strict=True)
-    if board.parent != DOCS:
-        raise ValueError('Choose a board in docs/visual-targets')
+    board = preset_board(preset['board'])
+    detail_board = preset_board(preset['detailBoard']) if 'detailBoard' in preset else None
     entry = (entry or ROOT/'index.html').resolve()
     output = directory/'review.html'
     if not source and output.resolve() == entry:
@@ -124,7 +150,8 @@ def capture(key, directory, entry=None, source=False):
         subprocess.run([sys.executable, str(ROOT/'tools/test_environments.py'),
                         '--source' if source else str(entry), '--out', scratch, *args], check=True)
         build(board, stage, stage/output.name, [v['label'] for v in preset['views']],
-              [v['cell'] for v in preset['views']], expected=(preset, paths, entry_hash))
+              [v['cell'] for v in preset['views']], expected=(preset, paths, entry_hash),
+              detail_board=detail_board, details=detail_cells(preset))
         for name in [*paths, 'environments.json', output.name]:
             (stage/name).replace(directory/name)
     print(output)
@@ -174,15 +201,26 @@ def load_run(directory, labels, cells, expected=None):
                 weather=level['weather'], frames=frames)
 
 
-def build(board, directory, out, labels, cells=None, *, expected=None):
-    board, directory = board.resolve(strict=True), directory.resolve(strict=True)
+def add_board(run, key, path):
+    board = path.resolve(strict=True)
     if board.suffix.lower() not in ('.png','.jpg','.jpeg','.webp'):
         raise ValueError('Use a PNG, JPEG or WebP art board')
+    run[key+'Hash'] = digest(board.read_bytes())
+    run[key] = webp(board)
+
+
+def build(board, directory, out, labels, cells=None, *, expected=None, detail_board=None, details=None):
+    directory = directory.resolve(strict=True)
     if out.suffix.lower() != '.html' or out.is_symlink():
         raise ValueError('Choose a separate .html output file')
+    validate_details(len(labels), detail_board, details)
     run = load_run(directory, labels, cells, expected)
-    run['boardHash'] = digest(board.read_bytes())
-    run['board'] = webp(board)
+    add_board(run, 'board', board)
+    if detail_board is not None:
+        add_board(run, 'detailBoard', detail_board)
+        for frame, detail in zip(run['frames'], details):
+            if detail is not None:
+                frame['detail'] = detail
     for frame in run['frames']:
         frame['src'] = webp(directory/frame['path'])
     # Never interpolate a label as HTML, even in a non-executable script.
@@ -224,12 +262,17 @@ h1{font-size:clamp(26px,3.1vw,56px);line-height:1.12;letter-spacing:-.04em;margi
 .pair[data-mode=art] .game,.pair[data-mode=game] .art{display:none}
 figure{margin:0;min-width:0}
 figcaption{margin-bottom:8px}
+.pair.has-details figcaption{min-height:34px;gap:6px}
+#refs:not([hidden]){display:flex;gap:3px}
+#refs button{padding:7px 9px;border:1px solid var(--rule);font:600 12px/1.4 system-ui}
+#refs button[aria-pressed=true]{background:var(--gold);color:var(--ground);border-color:var(--gold)}
+#refs button:hover{border-color:var(--gold)}
 .frame{display:grid;place-items:center;width:100%;aspect-ratio:16/9;overflow:hidden;background:#090b0c;cursor:zoom-in}
 .pair:not([data-mode=both]) .frame{cursor:zoom-out}
 .frame img{display:block}
 #capture{width:100%;height:100%;object-fit:contain;min-height:0}
 #crop{display:block;position:relative;overflow:hidden}
-#sheet{position:absolute;width:200%;height:300%;max-width:none}
+#sheet{position:absolute;width:200%;max-width:none}
 #meta{margin:13px 0 19px;color:var(--sub);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
 nav{display:flex;gap:12px;overflow-x:auto;padding:9px 5px 12px;margin:0 -5px;scrollbar-width:thin;scroll-snap-type:x proximity}
 nav button{flex:1 0 clamp(116px,10vw,200px);min-width:0;text-align:left;scroll-snap-align:start;align-self:start}
@@ -266,7 +309,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 </div>
 <section class="pair" aria-label="Image comparison" data-mode="both">
  <figure class="art">
-  <figcaption><b>Art target</b><span id="cell" class="sub"></span></figcaption>
+  <figcaption><b>Art target</b>
+   <span id="refs" role="group" aria-label="Art reference" hidden>
+    <button data-ref="board">Study</button><button data-ref="detailBoard">Detail</button>
+   </span>
+   <span id="cell" class="sub"></span>
+  </figcaption>
   <button class="frame" data-focus="art"><span id="crop"><img id="sheet" alt=""></span></button>
  </figure>
  <figure class="game">
@@ -291,6 +339,7 @@ const run=JSON.parse(get('#run').textContent), frames=run.frames;
 const pair=get('.pair'),nav=get('nav'),sheet=get('#sheet'),crop=get('#crop');
 const modes=[...document.querySelectorAll('[data-layout]')];
 const photos=[...document.querySelectorAll('[data-focus]')];
+const refs=[...document.querySelectorAll('[data-ref]')];
 const number=n=>String(n).padStart(2,'0');
 let index=0;
 document.title='SALVO · '+run.name+' · Environment review';
@@ -298,13 +347,15 @@ get('#place').textContent=run.name;
 get('#build').textContent='Build '+run.build.slice(0,12)+' · Tier '+run.tier+' · HUD hidden';
 get('#build').title='SHA-256 '+run.build;
 get('#hashes').textContent=['Build   '+run.build,'Board   '+run.boardHash,
+  ...(run.detailBoardHash?['Detail  '+run.detailBoardHash]:[]),
   ...frames.map(v=>v.path+'   '+v.sha256)].join('\n');
+pair.classList.toggle('has-details',!!run.detailBoard);
 sheet.onload=()=>{
-  const ratio=sheet.naturalWidth*3/(sheet.naturalHeight*2);
+  const rows=sheet.dataset.board==='detailBoard'?2:3;
+  const ratio=sheet.naturalWidth*rows/(sheet.naturalHeight*2);
   crop.style.width=Math.min(100,ratio*900/16)+'%';
   crop.style.height=Math.min(100,1600/(9*ratio))+'%';
 };
-sheet.src=run.board;
 const buttons=frames.map((frame,i)=>{
   const button=document.createElement('button'),thumb=new Image();
   thumb.src=frame.src;thumb.alt='';
@@ -322,16 +373,28 @@ function layout(mode){
   photos.forEach(b=>b.setAttribute('aria-label',mode==='both'?
     (b.dataset.focus==='art'?'Enlarge art target':'Enlarge game capture'):'Return to comparison'));
 }
-function select(n){
-  index=(n+frames.length)%frames.length;
-  const v=frames[index], cell=v.cell-1;
-  get('h1').textContent=v.label;
-  get('#count').textContent=number(index+1)+' / '+number(frames.length);
-  get('#cell').textContent='Board '+number(v.cell)+' / 06';
-  get('#size').textContent=v.width+' × '+v.height;
+function reference(key){
+  const v=frames[index], detail=key==='detailBoard', rows=detail?2:3;
+  const cell=(detail?v.detail:v.cell)-1;
+  get('#refs').hidden=!v.detail;
+  refs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.ref===key));
+  get('#cell').textContent=(v.detail?'':'Board ')+number(cell+1)+' / '+number(rows*2);
+  sheet.style.height=rows*100+'%';
   sheet.style.left=-(cell%2)*100+'%';
   sheet.style.top=-Math.floor(cell/2)*100+'%';
-  sheet.alt=v.label+' · art target';
+  sheet.alt=v.label+(detail?' · detail target':' · study target');
+  if(sheet.dataset.board!==key){
+    sheet.dataset.board=key;
+    sheet.src=run[key];
+  }
+}
+function select(n){
+  index=(n+frames.length)%frames.length;
+  const v=frames[index];
+  get('h1').textContent=v.label;
+  get('#count').textContent=number(index+1)+' / '+number(frames.length);
+  get('#size').textContent=v.width+' × '+v.height;
+  reference(v.detail?'detailBoard':'board');
   const capture=get('#capture');
   capture.src=v.src;capture.alt=v.label+' · in-game capture';capture.title=v.path;
   get('#meta').textContent='Eye height '+v.eye+' m · Floor '+v.floor+' m · '+v.fov+
@@ -344,6 +407,7 @@ function select(n){
 get('#back').onclick=()=>select(index-1);
 get('#next').onclick=()=>select(index+1);
 modes.forEach(b=>b.onclick=()=>layout(b.dataset.layout));
+refs.forEach(b=>b.onclick=()=>reference(b.dataset.ref));
 photos.forEach(b=>b.onclick=()=>layout(pair.dataset.mode==='both'?b.dataset.focus:'both'));
 document.addEventListener('keydown',event=>{
   if(event.altKey||event.metaKey||event.ctrlKey)return;
@@ -369,6 +433,9 @@ def main():
     cli.add_argument('output', type=Path, nargs='?')
     cli.add_argument('--labels', nargs='+')
     cli.add_argument('--cells', type=int, nargs='+', choices=range(1,7))
+    cli.add_argument('--detail-board', type=Path, help='Supplementary 2×2 board for existing captures')
+    cli.add_argument('--details', type=int, nargs='+', choices=range(5),
+                     help='Detail cell per view, 0 for the main study alone')
     cli.add_argument('--capture', choices=[key for key in KEYS if (DOCS/f'{key}-views.json').is_file()])
     cli.add_argument('--out', type=Path, help='Directory for review.html, environments.json and camera PNGs')
     mode = cli.add_mutually_exclusive_group()
@@ -377,13 +444,15 @@ def main():
     args = cli.parse_args()
     try:
         if args.capture:
-            if not args.out or args.board or args.labels or args.cells:
+            if not args.out or args.board or args.labels or args.cells or args.detail_board or args.details:
                 cli.error('Use --capture DISTRICT --out DIR with optional --entry HTML or --source')
             capture(args.capture, args.out, args.entry, args.source)
         else:
             if args.out or args.entry or args.source or not args.output or not args.labels:
                 cli.error('Supply BOARD CAMERA_DIR OUTPUT.html --labels ... with optional --cells ...')
-            build(args.board, args.camera_dir, args.output, args.labels, args.cells)
+            details = [n or None for n in args.details] if args.details else None
+            build(args.board, args.camera_dir, args.output, args.labels, args.cells,
+                  detail_board=args.detail_board, details=details)
     except (ValueError, OSError, TypeError, IndexError, KeyError, OverflowError, subprocess.CalledProcessError) as exc:
         cli.error(str(exc))
 

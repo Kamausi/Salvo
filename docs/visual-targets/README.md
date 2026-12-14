@@ -82,7 +82,7 @@ Only the current level's 96 KiB atlas is decoded. The [manifest](../../src/asset
 
 ## Vellara Old Town district and collapse reviews
 
-Use [six target compositions](vellara-study.png) for the [16 stops](vellara-views.json). Compare the arcades from opposite directions. Look for shadow contact under the trees, fruit baskets at the stalls and reflected light on the shop counters. Check all three staircase stops from the [walkthrough](../vertical-access.md#vellara-old-town-on-foot). In the [collapse study](vellara-collapse.png), compare damaged plaster and the debris silhouette from both sides of Market Street.
+Use [six target compositions](vellara-study.png) and the [four skyline and interior studies](vellara-horizon.png) for the [19 stops](vellara-views.json). Check the copper seams and towers from both the long view and the lamp corner. Compare the hanging fabric and bottle racks from the sewing table and wine shop. Compare the arcades from opposite directions. Look for shadow contact under the trees, fruit baskets at the stalls and reflected light on the shop counters. Check all three staircase stops from the [walkthrough](../vertical-access.md#vellara-old-town-on-foot). In the [collapse study](vellara-collapse.png), compare damaged plaster and the debris silhouette from both sides of Market Street.
 
 ```sh
 python3 tools/district_review.py --capture vellara --out /tmp/vellara-review --entry index.html
@@ -116,9 +116,9 @@ The [scenario](../../tools/check_collapse.js) removes the ground-level wall supp
 | Phase | Tick at 60 Hz | Inspect in Main, Side and Reverse |
 | --- | ---: | --- |
 | Intact | 0 | Ground contact, clear doorways, fitted windows and furnished work areas |
-| Release | 5 | Missing supports, moving roof sections and attached cladding |
-| Fall | 26 | Visible material edges, trim, window fragments and gaps through the structure |
-| Impact | 45 | Dust and debris relative to the floor and remaining equipment |
+| Release | 5 | Missing ground supports, a nonempty release queue and roof sections still in place |
+| Fall | 26 | Empty release queue, falling roof, torn edges, trim, window fragments and gaps through the structure |
+| Impact | 45 | Shadow contact, dust, grit and exposed cabinet backs. Check that foreground dust clears the view |
 | Settled | 378 | Cleared air, grounded piles, usable gaps and any floating fittings or lingering shadows |
 | Reset | 0 | Restored surfaces, glass and furniture with zero remaining cover or moving debris |
 
@@ -130,6 +130,17 @@ The phase labels identify sample times. Individual impacts may occur earlier or 
 
 For Old Town and Ferro, record both the district walk and the collapse from one unchanged build. Use `tools/visual_review.py --update` for the walk, then add `--record` to the collapse review command. This saves the camera ledger and two player-height stills. Run `python3 tools/map_review.py` to refresh the [comparison with Pier 07](review.html). Validation checks hashes and requires all six phases in all three cameras.
 
-Run `python3 tools/test_debris_feedback.py index.html --out /tmp/ferro-feedback` separately with the HUD visible. A scripted roof failure tests the warning before impact, report of a debris death and respawn in a controlled match. It does not measure reaction time or frame pacing.
+Run each HUD check in a focused Chromium window. Each run captures five HUD states. The script applies partial damage at tick 80, checks the cracking warning while the slab is still intact and removes the remaining integrity at tick 110. Check the falling warning, debris death report and full-health respawn. The 30-tick interval is scripted for the test. In a match the next impact can occur sooner. Use an isolated display for each simultaneous run. Focus loss pauses a real match.
+
+```sh
+python3 tools/test_debris_feedback.py index.html --map vellara --out /tmp/market-hud
+python3 tools/test_debris_feedback.py index.html --map ferro --out /tmp/yard-hud
+python3 tools/film_collapse.py index.html --map vellara --angle main --out /tmp/market-film
+python3 tools/film_collapse.py index.html --map ferro --angle side --out /tmp/yard-film
+```
+
+The optional motion check requires FFmpeg with libx264, AAC and ffprobe. It records a fixed eye-height view of the environment with actors and HUD hidden. The script removes the same ground supports 18 ticks into the take. The native simulation advances two ticks per frame. At 30 fps the default 72 frames span 2.4 seconds. These are offline renders. Measure real-time frame delivery separately.
+
+Open `collapse.mp4` to hear only the structural sounds. The offline mix runs the game's procedural sounds, listener position and occlusion values through the browser audio graph. It excludes the rest of the game mix. Check `film.json` for the build digest, captured sound locations, first impact, frame hashes, queue counts and pile count. The rendered frames show the fall before the longer settlement and reset checks in the 18-frame study.
 
 The High preset uses Ferro's bounded depth and existing sun shadow texture for six samples of directional scattering and an integrated exponential height profile. Rain keeps the height component only. The lower presets keep their original distance fog. Inspect bright edges in motion and check the horizon transition. The cladding, yard and slabs now use the existing floor scan for small-scale relief. Broken fixtures remove the corresponding local light from the floor and expose a rougher dust layer. The indirect atlas still represents the intact district.

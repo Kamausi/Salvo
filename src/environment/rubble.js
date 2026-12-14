@@ -7,6 +7,13 @@ const SalvoRubble = (() => {
   };
   const slabs=new Set(["roof","floor","slab","landing"]);
   const walls=new Set(["wall","panel","divider","column","post","pier"]);
+  // Relative bulk density (folded sheet includes the void behind it), and
+  // the minimum descending speed for a secondary fracture, in m/s.
+  const loads={
+    concrete:{density:2.35,breakSpeed:2.25},
+    wood:{density:.69,breakSpeed:2.65},
+    metal:{density:1.20,breakSpeed:3.05}
+  };
 
   // Chamfered fracture surface, with a chipped rim around the large faces.
   // The physical box stays axis-aligned even when a second shock kicks it.
@@ -41,9 +48,10 @@ const SalvoRubble = (() => {
   }
 
   function create(R,world,scene,callbacks={}){
+    const heavy=callbacks.heavy===true;
     const geometry=fracture(),batches={},active=[];
     const matrix=new THREE.Matrix4(),pos=new THREE.Vector3(),vel=new THREE.Vector3();
-    const scale=new THREE.Vector3();
+    const scale=new THREE.Vector3(),cant=new THREE.Euler();
     const down=new R.Ray({x:0,y:0,z:0},{x:0,y:-1,z:0});
     let disposed=false,peak=0,spawned=0,shattered=0,settled=0,evicted=0,dropped=0;
     for(const [kind,[color,roughness,metalness]] of Object.entries(surfaces)){
@@ -60,12 +68,37 @@ const SalvoRubble = (() => {
     }
     const meshes=Object.values(batches);
 
+    // Keep the rigid sweep axis-aligned for the native contact test. Both
+    // render paths tip towards the lost bearing as the section drops, never
+    // while it rests on intact support. Clamp the low edge to ground level.
+    function lean(s,x,y,z){
+      const travel=Math.max(0,s.startY-y);
+      const flex=s.priority===2?.35:s.kind==="metal"?.59:.44;
+      // At upper-storey speeds a narrow piece can cross its whole tipping
+      // radius in one tick. Start leveling it earlier (8 radians/s).
+      const horizon=Math.max(s.reach,s.speed/8);
+      const slope=Math.min(flex,travel/s.reach*.62,Math.max(0,s.current.y0)/horizon);
+      cant.set(s.towardZ*slope,s.twist*slope,-s.towardX*slope);
+      if(s.skin){
+        s.skin.position.set(x,y,z);
+        s.skin.rotation.copy(cant);
+        if(s.skin.userData.peel){s.skin.userData.peel(s.age);return false;}
+        if(s.skin.userData.stoneCore)return false;
+      }
+      matrix.makeRotationFromEuler(cant);
+      scale.set(s.sign*s.w,s.height,s.sign*s.d);
+      if(s.skin)scale.multiplyScalar(.925);
+      matrix.scale(scale);
+      return true;
+    }
     function draw(){
       for(const mesh of meshes)mesh.count=0;
       for(const s of active){
         const mesh=batches[s.kind],b=s.current;
         const x=(b.x0+b.x1)/2,y=(b.y0+b.h)/2,z=(b.z0+b.z1)/2;
-        if(s.skin){
+        if(heavy){
+          if(!lean(s,x,y,z))continue;
+        }else if(s.skin){
           const angle=Math.min(1,s.age/34)*s.sign*(.25+(s.seed%673)/1000);
           const tilt=s.priority===2?.068:.39;
           s.skin.position.set(x,y,z);
@@ -104,7 +137,7 @@ const SalvoRubble = (() => {
       b.z0=z-s.d/2;b.z1=z+s.d/2;
     }
 
-    function spawn(p,hit,seed,kind="concrete"){
+    function spawn(p,hit,seed,kind="concrete",support){
       if(disposed||!p||!hit||!Object.hasOwn(surfaces,kind))return 0;
       const {x0,x1,y0,h,z0,z1}=p;
       if(![x0,x1,y0,h,z0,z1,hit.x,hit.y,hit.z,seed].every(Number.isFinite)||
@@ -142,6 +175,12 @@ const SalvoRubble = (() => {
       const end=slab&&Number.isInteger(p.quadrant)
         ? (p.quadrant&1?0:nx-1)+(p.quadrant&2?0:nz-1)*nx
         : farSide?nx*nz-1:0;
+      // All cells in a plate share one horizontal drift so their contiguous
+      // crush sweeps cannot open gaps. The unsupported edge drops first.
+      const target=Number.isFinite(support?.x)&&Number.isFinite(support?.z)?support:hit;
+      const dx=target.x-(x0+x1)*.5,dz=target.z-(z0+z1)*.5;
+      const span=Math.max(Math.hypot(dx,dz),.35);
+      const dirX=dx/span,dirZ=dz/span;
       for(let j=0;j<ny;j++)for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){
         const x=x0+(i+.5)*w,y=y0+(j+.5)*height,z=z0+(k+.5)*d;
         const tile=k*nx+i;
@@ -150,20 +189,49 @@ const SalvoRubble = (() => {
         // Keep neighbouring slab sweeps contiguous. Wall fragments peel
         // outward as each course breaks away from its support.
         const kick=(rand()<.5?-1:1)*(.48+rand()*1.1);
-        const vx=slab?0:xLong?(rand()-.5)*.38:kick;
-        const vz=slab?0:xLong?kick:(rand()-.5)*.38;
+        let vx=slab?0:xLong?(rand()-.5)*.38:kick;
+        let vz=slab?0:xLong?kick:(rand()-.5)*.38;
+        let vy=slab?-1.6:-.62-rand();
+        if(heavy){
+          const offset=((i+.5)/nx-.5)*dirX+((k+.5)/nz-.5)*dirZ;
+          const drift=slab?.22:.36;
+          vx=vx*.29+dirX*drift;
+          vz=vz*.29+dirZ*drift;
+          vy=slab?-1.38-offset*1.55:vy-.28;
+        }
         const body=world.createRigidBody(R.RigidBodyDesc.dynamic().lockRotations()
-          .setTranslation(x,y,z).setLinvel(vx,slab?-1.6:-.62-rand(),vz)
-          .setLinearDamping(.07).setCcdEnabled(true));
+          .setTranslation(x,y,z).setLinvel(vx,vy,vz)
+          .setLinearDamping(heavy?.18:.07).setCcdEnabled(true));
         const half=v=>Math.max(v*.45,v*.5-.002);
-        world.createCollider(R.ColliderDesc.cuboid(half(w),half(height),half(d))
-          .setCollisionGroups(GROUPS).setFriction(.79).setRestitution(.035),body);
+        const box=R.ColliderDesc.cuboid(half(w),half(height),half(d)).setCollisionGroups(GROUPS);
+        if(heavy)box.setDensity(loads[kind].density).setFriction(.85).setRestitution(.05);
+        else box.setFriction(.79).setRestitution(.035);
+        world.createCollider(box,body);
         const s={body,key:++spawned,seed:state>>>0,kind,w,height,d,cover,priority,
           flank:wall?(farSide?1:-1):0,
           sign:rand()<.5?-1:1,age:0,quiet:0,previous:{},current:{},speed:0};
+        if(heavy){
+          // Local cant follows the break point. A direct centre hit on a
+          // single cell has no preferred direction, so tip on its long axis.
+          let a=target.x-x,c=target.z-z;
+          if(Math.hypot(a,c)<.05){
+            if(xLong)a=s.sign;
+            else c=s.sign;
+          }
+          const len=Math.hypot(a,c);
+          s.towardX=a/len;s.towardZ=c/len;
+          s.twist=((s.seed>>>8&255)/255-.5)*.47;
+          s.reach=Math.max(.28,(Math.abs(s.towardX)*w+Math.abs(s.towardZ)*d)*.5);
+          s.startY=y;
+        }
         bounds(s,s.current,x,y,z);
         s.skin=callbacks.cut?.(p,s.current,s.seed);
-        if(s.skin)scene.add(s.skin);
+        if(s.skin){
+          // Folded sheet and closed masonry replace the shadow-casting
+          // core completely. Other skins share the core's shadow.
+          if(heavy)s.skin.castShadow=!!(s.skin.userData.peel||s.skin.userData.stoneCore);
+          scene.add(s.skin);
+        }
         active.push(s);
       }
       peak=Math.max(peak,active.length);
@@ -171,8 +239,22 @@ const SalvoRubble = (() => {
       return count;
     }
 
+    // A stopped course can still be riding another transient piece. Test
+    // everyone against the same pre-step bounds, before the lower piece is
+    // recycled. Permanent floors and grounded cover can still settle a load.
+    function ridingDebris(s){
+      const b=s.current;
+      for(const other of active){
+        if(other===s)continue;
+        const a=other.current;
+        if(Math.abs(a.h-b.y0)<.045&&a.y0<b.y0&&
+           a.x0<b.x1&&a.x1>b.x0&&a.z0<b.z1&&a.z1>b.z0)return true;
+      }
+      return false;
+    }
     function beforeStep(){
       for(const s of active){
+        if(heavy&&s.quiet>=5&&s.current.y0>.035&&ridingDebris(s))s.quiet=0;
         Object.assign(s.previous,s.current);
         s.speed=-s.body.linvel(vel).y;
       }
@@ -211,7 +293,7 @@ const SalvoRubble = (() => {
         const speed=Math.max(s.speed,-vel.y);
         if(speed>0&&b.y0<s.previous.y0)
           callbacks.sweep?.(s.previous,b,speed,s.key,s.kind);
-        const impact=s.speed>=2.45&&vel.y>-.65;
+        const impact=s.speed>=(heavy?loads[s.kind].breakSpeed:2.45)&&vel.y>-.65;
         s.quiet=Math.abs(vel.y)<.12&&vel.x*vel.x+vel.z*vel.z<.12?s.quiet+1:0;
         if(++s.age>=MAX_AGE||b.h< -8){release(i);continue;}
         if(!impact&&s.quiet<6)continue;
@@ -220,7 +302,8 @@ const SalvoRubble = (() => {
         if(Math.abs(b.y0)<.035)callbacks.deposit?.(b,s.kind,s.seed);
         if(impact){
           shattered++;
-          callbacks.shatter?.(b,{x,y:b.y0,z},s.seed,s.kind);
+          if(heavy)callbacks.shatter?.(b,{x,y:b.y0,z},s.seed,s.kind,s.speed);
+          else callbacks.shatter?.(b,{x,y:b.y0,z},s.seed,s.kind);
         }
         if(pile&&callbacks.settle?.(pile,s.kind,s.seed))settled++;
       }
@@ -235,9 +318,18 @@ const SalvoRubble = (() => {
         const dx=pos.x-hit.x,dy=pos.y-hit.y,dz=pos.z-hit.z;
         const distance=Math.hypot(dx,dy,dz);
         if(distance>=radius)continue;
-        const force=4.5*(1-distance/radius),scale=force/Math.max(distance,.1);
+        // A second shock can shift a moving slab but should never launch
+        // an entire concrete bay across the street or lift it clear again.
+        const strength=heavy?1.8/Math.max(1,Math.sqrt(s.body.mass())):4.5;
+        const force=strength*(1-distance/radius),scale=force/Math.max(distance,.1);
         s.body.linvel(vel);
         vel.x+=dx*scale;vel.y+=force*.48+dy*scale;vel.z+=dz*scale;
+        if(heavy){
+          const horizontal=Math.hypot(vel.x,vel.z);
+          const limit=s.priority===2?.92:1.42;
+          if(horizontal>limit){vel.x*=limit/horizontal;vel.z*=limit/horizontal;}
+          vel.y=Math.min(vel.y,0);
+        }
         vel.clampLength(0,18);
         s.body.setLinvel(vel,true);
         s.quiet=0;

@@ -26,7 +26,16 @@ for(const [stage,remaining] of [[1,4],[2,2],[3,0]]){
   for(const id of [1,69,57,23])assert.equal(boxes.d[(id+1)*4],0);
 }
 assert(ctx.renderer.shadowMap.needsUpdate&&boxes.t.needsUpdate);
+const pulse=vm.runInContext(fs.readFileSync(require.resolve('../src/environment/impact.js'),'utf8')+
+  '\nSalvoLanding',ctx);
+const camera=()=>({position:{x:0,y:0,z:0},rotation:{y:0,z:0}});
+pulse.hit({x:2,y:0,z:0},camera().position,10,1,'concrete');
+const before=camera(),after=camera();
+pulse.apply(before,.016,true);
+assert.notEqual(before.position.y,0);
 ctx.clearWorldFx();
+pulse.apply(after,.016,true);
+assert.deepEqual(after,camera());
 for(const effect of [...ctx.fireballs,...ctx.debris,...ctx.scorches]){
   assert.equal(effect.t,0);assert(!(effect.m||effect.s).visible);
 }

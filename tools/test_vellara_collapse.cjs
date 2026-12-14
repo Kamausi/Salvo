@@ -77,8 +77,8 @@ function checkFurniture(parts,windows){
   }
 }
 
-function replay(batch){
-  const x=start(0),plan=rooms.install(x,header);
+function replay(batch,staged){
+  const x=start(0),plan=rooms.install(x,staged?{...header,cascade:1}:header);
   assert.equal(x.sim_box_count(),670);
   assert.equal(plan.rooms.size,22);
   const fixed=[...plan.rooms.values()].flatMap(r=>[...r.parts,...r.roofs]);
@@ -91,10 +91,9 @@ function replay(batch){
   const controller=destruction.create(R,x,scene,plan,seed,{
     stage(id,value){
       if(value!==3)return;
-      // An original shell can be signalled again. A removed script part can
-      // subsequently host a pile, but must never detach a second time.
+      // Removed slots can be reused for cover. The old owner stays gone.
+      assert.ok(!gone.has(id),'Repeated removal of owner '+id);
       if(plan.shellIds.has(id)){
-        assert.ok(!gone.has(id),'Repeated break of part '+id);
         assert.equal(x.sim_box_hp(id),0,'Native collider still live for '+id);
       }
       gone.add(id);
@@ -123,6 +122,15 @@ function replay(batch){
       const intact=()=>neighbours.map(p=>x.sim_box_hp(p.i));
       const original=intact();
       step(base);
+      let elapsed=1;
+      const cabinets=r.parts.filter(p=>p.role==='cabinet'&&p.y0===0);
+      assert.ok(cabinets.every(p=>!gone.has(p.i)));
+      if(staged){
+        assert.ok(controller.queued(roof.i)&&!gone.has(roof.i)&&!gone.has(r.id));
+        assert.ok(x.sim_box_hp(roof.i)>0,'Scheduled roof lost collision in '+r.name);
+        while(controller.stats().pending && elapsed<=48){step();elapsed++;}
+        assert.equal(controller.stats().pending,0,'Broken release queue in '+r.name);
+      }
       assert.ok(gone.has(roof.i)&&gone.has(r.id),'Suspended roof in '+r.name);
       assert.ok(r.windows.every(w=>gone.has(w.i)),'Suspended glass in '+r.name);
       panes+=r.windows.length;
@@ -130,11 +138,9 @@ function replay(batch){
       assert.ok(controller.stats().detached>before.detached,'No support failure in '+r.name);
       // A floor-mounted tread or cabinet can stand by itself. Cabinets may
       // subsequently fail from real fragment impacts, never from roof loss alone.
-      const cabinets=r.parts.filter(p=>p.role==='cabinet'&&p.y0===0);
-      assert.ok(cabinets.every(p=>!gone.has(p.i)));
       for(const p of r.parts)if(!gone.has(p.i))
         assert.ok(p.y0===0&&['step','cabinet'].includes(p.role),'Unsupported '+p.role+' in '+r.name);
-      for(let i=1;i<125;i++)step();
+      for(let i=elapsed;i<125;i++)step();
       secondary+=cabinets.filter(p=>gone.has(p.i)).length;
       assert.ok(controller.stats().impacts>before.impacts,'No fragment contacts in '+r.name);
       assert.deepEqual(intact(),original,'Damage leaked from '+r.name);
@@ -162,7 +168,9 @@ function replay(batch){
 (async()=>{
   await R.init();
   capacity();
-  const result=replay(1);
-  assert.deepEqual(result,replay(5),'Event batching changed the Old Town replay');
-  console.log('Vellara collapse passed for 22 buildings',result);
+  for(const staged of [true,false]){
+    const result=replay(1,staged);
+    assert.deepEqual(result,replay(5,staged),'Event batching changed the Old Town replay');
+    console.log('Vellara collapse passed for 22 buildings',{staged,...result});
+  }
 })().catch(e=>{console.error(e);process.exitCode=1;});

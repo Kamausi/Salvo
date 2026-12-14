@@ -1,6 +1,6 @@
 {
   "key": "ferro",
-  "build": "583d9cf16ee3b772bf0809872b7d2123a9fc6d44becd4d21e1c286255cfb3600",
+  "build": "9721c40cedd6c48c2e4fd38c8f14074db6f44ceaf998ef16d15c6c06e67cc16c",
   "weather": 0,
   "tier": 3,
   "hz": 60,
@@ -12,46 +12,51 @@
       "detached": 0,
       "impacts": 0,
       "cover": 0,
+      "pending": 0,
       "active": 0,
       "chips": 0
     },
     {
       "phase": "release",
       "tick": 5,
-      "breaks": 15,
+      "breaks": 8,
       "detached": 9,
       "impacts": 0,
       "cover": 0,
-      "active": 74,
-      "chips": 112
+      "pending": 7,
+      "active": 32,
+      "chips": 114
     },
     {
       "phase": "fall",
       "tick": 26,
       "breaks": 15,
       "detached": 9,
-      "impacts": 17,
+      "impacts": 19,
       "cover": 4,
-      "active": 42,
+      "pending": 0,
+      "active": 41,
       "chips": 144
     },
     {
       "phase": "impact",
       "tick": 45,
-      "breaks": 15,
+      "breaks": 16,
       "detached": 9,
-      "impacts": 33,
+      "impacts": 43,
       "cover": 4,
-      "active": 26,
+      "pending": 0,
+      "active": 19,
       "chips": 144
     },
     {
       "phase": "settled",
       "tick": 378,
-      "breaks": 17,
+      "breaks": 18,
       "detached": 9,
-      "impacts": 59,
-      "cover": 8,
+      "impacts": 61,
+      "cover": 7,
+      "pending": 0,
       "active": 0,
       "chips": 0
     },
@@ -62,10 +67,33 @@
       "detached": 0,
       "impacts": 0,
       "cover": 0,
+      "pending": 0,
       "active": 0,
       "chips": 0
     }
   ],
+  "fixture": {
+    "building": 10,
+    "reference": 11,
+    "supports": [
+      505,
+      506,
+      508,
+      509,
+      511,
+      515
+    ],
+    "roofs": [
+      516,
+      517,
+      518,
+      519
+    ],
+    "floors": [],
+    "panes": [
+      758
+    ]
+  },
   "target": "f31c1127c79b96d507dedad2523e3acdde460e43c1f32fd7497edac03f4718c9",
   "cameras": {
     "Main": {
@@ -73,7 +101,7 @@
         "label": "Intact",
         "cell": 1,
         "path": "1-ferro-intact.png",
-        "sha256": "4126c0c721bbfea8c1ae39ebc4993b4b9161fdf7191ae80c595dc69c33b08da5",
+        "sha256": "1a87a19f4446e5475e68e7bf02e1256ce005d1468a5bb08fcaedfe18f452c2a9",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
@@ -85,57 +113,57 @@
         "label": "Release",
         "cell": 2,
         "path": "1-ferro-release.png",
-        "sha256": "71726747aaca737f5507746c9f5a57d1a97ff54d4c2d1f8fec907a2781c1ceb2",
+        "sha256": "9c703d84ee86a805a0e32489a7e7bd48923ed3717e873fa1bb6f1316fa039e1e",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 56,
         "floor": "0.00",
-        "calls": 740
+        "calls": 637
       },
       "fall": {
         "label": "Fall",
         "cell": 3,
         "path": "1-ferro-fall.png",
-        "sha256": "e222fcfbb080fea49770afb4e57299308c110d9abf93e6817902e773f0cb880a",
+        "sha256": "0943f557fa20715e660bd90f8ff281db6122b8d9c20104b6c55e7ffe3ffe7ff5",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 56,
         "floor": "0.00",
-        "calls": 522,
-        "webp": "3427a3a75b0d2dea57b89be9d903fb863090082a259924504cc72376b408aeba"
+        "calls": 581,
+        "webp": "565b1b577ea1f98e1ae73fe0e2d8fb03a1292bc2ea8392960528d44ddd3293e0"
       },
       "impact": {
         "label": "Impact",
         "cell": 4,
         "path": "1-ferro-impact.png",
-        "sha256": "6ccb27460a9fac4ca87aac44d74ff5447e9bd6a3463026c6c1f2cab332beed91",
+        "sha256": "e3e1bf7a315053823727cca202261e466577b8221b120b274e6b58a11afb827a",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 56,
         "floor": "0.00",
-        "calls": 408
+        "calls": 411
       },
       "settled": {
         "label": "Settled",
         "cell": 5,
         "path": "1-ferro-settled.png",
-        "sha256": "2874ede5165a350712ca6828517f14c6d87e090d3048f5dec26aad049e7ef62a",
+        "sha256": "db4521038b3a6c62a6407a857576be94254fc17126a1c7db8a508b0b10d5ad19",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 56,
         "floor": "0.00",
         "calls": 242,
-        "webp": "a00326e591f2da4327d487953e84c0a68a830e43dcb855453ddda72948f2830e"
+        "webp": "478c51f56ad66e36bb7eeb9bb585fdaac32d83d59cf3c607f4e57cf7f3eaddc5"
       },
       "reset": {
         "label": "Reset",
         "cell": 6,
         "path": "1-ferro-reset.png",
-        "sha256": "c6c27f2a107544603af2c67820427daa8cbb535fa1d2a715ea60f91c1fcc5d91",
+        "sha256": "ceec909da81fe7b18f5f3c53760e2b42b7af168196a7e1fe5c97bbafb8af5dcb",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
@@ -149,7 +177,7 @@
         "label": "Intact",
         "cell": 1,
         "path": "1-ferro-side-intact.png",
-        "sha256": "76b99bee6781c31afc44e2f6cf90d80ef3ab8fb889484b5dc8e83036e49cdf89",
+        "sha256": "625630143fdd7e43c185d92ea13626c1ba886cbac972debaf1fba2c8a7025a45",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
@@ -161,43 +189,43 @@
         "label": "Release",
         "cell": 2,
         "path": "1-ferro-side-release.png",
-        "sha256": "58234481fb8af326fb53c7fbaae154ba66927e686d51bf0fee964d2b7a85bace",
+        "sha256": "5fee3662e75c3a8585ea991be513113c2d802dbdbf34362b4e6681e4936ca812",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 63,
         "floor": "0.00",
-        "calls": 751
+        "calls": 648
       },
       "fall": {
         "label": "Fall",
         "cell": 3,
         "path": "1-ferro-side-fall.png",
-        "sha256": "65867a31b39e60114ec234934e148dba2a229dd78c534e5a495fab356eb03ba9",
+        "sha256": "4f2759b62db36d27f215c9fcda53b088e14a2dd6d4f2c7136f4323597b7cbc70",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 63,
         "floor": "0.00",
-        "calls": 533
+        "calls": 592
       },
       "impact": {
         "label": "Impact",
         "cell": 4,
         "path": "1-ferro-side-impact.png",
-        "sha256": "e8c21cd9fc5a2b40e5663846ca79440648e14129bfe88859498762d1133f5b30",
+        "sha256": "837621c706f413fb0ccb66cf92c2dd051eec3d9d94f51d3200439be7409b7d3a",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 63,
         "floor": "0.00",
-        "calls": 419
+        "calls": 422
       },
       "settled": {
         "label": "Settled",
         "cell": 5,
         "path": "1-ferro-side-settled.png",
-        "sha256": "f2eece6626d5932591638cc33d0b158ff944bdb0f6df9cf61b7403a2bc7ad0b5",
+        "sha256": "d50636473493ade5701797f54e725e58810b0e09bb1c4bce9201db3708817c24",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
@@ -209,7 +237,7 @@
         "label": "Reset",
         "cell": 6,
         "path": "1-ferro-side-reset.png",
-        "sha256": "52cdb6278bda232e8cad46b3c241fd340abe42760dda86ce0109d20bd7dafa3a",
+        "sha256": "757aff5e84b87242704c97337e117f5cb37194c9edc19d4525b230ce0edf87d1",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
@@ -223,7 +251,7 @@
         "label": "Intact",
         "cell": 1,
         "path": "1-ferro-reverse-intact.png",
-        "sha256": "52fc704a33336265bfc944eaf60b9947751b6cf933e7013c901ae9c6baf13ac0",
+        "sha256": "35ed3abca4388ab8a4600f86b8283eaa3866812ddcf9ecc72475bf787f8402e8",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
@@ -235,43 +263,43 @@
         "label": "Release",
         "cell": 2,
         "path": "1-ferro-reverse-release.png",
-        "sha256": "c53f0a504c809bff74a46adbfdbadea67a4a3c5edf498d38f51408b3a787ea2f",
+        "sha256": "3ea2a94dd24809c2b5a9df90a5bbe1cff0f052cdf7bd937bd73c68113159f0f5",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 66,
         "floor": "0.00",
-        "calls": 793
+        "calls": 690
       },
       "fall": {
         "label": "Fall",
         "cell": 3,
         "path": "1-ferro-reverse-fall.png",
-        "sha256": "ec055ec1763b764347c88d102d1c13a3a5ce7f2eff636df7bf9697e14209c818",
+        "sha256": "477f7109df0b196a3befc111d2fe0ace6e11d41e3cb134f044d8275d20d4c0ea",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 66,
         "floor": "0.00",
-        "calls": 575
+        "calls": 634
       },
       "impact": {
         "label": "Impact",
         "cell": 4,
         "path": "1-ferro-reverse-impact.png",
-        "sha256": "1c053ff15a703a13ee2724c5fe36ecd42aacce51094f4cc089371821b355988d",
+        "sha256": "7318d397f37da4e945d49fbcab90a9311e8689f9bb9329e1cbd65ccca9cf734d",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
         "fov": 66,
         "floor": "0.00",
-        "calls": 461
+        "calls": 464
       },
       "settled": {
         "label": "Settled",
         "cell": 5,
         "path": "1-ferro-reverse-settled.png",
-        "sha256": "943d0a0777cbcec17b06cfbecd4b219f830c6487ea514d0426f234d9e1168b47",
+        "sha256": "3d473a6d2f7fa263c712a53de1e7856f2428d064757ebef7cdb231ee8c526555",
         "width": 1280,
         "height": 720,
         "eye": "1.62",
@@ -283,7 +311,7 @@
         "label": "Reset",
         "cell": 6,
         "path": "1-ferro-reverse-reset.png",
-        "sha256": "156147463190fc86706d95c477b8bdecef06b0bfd224258b238a092875e61daf",
+        "sha256": "422d095122ec50843596aa5beca19182e3368de3f0914458beb8167aad6ac78a",
         "width": 1280,
         "height": 720,
         "eye": "1.62",

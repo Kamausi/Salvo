@@ -498,7 +498,23 @@ function terminalCasementMaterials(){
     SHARED_TEX.add(map);
     MAT.ferroCasement=std({map,emissiveMap:map,transparent:true,opacity:.265,
       roughness:.19,metalness:.14,side:THREE.DoubleSide,depthWrite:false});
-    MAT.ferroCasement.emissive.setRGB(.24,.28,.31);
+    const sheet=MAT.ferroCasement,compile=sheet.onBeforeCompile,cache=sheet.customProgramCacheKey;
+    sheet.emissive.setRGB(.24,.28,.31);
+    // The physical sheet has only one surface. Keep its reflection legible
+    // along the reveal, but don't let a head-on sun glint occlude the room.
+    sheet.metalness=0;
+    sheet.customProgramCacheKey=()=>cache.call(sheet)+'|casement';
+    sheet.onBeforeCompile=(sh,r)=>{
+      compile.call(sheet,sh,r);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+        float glaze=.04+.96*edge*edge*edge*edge*edge;
+        float glint=dot(reflectedLight.directSpecular,vec3(.2126,.7152,.0722));
+        reflectedLight.directSpecular/=1.+glint/(.48+glaze*2.);
+        diffuseColor.a*=.61+.56*glaze;
+      `);
+    };
     MAT.ferroMullion=std({metalness:.57,roughness:.36});
     for(const m of [MAT.ferroCasement,MAT.ferroMullion])SHARED_MATS.add(m);
   }

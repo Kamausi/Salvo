@@ -32,6 +32,7 @@ jobs:
       - run: python3 tools/test_environment_lighting.py
       - run: python3 tools/visual_review.py
       - run: python3 tools/map_review.py --check
+      - run: python3 -m unittest discover -s tools -p test_map_review.py
       - run: python3 tools/bundle.py --check
       - uses: actions/setup-node@v4
         with:
@@ -40,6 +41,10 @@ jobs:
       - run: node tools/test_studio.cjs
       - run: node tools/studio/weeds.mjs --check
       - run: node tools/test_verge.cjs
+      - run: node tools/test_impact.cjs
+      - run: node tools/test_vellara_tailor.cjs
+      - run: node tools/test_arcade_pipes.cjs
+      - run: node tools/test_vellara_clock.cjs
       - run: node tools/test_dust.cjs
       - run: node tools/test_shelter.cjs
       - run: node tools/test_vellara_cloth.cjs
@@ -54,9 +59,11 @@ jobs:
           node tools/test_support.cjs
           node tools/test_fragments.cjs
           node tools/test_rubble.cjs
+          node tools/test_rubble_routes.cjs
           node tools/test_scatter.cjs
           node tools/test_wreckage.cjs
           node tools/test_crush.cjs
+          node tools/test_cascade.cjs
           node tools/test_collapse.cjs
           node tools/test_vellara_collapse.cjs
           node tools/test_fracture_skin.cjs

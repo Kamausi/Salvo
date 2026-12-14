@@ -18,19 +18,21 @@ Look for stair chevrons on the minimap. The HUD names the building and floor. Cl
 
 ## Structural damage in Old Town and Ferro Yard
 
-Start a **new local match** on either map. Try the grocer beside the Vellara market or a Ferro dock workshop. Wall panels, roof sections, windows and fittings can break independently. When a bay loses support, the pieces fall under gravity. A falling section can crush furniture or kill an exposed player. An intact floor above the player can stop it. Watch for **Ceiling falling · Move**.
+Start a **new local match** on either map. Try the grocer beside the Vellara market or a Ferro dock workshop. Wall panels, roof sections, windows and fittings can break independently. When a bay loses support, the failure travels upward. Listen for the timber and masonry to strain before the next floor drops. A falling section can crush furniture or kill an exposed player. An intact floor above the player can stop it. If the ceiling cracks progressively, **Ceiling cracking** gives an early warning. **Ceiling falling · Move** means it has already broken. Sudden failures can skip the first warning.
 
-Settled piles change movement and sightlines until cleared. Small fragments and dust are cosmetic. Restarting the match restores the district. The [access guide](docs/vertical-access.md) describes both districts and their replay rules. Previous recordings, the dedicated server and the other districts retain their existing physics.
+Follow the same building through six phases in the [market](docs/visual-targets/vellara-collapse.json) or [workshop](docs/visual-targets/ferro-collapse.json) records. At five ticks the roof is still solid. By tick 26 it is falling. A nearby landing compresses the camera briefly. The reduced motion option suppresses that effect.
+
+Settled piles change movement and sightlines until cleared. Approach a low pile and jump to climb it. The [movement test](tools/test_rubble_routes.cjs) checks the same route before and after clearing the obstruction. Small fragments and dust are cosmetic. Restarting the match restores the district. The [access guide](docs/vertical-access.md) describes both districts and their replay rules. Previous recordings, the dedicated server and the other districts retain their existing physics.
 
 ## Vellara Old Town
 
 ![An eye-height view of Vellara Old Town](docs/visual-targets/frames/vellara.webp)
 
-Visit the four tree beds by the fountain and the ivy along the limestone walls. Seven [WeedsJS](https://github.com/maxliebscher/WeedsJS) species share a mesh library. Plants sway in the sun and cast moving shadows. On Well Street, the brass balance and painted pitcher share a reflection captured in the shop. The pitcher uses separate UVs for its painted glaze and baked shadow detail. Look for the print on the Wine Street stairs and the clockwork above the square.
+Visit the four tree beds by the fountain and the ivy along the limestone walls. Seven [WeedsJS](https://github.com/maxliebscher/WeedsJS) species share a mesh library. Plants sway in the sun and cast moving shadows. On Well Street, the brass balance and painted pitcher share a reflection captured in the shop. The pitcher uses separate UVs for its painted glaze and baked shadow detail. Look for the wine racks on Wine Street, the patterned cloth on the upstairs sewing table and the clockwork above the square. Follow the green copper dome past the market to see both belfries.
 
 The [studio guide](docs/studio-stack.md) explains how to reproduce the meshes, unwrap lighting UVs with Foil, bake materials in Blender, and verify them offline. The [SALVO studio skill](.agents/skills/salvo-studio/SKILL.md) covers the optional local Blender bridge. The Blender tools and the Three.js r187 plant generator run during authoring only. Players need no add-ons or downloads.
 
-Compare **16 player views** against the [six-part Old Town study](docs/visual-targets/vellara-study.png). Check the [collapse reference](docs/visual-targets/vellara-collapse.png) separately against 18 in-engine frames. See the [camera list](docs/visual-targets/vellara-views.json) and [reproduction commands](docs/map-reviews.md).
+Compare **19 player views** against the [Old Town study](docs/visual-targets/vellara-study.png) and [skyline and shop references](docs/visual-targets/vellara-horizon.png). Check the [collapse reference](docs/visual-targets/vellara-collapse.png) separately against 18 in-engine frames. See the [camera list](docs/visual-targets/vellara-views.json) and [reproduction commands](docs/map-reviews.md).
 
 ## Compare maps with Pier 07
 
@@ -63,9 +65,17 @@ node tools/test_vellara_trees.cjs
 node tools/test_vellara_cloth.cjs
 node tools/test_shelter.cjs
 node tools/test_dust.cjs
+node tools/test_impact.cjs
+node tools/test_vellara_clock.cjs
+node tools/test_vellara_tailor.cjs
 node tools/test_vellara_collapse.cjs
 python3 tools/vendor_rapier.py
 node tools/test_support.cjs
+node tools/test_fragments.cjs
+node tools/test_rubble.cjs
+node tools/test_wreckage.cjs
+node tools/test_crush.cjs
+node tools/test_cascade.cjs
 node tools/test_collapse.cjs
 python3 tools/map_review.py --check
 ```

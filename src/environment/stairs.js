@@ -70,6 +70,8 @@ function roomFront(f,room,S) {
     const bottom=d.bottom||0,top=d.top||d.height,h=top-bottom;
     const jamb=Math.min(.145,(f.W-w)*.5-Math.abs(u)-.04);
     if(jamb<.025)continue;
+    const upstairs=door&&MAPID===0&&room.name.includes("shop")&&f.W>4.3&&
+      openings.find(o=>o.top&&o.bottom>3.72&&Math.abs(o.u-u)<.1);
     const wood=mixHex(S.shutter,"#4e4337",.32);
     for(const sign of [-1,1]){
       const x=u+sign*(w+jamb)*.5;
@@ -99,16 +101,16 @@ function roomFront(f,room,S) {
       // Preserve the coat of arms on the solid pier, clear of the entrance.
       vellaraBellDoor(f,u-w*.5-.614+1.143,true);
       wallLamp(f,u,top+.56);
-    } else if(MAPID===0&&room.name.includes("shop")&&f.W>4.3&&
-              openings.some(window=>window.top&&window.bottom>3.72&&Math.abs(window.u-u)<.1)){
-      // The fascia sits above the lintel. Leave room between the awning
-      // roller and the brackets below the upstairs flower box.
+    } else if(upstairs){
+      // The lowest flower-box brace reaches .445 m below the sill. Fit the
+      // entire hood between that brace and the top brass rail of the sign.
+      const roller=Math.min(top+.975,upstairs.bottom-.494);
       const trade=room.name.includes("Market")?2:room.name.includes("Bakers")?0:3;
       const [x,z]=fpoint(f,u,.157);
       rivieraFacadeAtlas();
       FerroOwners.withId(FerroOwners.at(x,top+.3,z),()=>{
-        rivieraSign(f,u,top+.453,1.75,trade);
-        rivieraShade(f,u,top+.794,Math.min(f.W-2*Math.abs(u)-.64,w+1.624),trade);
+        rivieraSign(f,u,top+.46,1.8,trade);
+        rivieraShade(f,u,roller,Math.min(f.W-2*Math.abs(u)-.64,w+1.28),trade);
       });
     } else if(w>=2 && f.W>4 && MAPID===0){
       rivieraFacadeAtlas();
@@ -204,7 +206,20 @@ function vellaraCabinet(room,p,S) {
   const oak=mixHex("#daa076",S.door,.14);
   const paint=up?mixHex(oak,"#96725b",.37):mixHex(S.shutter,"#c5c8b0",.46);
   const piece=(mat,x,y,z,w,a,d,tint)=>fbox(mat,inner,x,y,z,w,a,d,tint,{tu:1.24});
-  piece("wood",0,y0+.44,.195,1.786,.855,.35,"#38261d");
+  piece("wood",0,y0+.44,.195,1.786,.855,.35,"#734834");
+  // The reverse becomes street-facing when the shop wall goes. Keep the
+  // panel, battens and clinch nails inside the existing 40 cm case depth.
+  if(MAPID===0) {
+    for(let i=0;i<9;i++){
+      const tint=mixHex("#cda275","#926240",hash3(i,p.x0,y0,p.i));
+      piece("valeTimber",(i-4)*.197,y0+.475,.015,.194,.659,.014,tint);
+    }
+    for(const y of [.181,.771]){
+      piece("valeTimber",0,y0+y,.006,1.789,.063,.01,"#a97850");
+      for(const x of [-.796,-.38,0,.38,.796])
+        piece("metal",x,y0+y,.001,.013,.013,.002,"#493d32");
+    }
+  }
   piece("valeTimber",0,h-.046,.2,1.82,.092,.4,oak);
   piece("wood",0,y0+.101,.191,1.8,.097,.379,paint);
   for(let j=-1;j<=1;j++){

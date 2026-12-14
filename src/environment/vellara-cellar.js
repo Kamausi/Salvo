@@ -1,0 +1,389 @@
+// Wine Street shop interiors. Distances are metres in the same inward-facing
+// wall coordinates as vellaraRoomLayout. Every item inherits a structural ID.
+const vellaraCellar=(()=>{
+  const tau=2*Math.PI;
+  const oak="#d9aa73",nut="#9a6445",edge="#f2cca0",gold="#edc484";
+  const metal="cellarCopper";
+  function copper(){
+    if(!MAT[metal]){
+      MAT[metal]=std({roughness:.335,metalness:.64,
+        envMap:MAT.metal.envMap||null,envMapIntensity:.88});
+      SHARED_MATS.add(MAT[metal]);
+    }
+    if(!BK[metal])BK[metal]=new Batch();
+  }
+
+  // Timber on the cabinet faces runs along the long side of the piece.
+  // Use a narrow strip between the joints of a real Vellara oak board.
+  function bench(f,u,y){
+    const fit=(mat,g,x,h,d,col,o)=>fput(mat,g,f,u+x,y+h,d,col,o);
+    function wood(x,h,d,w,a,t,col){
+      const g=new THREE.BoxGeometry(w,a,t);
+      const {uv,position:p}=g.attributes;
+      const vertical=a>w,row=Math.floor(16*hash3(x,h,d,571));
+      const offset=hash3(x,h,d,81);
+      for(let i=0;i<p.count;i++){
+        const v=vertical?p.getX(i):p.getY(i),s=vertical?p.getY(i):p.getX(i);
+        uv.setXY(i,offset+(s+p.getZ(i))*.69,(row+.5+.87*v/Math.min(w,a))/16);
+      }
+      fit("vellaraBoards",g,x,h,d,col);
+    }
+    function pin(x,h,d,r,l,col,axis){
+      fit(metal,new THREE.CylinderGeometry(r,r,l,12),x,h,d,col,
+        {rx:axis==="z"?tau/4:0,rz:axis==="x"?tau/4:0});
+    }
+    // Subtle contact shading lives on the wood. The normal, roughness and
+    // shading break apart with the wall instead of staying in world space.
+    function backing(x,h,d,w,a,col,recess){
+      const g=new THREE.PlaneGeometry(w,a,10,8),{uv}=g.attributes;
+      const shade=g.userData.hearthLight=new Float32Array(uv.count);
+      for(let i=0;i<uv.count;i++){
+        const s=uv.getX(i),v=uv.getY(i);
+        const dist=Math.min(w*s,w*(1-s),a*v,a*(1-v));
+        const shadow=Math.exp(-dist/recess);
+        shade[i]=(1-.82*shadow)*(1-.32*v**4);
+        uv.setXY(i,v*a*.59+h*.4,(x+w*s)*.39);
+      }
+      fit("vellaraBoards",g,x,h,d,col);
+    }
+    return {fit,wood,pin,backing};
+  }
+
+  // The trading houses have clearance for a lunette above the shelves.
+  // Keep the crown below the oak ceiling beams even at the central key.
+  function lunette(fit,width,base){
+    const r=width*.5-.075,h=.416;
+    // A faded red limewash in the recess. Darken its reveal and the
+    // footprints of the large crocks without another transparent pass.
+    const groups=[
+      // Position, width, height, glazed finish, jug handles, cane boot.
+      [-.69,.88,.71,"#524427",false],[-.36,1,.97,"#284326",false,true],
+      [-.06,.83,.73,"#936842",true],[.22,1.03,.95,"#384629",false],
+      [.58,1.06,.77,"#c58050",true]
+    ];
+    const wall=new THREE.PlaneGeometry(1,1,48,12);
+    const {position:p,uv}=wall.attributes,shade=wall.userData.hearthLight=new Float32Array(p.count);
+    for(let i=0;i<p.count;i++){
+      const t=uv.getX(i)*Math.PI,v=uv.getY(i);
+      const x=-r*Math.cos(t),y=v*h*Math.sin(t);
+      p.setXYZ(i,x,y,0);
+      uv.setXY(i,x*.83,y*.83);
+      let light=(1-.77*v**5)*(.43+.57*Math.sin(t))*(.44+.56*Math.min(1,y/.066));
+      for(const [cx,w,a] of groups){
+        const dx=(x-r*cx)/(.092*w),dy=(y-.11*a)/(.155*a);
+        light*=1-.79*Math.exp(-dx*dx-dy*dy);
+      }
+      shade[i]=light;
+    }
+    fit("plaster",wall,0,base,.006,"#af6a48");
+    const n=19;
+    // Individually cut stones. The keystone projects a little farther.
+    for(let j=0;j<n;j++){
+      const key=j===(n-1)/2;
+      const shape=new THREE.Shape();
+      for(const k of [0,1])for(let i=0;i<=4;i++){
+        const t=(j+(k?4-i:i)/4)*Math.PI/n;
+        const a=Math.cos(t)*(r-.002+k*.068),b=Math.sin(t)*(h-.002+k*(key?.09:.063));
+        if(!k&&!i)shape.moveTo(a,b);else shape.lineTo(a,b);
+      }
+      shape.closePath();
+      const g=new THREE.ExtrudeGeometry(shape,{depth:key?.148:.137,bevelEnabled:true,
+        bevelSize:.002,bevelThickness:.002,bevelSegments:1});
+      fit("valeLime",g,0,base,.003,key?"#edce95":j%3?"#c09976":"#cba577");
+    }
+
+    function turned(points,jar){
+      const geo=new THREE.LatheGeometry(points.map(([a,b])=>new THREE.Vector2(a,b)),24);
+      const radiance=geo.userData.hearthLight=new Float32Array(geo.attributes.position.count);
+      for(let i=0;i<radiance.length;i++){
+        const v=i%points.length,y=points[v][1];
+        const depth=geo.attributes.position.getZ(i);
+        radiance[i]=(.38+.62*Math.min(1,12*y))*(.96+.36*depth)*
+          (v>=points.length-2?.13:jar&&y>.81&&y<.89?.68:1);
+      }
+      return geo;
+    }
+    const bottle=turned([[0,.005],[.59,0],[.77,.018],[.96,.081],[1,.41],[.96,.55],
+      [.88,.63],[.69,.71],[.34,.784],[.235,.813],[.203,.94],[.261,.951],[.264,.99],
+      [.238,1],[.16,1],[.154,.94],[0,.91]],false);
+    const jar=turned([[0,.004],[.59,0],[.68,.015],[.64,.042],[.85,.254],[.988,.472],
+      [1,.54],[.972,.663],[.82,.775],[.572,.835],[.55,.92],[.656,.943],[.66,.979],
+      [.61,1],[.52,.994],[.511,.909],[0,.879]],true);
+    for(const [cx,w,a,tint,pottery,cane] of groups){
+      const x=r*cx,scale={sx:.097*w,sy:.328*a,sz:.067*w};
+      fit(pottery?"valeLime":"vellaraBottle",pottery?jar:bottle,x,base,.083,tint,scale);
+      // A woven cane boot on the wide demijohn. Turn each course tightly
+      // over the previous one, crossing alternate vertical ribs.
+      if(cane){
+        const boot=new THREE.PlaneGeometry(1,1,48,24);
+        const {position:p,uv}=boot.attributes;
+        const strand=boot.userData.hearthLight=new Float32Array(p.count);
+        for(let i=0;i<p.count;i++){
+          const t=tau*uv.getX(i),v=uv.getY(i);
+          const ridge=Math.cos(v*24*Math.PI),rib=Math.sin(t*12);
+          const radius=.935+.098*Math.min(1,5*v)+.013*ridge+.014*rib*Math.cos(12*Math.PI*v);
+          p.setXYZ(i,radius*Math.sin(t),.313*v,radius*Math.cos(t));
+          strand[i]=(.8+.24*ridge+.16*rib)*(.35+.65*Math.min(1,v*5));
+        }
+        boot.computeVertexNormals();
+        fit("plain",boot,x,base,.083,"#b2814d",scale);
+      }
+      if(pottery)for(const sign of [-1,1]){
+        const path=new THREE.CatmullRomCurve3([[.53,.923],[1.119,.921],[1.24,.72],[.978,.589]]
+          .map(([dx,dy])=>new THREE.Vector3(dx*sign*scale.sx,dy*scale.sy,0)));
+        fit("valeLime",new THREE.TubeGeometry(path,12,.009,6),x,base,.083,tint);
+      }
+    }
+  }
+
+  // Fit into the bottle rack already populated by fittings.shelves. Place
+  // stiles strictly in the gaps of the existing bottle/stoneware pitch.
+  function casework(f,u,base,width,mode,step,rows){
+    copper();
+    const {fit,wood,pin,backing}=bench(f,u,base);
+    const n=Math.floor((width-.112)/(mode==="jar"?.124:.113));
+    const pitch=(width-.102)/n,sections=Math.max(2,Math.round(n/5));
+    const posts=[-width/2+.025];
+    for(let j=1;j<sections;j++)posts.push((Math.round(n*j/sections)-n*.5)*pitch);
+    posts.push(width/2-.025);
+    const top=.024+rows*step;
+    for(let j=0;j<rows;j++){
+      const sill=.041+j*step;
+      for(let i=1;i<posts.length;i++){
+        const a=posts[i-1],b=posts[i];
+        backing((a+b)/2,sill+(step-.034)/2,.043,b-a,step-.034,"#b48c66",.068);
+        pin((a+b)/2,sill+.039,.147,b-a>.37?.005:.004,b-a,gold,"x");
+      }
+      for(const x of posts){
+        const outside=Math.abs(x)>width/2-.04;
+        if(!outside)wood(x,sill+step*.5-.017,.097,.016,step-.034,.107,oak);
+        pin(x,sill+.039,.142,.011,.021,gold,"z");
+      }
+      wood(0,sill-.022,.152,width-.012,.021,.009,edge);
+    }
+    for(const x of posts){
+      const end=Math.abs(x)>width/2-.04;
+      wood(x,top*.5,.154,end?.048:.025,top+.045,.008,nut);
+      wood(x,top*.5,.159,end?.028:.014,top-.047,.006,oak);
+      for(const y of [.032,top-.024]){
+        wood(x,y,.158,end?.05:.03,.043,.01,edge);
+        pin(x,y,.165,.008,.005,gold,"z");
+      }
+    }
+    // Stepped cornice with an inset brass line and dentils.
+    wood(0,top+.03,.141,width,.029,.042,nut);
+    wood(0,top+.065,.093,width,.035,.129,oak);
+    wood(0,top+.091,.09,width,.018,.15,edge);
+    pin(0,top+.046,.158,.005,width,gold,"x");
+    const count=Math.floor(width/.085);
+    for(let i=0;i<count;i++)wood(((i+.5)/count-.5)*width,top+.066,.159,.036,.028,.009,edge);
+    wood(0,-.014,.084,width,.04,.146,oak);
+    wood(0,-.039,.078,width-.014,.013,.138,nut);
+    if(rows===3&&width>1.68)lunette(fit,width,top+.1);
+  }
+
+  // Fielded walnut panelling up to the existing chair rail. The field sits
+  // 9 mm off the plaster and the proudest lip stays behind the rail's edge.
+  function panelling(f,a,z,rail,primary){
+    const mid=(rail+.118)/2,h=rail-.222;
+    const count=Math.max(1,Math.round((z-a)/.624)),span=(z-a)/count;
+    if(span<.304||h<.27)return;
+    const {fit,backing,wood,pin}=bench(f,a,mid);
+    // Scuffed kickboard over the existing stone plinth. Darken deep
+    // against the tiles and under the moulding rather than tinting the room.
+    const foot=new THREE.PlaneGeometry(z-a,.124,3,6);
+    const {uv}=foot.attributes,wear=foot.userData.hearthLight=new Float32Array(uv.count);
+    for(let i=0;i<uv.count;i++){
+      const x=a+(z-a)*uv.getX(i),t=uv.getY(i);
+      wear[i]=.23+.74*(1-Math.exp(-4*t))-.43*t**7;
+      uv.setXY(i,x*.59,.127+t*.059);
+    }
+    fit("vellaraBoards",foot,(z-a)*.5,.082-mid,.025,"#9b6a47");
+    wood((z-a)*.5,.153-mid,.022,z-a,.025,.016,oak);
+    for(let j=0;j<count;j++){
+      const x=span*(j+.5);
+      backing(x,0,.009,span,h,"#dfb584",.055);
+      for(const s of [-1,1]){
+        wood(x+s*(span/2-.016),0,.012,.031,h,.012,nut);
+        wood(x+s*(span/2-.05),0,.017,.017,h-.068,.012,oak);
+        wood(x,s*(h/2-.041),.018,span-.082,.022,.014,oak);
+        wood(x,s*(h/2-.012),.014,span-.002,.031,.016,nut);
+      }
+      // Ring pulls belong only under the display. Carry the
+      // woodwork on as plain wainscot all the way to the stair return.
+      if(primary.f===f&&Math.abs(a+x-primary.u)<1.09){
+        pin(x,h*.24,.017,.026,.011,"#5d4028","z");
+        pin(x,h*.24,.024,.012,.012,"#ce975e","z");
+        fit(metal,new THREE.TorusGeometry(.026,.004,6,16),x,h*.24-.023,.026,"#b8793d");
+        for(const side of [-1,1])pin(x+side*.018,h*.24,.023,.0028,.004,gold,"z");
+      }
+    }
+  }
+
+  function linen(){
+    if(!MAT.cellarLinen){
+      const r=rng32(94767);
+      const map=canvasTex(256,256,(g,w,h)=>{
+        g.fillStyle="#f0e4c7";g.fillRect(0,0,w,h);
+        g.fillStyle="#9e241fad";
+        for(let k=0;k<256;k+=64){
+          g.fillRect(k,0,29,h);g.fillRect(0,k,w,29);
+        }
+        for(let i=0;i<w;i+=2){
+          g.fillStyle=i%4?"#fffad633":"#33190824";
+          g.fillRect(i,0,1,h);g.fillRect(0,i,w,1);
+        }
+        for(let i=0;i<2400;i++){
+          g.fillStyle=i%3?"#ffefc644":"#6b341f33";
+          g.fillRect(w*r(),h*r(),.91,2+r()*5);
+        }
+      });
+      const relief=reliefMaps(map,.27,.77,.94);
+      MAT.cellarLinen=std({map,normalMap:relief.n,roughnessMap:relief.r,side:THREE.DoubleSide});
+      SHARED_MATS.add(MAT.cellarLinen);
+      for(const t of [map,relief.n,relief.r])SHARED_TEX.add(t);
+    }
+    if(!BK.cellarLinen)BK.cellarLinen=new Batch();
+  }
+  function towel(fit,x){
+    linen();
+    // Half-round turn over the rail. Gravity opens the pleats as the
+    // loose ends descend. Distinct front and rear hems share one fold.
+    const g=new THREE.PlaneGeometry(1,1,48,40);
+    const {position:p,uv}=g.attributes,light=g.userData.hearthLight=new Float32Array(p.count);
+    for(let i=0;i<p.count;i++){
+      const s=uv.getX(i),v=uv.getY(i),a=s-.5;
+      const t=Math.min(1,Math.abs(v-.5)*10),drop=Math.max(0,Math.abs(v-.5)-.10)*2.5;
+      const side=v>.5?1:-1,phi=side*t*tau/4;
+      const wave=Math.sin(24*s+.47*drop)+.39*Math.cos(53*s-1.44*drop);
+      const fold=.021+.004*wave+drop*(.011+.012*wave);
+      const y=fold*Math.cos(phi)-drop*((side>0?.704:.789)+.038*a+.013*wave);
+      p.setXYZ(i,a*(.349+.067*drop)-.033*drop,y,fold*Math.sin(phi));
+      const path=side*(t*.034+drop*.76);
+      uv.setXY(i,s*2.92,3.8+path*8);
+      light[i]=(.91+.16*wave)*(side<0?.68:1)*(drop>.97?.72:1);
+    }
+    g.computeVertexNormals();
+    fit("cellarLinen",g,x,0,.079,"#fff4dc");
+  }
+
+  // Drying sprigs. Bend each stem from its own tie, then pair small
+  // tapered olive leaves around that centreline at alternating angles.
+  function herbs(fit,x,seed){
+    const r=rng32(seed);
+    for(let j=0;j<17;j++){
+      const turn=tau*r(),width=.035+r()*.072,fall=.37+r()*.25;
+      const path=t=>new THREE.Vector3(width*Math.cos(turn)*t**.75,-t*fall,.03*Math.sin(turn)*t);
+      const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([path(0),path(.48),path(1)]),5,.0026,4);
+      fit("plain",g,x,-.096,.076,"#927336");
+      for(let k=0;k<8;k++){
+        const t=.12+.12*k,q=path(t),a=k*2.4+turn;
+        const leaf=new THREE.PlaneGeometry(1,1,2,4);
+        const {position:p,uv}=leaf.attributes;
+        const light=leaf.userData.hearthLight=new Float32Array(p.count);
+        const length=.047+r()*.059;
+        for(let i=0;i<p.count;i++){
+          const u=uv.getX(i)-.5,v=uv.getY(i),s=u*(.031*Math.sin(Math.PI*v)+.001);
+          const arc=v*.039+.024*Math.sin(Math.PI*v);
+          p.setXYZ(i,arc*Math.cos(a)-s*Math.sin(a),-length*v-.026*s,
+            .59*arc*Math.sin(a)+s*Math.cos(a)+.004*(1-2*Math.abs(u)));
+          light[i]=(u===0?1.34:.94)*(.72+.33*v);
+        }
+        leaf.computeVertexNormals();
+        fit("cellarLeaves",leaf,x+q.x,q.y-.096,.076+q.z,
+          ["#9caa5b","#909440","#777747","#c4ba65"][Math.floor(r()*4)]);
+      }
+    }
+    for(let k=0;k<4;k++)
+      fit("plain",new THREE.TorusGeometry(.022,.0037,5,15),x,-.091-k*.006,.076,"#d3ac74",{rx:tau/4});
+  }
+
+  function garlic(fit,x,seed){
+    const rnd=rng32(seed);
+    // Three twisting strands tie the stems together. Aim the root of
+    // each bulb outwards, leaving the pointed neck tucked in the braid.
+    for(let j=0;j<3;j++){
+      const knots=Array.from({length:30},(_,i)=>{
+        const t=i/29,a=t*11*tau+j*tau/3;
+        return new THREE.Vector3(.007*Math.sin(a),-.087-.603*t,.007*Math.cos(a));
+      });
+      const stem=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(knots),64,.0046,4);
+      fit("plain",stem,x,0,.067,"#d4af71");
+    }
+    const points=[[0,-.84],[.25,-.87],[.66,-.74],[.88,-.52],[.98,-.22],
+      [.97,.099],[.84,.38],[.48,.67],[.196,.88],[.14,1.34],[.04,1.43]];
+    const bulb=new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),24);
+    const P=bulb.attributes.position,uv=bulb.attributes.uv;
+    const shade=bulb.userData.hearthLight=new Float32Array(P.count);
+    for(let i=0;i<P.count;i++){
+      const y=P.getY(i),a=uv.getX(i)*tau;
+      const groove=Math.cos(6*a-.42*y),s=1+groove*.058+.03*Math.sin(3*a+y);
+      P.setXYZ(i,s*P.getX(i),y,s*P.getZ(i));
+      shade[i]=(.89+.21*groove)*(1-.52*Math.max(0,y))*(y<-.82?.44:1);
+    }
+    bulb.computeVertexNormals();
+    const root=new THREE.SphereGeometry(.0086,7,5),tip=new THREE.Vector3();
+    for(let j=0;j<8;j++){
+      for(const sign of [-1,1]){
+        const radius=.03+.008*rnd(),dx=j===7?.027:.034;
+        const cx=x+sign*(dx+.006*rnd()),cy=-.185-.066*j+.017*sign,cz=.094+.011*rnd();
+        const pose={sx:radius,sy:radius,sz:radius,rx:-.77-.19*rnd(),rz:sign*(.44+.2*rnd())};
+        fit("plain",bulb,cx,cy,cz,rnd()<.41?"#eed3ba":"#f8e9c8",pose);
+        tip.set(0,-radius*.841,0).applyEuler(new THREE.Euler(pose.rx,0,pose.rz,"YXZ"));
+        fit("plain",root,cx+tip.x,cy+tip.y,cz+tip.z,"#a76f43");
+      }
+    }
+  }
+
+  function dryingRail(slot,seed,withTowel){
+    if(!MAT.cellarLeaves){
+      MAT.cellarLeaves=std({roughness:.81,side:THREE.DoubleSide});
+      SHARED_MATS.add(MAT.cellarLeaves);
+    }
+    if(!BK.cellarLeaves)BK.cellarLeaves=new Batch();
+    const {f,u,w}=slot;
+    const [wx,wz]=fpoint(f,u,-.018);
+    FerroOwners.withId(FerroOwners.at(wx,1.88,wz),()=>{
+      const {fit,wood,pin}=bench(f,u,2.143);
+      const width=Math.min(w-.15,withTowel?1.184:.737);
+      wood(0,.002,.015,width,.105,.027,nut);
+      wood(0,.059,.018,width,.015,.036,oak);
+      pin(0,0,.079,.012,width,gold,"x");
+      for(const s of [-1,1]){
+        const x=s*(width*.5-.064);
+        pin(x,0,.034,.028,.012,gold,"z");
+        pin(x,0,.06,.01,.044,gold,"z");
+        pin(x+.046*s,0,.079,.019,.024,gold,"x");
+      }
+      if(withTowel)towel(fit,-.239);
+      // S-hook and loop from the brass rod to the tying cord.
+      const points=[[0,.056], [.022,.077], [0,.099],[-.083,.074],[-.099,.061],[-.085,.052]];
+      const hook=new THREE.CatmullRomCurve3(points.map(([a,b])=>new THREE.Vector3(0,a,b)));
+      const wire=new THREE.TubeGeometry(hook,16,.004,6);
+      if(withTowel){
+        fit(metal,wire,.124,0,0,gold);
+        garlic(fit,.124,seed+2);
+      }
+      const x=withTowel?.375:0;
+      fit(metal,wire,x,0,0,gold);
+      herbs(fit,x,seed);
+    });
+  }
+
+  function dress(room,storey,bays,primary,secondary,cabinet){
+    if(!room.edge||!primary)return; // Leave the narrow passage annexes clear.
+    copper();
+    const {sides,rail}=storey;
+    for(const side of sides){
+      const {f}=side;
+      if(f.id===cabinet?.face)continue;
+      for(const [a,b] of side.runs(0,rail,.173,true))
+        vellaraWallStrip(room,f,rail/2,a+.036,b-.036,(l,h)=>panelling(f,l,h,rail,primary));
+    }
+    const spare=bays.filter(b=>b!==primary&&b!==secondary&&b.f===primary.f&&b.w>1.15);
+    const left=spare.find(b=>b.u<primary.u),right=spare.find(b=>b.u>primary.u);
+    if(left)dryingRail(left,99*room.id,true);
+    if(right)dryingRail(right,137*room.id,false);
+  }
+  return {casework,dress};
+})();

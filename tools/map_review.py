@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 
-from collapse_review import PHASES, TICK_RATE
+from collapse_review import PHASES, TICK_RATE, validate_phases
 from visual_review import ROOT, DOCS, KEYS, PIER, digest, encode
 
 CATEGORIES = {
@@ -63,8 +63,9 @@ def collapse_evidence(key, build, asset):
         raise ValueError('Record the collapse and district walk from the same build for '+key)
     # The viewer labels its samples by position. Reject swapped phases and
     # images from a different district even when both tests use the same build.
-    if case['hz'] != TICK_RATE or tuple(p['phase'] for p in case['phases']) != PHASES:
+    if case['hz'] != TICK_RATE:
         raise ValueError('Invalid collapse timeline for '+key)
+    validate_phases(case['phases'], case.get('fixture'))
     cameras = case['cameras']
     if set(cameras) != {'Main','Side','Reverse'}:
         raise ValueError('Missing collapse cameras for '+key)
@@ -74,7 +75,9 @@ def collapse_evidence(key, build, asset):
                 frame['path'] != f'{KEYS.index(key)}-{key}-{prefix}{phase}.png'
                 for phase, frame in series.items()):
             raise ValueError(f'Invalid {angle} collapse frames for {key}')
-    result = dict(phases=case['phases'], build=build)
+    result = dict(phases=case['phases'], build=build, hz=case['hz'])
+    if 'fixture' in case:
+        result['fixture'] = case['fixture']
     for phase in ('fall','settled'):
         shot = DOCS/'frames'/f'{key}-{phase}.webp'
         if digest(shot.read_bytes()) != cameras['Main'][phase]['webp']:
@@ -83,15 +86,22 @@ def collapse_evidence(key, build, asset):
     return result
 
 
+def review_gates(text):
+    gates = [unpack(s[6:]) for s in text.splitlines() if s.startswith('- [ ] ')]
+    steps = re.findall(r'^(\d+)\. +(.+)$', text, re.MULTILINE)
+    if (len(gates) < 6 or len(steps) < 4 or
+            any(int(n) != i for i, (n, _) in enumerate(steps, 1))):
+        raise ValueError('Incomplete walk and collapse protocol')
+    gates.extend(unpack(step) for _, step in steps)
+    return gates
+
+
 def data(standalone):
     catalog = json.loads((DOCS / 'techniques.json').read_text())
     check_sources(catalog)
     text = (DOCS.parent / 'map-reviews.md').read_text()
     ledger = json.loads((DOCS / 'captures.json').read_text())
-    gates = [unpack(s[6:]) for s in text.splitlines() if s.startswith('- [ ] ')]
-    gates.extend(unpack(s[3:]) for s in text.splitlines() if re.match(r'^[123]\. ', s))
-    if len(gates) < 9:
-        raise ValueError('Incomplete walk and collapse protocol')
+    gates = review_gates(text)
     images = {}
 
     def asset(path):

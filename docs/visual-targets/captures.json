@@ -5,7 +5,7 @@
   "views": {
     "vellara": {
       "path": "0-vellara-target.png",
-      "sha256": "95b1ab7253b82f6ac8afb60a0563728ba73cad7cc86b8fad2d027736e0b4774f",
+      "sha256": "c9da631844ea4ff9c22597fcea2548bd1758cfba7cc5782e9efb81bce6398014",
       "feet": [
         -1.25,
         0,
@@ -28,18 +28,18 @@
       "depthBits": 24,
       "vehicles": 2,
       "airMode": 0,
-      "drawCalls": 600,
-      "renderedTriangles": 11186938,
+      "drawCalls": 616,
+      "renderedTriangles": 12903754,
       "post": true,
       "blackSquare": 0,
-      "source": "135eb2975a359d0d753d5b13b1b4e01b66ffe32c0f0d042be16d3bd82ea2da8e",
+      "source": "9721c40cedd6c48c2e4fd38c8f14074db6f44ceaf998ef16d15c6c06e67cc16c",
       "browser": "156.0.8078.79",
-      "webp": "a312cd37410af5bfd40b91fb5b5ff0978bcf7dbaca1af49593eef62872a456d8",
-      "tile": "dfaab76cb170b167155d5a598d687d08cc121bf611b9fef39ee0f5995e01d2c8"
+      "webp": "22b25c449fa0e3ae3f46d365b43864f786b56a4415e013c97b2a4466fc246954",
+      "tile": "b15809e1051e1b421ca6c2bff5f00a89f44b94610b7a8a7137c6a7e6c2bcecb3"
     },
     "ferro": {
       "path": "1-ferro-target.png",
-      "sha256": "c19069a721364d9a59f2eca5f18be59d460bc9ab3a4fc2ed6865a8a7eab1d721",
+      "sha256": "1a88fbde20f4ac63f45833e8aa3324c941b595cb41804d24460af9a8ad95c38c",
       "feet": [
         -2,
         0,
@@ -66,10 +66,10 @@
       "renderedTriangles": 2952042,
       "post": true,
       "blackSquare": 0,
-      "source": "583d9cf16ee3b772bf0809872b7d2123a9fc6d44becd4d21e1c286255cfb3600",
+      "source": "9721c40cedd6c48c2e4fd38c8f14074db6f44ceaf998ef16d15c6c06e67cc16c",
       "browser": "156.0.8078.79",
-      "webp": "cff8801afed4d16c3c2a004c45de6521abc776f0721253270f5793a6b0c256b3",
-      "tile": "adceb694ff7d58806c74c6e93a28b4aecd8b884acc7dbea3b0561148302134fe"
+      "webp": "c41ce89aa35403de80b753dfd109a2a4cb6b628f6745e11db4f9325d24f1e82b",
+      "tile": "dbf37460683f16eb37736be26871f8f1d462872c4a9b23240ba830a4fbf8e769"
     },
     "kessa": {
       "path": "2-kessa-target.png",
