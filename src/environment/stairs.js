@@ -165,6 +165,9 @@ function roomFront(f,room,S) {
       const [x,z]=fpoint(f,u,0);
       FerroOwners.withId(FerroOwners.at(x,top+.3,z),()=>wallLamp(f,u,top+.64));
     } else if(w>=2 && f.W>4 && MAPID===0){
+      // The Wine Street annexes share an inside door with the houses.
+      // An exterior enamel sign would stick out through the upper skirting.
+      if(!exposed(...fpoint(f,u,.21)))continue;
       rivieraFacadeAtlas();
       const district=room.name,trade=district.includes("Wine")?1:district.includes("Arcade")?3:
         district.includes("Market")?2:0;
@@ -199,6 +202,10 @@ function buildRoom(room,S) {
       return;
     }
     if(role==="rail"){
+      if(household&&room.parts.some(p=>p.role==="bed")){
+        vellaraLandingRail(part,S.wall);
+        return;
+      }
       box("valeLime",w,h-y0-.061,d,x,(h+y0-.061)*.5,z,S.wall,{tu:1.6});
       box("wood",w+.024,.061,d+.024,x,h-.0305,z,"#674434",{tu:1.81});
       box("metal",w+.012,.014,d+.012,x,h-.074,z,"#ad8957");

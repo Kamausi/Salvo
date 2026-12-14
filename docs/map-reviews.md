@@ -14,7 +14,9 @@ Compare the [two art references and 18 room walks](visual-targets/README.md#old-
 
 The [bedding and clothing comparison](visual-targets/README.md#bedding-and-clothing) covers a wooden double and a brass-trimmed iron bed. Some pillows looked suspended above the sheet in the first close pass and the wool at the foot looked paper-thin. Check the contact shadow against the sheet and the turned edge under the blanket, especially from the stairs. Compare the cloth at Little Square with the clothes inside the open case.
 
-Keep visual review open. The bedside arrangements, pictures and opal lights repeat between houses. Review the reverse approach and the tower galleries separately. The scenery uses the real player camera with the viewmodel and actors hidden.
+[Look back toward the stairs](visual-targets/README.md#looking-back-toward-the-stairs) from the same 18 rooms. Check the worn handrail against the lead-in to the stairs, the light switch against its conduit and the soles of the boots against the floor. Compare the clear walking space in the two Wine Street houses. The annex signs previously crossed the wall beneath the boots and discarded frame.
+
+The 14 bedside tables now have five arrangements. Look for the lamp, folded letter, spectacles and cup across the different houses. The two light shades still alternate predictably and several stair walls have large bare areas. Keep visual review open for these, the tower galleries and the transition back to daylight. The scenery uses the real player camera with the viewmodel and actors hidden.
 
 ### Paper on stone
 

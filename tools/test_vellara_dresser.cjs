@@ -20,7 +20,7 @@ const kit=vm.runInNewContext([
    function vellaraCounterMaterials(){} function vellaraBottleMaterial(){return 'vellaraBottle';}
    function mixHex(){} function vellaraPatterns(){}
    const vellaraLimewash={pictureMark(){}};
-   function vellaraWallpaper(){}
+   function vellaraWallpaper(){} function vellaraLandingArt(){}
    let lowShelf;
    function build(room){
      lowShelf=Infinity;
@@ -39,6 +39,56 @@ const kit=vm.runInNewContext([
    ({build,rooms:SalvoRooms})`
 ].join('\n'),{THREE});
 
+// Probe the final batched triangles in table coordinates, including rooms
+// with a mirrored arrangement or a different supporting wall.
+function bedsideDetails(room,t,table,dial){
+  const {f,base}=t,variant=room.id%5,sign=room.id%4<2?-1:1;
+  const top=.704,shelf=.1385,stack=variant===2,tea=variant===3;
+  const seat=tea?shelf:stack?top+.105:top;
+  const center=dial.getCenter(new THREE.Vector3()),size=dial.getSize(new THREE.Vector3());
+  assert(Math.abs(center.x-.103*sign)<.001&&Math.abs(center.y-seat-.103)<.001&&
+    Math.abs(center.z-(tea?.267:stack?.260:.199))<.001,'misplaced clock in '+room.id);
+  assert(Math.abs(size.x-.14)<.001&&Math.abs(size.y-.14)<.001&&size.z<.0001,'distorted dial');
+
+  const meshes={},material=new THREE.MeshBasicMaterial();
+  function surface(key,x,d,from,lo,hi,label){
+    const eye=new THREE.Vector3(f.cx+(t.u+x)*f.tx+d*f.nx,base+from,f.cz+(t.u+x)*f.tz+d*f.nz);
+    const ray=new THREE.Raycaster(eye,new THREE.Vector3(0,-1,0));
+    const mesh=meshes[key]??=table[key].mesh(material);
+    const hit=mesh&&ray.intersectObject(mesh)[0];
+    const height=hit&&hit.point.y-base;
+    assert(height!=null&&height>=lo&&height<=hi,
+      label+' in room '+room.id+' expected '+lo+'–'+hi+' m, got '+(height??'no hit'));
+  }
+  const support=stack?'plain':tea||room.id%2===0?'valeTimber':'ewerMarble';
+  for(const side of [-1,1]){
+    const foot=center.x+side*.053,d=center.z-.029;
+    surface('ewerBrass',foot,d,seat+.022,seat,seat+.019,'missing alarm foot');
+    surface(support,foot,d,seat+.005,seat-.001,seat+.001,'unsupported clock');
+  }
+  // A book, a tied bundle and an envelope have distinct top surfaces.
+  // Start below the drawer and sample clear of the binding twine.
+  const lower=[.024,.070,.0726,.035,.040][variant];
+  surface('plain',tea?-.104*sign:.015,.212,.45,shelf+lower-.001,shelf+lower+.001,'shelf contents');
+  if(!stack&&variant!==0)
+    surface('vellaraBottle',-.104*sign+.026,.168,.89,top+.095,top+.135,'posy vase');
+  const bx=.033*sign;
+  if(variant===0||variant===4){
+    surface('plain',bx,.319,.85,top+.034,top+.036,'reading book');
+    if(variant===0){
+      for(const side of [-1,1])
+        surface('ewerBrass',bx+side*.031,.350,.85,top+.043,top+.047,'spectacle rim');
+      surface('plain',-.104*sign+.06,.168,1.1,.91,.98,'opal globe');
+    }
+  }else if(variant===1){
+    surface('plain',bx,.335,.85,top+.005,top+.007,'wax impression');
+  }else{
+    const cup=(tea?.103:-.104)*sign,z=tea?.264:.236;
+    surface('vellaraBottle',cup,z,.85,top+.043,top+.045,'tea inside mug');
+    surface('vellaraBottle',cup+.039,z,.85,top+.086,top+.09,'rolled enamel rim');
+  }
+}
+
 function bedside(room,{night,items,lowShelf,table},hash){
   assert.equal(night.length,1);
   const [t]=night,{f,base,deck}=t,bed=room.parts.find(p=>p.role==='bed');
@@ -52,7 +102,8 @@ function bedside(room,{night,items,lowShelf,table},hash){
   for(const a of room.routes.flat())if(Math.abs(a.y-base)<.025)
     assert(Math.hypot(Math.max(t.x0-a.x,0,a.x-t.x1),Math.max(t.z0-a.z,0,a.z-t.z1))>=.6);
   assert(table.vellaraAlarm.count&&table.vellaraBottle.count&&table.ewerBrass.count);
-  let lo=Infinity,hi=-Infinity,flowers=0;
+  const dial=new THREE.Box3(),point=new THREE.Vector3();
+  let lo=Infinity,hi=-Infinity;
   for(const [key,b] of Object.entries(table)){
     const {position,normal,bid,uv}=b.data;
     if(!b.count)continue;
@@ -64,16 +115,17 @@ function bedside(room,{night,items,lowShelf,table},hash){
       assert(x>=deck.x0&&x<=deck.x1&&z>=deck.z0&&z<=deck.z1,'unsupported bedside');
       assert(Math.abs(u)<.23251&&d>.05399&&d<(key==='ewerBrass'?.411:.40601),'bedside overhang');
       assert(Math.abs(Math.hypot(normal[j],normal[j+1],normal[j+2])-1)<.0001);
-      if(key==='plain'&&y>base+.9)flowers++;
       if(key==='vellaraAlarm'){
+        dial.expandByPoint(point.set(u,y-base,d));
         assert(normal[j]*f.nx+normal[j+2]*f.nz>.999,'reversed dial');
         assert(Math.hypot(uv[2*i]-.5,uv[2*i+1]-.5)<.501);
       }
       lo=Math.min(lo,y);hi=Math.max(hi,y);
     }
   }
-  assert(flowers&&Math.abs(lo-base)<.00001&&hi>base+1&&hi<base+1.12);
-  assert(lowShelf-hi>.3,'flowers obstruct the shelf');
+  assert(Math.abs(lo-base)<.00001&&hi>base+1&&hi<base+1.12,'bedside height');
+  assert(lowShelf-hi>.3,'night table obstructs wall shelf');
+  bedsideDetails(room,t,table,dial);
 }
 
 function check(bedrooms){
@@ -117,4 +169,4 @@ function check(bedrooms){
 }
 check();
 assert.equal(check(1),check(1),'unstable dresser batch');
-console.log('Old Town dresser variants passed 16 cabinet sites, 14 bedside tables, atlas, clearance, ownership and legacy checks');
+console.log('Old Town dresser variants passed 16 cabinets, 14 night tables, five bedside arrangements, dial support, atlas, clearance, ownership and legacy checks');

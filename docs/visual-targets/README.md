@@ -333,3 +333,41 @@ python3 tools/test_environments.py index.html --map vellara --tier 3 --portals -
 ```
 
 Use `e94058e` as the baseline in the paired bedroom walk for this fabric change, or `f0db2ab` to include the preceding wallpaper and packing work. Run `node tools/test_vellara_bedstead.cjs` for the seams, fitted bounds and repeatable weave atlas. Run `node tools/test_vellara_packing.cjs` for garment faces, support, clearances and replay placement.
+
+### Looking back toward the stairs
+
+[Stair return art direction](vellara-stair-return.webp) is a generated study. Compare the shape of the stair rail, the spacing around the light switch and the empty wall around each grouping. In the game the plaster and the missing picture should be visible through the empty frame. Check the wallpaper again on the opposite side. The changing silhouette of the torn edge should reveal different amounts of bare plaster as you walk by.
+
+| West Well Street | West Market Street house |
+| --- | --- |
+| ![Cupboard with vacant hooks above a discarded frame beside a fern](frames/vellara-keypress.webp) | ![A pair of walking boots left under a coat and straw hat](frames/vellara-boots.webp) |
+
+These views use the player camera with the HUD, first-person model and actors hidden. To compare all 18 routes with the previous build, run the following from the repository root. Substitute `--bedrooms` for `--reverse` on all three commands to inspect the lamps, portraits and bedside arrangements.
+
+```sh
+work=$(mktemp -d)
+git show 381c883:index.html > "$work/base.html"
+python3 tools/upper_review.py capture "$work/before" --entry "$work/base.html" --reverse
+python3 tools/upper_review.py capture "$work/after" --entry index.html --reverse
+python3 tools/upper_review.py compare "$work/before" "$work/after" --reverse --out "$work/return.html"
+```
+
+To reproduce the 4K details with the same eye height and 51° vertical field of view, use a fresh output directory.
+
+```sh
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals --breakables \
+  --width 3840 --height 2160 --fov 51 \
+  --room 12 1 -19 -28.26 -19.6 -27.6 -17.2 3.63 -29.68 \
+  --room 5 1 18.1 -26.8 19.2 -26.2 17.22 3.49 -27.44 \
+  --room 8 1 -21.93 9.87 -21.12 10.86 -20.01 3.56 8.32 \
+  --room 11 1 20 13.9 20.1 10.15 22.54 3.94 8.6 \
+  --room 4 1 -18.1 26.8 -19.5 26.22 -17.2 3.96 27.23 \
+  --room 9 1 21.93 -9.87 22.52 -11.78 19.98 3.84 -8.18 \
+  --room 16 1 -10.52 14.89 -10.51 10.14 -11.12 3.62 14.83 \
+  --room 20 1 -10.31 -9.69 -9.94 -13.87 -10.82 3.82 -9.91 \
+  --out "$work/details"
+```
+
+Run `node tools/test_vellara_bays.cjs` for the Wine Street threshold. Look along the skirting on the upper floor of both houses. A metal strip once visible behind the boots belonged to a shop sign mounted between the annex and house. The exterior signs should be visible from the street, clear of both interiors.
+
+The two lamp profiles share the same light positions. Check `test_vellara_switch.cjs` for wall support and `test_vellara_dresser.cjs` for bedside contact. The key cupboards and print clusters use a free span of one wall panel. The oak cap and both stiles use the original parapet. The boots, empty frames and planters follow the supporting floor and shade the boards where they touch. Run `node tools/test_vellara_keepsakes.cjs` and `node tools/test_vellara_packing.cjs` to check the batched geometry, supports and clearance.

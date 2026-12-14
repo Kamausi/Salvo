@@ -23,7 +23,7 @@ const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   game.split('\n').find(line=>line.startsWith('function rng32(')),
   ...['floorplan','owners','room-finish','vellara-keepsakes','vellara-household','vellara-damage',
-      'vellara-overcoat','vellara-limewash','vellara-notices','vellara-baggage','vellara-wallpaper'].map(env),
+      'vellara-overcoat','vellara-limewash','vellara-notices','vellara-baggage','vellara-wallpaper','vellara-landing','vellara-keys'].map(env),
   // Run the shelf allocator but omit unrelated shelf contents, rafters and work lights.
   env('vellara-furnishings').replace('return function vellaraFurnishings(',
     'fittings=()=>({shelves(){},counter(){},clock(){}});rafters=stairReturn=()=>{};return function vellaraFurnishings('),
@@ -39,6 +39,7 @@ const kit=vm.runInNewContext([
      const b=BK.vellaraWallPaperStock;
      if(ghost)marks.push({room,s,covered,used,ghost,paper:b.data.position.slice(0,b.count*3)});
      BK.vellaraWallPaperStock=new Batch();
+     return ghost;
    };
    const vellaraBench={underShelf(){}},vellaraCellar={casework(){},dress(){}};
    let rows,active,railContext;
@@ -65,9 +66,19 @@ const kit=vm.runInNewContext([
      if(key==='vellaraLoan')capture('loan',draw,{f,u,y});
      else draw();
    };
+   const art=vellaraLandingArt;
+   vellaraLandingArt=(room,s,covered,used,ghost)=>{
+     const meta={s,covered,used,ghost};
+     return capture('landing',()=>{
+       const placed=art(room,s,covered,used,ghost);
+       if(!placed)return false;
+       Object.assign(meta,placed);
+       return placed;
+     },meta);
+   };
    function build(plan){
      rows=[];LAMPS.length=0;
-     BK=Object.fromEntries(['valeTimber','wood','metal','plain','lamp','vellaraRoomPrint','vellaraDuck','vellaraWallPaperStock'].map(k=>[k,new Batch()]));
+     BK=Object.fromEntries(['valeTimber','wood','metal','plain','lamp','vellaraKeyTags','vellaraRoomPrint','vellaraDuck','vellaraWallPaperStock'].map(k=>[k,new Batch()]));
      for(const room of plan.rooms.values()){
        const {tables,items}=vellaraHousehold(room);
        ferroAssembly(room,()=>vellaraFurnishings(room,{},vellaraRoomFinish(room,{}),tables,items));
@@ -126,6 +137,22 @@ function check(row,destructible,tiles,loans){
   if(kind==='loan'){
     assert(near>=.00095&&near<.0012&&far>.002&&far<.0037);
     loans.push(printTile(batch('vellaraLoan'),f,true));
+  }else if(kind==='landing'){
+    const {panel,y,w,h,keys,covered,used,ghost}=row;
+    assert(panel===wall&&f.id!==covered);
+    const off=f.nx?f.cz:f.cx,axis=f.nx?'z':'x',t=f.nx?f.tz:f.tx;
+    for(const point of [min,max]){
+      assert(Math.abs((point[axis]-off)*t-u)<=w/2&&Math.abs(point.y-y)<=h/2,'landing envelope');
+    }
+    assert([...used,...s.dressing,ghost].every(p=>!p||p.f!==f||Math.abs(p.u-u)>(p.w+w)/2+.1));
+    assert(s.lamps.every(l=>l.run.f!==f||Math.abs(l.run.u-u)>w/2+.2));
+    if(keys){
+      const tags=batch('vellaraKeyTags');
+      assert(far<.154&&tags.end-tags.first===36,'missing or protruding key tags');
+    }else{
+      const photos=batch('vellaraAlbum');
+      assert(far<.04&&photos.end-photos.first===12,'incomplete stair prints');
+    }
   }else if(kind==='album'){
     assert(s.level===1&&batch('valeTimber')&&batch('metal')&&batch('plain')&&batch('wood'));
     assert(far>.043&&far<.045);
@@ -145,7 +172,7 @@ function check(row,destructible,tiles,loans){
     assert(extents.distanceToPoint(point)>.89,'stair clearance');
     const clear=p=>p.x1<min.x-.07||p.x0>max.x+.07||p.z1<min.z-.07||p.z0>max.z+.07;
     assert(room.parts.every(p=>p.role==='wall'||p.y0>max.y||p.h<min.y||clear(p)),'furniture collision');
-    assert(row.items.every(p=>p.level!==s.level||p.type==='rug'||clear(p)),'floor clutter collision');
+    assert(row.items.every(p=>p.level!==s.level||p.type==='rug'||p.top+.07<min.y||clear(p)),'floor clutter collision');
   }
 }
 
@@ -157,9 +184,12 @@ for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[curr
   const before=X.sim_checksum(),rows=kit.build(plan),tiles=new Set(),loans=[];
   for(const row of rows)check(row,plan.destructible,tiles,loans);
   const ids=kind=>Array.from(rows.filter(r=>r.kind===kind),r=>r.room.id);
+  const cupboards=Array.from(rows.filter(r=>r.kind==='landing'&&r.keys),r=>r.room.id);
   if(bedrooms){
     const apartments=[4,5,...Array.from({length:16},(_,i)=>8+i)];
     assert.deepEqual(ids('album'),apartments);
+    assert.deepEqual(ids('landing'),apartments);
+    assert.deepEqual(cupboards,[4,9,12,17]);
     assert.deepEqual(ids('rail'),[4,5,8,10,12,14,15,18,19,21]);
     assert.deepEqual(Array.from(kit.marks,p=>p.room.id),apartments);
     for(const {room,s,covered,used,ghost,paper} of kit.marks){
@@ -190,6 +220,7 @@ for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[curr
     }
   }else{
     assert.equal(kit.marks.length,0);
+    assert.deepEqual(ids('landing'),[]);
     assert.deepEqual(ids('album'),[8,9,10,11,12,13,14,15]);
     assert.deepEqual(ids('rail'),[4,5,8,10,12,14,15,19,21]);
   }
@@ -201,6 +232,7 @@ for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[curr
   assert(photo.map.file.endsWith('/album.webp')&&loan.map.file.endsWith('/loans.webp'));
   assert.equal(loaded.length,2,'duplicate atlas during map rebuild');
   console.log('Old Town',fracture??'static','cascade',cascade??'off',
-    ids('album').length,'framed photos,',ids('rail').length,'coat rails and',loans.length,
+    ids('album').length,'bedside prints,',ids('landing').length-cupboards.length,'galleries,',
+    cupboards.length,'key cupboards,',ids('rail').length,'coat rails and',loans.length,
     'loan posters passed native ownership, clearance and atlas checks');
 }

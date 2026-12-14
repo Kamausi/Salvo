@@ -55,6 +55,8 @@ function vellaraBedspread(g,w,h){
 function vellaraBedroom(room,part){
   freightMaterial("vellaraDuck",512,256,vellaraDuck,.31,0,.91);
   freightMaterial("vellaraBedspread",2048,2048,vellaraBedspread,.19,0,.94);
+  // Standing at the footboard, the far hem is seen from underneath.
+  MAT.vellaraBedspread.side=THREE.DoubleSide;
   const {x0,x1,z0,z1,y0:floor,width,length}=part;
   const wall=facesOf(room.box).find(f=>f.id===part.face);
   // Head rail and footboard project 8 and 6 cm beyond the ticking.

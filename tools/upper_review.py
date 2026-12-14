@@ -5,7 +5,8 @@ python3 tools/upper_review.py capture before --entry index.html
 python3 tools/upper_review.py capture after --source
 python3 tools/upper_review.py compare before after --out upper.html
 
-Add --bedrooms to all three commands to walk beyond the landings.
+Use --bedrooms on all three commands to look toward the beds.
+Use --reverse on all three to look back toward the stairs from beside each bed.
 """
 import argparse
 import hashlib
@@ -49,6 +50,19 @@ BEDROOMS = {
     20: (-10.31, -9.69, -10.25, -11.44, -8.18, 3.80, -13.65, -10.2487, -11.4383),
     22: (-6.98, -26.11, -7.03, -26.15, -9.98, 3.96, -26.40, -6.9762, -26.1240),
 }
+# Same fields as BEDROOMS. Approach the bed from the stair landing, then
+# turn to frame the landing and handrail from a standing position.
+REVERSE = {
+    4:  (-18.10, 26.80, -21.78, 24.11, -19.81, 3.76, 28.74, -21.7353, 24.1393),
+    8:  (-21.93, 9.87, -23.05, 13.55, -19.68, 3.40, 9.84, -23.0514, 13.5592),
+    10: (-20.00, -13.90, -22.75, -10.92, -18.85, 3.92, -14.08, -22.7548, -10.9146),
+    12: (-19.00, -28.26, -20.62, -23.44, -17.42, 3.43, -28.57, -20.6113, -23.4770),
+    14: (-8.03, 28.40, -6.99, 24.52, -10.52, 3.95, 28.31, -6.9903, 24.5227),
+    16: (-10.52, 14.89, -10.51, 10.14, -11.12, 3.62, 14.83, -10.5108, 10.1334),
+    18: (-9.25, -2.13, -9.89, 0.86, -7.98, 3.45, -2.20, -9.8906, 0.8435),
+    20: (-10.31, -9.69, -9.94, -13.87, -10.82, 3.82, -9.91, -9.9396, -13.8660),
+    22: (-6.98, -26.11, -9.10, -26.25, -6.90, 3.93, -27.98, -9.1068, -26.2512),
+}
 WIDTH, HEIGHT, FOV = 1280, 720, 64
 SIDES = ((0, 'West', 1), (1, 'East', -1))
 
@@ -71,42 +85,52 @@ MARKS = sorted(
 VIEWS = {f'0-vellara-landing-{m.building}-{m.level}-{n}.png': m for n, m in enumerate(MARKS, 1)}
 
 
-def bedroom_views():
+def bedroom_views(routes=BEDROOMS, label='Bedroom'):
     views = {}
     for west, name, level, _, y, _, _, _ in WEST:
-        if level != 1 or west not in BEDROOMS:
+        if level != 1 or west not in routes:
             continue
-        x1, z1, x2, z2, tx, ty, tz, x, z = BEDROOMS[west]
+        x1, z1, x2, z2, tx, ty, tz, x, z = routes[west]
         for east, side, sign in SIDES:
             path = f'0-vellara-room-{west+east}-{level}-{len(views)+1}.png'
-            views[path] = Mark(west+east, level, f'{side} {name} · Bedroom',
+            views[path] = Mark(west+east, level, f'{side} {name} · {label}',
                                (sign*x, y, sign*z), (sign*tx, ty, sign*tz),
                                (sign*x1, sign*z1, sign*x2, sign*z2))
     return views
 
 
 BEDROOM_VIEWS = bedroom_views()
+REVERSE_VIEWS = bedroom_views(REVERSE, 'View to stairs')
 
 
-def command(out, entry=None, *, bedrooms=False):
+def survey(bedrooms, reverse):
+    viewer.require(not (bedrooms and reverse), 'Choose either --bedrooms or --reverse')
+    if reverse:
+        return REVERSE_VIEWS, '18 reverse views'
+    if bedrooms:
+        return BEDROOM_VIEWS, '18 bedrooms'
+    return VIEWS, '22 landings'
+
+
+def command(out, entry=None, *, bedrooms=False, reverse=False):
     args = [sys.executable, viewer.ROOT/'tools/test_environments.py', entry or '--source',
             '--out', out, '--map', 'vellara', '--tier', '3', '--portals',
             '--width', str(WIDTH), '--height', str(HEIGHT), '--fov', str(FOV)]
-    for m in (BEDROOM_VIEWS if bedrooms else VIEWS).values():
-        args.extend(['--room' if bedrooms else '--landing', str(m.building), str(m.level),
+    views, _ = survey(bedrooms, reverse)
+    for m in views.values():
+        args.extend(['--room' if m.waypoints else '--landing', str(m.building), str(m.level),
                      *(f"{v or 0:.2f}" for v in m.waypoints + m.target)])
     return args
 
 
-def validate(directory, *, bedrooms=False):
+def validate(directory, *, bedrooms=False, reverse=False):
     report, maps = viewer.report(directory, walk=True)
     area = maps.get(0)
     viewer.require(area and area['name'] == 'Vellara' and area['weather'] == 0 and
                    report['tier'] == 3 and area.get('gi') and area.get('portals') == 70,
                    f'Expected dry High Vellara with GI and 70 clear portals in {directory}')
     views = area['views']
-    expected = BEDROOM_VIEWS if bedrooms else VIEWS
-    route = '18 bedrooms' if bedrooms else '22 landings'
+    expected, route = survey(bedrooms, reverse)
     viewer.require(views.keys() == expected.keys(), f'Expected all {route} in {directory}')
     for path, view in views.items():
         m = expected[path]
@@ -123,24 +147,24 @@ def validate(directory, *, bedrooms=False):
     return views
 
 
-def capture(directory, entry, *, bedrooms=False):
+def capture(directory, entry, *, bedrooms=False, reverse=False):
     if directory.exists() and any(directory.iterdir()):
         raise ValueError(f'Choose an empty capture directory to protect previous walks, got {directory}')
-    subprocess.run(command(directory, entry, bedrooms=bedrooms), check=True)
-    for path, view in validate(directory, bedrooms=bedrooms).items():
+    subprocess.run(command(directory, entry, bedrooms=bedrooms, reverse=reverse), check=True)
+    for path, view in validate(directory, bedrooms=bedrooms, reverse=reverse).items():
         raw = (directory/path).read_bytes()
         viewer.require(hashlib.sha256(raw).hexdigest() == view['sha256'] and
                        raw.startswith(b'\x89PNG\r\n\x1a\n\0\0\0\rIHDR') and
                        struct.unpack('>II', raw[16:24]) == (WIDTH, HEIGHT), f'Invalid PNG at {path}')
 
 
-def compare(before, after, out, *, bedrooms=False):
+def compare(before, after, out, *, bedrooms=False, reverse=False):
     viewer.require(out.suffix.lower() == '.html', 'Provide an HTML output file')
-    baseline = validate(before, bedrooms=bedrooms)
-    validate(after, bedrooms=bedrooms)
+    baseline = validate(before, bedrooms=bedrooms, reverse=reverse)
+    validate(after, bedrooms=bedrooms, reverse=reverse)
     # The viewer pairs by path and preserves the baseline report order.
     # It checks both PNG digests and requires identical camera poses.
-    expected = BEDROOM_VIEWS if bedrooms else VIEWS
+    expected, _ = survey(bedrooms, reverse)
     viewer.build(before, after, out, walk=True, labels=[expected[path].label for path in baseline])
 
 
@@ -157,14 +181,16 @@ def main():
     pair.add_argument('after', type=Path)
     pair.add_argument('--out', type=Path, required=True)
     for action in (walk, pair):
-        action.add_argument('--bedrooms', action='store_true',
-                            help='Use the 18 bedroom views instead of the 22 landing views')
+        route = action.add_mutually_exclusive_group()
+        route.add_argument('--bedrooms', action='store_true', help='Walk upstairs to face the beds')
+        route.add_argument('--reverse', action='store_true', help='Walk beside each bed and look back at the stairs')
     args = parser.parse_args()
+    options = dict(bedrooms=args.bedrooms, reverse=args.reverse)
     try:
         if args.action == 'capture':
-            capture(args.directory, None if args.source else args.entry, bedrooms=args.bedrooms)
+            capture(args.directory, None if args.source else args.entry, **options)
         else:
-            compare(args.before, args.after, args.out, bedrooms=args.bedrooms)
+            compare(args.before, args.after, args.out, **options)
     except (ValueError, KeyError, TypeError, OSError, struct.error, subprocess.SubprocessError) as exc:
         parser.error(str(exc))
 

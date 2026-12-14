@@ -22,6 +22,8 @@ All 18 upstairs rooms in the homes and shops have beds. The two bell towers keep
 
 Compare the [striped cover at Well Street](docs/visual-targets/frames/vellara-ticking.webp) with the [unmade bed at Little Square](docs/visual-targets/frames/vellara-plaid.webp). A shirt lies where its owner dropped it, with one cuff folded across the buttons. The pillows, blankets and clothes keep their folds when you revisit the room.
 
+On your way down, look for the [boots beneath the coat](docs/visual-targets/frames/vellara-boots.webp) in the West Market Street house. On West Well Street, a [broken picture frame](docs/visual-targets/frames/vellara-keypress.webp) leans against the wall below a key cupboard with three empty hooks. [Compare the view back to the stairs](docs/visual-targets/README.md#looking-back-toward-the-stairs) from all 18 bedrooms.
+
 These are in-engine views at standing height with the HUD and characters hidden. [Walk the bedrooms and compare builds](docs/visual-targets/README.md#old-town-bedrooms) · [Check the floor plan and replay versions](docs/vertical-access.md#vellara-old-town-on-foot)
 
 ### Street writing in Vellara

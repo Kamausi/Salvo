@@ -51,26 +51,41 @@ function vellaraOldPaper(m){
 // frame have different specular responses and remain legible from the stairs.
 function vellaraAlbum(room,storey,run,mid,maxHeight){
   const photos={4:2,5:0,8:1,9:3,10:0,11:1,12:3,13:2,14:2,15:0,18:3,19:2};
-  const tile=photos[room.id]??(room.parts.some(p=>p.role==="bed")?room.id%4:undefined);
+  const bedroom=room.parts.some(p=>p.role==="bed");
+  const tile=photos[room.id]??(bedroom?room.id%4:undefined);
   if(storey.level!==1||tile===undefined)return false;
-  const {f,u}=run;
-  const w=Math.min(.92,run.w-.16,maxHeight*1.36),h=w/1.36;
-  const panel=vellaraBacking(room,f,u,mid,w+.008,h+.008);
+  // Keep the original hanging area reserved. Rail ends, paper tears, switches
+  // and marks from missing pictures must clear it even for a smaller frame.
+  const {f}=run,span=Math.min(.92,run.w-.16,maxHeight*1.36),rise=span/1.36;
+  const panel=vellaraBacking(room,f,run.u,mid,span+.008,rise+.008);
   if(!panel)return false;
+  const oval=bedroom&&tile===1,viaduct=bedroom&&tile===2,sail=bedroom&&tile===3;
+  const phase=room.id*2.4,scale=bedroom?.957+.043*Math.cos(phase):1;
+  const w=span*scale*(bedroom?[.94,.91,1,.72][tile]:1);
+  const h=viaduct?w*.54:sail?w:oval?w*.73:w/1.36;
+  const u=run.u+.31*(span-w)*Math.sin(phase);
+  mid+=.34*(rise-h)*Math.cos(phase);
   FerroOwners.withId(panel.i+1,()=>{
     const timber=["#875336","#704534","#77503a","#553a2c"][tile];
-    fbox("wood",f,u,mid,.011,w,h,.021,timber);
+    function board(mat,out,width,height,d,color){
+      if(!oval)return fbox(mat,f,u,mid,out,width,height,d,color);
+      const disc=new THREE.CylinderGeometry(.5,.5,d,48).rotateX(Math.PI/2).scale(width,height,1);
+      fput(mat,disc,f,u,mid,out,color);
+    }
+    board("wood",.011,w,h,.021,timber);
     // One continuous rectangular moulding profile, with separate normals
-    // at the mitres. The gilt bead stands slightly proud of the inner lip.
+    // at the mitres. Turn the same profile around a family portrait.
     function rim(inset,depth,inside,lip,mat,color){
-      const pos=[],index=[],uv=[];
-      for(let i=0;i<4;i++){
+      const pos=[],index=[],uv=[],sides=oval?48:4;
+      for(let i=0;i<sides;i++){
         const k=i*4;
         for(const [insetAt,z] of [[inset,depth],[inside,lip]]){
-          for(const side of [i,(i+1)%4]){
-            const x=side===0||side===3?-1:1,y=side<2?-1:1;
+          for(let j=i;j<=i+1;j++){
+            const a=j*Math.PI*2/sides,side=j%4;
+            const x=oval?Math.cos(a):side===0||side===3?-1:1;
+            const y=oval?Math.sin(a):side<2?-1:1;
             pos.push((w*.5-insetAt)*x,(h*.5-insetAt)*y,z);
-            uv.push((i%2?h:w)*(side===i?0:1),insetAt+.08*i);
+            uv.push(oval?j*2/sides:(i%2?h:w)*(j-i),insetAt+(oval?0:.08*i));
           }
         }
         index.push(k,k+1,k+2,k+2,k+1,k+3);
@@ -82,22 +97,41 @@ function vellaraAlbum(room,storey,run,mid,maxHeight){
       fput(mat,g,f,u,mid,0,color);
     }
     rim(0,.0215,.006,.041,"valeTimber",timber);
-    rim(.006,.041,.034,.044,"valeTimber",timber);
+    rim(.006,.041,.034,.044,"valeTimber",oval?"#50372b":timber);
     rim(.034,.044,.049,.032,"wood","#8f6341");
-    rim(.049,.032,.055,.034,"metal","#e5bd73");
+    rim(.049,.032,.055,.034,"metal",sail?"#9d8158":"#e5bd73");
     rim(.055,.034,.06,.024,"metal","#977047");
-    fbox("plain",f,u,mid,.022,w-.116,h-.116,.004,"#d9c7a3");
-    const width=w-.203,photo=new THREE.PlaneGeometry(width,width/1.5,8,6);
-    const {uv}=photo.attributes;
+    board("plain",.022,w-.116,h-.116,.004,viaduct?"#caba9e":sail?"#d7d1bf":"#d9c7a3");
+    if(oval){
+      // Raised brass beading follows the grain around the outside edge.
+      rim(.011,.0412,.014,.0435,"metal","#c28f4d");
+      rim(.014,.0435,.017,.0418,"metal","#735335");
+    }
+    // The train takes a long letterbox mount, the boat a square one.
+    // Crop inside the existing scan gutter without stretching the print.
+    const width=w-(bedroom?[.203,.173,.159,.192][tile]:.203);
+    const height=viaduct?h-.171:sail?width:width/1.5;
+    const photo=new THREE.PlaneGeometry(width,height,8,6);
+    const {position,uv}=photo.attributes;
+    const sx=Math.min(1,width/(1.5*height)),sy=Math.min(1,1.5*height/width);
     const light=photo.userData.hearthLight=[];
     for(let i=0;i<uv.count;i++){
-      const x=uv.getX(i),v=uv.getY(i);
-      uv.setXY(i,(tile%2)*.5+.006+x*.488,(tile<2?.5:0)+.007+v*.486);
+      let x=uv.getX(i),v=uv.getY(i);
+      if(oval){
+        // The same ellipse coordinates drive the paper and the image. Only
+        // the edges crop away, leaving the faces at their original aspect.
+        const a=x*2-1,b=v*2-1;
+        x=.5+.5*a*Math.sqrt(1-b*b*.5);
+        v=.5+.5*b*Math.sqrt(1-a*a*.5);
+        position.setXY(i,(x-.5)*width,(v-.5)*height);
+      }
+      const px=.5+(x-.5)*sx+(sail?.036:0),py=.5+(v-.5)*sy;
+      uv.setXY(i,(tile%2)*.5+.006+px*.488,(tile<2?.5:0)+.007+py*.486);
       light.push(.97-.22*Math.pow(v,12)-.09*Math.pow(Math.abs(2*x-1),6));
     }
     fput(vellaraPrintBatch(true),photo,f,u,mid+.005,.025,"#fffcf5");
   });
-  storey.dressing.push({f,u,w,album:tile});
+  storey.dressing.push({f,u:run.u,w:span,album:tile});
   return true;
 }
 
@@ -143,7 +177,8 @@ function vellaraRailSite(room,s,bays,shelves,items){
   const bottom=s.floor+.46,top=s.floor+2.03;
   if(top+.15>s.top)return;
   const occupied=[...room.parts.filter(p=>p.role!=="wall"&&p.y0<top&&p.h>bottom),
-    ...items.filter(p=>p.level===s.level&&p.type!=="rug")];
+    // Short boots can stand below the suspended coat.
+    ...items.filter(p=>p.level===s.level&&p.type!=="rug"&&(p.top??Infinity)+.07>=bottom)];
   const eye=room.routes[0].at(-1);
   let best;
   for(const bay of bays){

@@ -161,8 +161,14 @@ function vellaraBedLinen(f,u,floor,width,length,seed,bounce){
     const dist=portion*span;
     const compression=clamp((z0-offset)*1.6);
     const ribs=Math.sin(21*dist+phase+sign*1.34+edge)+.43*Math.sin(37*dist-3*edge);
-    const x=acrossTop*(half-.041)+sign*(.073*Math.sin(lip)+edge*(.009+.012*ribs));
-    const z=z0+portion*(length-.057-z0)+.077*Math.sin(rolled)+.007*edge*Math.sin(11*a+t*8);
+    // The loose corners turn back toward the end rail only after the
+    // fabric clears the ticking. They still hang to either side on top.
+    const corner=clamp((foot-.55)/.45);
+    const returnFold=edge**1.7*corner*corner*(3-2*corner);
+    const overhang=.073*Math.sin(lip)+edge*(.009+.012*ribs);
+    const x=acrossTop*(half-.041)+sign*(overhang-returnFold*(.058+.009*sign*turn));
+    const z=z0+portion*(length-.057-z0)+.077*Math.sin(rolled)+
+      .007*edge*Math.sin(11*a+t*8)+.012*returnFold;
     const valley=Math.sin(12*x+7*t+phase)+.48*Math.cos(21*x-9*t+phase);
     const ridge=Math.cos(28*dist+5*x+phase)*Math.exp(-sq(3*dist));
     const pull=dist-.44-.16*Math.sin(4*x+phase)-.095*x;

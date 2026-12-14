@@ -164,6 +164,54 @@ function vellaraHousehold(room){
         }
         if(best){items.push(best);clutter.push(best);}
       }
+      // People left small things against the wall on their way down.
+      // Look near the landing, away from the bed, and keep a full pace
+      // clear of the last turn. A single arrangement must fit one slab.
+      const type=({
+        4:"boots",5:"remnant",8:"boots",9:"fern",10:"fern",11:"boots",
+        12:"remnant",13:"boots",14:"boots",15:"fern",16:"remnant",17:"boots",
+        18:"boots",19:"boots",20:"fern",21:"boots",22:"fern"
+      })[room.id];
+      if(type){
+        const entry=turns.at(-1),w=type==="remnant"?1.16:type==="fern"?.548:.5;
+        let best;
+        for(const {f,a,z} of storey.runs){
+          if(f.id===bed.face)continue;
+          const span=z-a-w-.27;
+          if(span<0)continue;
+          const count=Math.ceil(span/.12)||1;
+          for(let j=0;j<=count;j++){
+            const u=a+.135+w/2+span*j/count;
+            const rect=footprint(f,u,w,.389,.016);
+            if(!free(rect,.052)||stairTurn(rect)||reserve.some(o=>overlap(o,rect,.06)))continue;
+            const [x,z0]=fpoint(f,u,.21);
+            const dx=entry.x-x,dz=entry.z-z0;
+            const distance=Math.hypot(dx,dz);
+            if(distance<1.05)continue;
+            const outside=1-Math.abs(2*j/count-1);
+            const score=Math.abs(distance-1.87)+.34*outside+.07*Math.abs(u);
+            if(!best||score<best.score){
+              const deck=deckAt(rect);
+              best={...rect,f,u,level,base,deck,i:deck.i,seed:seed+397,type,score,
+                top:base+(type==="boots"?.34:.76)};
+            }
+          }
+        }
+        if(best){
+          // Only the saucer, foot of the frame and soles touch the floor.
+          // Using the reserved area would cast a dark rectangle between them.
+          const {f,u,i}=best;
+          const foot=(x,w,d,center)=>({...footprint(f,u+x,w,d,center-d*.5),i});
+          if(type==="boots"){
+            best.contacts=[-1,1].map(sign=>foot(.102*sign,.099,.257,.215));
+          }else{
+            best.side=rng32(best.seed)()<.5?-1:1;
+            best.contacts=[foot(type==="fern"?0:.303*best.side,.148,.148,.203)];
+            if(type==="remnant")best.contacts.push(foot(-.273*best.side,.479,.04,.184));
+          }
+          items.push(best);
+        }
+      }
     }
   }
   return {items,tables};
@@ -272,6 +320,9 @@ function vellaraDressFloors(room,items){
       else if(p.type==="chips")vellaraChips(p);
       else if(p.type==="case")vellaraOpenCase(p.f,p.u,p.base,p.seed);
       else if(p.type==="garment")vellaraGarment(p.f,p.base,p.style,p.seed);
+      else if(p.type==="boots")vellaraBoots(p.f,p.u,p.base,p.seed);
+      else if(p.type==="fern")vellaraFern(p.f,p.u,p.base,p.seed);
+      else if(p.type==="remnant")vellaraLostFrame(p.f,p.u,p.base,p.seed,p.side);
       else if(p.type==="bag")vellaraBaggage(p.f,p.u,p.base,p.seed);
       else if(p.type==="flour")vellaraMillDelivery(p.f,p.u,p.base,p.seed);
       else if(p.type==="urn")vellaraWaterJars(p.f,p.u,p.base,p.seed);

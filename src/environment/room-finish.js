@@ -76,6 +76,7 @@ function vellaraRoomLayout(room) {
     }
     runs.sort((a,b)=>b.w-a.w);
     const lamps=[];
+    const bedroom=level===1&&room.parts?.some(p=>p.role==="bed");
     const first=runs[0];
     if(first){
       const y=Math.min(floor+2.39,top-.33);
@@ -85,7 +86,9 @@ function vellaraRoomLayout(room) {
         const [x,z]=fpoint(r.f,r.u,.051);
         const rosette=level===0&&(room.id===12||room.id===13)&&r.f.id.endsWith("z")&&
           room.doors.some(d=>d.face===r.f.id);
-        lamps.push({x,y,z,level,run:r,rosette});
+        const lamp={x,y,z,level,run:r,rosette};
+        if(bedroom)lamp.glass=1+(room.id%2);
+        lamps.push(lamp);
       }
     }
     // The delivery exit faces a stack of cases. Pick out the side label
@@ -309,7 +312,64 @@ function vellaraRosette({run:{f,u},x,y,z}){
   });
 }
 
+// Bedroom sconces use the same wall feed, luminous centre and passage
+// clearance as the landing light. The old conduit enters at y - .166.
+function vellaraBedroomSconce(lamp){
+  const {run:{f,u},y,glass}=lamp,pi=Math.PI,fluted=glass===1;
+  const bronze=fluted?"#a37843":"#55483f",lip=fluted?"#dfb86b":"#ad8955";
+  const add=(mesh,x,h,d,c)=>fput("metal",mesh,f,u+x,y+h,d,c);
+  const boss=new THREE.SphereGeometry(1,10,6);
+  const bead=(x,h,d,r,c)=>add(boss.clone().scale(r,r,r),x,h,d,c);
+  // Half-lathe, cut parallel to the wall. Compress the depth to stay
+  // clear of the curtains and the stair rail at each landing.
+  function shell(steps,depth,tint,lit=false){
+    const g=new THREE.LatheGeometry(steps.map(([r,h])=>new THREE.Vector2(r,h)),32,-pi/2,pi);
+    const p=g.attributes.position;
+    if(lit){
+      const light=g.userData.hearthLight=new Float32Array(p.count);
+      for(let i=0;i<p.count;i++){
+        const a=Math.atan2(p.getX(i),p.getZ(i)),h=p.getY(i);
+        const rib=fluted?Math.cos(20*a):Math.cos(188*h);
+        const scale=1+rib*(fluted?.027:.009);
+        p.setXYZ(i,p.getX(i)*scale,h,p.getZ(i)*scale);
+        light[i]=(.23+.88*Math.cos(a)**2)*(.77+.48*Math.exp(-105*h*h))*(1+.15*rib);
+      }
+      g.computeVertexNormals();
+    }
+    g.scale(1,1,depth);
+    fput(lit?"lamp":"metal",g,f,u,y,.012,tint);
+  }
+  // Stepped plate with a finishing screw on each tongue.
+  for(const s of [-1,1]){
+    fbox("metal",f,u,y+s*.134,.008,.045,.076,.016,bronze);
+    fbox("metal",f,u,y+s*.132,.016,.055,.024,.009,lip);
+    bead(0,s*.153,.017,.005,lip);
+  }
+  const backing=new THREE.CylinderGeometry(1,1,.012,40).rotateX(pi/2);
+  add(backing.scale(.072,.145,1),0,0,.006,bronze);
+  if(fluted){
+    shell([[.024,-.109],[.034,-.093],[.041,-.089],[.041,-.077],
+      [.049,-.073],[.058,.064],[.059,.072],[.056,.078],[.049,.081],[.048,.103]],
+      .72,"#ffe2ab",true);
+    for(const [h,r] of [[-.117,.031],[-.09,.044],[.083,.055],[.112,.05]])
+      shell([[.001,h-.008],[r-.005,h-.008],[r,h-.003],[r,h+.003],[r-.004,h+.008],[.001,h+.008]],.78,lip);
+  }else{
+    const glass=Array.from({length:43},(_,i)=>{
+      const a=(i/42-.5)*pi;
+      return [.021+.042*Math.cos(a),.113*Math.sin(a)];
+    });
+    shell(glass,.68,"#fff0cc",true);
+    // A pair of slim guards follows the curve of the pressed oval.
+    for(const s of [-1,1]){
+      const points=glass.map(([r,h])=>new THREE.Vector3(s*r*.61,h,r*.565));
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),24,.0027,6),0,0,.013,lip);
+      shell([[.013,s*.128],[.026,s*.117],[.028,s*.11]].sort((a,b)=>a[1]-b[1]),1,bronze);
+    }
+  }
+}
+
 function vellaraOpalLamp(lamp){
+  if(lamp.glass)return vellaraBedroomSconce(lamp);
   if(lamp.rosette)return vellaraRosette(lamp);
   const {run:{f,u},y}=lamp;
   // Shallow half-round frosted tube with spun brass end caps. The finials

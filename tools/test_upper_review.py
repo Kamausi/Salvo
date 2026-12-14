@@ -1,5 +1,6 @@
 """Validate the Old Town camera contract without a browser or image codec."""
 import json
+import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -82,6 +83,48 @@ class UpperReview(unittest.TestCase):
         self.write()
         with self.assertRaisesRegex(ValueError, '18 bedrooms'):
             upper.validate(self.folder, bedrooms=True)
+
+    def test_reverse_stations_face_stair_landings(self):
+        cmd = upper.command(self.folder, reverse=True)
+        self.assertNotIn('--landing', cmd)
+        self.assertNotIn('--view', cmd)
+        routes = [list(map(float, cmd[i+1:i+10])) for i, arg in enumerate(cmd) if arg == '--room']
+        self.assertEqual([r[0] for r in routes], [4, 5, *range(8, 24)])
+        self.assertEqual(routes[0], [4, 1, -18.1, 26.8, -21.78, 24.11, -19.81, 3.76, 28.74])
+        self.assertEqual(routes[-1], [23, 1, 6.98, 26.11, 9.1, 26.25, 6.9, 3.93, 27.98])
+        landings = {m.building: m.feet for m in upper.MARKS if m.level == 1}
+        for route, m in zip(routes, upper.REVERSE_VIEWS.values()):
+            self.assertEqual(route, [m.building, 1, *m.waypoints, *m.target])
+            x, y, z = m.feet
+            lx, ly, lz = landings[m.building]
+            tx, ty, tz = m.target
+            self.assertEqual(y, ly)
+            self.assertLess(math.dist((x, z), m.waypoints[-2:]), .06)
+            # Keep the stair turn in the middle of the frame at eye height.
+            dot = (tx-x)*(lx-x) + (tz-z)*(lz-z)
+            self.assertGreater(dot, .95*math.hypot(tx-x, tz-z)*math.hypot(lx-x, lz-z))
+            self.assertLess(y, ty)
+            self.assertLess(ty, y+1.62)
+
+    def test_reverse_comparison_rejects_forward_views(self):
+        self.use_views(upper.REVERSE_VIEWS)
+        self.area['views'].reverse()
+        self.write()
+        with patch.object(upper.viewer, 'build') as build:
+            upper.compare(self.folder, self.folder, self.folder/'review.html', reverse=True)
+        labels = build.call_args.kwargs['labels']
+        self.assertEqual(len(set(labels)), 18)
+        self.assertEqual(labels[0], 'East Tanners’ Lane house · View to stairs')
+        self.assertEqual(labels[-1], 'West Wine Street house · View to stairs')
+        # Both routes use native --room filenames. Require the correct pose.
+        with self.assertRaisesRegex(ValueError, 'Unexpected standing camera'):
+            upper.validate(self.folder, bedrooms=True)
+        self.use_views(upper.BEDROOM_VIEWS)
+        self.write()
+        with self.assertRaisesRegex(ValueError, 'Unexpected standing camera'):
+            upper.validate(self.folder, reverse=True)
+        with self.assertRaisesRegex(ValueError, 'either --bedrooms or --reverse'):
+            upper.command(self.folder, bedrooms=True, reverse=True)
 
     def test_viewer_labels_track_reordered_baseline(self):
         self.area['views'].reverse()

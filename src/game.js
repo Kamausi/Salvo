@@ -653,6 +653,10 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-bedside.js@@
 @@SALVO_INCLUDE:environment/vellara-open-case.js@@
 @@SALVO_INCLUDE:environment/vellara-clothes.js@@
+@@SALVO_INCLUDE:environment/vellara-boots.js@@
+@@SALVO_INCLUDE:environment/vellara-fern.js@@
+@@SALVO_INCLUDE:environment/vellara-keys.js@@
+@@SALVO_INCLUDE:environment/vellara-landing.js@@
 @@SALVO_INCLUDE:environment/vellara-wallpaper.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
 @@SALVO_INCLUDE:environment/facades.js@@

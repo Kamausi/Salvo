@@ -42,6 +42,7 @@ function canvasTex(width,height,paint){
 }
 
 const cases=new Set(),sheets=new Set(),visited=new Set();
+const wineInteriors=new Map(),wineSigns=[];
 let decals=0,legacy=0;
 const layer=f=>f.openings?'house':'perimeter';
 function submit(material,f,x,y,out,box,options={},geometry){
@@ -68,6 +69,13 @@ function submit(material,f,x,y,out,box,options={},geometry){
   const m=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz,'YXZ'));
   box.applyMatrix4(m.scale(new THREE.Vector3(sx,sy,sz)).setPosition(x,y,out));
   const {min,max}=box;
+  // A Wine Street sign can clear the ground-floor doorway yet pierce
+  // the adjoining bedroom. Check the paint, backing and rails in world space.
+  if(max.z>0&&['vellaraEnamel','wood','metal'].includes(material)){
+    const world=box.clone().applyMatrix4(new THREE.Matrix4().makeRotationY(f.yaw).setPosition(f.cx,0,f.cz));
+    for(const [name,inside] of wineInteriors)
+      assert(!inside.intersectsBox(world),`Exterior ${material} on ${f.id} projects into ${name}`);
+  }
   const openings=f.openings||[];
   if(material==='ferroCasement'){
     const d=openings.find(d=>d.i+1===ctx.ownerId());
@@ -162,7 +170,9 @@ ctx.vellaraSash=(f,room,d,wood)=>{
 };
 ctx.roomFront=function(f,room,style){
   for(const d of f.openings)visited.add(d);
-  return front(f,room,style);
+  const start=decals;
+  front(f,room,style);
+  if(wineInteriors.has(room.name)&&decals>start)wineSigns.push(room.id+f.id);
 };
 ctx.rivieraPane=function(f,u,yb,style,tall,h){
   const type=h!==undefined?'loft':tall?'balcony':yb===1?'ground':'upper';
@@ -183,8 +193,14 @@ for(const fracture of new Set([2,ctx.rooms.fractureVersion(0)])){
   assert.deepEqual(shops,fracture===3?[10,11,12,13,16,17]:[],'Street-level shop glazing changed');
   assert.equal(doors.length,42);
   frames=0;decals=0;cases.clear();sheets.clear();visited.clear();
+  wineInteriors.clear();wineSigns.length=0;
+  for(const {name,box:b,thickness:t,ceiling} of rooms)if(name.includes('Wine Street')){
+    wineInteriors.set(name,new THREE.Box3(new THREE.Vector3(b.x0+t,b.y0,b.z0+t),
+      new THREE.Vector3(b.x1-t,ceiling,b.z1-t)));
+  }
   const before=X.sim_checksum();
   ctx.build(rooms.map(r=>r.box));
+  assert.deepEqual(wineSigns.sort(),['4-x','4-z','5+x','5+z','6+x','7-x'],'Keep the six street-facing signs');
   assert.equal(X.sim_checksum(),before);
   assert.equal(frames,windows.length);
   assert.equal(Batch.omit,false);

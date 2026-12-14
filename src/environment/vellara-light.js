@@ -47,7 +47,10 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     // shapes for treads, walls, rails and furniture.
     const feet=room.parts.filter(o=>o.y0<h+.025&&o.h>h+.06)
       .map(({x0,x1,z0,z1,i})=>({x0,x1,z0,z1,i}));
-    if(items)for(const p of items)if(p.type!=="rug"&&Math.abs(p.base-h)<.025)feet.push(p);
+    if(items)for(const p of items)if(p.type!=="rug"&&Math.abs(p.base-h)<.025){
+      if(p.contacts)feet.push(...p.contacts);
+      else feet.push(p);
+    }
     return {lamps,holes,feet};
   }
 

@@ -1217,7 +1217,8 @@ const vellaraFurnishings=(()=>{
       }
       if(bed){
         const covered=vellaraWallpaper(room,storey,used);
-        vellaraLimewash.pictureMark(room,storey,covered,used);
+        const mark=vellaraLimewash.pictureMark(room,storey,covered,used);
+        vellaraLandingArt(room,storey,covered,used,mark);
       }
       rafters(room,storey,tint);
     }
