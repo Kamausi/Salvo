@@ -92,8 +92,23 @@ assert.match(first.fragmentShader,/textureGrad\(town_map/);
 const key=mat.customProgramCacheKey();
 pages.bind(base,4);
 assert.notEqual(mat.customProgramCacheKey(),key);
-assert(!compile().uniforms.town_map);
+// r187 retains the most recently compiled uniform table when it goes
+// back to an earlier cached program. Do not compile the town shader again.
+const other=compile();
+assert.doesNotMatch(other.fragmentShader,/town_map|read_map/);
+assert(other.uniforms.town_map===first.uniforms.town_map,'inactive shader lost binding handle');
+assert.equal(other.uniforms.town_map.value,null);
 pages.bind(base,0);
+assert(other.uniforms.town_map.value===tex,'cached town program lost its array');
+assert(other.uniforms.town_metalnessMap.value===tex,'metalness array lost');
 assert.equal(mat.customProgramCacheKey(),key);
 assert.equal(compile().uniforms.town_map.value,tex);
+// A refreshed image of the same shape reuses its program. Every prior
+// variant must see the new texture rather than the disposed array.
+map.needsUpdate=true;
+pages.decoded(map);
+assert.equal(mat.customProgramCacheKey(),key);
+assert(first.uniforms.town_map.value!==tex,'stale array retained');
+assert(first.uniforms.town_map.value===pages.bake(map));
+assert(other.uniforms.town_roughnessMap.value===first.uniforms.town_map.value);
 console.log(checked,'square page texels including seams, flipY, repeat, clamp, mirror, ORM reuse and re-entry');

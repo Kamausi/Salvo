@@ -45820,7 +45820,6 @@ const vellaraPages=(()=>{
       if(key==='uDampPrint'&&!shader.uniforms[key])continue;
       const read=new RegExp('\\btexture(?:2D|Grad)?\\(\\s*'+key+'\\s*,','g');
       if(!read.test(code))continue;
-      shader.uniforms['town_'+key]={value:texture};
       code=sampler(key,source,texture.userData.page)+code.replace(read,'read_'+key+'(');
     }
     shader.fragmentShader=code;
@@ -45835,20 +45834,28 @@ const vellaraPages=(()=>{
       if(!image?.width||image.width===image.height)continue;
       sets.push([key,t,bake(t)]);
     }
-    if(!sets.length)return;
     let state=states.get(m);
+    if(!sets.length&&!state)return;
     if(!state){
       const prior=m.onBeforeCompile,program=m.customProgramCacheKey;
-      state={sets:[],tag:''};
+      // r187 caches several programs per material, but reuses the last
+      // uniform table. Keep the handles on every variant, including
+      // variants without any array samplers. Only active uniforms upload.
+      const bindings={};
+      for(const key of [...slots,'uDampPrint'])bindings['town_'+key]={value:null};
+      state={sets:[],tag:'',bindings};
       states.set(m,state);
       m.customProgramCacheKey=function(){return program.call(this)+state.tag;};
       m.onBeforeCompile=function(sh,r){
         prior.call(this,sh,r);
+        Object.assign(sh.uniforms,state.bindings);
         if(state.tag)compile(sh,state.sets);
       };
     }
+    for(const uniform of Object.values(state.bindings))uniform.value=null;
+    for(const [key,,texture] of sets)state.bindings['town_'+key].value=texture;
     state.sets=sets;
-    state.tag='|town-pages:'+sets.map(([key,t,p])=>{
+    state.tag=!sets.length?'':'|town-pages:'+sets.map(([key,t,p])=>{
       const {w,h}=p.userData.page;
       return [key,w,h,t.wrapS,t.wrapT].join('/');
     }).join(',');
@@ -45860,7 +45867,10 @@ const vellaraPages=(()=>{
   function bind(group,map){
     for(const m of active){
       const state=states.get(m);
-      if(state){state.tag='';state.sets=[];m.needsUpdate=true;}
+      if(state){
+        for(const uniform of Object.values(state.bindings))uniform.value=null;
+        state.tag='';state.sets=[];m.needsUpdate=true;
+      }
     }
     active.clear();
     if(map!==0)return;

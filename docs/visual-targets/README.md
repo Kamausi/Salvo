@@ -227,7 +227,7 @@ python3 tools/test_environments.py index.html --maps vellara kestrel vellara \
 python3 tools/pier_materials.py --round-trip "$work/return"
 ```
 
-**Results in Chromium 156 on Mesa.** Both visits to Old Town use the same fountain camera. Three.js r187 can reuse one district’s compiled shader with another’s uniform table. The test checks that the painted walls and both Pier arrays return. Kestrel must have no active Pier layers.
+**Results in Chromium 156 on Mesa.** Both visits to Old Town use the same fountain camera. Three.js r187 can reuse one district’s compiled shader with another’s uniform table. The test checks that the painted walls, flower sheets and both Pier arrays return. The [square-page adapter](../../src/environment/vellara-pages.js) now shares uniform handles between shader variants. Leaving the district clears the array values. Returning fills the same handles before the first frame. A shader without the sampler skips the upload. Kestrel must have no active Pier layers.
 
 | Check | Result |
 | --- | --- |
