@@ -52,7 +52,11 @@ def build(src: str, entry: str = "index.html") -> bytes:
 
         return TOKEN.sub(sub, text)
 
-    return expand(read(entry).decode("utf-8")).encode("utf-8")
+    text = expand(read(entry).decode("utf-8"))
+    marker = '/*@@SALVO_SIM_SHA256@@*/'
+    if marker in text:
+        text = text.replace(marker, hashlib.sha256(read('assets/sim.wasm')).hexdigest())
+    return text.encode("utf-8")
 
 
 def package(src, root, pier=False):

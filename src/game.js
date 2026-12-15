@@ -12,6 +12,8 @@ function fatal(msg) {
 let BOOTED = false, BOOT_FAILED = !!window.SALVO_BOOT_FAILED;
 addEventListener("error", (e) => { if (!BOOTED) fatal("Something failed while loading: " + (e.message || "unknown error") + ". Try reloading, or a different browser."); });
 if (typeof THREE === "undefined") fatal("The 3D library didn't load.");
+// Inserted by the bundler from the same bytes as WASM_B64.
+const SIM_SHA256 = "/*@@SALVO_SIM_SHA256@@*/";
 const WASM_B64 = "@@SALVO_ASSET:assets/sim.wasm@@";
 const WASM_BYTES = 425331;
 
@@ -6086,7 +6088,7 @@ function matchHeader(spectate) {
   // The town in the menu is the same district seen after deployment.
   // Recorded and remote headers bypass this local match factory.
   const fracture = spectate && CFG.map !== 0 ? undefined : SalvoRooms.fractureVersion(CFG.map);
-  return { v: REPLAY_V, build: BUILD_ID, bedrooms: CFG.map===0 && fracture===3 ? 1 : undefined,
+  return { v: REPLAY_V, build: BUILD_ID, simSha256:SIM_SHA256, bedrooms: CFG.map===0 && fracture===3 ? 1 : undefined,
     cascade: SalvoRooms.cascadeVersion(CFG.map,fracture), fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
@@ -10729,10 +10731,11 @@ function parseServerReplay(txt, view) {
   if (typeof txt === "string" && txt.length > SalvoCapture.MAX_FILE) throw new Error("Recording exceeds the playback size limit");
   const o = typeof txt === "string" ? JSON.parse(txt) : txt;
   const appearanceLog=o?SalvoAppearance.recording(o,o.appearanceCount):null;
-  if(o?.hdr && (o.hdr.bedrooms!==undefined || o.hdr.cascade!==undefined || o.hdr.fracture!==undefined || o.hdr.floorplan!==undefined))
+  if(o?.hdr && (o.hdr.pier!==undefined || o.hdr.map===7 || o.hdr.bedrooms!==undefined || o.hdr.cascade!==undefined || o.hdr.fracture!==undefined || o.hdr.floorplan!==undefined))
     throw new Error("Unexpected local layout in a server recording");
   if (!o || o.kind !== "server" || o.v !== 1 || !o.hdr || typeof o.ops !== "string" || !(o.n > 0) || !(o.opSize >= 26)) throw new Error("not a Salvo server replay");
   for (const k of ["seed", "team", "diff", "lim", "map", "mode", "time"]) if (typeof o.hdr[k] !== "number") throw new Error("replay header is damaged");
+  if (!Number.isInteger(o.hdr.map) || o.hdr.map<0 || o.hdr.map>6) throw new Error("Unknown server map");
   if (o.capture) {
     const capture = SalvoCapture.parse(o);
     const hdr = Object.assign({}, o.hdr, {v:REPLAY_V,build:BUILD_ID,wpn:0,cls:SERVER_CLS,spect:0});
@@ -10740,17 +10743,25 @@ function parseServerReplay(txt, view) {
     const nameLog = Array.isArray(o.nameLog) ? o.nameLog.filter(e=>Array.isArray(e)&&e.length===3&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<=o.n&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<capture.ne&&typeof e[2]==="string").slice(0,4096).map(e=>[e[0],e[1],e[2].slice(0,24)]).sort((a,b)=>a[0]-b[0]) : null;
     return {kind:"server",appearanceLog,capture,hdr,n:capture.end,sums:[],names,nameLog,view:0,raw:typeof txt === "string" ? txt : JSON.stringify(o)};
   }
+  // Captures above are self-contained. Input logs must use the producing
+  // simulation. Preserve explicit build IDs instead of silently relabelling.
+  if (o.hdr.simSha256!==undefined && o.hdr.simSha256!==SIM_SHA256 ||
+      o.hdr.build!==undefined && o.hdr.build!==BUILD_ID)
+    throw new Error("Server recording uses another simulation.");
   // Older server logs used the default one-second checkpoint interval without naming it.
   const sumEvery = o.sumEvery === undefined ? 60 : o.sumEvery;
   if (!Number.isInteger(sumEvery) || sumEvery < 1 || sumEvery > 2147483647) throw new Error("replay checksum interval is damaged");
   const sums = o.sums === undefined ? [] : o.sums;
   const checksumOk = (v) => Number.isInteger(v) && v >= 0 && v <= 4294967295;
   if (!Array.isArray(sums) || !sums.every(checksumOk) || (o.end !== undefined && !checksumOk(o.end))) throw new Error("replay checksums are damaged");
+  if (!Number.isSafeInteger(o.n)||!Number.isSafeInteger(o.opSize)||o.opSize>65536)
+    throw new Error("Invalid server recording length");
   const bin = atob(o.ops), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const dv = new DataView(u8.buffer), ops = [], W = o.opSize;
+  if (u8.length%W) throw new Error("Incomplete server recording");
   for (let p = 0; p + W <= u8.length; p += W) { const v = []; for (let k = 0; k < 10; k++) v.push(dv.getInt16(p + 6 + k * 2, true)); ops.push({ tick: dv.getUint32(p, true), kind: u8[p + 4], slot: u8[p + 5], v }); }
   const names = {}; if (o.names) for (const k in o.names) if (/^\d+$/.test(k) && typeof o.names[k] === "string") names[+k] = o.names[k].slice(0, 24);
-  const hdr = Object.assign({}, o.hdr, { v: REPLAY_V, build: BUILD_ID, wpn: 0, cls: SERVER_CLS, spect: 0 });
+  const hdr = Object.assign({}, o.hdr, { v: REPLAY_V, build: o.hdr.build ?? (o.hdr.simSha256===SIM_SHA256?BUILD_ID:null), wpn: 0, cls: SERVER_CLS, spect: 0 });
   const saveLog = Array.isArray(o.saveLog) ? o.saveLog.filter((e) => Array.isArray(e) && Number.isInteger(e[0]) && Number.isInteger(e[1]) && (e[2] === null || (typeof e[2] === "string" && e[2].length <= 4096))).slice(0, 4096) : null;
   const nameLog = Array.isArray(o.nameLog) ? o.nameLog.filter((e) => Array.isArray(e) && Number.isInteger(e[0]) && Number.isInteger(e[1]) && typeof e[2] === "string").slice(0, 4096).map((e) => [e[0], e[1], e[2].slice(0, 24)]) : null;
   if (o.hdr.script !== undefined && (typeof o.hdr.script !== "string" || o.hdr.script.length > 20000)) throw new Error("replay script is damaged");
@@ -10764,6 +10775,8 @@ function unpackReplay(txt) {
   const o = JSON.parse(txt);
   if (o && o.kind === "server") return parseServerReplay(o, o.view);
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
+  if (o.hdr.simSha256!==undefined && o.hdr.simSha256!==SIM_SHA256)
+    throw new Error("Recording uses another simulation.");
   if(o.hdr.cascade!==undefined&&!SalvoRooms.hasCascade(o.hdr.map,o.hdr.fracture,o.hdr.cascade))throw new Error("Unknown collapse dynamics");
   if(o.hdr.bedrooms!==undefined&&(o.hdr.map!==0||o.hdr.bedrooms!==1||o.hdr.fracture!==3))
     throw new Error("Unknown bedroom layout");
@@ -11123,6 +11136,8 @@ function openTheater(r) {
   weaponCompareClose(false);classCompareClose(false);
   hudLayoutClose(false);
   theaterRosterClose(false);theaterDirectorSet(false);
+  if (r.kind === "server" && !r.capture && !r.hdr.build)
+    toast("Older recording. Checking simulation during playback.");
   if (r.kind !== "server" && r.hdr.build !== BUILD_ID) toast("This replay was recorded on another build, so it may drift.");
   if (NET.on || NET.want) netClose(true);
   initAudio();
@@ -11171,8 +11186,13 @@ function theaterTick() {
   TH.i++;
   if(!TH.paused&&TH.seekTo<0)theaterDirectorSample(TH.i,RT.cur,RT.ne);
   const sumEvery = r.kind === "server" ? r.sumEvery : 600;
+  const wasBad = TH.bad;
   if (TH.i % sumEvery === 0) { const want = r.sums[TH.i / sumEvery - 1]; if (want !== undefined && want !== (X.sim_checksum() >>> 0)) TH.bad = true; }
   if (TH.i === r.n && r.end !== undefined && r.end !== (X.sim_checksum() >>> 0)) TH.bad = true;
+  if (!wasBad && TH.bad && r.kind==="server" && !r.capture) {
+    TH.paused=true;TH.seekTo=-1;acc=0;
+    toast("Recording diverged. Use the original simulation for accurate playback.");
+  }
   return true;
 }
 function theaterSeek(tick) {
@@ -11574,7 +11594,7 @@ function netOpen() {
   netStatus("Connecting to " + NET.url + " …");
   let ws; try { ws = new WebSocket(NET.url); } catch (e) { netStatus("Couldn't open a connection: " + e.message, true); NET.want = false; return; }
   ws.binaryType = "arraybuffer"; NET.ws = ws;
-  ws.onopen = () => { NET.retries = 0; const c = simClass(); ws.send(JSON.stringify({ t: "hello", proto: NET_PROTO, weaponStateVersion:1, combatStateVersion:1, coverStateVersion:1, fortificationStateVersion:1, holdRoleStateVersion:1, appearanceVersion:1,appearance:AppearanceUI.local(),name: PROG.name || "Player", token: tokenFor(NET.url), code: NET.code, resume: NET.resume, cls: c })); netStatus("Joining…"); };
+  ws.onopen = () => { NET.retries = 0; const c = simClass(); ws.send(JSON.stringify({ t: "hello", proto: NET_PROTO, simSha256:SIM_SHA256, weaponStateVersion:1, combatStateVersion:1, coverStateVersion:1, fortificationStateVersion:1, holdRoleStateVersion:1, appearanceVersion:1,appearance:AppearanceUI.local(),name: PROG.name || "Player", token: tokenFor(NET.url), code: NET.code, resume: NET.resume, cls: c })); netStatus("Joining…"); };
   ws.onmessage = (m) => { if(NET.ws!==ws)return; NET.bytes += m.data.byteLength || m.data.length || 0; if (typeof m.data === "string") netText(m.data); else netSnap(m.data); };
   ws.onclose = () => {
     if (NET.ws !== ws) return;
@@ -11639,24 +11659,37 @@ function renderVote() {
   restoreFocus();
 }
 function netWelcome(j) {
+  // Invalid welcomes used to leave a live connection and a permanent
+  // "Joining…" state. Clear the reconnect request before closing the socket.
+  function refuse(reason){
+    NET.kicked=reason;
+    NET.want=false;
+    netStatus(reason,true);
+    NET.ws?.close(4002,"Incompatible match");
+  }
   VOTE.maps = []; VOTE.veto = false; const vb = $("voteBox"); if (vb) vb.hidden = true;
-  if (j.proto !== NET_PROTO || !j.hdr) { NET.kicked = "This server runs a different version."; return; }
+  if (j.proto !== NET_PROTO || !j.hdr) return refuse("This server runs a different version.");
   const h = j.hdr;
-  for (const k of ["seed", "team", "diff", "lim", "map", "mode", "time"]) if (typeof h[k] !== "number") { NET.kicked = "The server sent a bad match header."; return; }
-  const R = { seed: [0, 4294967295], team: [1, 16], diff: [0, 2], lim: [1, 1000], map: [0, MAPS.length - 1], mode: [0, MODE_INFO.length - 1], time: [0, 7200] };
-  if ((h.script !== undefined && (typeof h.script !== "string" || h.script.length > 20000)) || !scriptParamsOk(h.params)) { NET.kicked = "The server sent a bad script."; return; }
-  if (h.script) { NET.kicked = "This server must be updated to keep scripts in the backend."; return; }
-  if (h.rules === undefined) h.rules = 0; else if (!Number.isInteger(h.rules) || h.rules < 0 || (h.rules & ~55) !== 0) { NET.kicked = "The server sent unknown match rules."; return; }
-  for (const k in R) if (!Number.isInteger(h[k]) || h[k] < R[k][0] || h[k] > R[k][1]) { NET.kicked = "The server sent a match header out of range."; return; }
-  if (!Number.isInteger(j.ne) || j.ne < 1 || j.ne > 32 || !Number.isInteger(j.slot) || j.slot < 0 || j.slot >= j.ne) { NET.kicked = "The server sent a bad slot."; return; }
+  if (h.simSha256!==undefined && h.simSha256!==SIM_SHA256)
+    return refuse("Server simulation differs from this game. Update the client or host.");
+  if (h.pier!==undefined || h.floorplan!==undefined || h.fracture!==undefined ||
+      h.cascade!==undefined || h.bedrooms!==undefined)
+    return refuse("The server requested a local map layout.");
+  for (const k of ["seed", "team", "diff", "lim", "map", "mode", "time"]) if (typeof h[k] !== "number") return refuse("The server sent a bad match header.");
+  const R = { seed: [0, 4294967295], team: [1, 16], diff: [0, 2], lim: [1, 1000], map: [0, 6], mode: [0, MODE_INFO.length - 1], time: [0, 7200] };
+  if ((h.script !== undefined && (typeof h.script !== "string" || h.script.length > 20000)) || !scriptParamsOk(h.params)) return refuse("The server sent a bad script.");
+  if (h.script) return refuse("This server must be updated to keep scripts in the backend.");
+  if (h.rules === undefined) h.rules = 0; else if (!Number.isInteger(h.rules) || h.rules < 0 || (h.rules & ~55) !== 0) return refuse("The server sent unknown match rules.");
+  for (const k in R) if (!Number.isInteger(h[k]) || h[k] < R[k][0] || h[k] > R[k][1]) return refuse("The server sent a match header out of range.");
+  if (!Number.isInteger(j.ne) || j.ne < 1 || j.ne > 32 || !Number.isInteger(j.slot) || j.slot < 0 || j.slot >= j.ne) return refuse("The server sent a bad slot.");
   let appearanceRows;
   try{if(j.appearanceVersion!==undefined&&j.appearanceVersion!==1)throw new Error();if(j.appearanceVersion===1)appearanceRows=SalvoAppearance.roster(j.appearances,j.ne);}
-  catch(e){NET.kicked="The server sent invalid appearance data.";NET.ws?.close(4002,"Invalid appearance");return;}
+  catch(e){return refuse("The server sent invalid appearance data.");}
   // Validate optional protocol capabilities before banking or replacing the old session.
-  if(h.mode===15&&j.fortificationStateVersion!==1){NET.kicked="Update this server to support Holdout fortifications.";return;}
-  if(h.mode===15&&j.holdRoleStateVersion!==1){NET.kicked="Update this server to support Holdout squad roles.";return;}
-  if((h.rules&16)&&(j.coverStateVersion!==1||j.weaponStateVersion!==1)){NET.kicked="Update this server to support cover movement.";return;}
-  if((h.rules&32)&&(j.combatStateVersion!==1||j.weaponStateVersion!==1)){NET.kicked="Update this server to support active reload.";return;}
+  if(h.mode===15&&j.fortificationStateVersion!==1)return refuse("Update this server to support Holdout fortifications.");
+  if(h.mode===15&&j.holdRoleStateVersion!==1)return refuse("Update this server to support Holdout squad roles.");
+  if((h.rules&16)&&(j.coverStateVersion!==1||j.weaponStateVersion!==1))return refuse("Update this server to support cover movement.");
+  if((h.rules&32)&&(j.combatStateVersion!==1||j.weaponStateVersion!==1))return refuse("Update this server to support active reload.");
   const resumed = !!(SESS&&!SESS.done&&SESS.online&&SESS.match===j.match&&SESS.slot===j.slot&&SESS.resumeKey&&SESS.resumeKey===String(j.resume||"")&&SESS.server===NET.url&&SESS.connection===NET.generation&&["play","paused"].includes(STATE));
   const pausedResume=resumed&&STATE==="paused";
   if(!resumed)commitSession("quit"); // Bank with the old simulation and network metadata still intact.
