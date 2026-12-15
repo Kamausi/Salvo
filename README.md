@@ -36,6 +36,8 @@ Walk from any starting point or switch locations from the pause menu. Upper-floo
 | Fountain Square | **4** Fountain · **9** Opposite arcade · **0** Stone tree bed |
 | Homes and shops | **5** Bedroom · **7** Tailor · **8** Fruit counter |
 
+Watch the [ripples in the basin](docs/studio-stack.md#old-town-water-and-painted-glaze) from the fountain rim. Rain changes how they spread across the tiles. On Well Street, walk up to the painted pitcher to see fine cracks in the glaze.
+
 Look beneath the flags from both sides of [Fountain Square](docs/visual-targets/README.md#fountain-square). Step up to one of the four trees to see the staggered limestone joints and bronze drains under its rim.
 
 | [Square](docs/visual-targets/frames/vellara-walk-piazza.webp) | [Opposite arcade](docs/visual-targets/frames/vellara-walk-arcade.webp) | [Tree bed](docs/visual-targets/frames/vellara-walk-tree-bed.webp) |

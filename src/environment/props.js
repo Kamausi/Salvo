@@ -224,6 +224,62 @@ function splitLightUV(source,encoded){
   return result;
 }
 
+// Well Street only. Technique references (MIT), original implementation:
+// github.com/gokayfem/glsl-studies/blob/fbd8580/ceramics/lib/01_crazed_celadon_crackle_glaze.glsl
+// github.com/gokayfem/shader-skills/tree/6b5b79a/skills/shader-art-coding/glsl (noise, pattern)
+function vellaraEwerGlaze(m){
+  const previous=m.onBeforeCompile,key=m.customProgramCacheKey;
+  m.customProgramCacheKey=()=>key.call(m)+"|maiolica";
+  m.onBeforeCompile=function(sh,renderer){
+    previous.call(this,sh,renderer);
+    sh.fragmentShader=`
+      // Unroll the wheel into 32 columns. Repeat the sites, never the
+      // coordinates being differentiated at the join in the painted UVs.
+      vec3 ewerFissure(vec2 p){
+        vec2 tile=floor(p),a=vec2(4.),b=vec2(4.);
+        for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+          vec2 box=tile+vec2(float(i),float(j));
+          uint k=uint(32.*(box.y+4.)+mod(box.x,32.))*2654435769u;
+          k=(k^(k>>16u))*2246822519u;
+          k^=k>>13u;
+          vec2 site=vec2(float(k&65535u),float(k>>16u))/65535.;
+          vec2 delta=box-p+.13+.74*site;
+          if(dot(delta,delta)<dot(a,a)){b=a;a=delta;}
+          else if(dot(delta,delta)<dot(b,b))b=delta;
+        }
+        // Perpendicular distance to the bisector keeps the apparent
+        // thickness consistent where the two closest sites nearly touch.
+        vec2 axis=normalize(b-a);
+        return vec3(axis,max(0.,dot(.5*(a+b),axis)));
+      }
+    `+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      {
+        vec2 wheel=vMapUv*vec2(32./.79,17.);
+        vec2 px=fwidth(wheel);
+        // Leave the separate handle chart and the bare foot untouched.
+        float glaze=(1.-step(.805,vMapUv.x))*(1.-smoothstep(.908,.964,vMapUv.y));
+        float closeUp=glaze*smoothstep(.195,.265,vMapUv.y)*
+          (1.-smoothstep(.13,.46,max(px.x,px.y)));
+        // Smooth glass carries one continuous reflection across light
+        // clay and dark cobalt pigment. Keep some wheel relief beneath it.
+        normal=normalize(mix(normal,nonPerturbedNormal,.67*glaze));
+        roughnessFactor=mix(roughnessFactor,.174+.12*roughnessFactor,glaze);
+        if(closeUp>0.){
+          vec2 drift=.083*sin(vec2(3.26*wheel.y,6.2831853*(13./32.)*wheel.x+1.4*wheel.y));
+          vec3 seam=ewerFissure(wheel+drift);
+          // Integrate a thin line across the pixel footprint. Subpixel
+          // cracks turn into faint staining before fading from view.
+          float span=max(.0001,dot(px,abs(seam.xy)));
+          float lo=max(-.009,seam.z-.5*span),hi=min(.009,seam.z+.5*span);
+          float mark=closeUp*clamp((hi-lo)/span,0.,1.);
+          diffuseColor.rgb*=1.-vec3(.23,.32,.39)*mark;
+          roughnessFactor+=.13*mark;
+        }
+      }
+    `);
+  };
+}
+
 function vellaraEwer(f,u,y,out){
   const key="vellaraEwer";
   if(!MAT[key]){
@@ -238,6 +294,7 @@ function vellaraEwer(f,u,y,out){
     aoMap.wrapS=aoMap.wrapT=THREE.ClampToEdgeWrapping;
     MAT[key]=std({map,normalMap:relief.n,roughnessMap:relief.r,roughness:.82,aoMap,aoMapIntensity:.72});
     shopFinish(MAT[key],.46);
+    vellaraEwerGlaze(MAT[key]);
     SHARED_MATS.add(MAT[key]);
   }
   if(!BK[key])BK[key]=new Batch();

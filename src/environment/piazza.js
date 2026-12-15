@@ -195,19 +195,45 @@ function vellaraFountainTiles(){
 function vellaraRipples(material,reach,level){
   if(material.userData.fountain)return;
   material.userData.fountain=true;
-  material.customProgramCacheKey=()=>'vellara-water';
+  material.customProgramCacheKey=()=>'vellara-water-optics-v2';
   material.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,{
-      clockWater:GRASS_T,flowField:{value:atmosphereTile},
+      clockWater:GRASS_T,flowField:{value:atmosphereTile},fountainRain:WET,
       waterSky:{value:hemi.color},jetRadius:{value:reach},waterLine:{value:level}
     });
     sh.fragmentShader=`
-      uniform float clockWater,jetRadius,waterLine;
+      uniform float clockWater,jetRadius,waterLine,fountainRain;
       uniform vec3 waterSky;
       uniform sampler2D flowField;
+      @@SALVO_INCLUDE:vendor/water.glsl@@
+
+      // Slopes in metres. Each drop dies inside its cell. A second rotated
+      // lattice breaks the spacing without a neighbourhood loop or history.
+      // Reference: GLSL Studies, liquids 02 and 14. Independent cell model.
+      vec3 vellaraRainPacket(vec2 p,float t,float width,float pixel){
+        vec2 cell=floor(p/width);
+        uvec2 k=uvec2(ivec2(cell));
+        uint seed=k.x*2246822519u+k.y*3266489917u+31847u;
+        seed=(seed^(seed>>16u))*668265263u;
+        float age=fract(t+float(seed&65535u)/65536.);
+        uint cycle=uint(floor(t+float(seed&65535u)/65536.));
+        uint bits=(seed^cycle)*747796405u+2891336453u;
+        bits=((bits>>((bits>>28u)+4u))^bits)*277803737u;
+        vec2 jitter=vec2(uvec2(bits,bits>>16u)&uvec2(65535u))/65536.-.5;
+        vec2 delta=p-width*(cell+.5+.36*jitter);
+        float r=length(delta), x=r-width*.39*age;
+        // Outgoing packet, leading fine ripples, short central impulse.
+        float w=width*(.042+.092*age);
+        float mask=(1.-smoothstep(.23,.316,r/width))*smoothstep(0.,.04,age)
+                  *(1.-smoothstep(.41,.81,age))*smoothstep(2.,5.,.032/max(.0001,pixel));
+        float packet=exp(-x*x/(w*w))*cos(x*(161.+278.*x)+age*2.);
+        float crown=exp(-2400.*r*r-12.*age);
+        return vec3(delta/max(.006,r)*mask*(.070*packet/(1.+2.4*age)+.17*crown),mask*crown);
+      }
     `+sh.fragmentShader.replace('#include <map_fragment>',`
       vec3 poolWorld=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
       vec2 p=poolWorld.xz;
+      float pixel=max(length(dFdx(p)),length(dFdy(p)));
       vec3 a=texture2D(flowField,p*.69+clockWater*vec2(.036,.047)).rgb;
       vec3 b=texture2D(flowField,p*1.38-clockWater*vec2(.082,.032)).rgb;
       vec2 wave=a.gb+b.rg-1.;
@@ -217,21 +243,37 @@ function vellaraRipples(material,reach,level){
       float radius=length(radial);
       float phase=radius*71.-clockWater*14.+wave.x*3.5+dot(spout,vec2(2.,5.));
       float energy=1.-smoothstep(.031,.56,radius);
-      float ring=cos(phase)*energy;
+      float ring=cos(phase)*energy*smoothstep(2.,6.,.0885/max(.0001,pixel));
       float rim=max(axis.x,axis.y);
       float nearWall=min(1.57-rim,rim-.35);
-      vec2 slope=wave*.32+.112*ring*radial/max(.014,radius);
+      vec4 chop=waterWaveD(p,clockWater,vec2(.84,-.45),.264,.00093,.20,pixel)
+               +waterWaveD(p,clockWater,vec2(.5,.62),.153,.00046,.20,pixel);
+      vec3 rainPacket=vec3(0.);
+      if(fountainRain>.001){
+        mat2 spin=mat2(.8,.6,-.6,.8);
+        vec3 small=vellaraRainPacket(spin*p+vec2(.21,.71),clockWater*1.14,.339,pixel);
+        rainPacket=fountainRain*(vellaraRainPacket(p,clockWater*.91,.458,pixel)+vec3(small.xy*spin,small.z));
+      }
+      vec2 slope=wave*.235-chop.yz+.116*ring*radial/max(.014,radius)+rainPacket.xy;
       vec3 waterNormal=normalize(vec3(slope.x,1.,slope.y));
       vec3 viewDir=normalize(vViewPosition)*mat3(viewMatrix);
-      vec3 bent=refract(-viewDir,waterNormal,.75);
-      // The bright tile floor is visible through a shallow layer of water.
-      vec2 bottom=p+bent.xz*min(.2,.54*max(.0,nearWall))/max(.45,-bent.y);
+      vec3 bent=refract(-viewDir,waterNormal,1./1.333);
+      // The bottom is 20 cm below the water. Clip its optical path near
+      // masonry and sample the actual tile bed before the lighting pass.
+      float pathInWater=min(.20,.54*max(.0,nearWall))/max(.45,-bent.y);
+      vec2 bottom=p+bent.xz*pathInWater;
       vec4 tiles=texture2D(map,.5+vec2(1.,-1.)*bottom/3.14);
-      diffuseColor*=tiles;
-      float focus=1.-smoothstep(.015,.092,abs(wave.x+.14*ring));
-      diffuseColor.rgb*=(.68+.43*focus+.27*wave.y)*mix(.44,1.,smoothstep(.0,.25,nearWall));
+      vec3 transmit=beerTransmittance(vec3(.91,.42,.28),pathInWater);
+      diffuseColor.rgb*=tiles.rgb*transmit+vec3(.048,.096,.085)*(1.-transmit);
+      float focus=1.-smoothstep(.021,.112,abs(wave.x+.14*ring));
+      // Project moving caustics onto the bed. Filter before losing detail
+      // and let the standard material handle sun occlusion and exposure.
+      float threads=causticLace(7.8*bottom+.12*wave,clockWater*.87,7.8*pixel);
+      float caustic=(1.-.86*fountainRain)*(.30*threads+.026*chop.w);
+      diffuseColor.rgb*=(.71+.28*focus+.23*wave.y+caustic)*mix(.44,1.,smoothstep(.0,.25,nearWall));
     `).replace('#include <normal_fragment_maps>',`
       normal=mat3(viewMatrix)*waterNormal;
+      roughnessFactor+=.038*fountainRain+.045*smoothstep(.008,.046,pixel);
     `).replace('#include <tonemapping_fragment>',`
       vec3 ray=reflect(-viewDir,waterNormal);
       vec2 ends=2.*step(vec2(0.),ray.xz)-1.;
@@ -254,10 +296,10 @@ function vellaraRipples(material,reach,level){
       float streak=(1.-smoothstep(.02,.11,seamX))*(1.-smoothstep(1.32,1.51,pierY));
       float stone=.64+.27*smoothstep(.602,.91,pierY)+wave.y*.32;
       reflected=mix(reflected,vec3(.146,.104,.073)*stone*(1.-.45*streak),column);
-      float fresnel=.024+.976*pow(1.-clamp(dot(viewDir,waterNormal),0.,1.),5.);
+      float fresnel=fresnelDielectric(dot(viewDir,waterNormal),1.,1.333);
       float foam=(1.-smoothstep(.025,.21,radius+.062*wave.x))*smoothstep(.21,.66,a.r+.24*ring);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected,.15+.78*fresnel);
-      gl_FragColor.rgb+=vec3(.32,.36,.36)*foam;
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected,.065+.90*fresnel);
+      gl_FragColor.rgb+=vec3(.32,.36,.36)*foam+vec3(.24,.30,.30)*rainPacket.z;
       #include <tonemapping_fragment>
     `);
   };

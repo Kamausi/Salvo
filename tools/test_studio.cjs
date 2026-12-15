@@ -84,6 +84,47 @@ for(const {attributes:{uv,uv2}} of [mesh,split,mesh]){
   offset+=uv.array.length;
 }
 assert.equal(offset,shadows.array.length);
+// Compile the ewer finish through the same wet and array-texture hooks as
+// the browser. Only the painted UVs may feed the periodic glaze pattern.
+const stage=vm.runInNewContext([
+  game.slice(game.indexOf('function wetInject('),game.indexOf('// The roughness cutoff')),
+  read('src/environment/vellara-pages.js'),
+  read('src/environment/props.js').toString()
+    .replace('@@SALVO_ASSET:assets/props/vellara/ewer.bin@@',source)
+    .replace('@@SALVO_ASSET:assets/props/vellara/ewer.uv2@@',atlas.toString('base64')),
+  `const MAT={},BK={},SHARED_MATS=new Set(),SHARED_TEX=new Set();
+   const window={},SalvoShelter={uniforms:{}},WET={},WET_SKY={};
+   let WEATHER=0;
+   const canvasTex=()=>new THREE.DataTexture(new Uint8Array(64*32*4),64,32);
+   const reliefMaps=()=>({n:canvasTex(),r:canvasTex()});
+   const loadSurfaceTexture=()=>new THREE.Texture();
+   const std=opts=>Object.assign(new THREE.MeshStandardMaterial(opts),{
+     onBeforeCompile:wetInject,customProgramCacheKey:()=>'wet'+WEATHER
+   });
+   function shopFinish(m,k){m.envMapIntensity=k;}
+   function fput(){}
+   vellaraEwer();vellaraEwer();
+   const m=MAT.vellaraEwer;
+   vellaraPages.bind(new THREE.Mesh(propSources.get('vellaraEwer'),m),0);
+   ({m,compile(rain){
+     WEATHER=rain;
+     const sh={fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
+     m.onBeforeCompile(sh);
+     return sh;
+   }})`
+].join('\n'),{THREE,Batch,atob});
+assert.equal(stage.m.envMapIntensity,.46);
+assert.equal(stage.m.aoMap.channel,2);
+for(const rain of [0,1,0]){
+  const {uniforms,fragmentShader:code}=stage.compile(rain);
+  assert.match(stage.m.customProgramCacheKey(),new RegExp('wet'+rain+'\\|maiolica\\|town-pages'));
+  assert(uniforms.town_map&&uniforms.town_normalMap&&uniforms.town_roughnessMap);
+  assert.equal(code.split('vec3 ewerFissure(').length,2,'duplicated glaze');
+  assert.equal(code.includes('uniform float uWet;'),!!rain);
+  assert(code.indexOf('fwidth(wheel)')<code.indexOf('if(closeUp>0.)'));
+  assert(code.includes('wheel=vMapUv*')&&code.includes('read_roughnessMap('));
+  assert(code.includes('vAoMapUv'),'lost baked occlusion');
+}
 const rapier=JSON.parse(read('licenses/Rapier-PROVENANCE.json'));
 require('../src/vendor/rapier.js');
 (async()=>{

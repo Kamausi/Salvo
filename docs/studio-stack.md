@@ -366,3 +366,17 @@ Omit `--check` on the vendor command to regenerate the shared browser script, bo
 | Pier 07 | The standalone and hosted versions share the same ESM core. Repeat the [ten walking views](../modes/pier-07/docs/measurements/README.md), local match and history reset. |
 
 Follow the [district review commands](map-reviews.md) and save the renderer version with each capture. A matching shader signature alone cannot establish visual parity or hardware performance.
+
+## Old Town water and painted glaze
+
+The [fountain](../src/environment/piazza.js) uses the existing WebGL 2 standard material, clock and weather state. Two waves change slope with water depth. At the spouts, the shader bends the view into the tiled bed, attenuates colour over the refracted distance and moves narrow bands of light across the tiles. Rain adds two overlapping fields of expanding ripples. The fountain still receives scene shadows. The projected light on the tiles is an approximation.
+
+The [five imported functions](../src/vendor/water.glsl) come from [Shader Skills](https://github.com/gokayfem/shader-skills/blob/6b5b79a60355a65126fede68501b22306bfc43be/skills/shader-art-coding/glsl/water.glsl) under the [MIT license](../licenses/Shader-Skills.txt). The file expands the upstream TAU constant. To verify the selection against a local checkout, pass the upstream water.glsl path as the optional argument below. The offline checks need no checkout.
+
+```sh
+node tools/test_vellara_water.cjs
+node tools/test_vellara_water.cjs "$skills/skills/shader-art-coding/glsl/water.glsl"
+node tools/test_studio.cjs
+```
+
+The [capillary wave](https://github.com/gokayfem/glsl-studies/blob/fbd8580b87b6b29578f3a4a0f9249128a7de64c9/liquids/lib/02_expanding_capillary_wave_packet.glsl), [rain rings](https://github.com/gokayfem/glsl-studies/blob/fbd8580b87b6b29578f3a4a0f9249128a7de64c9/liquids/lib/14_rain_rings_on_a_pond.glsl) and [ceramic crazing](https://github.com/gokayfem/glsl-studies/blob/fbd8580b87b6b29578f3a4a0f9249128a7de64c9/ceramics/lib/01_crazed_celadon_crackle_glaze.glsl) studies informed the original rain and glaze code. At the [Well Street counter](../src/environment/props.js), the fine lines wrap around the painted belly of the pitcher while the foot remains bare. Inspect the pottery from both sides and check that the lines fade as you back away. Check the fountain from the rim in clear weather and rain, looking across the sunlit and shaded halves.
