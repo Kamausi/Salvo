@@ -99,6 +99,9 @@ function roomFront(f,room,S) {
     let left=-f.W/2-.032;
     function trim(right) {
       if(right-left>.008)vellaraWallStrip(room,f,y,left,right,(l,r)=>{
+        // The box projects local UVs. Keep its origin for exposed stone
+        // above this exact strip, including returns at breakable corners.
+        if(y===.302&&room.map===0)(f.footings??=[]).push({l,r,mid:(l+r)/2});
         fbox("valeStone",f,(l+r)/2,y,d*.5-.009,r-l,h,d,paint,{tu:2.48});
       });
     }

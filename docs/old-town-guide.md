@@ -70,7 +70,9 @@ Press **B** in the walk. Find the four illustrated covers beneath the finials on
 
 In **East Bakers’ Row**, look for two scored loaves cooling above the flour sacks. Across the market, garlic and herbs hang from the rafters. Climb upstairs to see the brass keyhole plates on the open walnut cabinets.
 
-[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 153 shared surface textures between clear skies and rain, plus the wet footprint mask.
+[Inspect the folded doors and sunlit threshold](old-town-joinery.md) from the square, the side street and the counter. The three panel widths follow the original openings.
+
+[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 155 shared surface textures between clear skies and rain, plus the wet footprint mask.
 
 | Well Street scales | Upstairs key cabinet |
 | --- | --- |

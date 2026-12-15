@@ -58,6 +58,8 @@ node tools/test_vellara_sieves.cjs
 node tools/test_vellara_patterns.cjs
 node tools/test_vellara_glaze.cjs
 node tools/test_vellara_fronts.cjs
+node tools/test_vellara_folded_doors.cjs
+node tools/studio/shutter.cjs --check src/assets/props/vellara
 node tools/test_vellara_carts.cjs
 node tools/test_vellara_notices.cjs
 node tools/test_vellara_cover.cjs

@@ -16,11 +16,12 @@ const vellaraPaste=(()=>{
         uLimeBase:{value:lime.map},uLimeGrain:{value:lime.normalMap},
         uStoneBase:{value:stone.map},uStoneGrain:{value:stone.normalMap},
         uSurfacePaint:{value:lime.userData.coating},
+        uValeCoatRelief:{value:lime.userData.coatRelief},
         uLimeRelief:{value:lime.normalScale},uStoneRelief:{value:stone.normalScale}
       });
       sh.vertexShader="attribute vec4 paste; varying vec4 vPaste;\n"+
         sh.vertexShader.replace("#include <color_vertex>","#include <color_vertex>\n vPaste=paste;");
-      sh.fragmentShader=VALE_FINISH_GLSL+`
+      sh.fragmentShader='#define VELLARA_LIME\n'+VALE_FINISH_GLSL+`
         uniform sampler2D uLimeBase,uLimeGrain,uStoneBase,uStoneGrain,uSurfacePaint;
         uniform vec2 uLimeRelief,uStoneRelief;
         uniform float uPaperRows;
@@ -32,7 +33,7 @@ const vellaraPaste=(()=>{
           vec3 masonry=texture2D(uStoneBase,coord).rgb;
           vec3 wall=mix(plaster.rgb,masonry,vPaste.z);
           vec3 limeN=texture2D(uLimeGrain,coord).xyz*2.-1.;
-          limeN.xy*=uLimeRelief*(1.-.76*plaster.a);
+          limeN.xy=uLimeRelief*valeRelief(coord,limeN.xy,plaster.a);
           vec3 rockN=texture2D(uStoneGrain,coord).xyz*2.-1.;
           rockN.xy*=uStoneRelief;
           // Thin paper smooths stone ridges. On worn lime the surface

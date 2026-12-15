@@ -1,0 +1,32 @@
+{
+  "origin": "Original image-generated shutter surface for SALVO",
+  "source": "shutter.png",
+  "sourceSHA256": "8fc2deb657db76400cf056bb84c20f8334c1c27a990da2c37485f285cb553ff7",
+  "sourceSize": 1254,
+  "size": 1024,
+  "overlap": 128,
+  "cook": "node tools/studio/shutter.cjs shutter.png OUTPUT",
+  "textures": {
+    "shutter.webp": {
+      "colorSpace": "sRGB",
+      "quality": 96,
+      "sha256": "cab6ed1622a17d1d4a91ebd02060982ef4329d5566e8c4965b3c6c5093dbed80"
+    },
+    "shutter-profile.webp": {
+      "colorSpace": "data",
+      "lossless": true,
+      "channels": [
+        "normal X",
+        "normal Y (OpenGL)",
+        "roughness"
+      ],
+      "normalZero": 128,
+      "normalScale": 127,
+      "roughnessBytes": [
+        164,
+        242
+      ],
+      "sha256": "5aea9d947702ad4db8aff82d95ebfdb6600fe42ec157ba523458a0e937da3c61"
+    }
+  }
+}

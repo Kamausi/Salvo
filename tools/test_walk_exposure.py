@@ -83,6 +83,35 @@ function close(a,b,tolerance,message){
 const dark=.024, bright=.8, low=2**(-.48), high=2**.72;
 const fixedDark=frame(dark),fixedBright=frame(bright);
 const fixed=POST.stats(), textures=renderer.info.memory.textures;
+// Use real floating-point cards to catch loss of grout and texture
+// in a daylight patch. Compare both quality levels and restore the
+// previous map before running the original adaptation and memory tests.
+const daylight=[];
+if(half){
+  // Average the same central patch to reject animated film grain.
+  const area=new Uint8Array(16*16*4);
+  function patch(L){
+    frame(L);
+    gl.readPixels(56,32,16,16,gl.RGBA,gl.UNSIGNED_BYTE,area);
+    let sum=0;
+    for(let i=1;i<area.length;i+=4)sum+=area[i];
+    return sum/256;
+  }
+  for(const tier of [3,2]){
+    qLevel=tier;
+    const steps=[1,2,4,8,16].map(patch);
+    daylight.push(steps);
+    check(steps.every((g,i)=>!i||g>steps[i-1]), 'collapsed highlight ramp '+steps);
+    check(steps[4]<254,'white field clipped '+steps);
+  }
+  for(let i=0;i<5;i++)close(daylight[0][i],daylight[1][i],5,'glow changed with tier');
+  qLevel=3;
+  MAPID=4;
+  const other=patch(8);
+  MAPID=0;
+  close(patch(8),daylight[0][3],4,'highlight response leaked on return');
+  check(other>daylight[0][3]+2,'another town inherited highlight compression');
+}
 STATE='walk';
 const shade=frame(dark);
 close(shade.gain,high,.009,'dark cut');
@@ -154,7 +183,7 @@ CFG.post=1;
 close(frame(bright,.001).gain,low,.009,'restart retained stale history');
 POST.dispose();
 check(renderer.info.memory.textures===0,'restart leaked textures');
-const result={three:THREE.REVISION,gl:gl.getParameter(gl.VERSION),hdr:half,fixedDark,
+const result={three:THREE.REVISION,gl:gl.getParameter(gl.VERSION),hdr:half,daylight,fixedDark,
   shade,sun,returned,gray,fixedBright,steady,moving,nearHigh,nearLow};
 card.material.dispose();card.geometry.dispose();renderer.dispose();
 return result;

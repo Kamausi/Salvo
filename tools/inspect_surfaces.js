@@ -66,7 +66,7 @@
     if(sky||/^(uSkyField|uJetNoise|uRunoff|uAge|flowField)$/.test(key))return 'atmosphere/noise';
     if(/^(dfgLUT|uIndirectLight|uShelter|lightMap|uBoxState|uCollapse|uDamage|uDestroyed)/.test(key))return 'lighting/state';
     if(/^(map|emissiveMap|sheenColorMap|specularColorMap|uLimeBase|uStoneBase|uSurfacePaint|coating|valePaint|uWriting)$/.test(key))return 'colour';
-    if(/normal|roughness|metalness|aoMap|alphaMap|bump|displacement|grain|print|mask/i.test(key))return 'surface data';
+    if(/normal|roughness|metalness|aoMap|alphaMap|bump|displacement|grain|print|mask|relief/i.test(key))return 'surface data';
     return 'other shader data';
   }
   function material(m,obj,sky){

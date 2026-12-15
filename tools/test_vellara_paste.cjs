@@ -135,6 +135,11 @@ function review(mode){
     for(const m of [print.material,loan.material]){
       const {uniforms,vertexShader,fragmentShader}=compile(m,weather);
       assert(lime.userData.coating?.isTexture);
+      assert.match(lime.userData.coatRelief.name,/worn_cracked_plaster_nor_gl/);
+      assert(uniforms.uValeCoatRelief.value===lime.userData.coatRelief);
+      assert(compile(lime,weather).uniforms.uValeCoatRelief.value===lime.userData.coatRelief);
+      assert(fragmentShader.includes('#define VELLARA_LIME'));
+      assert(fragmentShader.includes('valeRelief(coord,limeN.xy,plaster.a)'));
       for(const [key,wall] of [['Lime',lime],['Stone',stone]]){
         assert.equal(uniforms['u'+key+'Base'].value,wall.map);
         assert.equal(uniforms['u'+key+'Grain'].value,wall.normalMap);

@@ -77,8 +77,6 @@ TARGETS = {
     'varn': (53, -7.6, 56.6, -.5, .53, 46.99),
 }
 
-# One uninterrupted collapse per district. Reuse the same marks at every
-# phase, with simulation-derived eye heights. Each tuple ends in vertical FOV.
 # East Little Square, ground floor, standing eye. Labels and lens angles
 # stay fixed between lighting passes. The rear mark faces the way out.
 BOOKSELLER = [
@@ -96,6 +94,25 @@ BOOKSELLER = [
     ('street', [8.2, -17.81, 9.42, 1.54, -29.53], 43),
 ]
 
+# Door leaves at full, returning and narrow shop widths. The final
+# fountain mark checks the wider square. Use the texture tour for roof caps.
+JOINERY = [
+    ('piazzetta', [8.195, -17.82, 9.43, 1.20, -22.3], 51),
+    ('libreria', [9.54, -19.13, 9.5, 1.47, -22.75], 57),
+    ('pull', [11.49, -21.38, 11.657, 1.097, -21.799], 31),
+    ('bottom-rail', [7.82, -20.63, 7.63, .82, -21.82], 44),
+    ('sunlight', [9.81, -20.9, 9.56, .03, -22.85], 51),
+    ('from-the-shop', [6.88, -29.1, 8.63, 1.19, -23.58], 65),
+    ('west-fold', [4.01, -26.1, 6.05, 1.31, -26.65], 51),
+    ('lime', [11.94, -21.28, 12.21, .94, -22], 46),
+    ('masonry', [4.44, -23.6, 6, 1.236, -23.34], 56),
+    ('market', [8.18, -6.98, 9.6, 1.43, -9], 58),
+    ('canal', [-3.48, -11.8, -7.17, 1.45, -12.5], 54),
+    ('square', [-1.25, -7.51, -.16, 2.18, 0], 58),
+]
+
+# One uninterrupted collapse per district. Reuse the same marks at every
+# phase, with simulation-derived eye heights. Each tuple ends in vertical FOV.
 COLLAPSE_VIEWS = {
     'ferro': [('', [-14.7,-23.3,-22.1,2.25,-26.4], 56),
               ('side-', [-16.9,-28.65,-21.9,1.74,-26.75], 63),
@@ -451,6 +468,7 @@ def main():
                         help='Capture the Little Square glass reflection in linear RGBE')
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
+    parser.add_argument('--joinery', action='store_true', help='Check Old Town shop fronts and the light at the threshold')
     parser.add_argument('--bookseller', action='store_true', help='Visit the Little Square bookshop at twelve fixed camera marks')
     parser.add_argument('--inscriptions', action='store_true', help='Walk the Old Town graffiti and loan bills')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
@@ -476,12 +494,10 @@ def main():
     upstairs = args.landing or args.room
     if args.surface_audit and (args.shop_probe or args.export_light):
         parser.error('--surface-audit requires a camera capture, which exports skip')
-    if args.bookseller and (args.maps!=['vellara'] or args.view or upstairs or args.targets or args.inscriptions
-                           or args.coverage or args.export_light or args.collapse or args.shop_probe):
-        parser.error('Use --bookseller with --map vellara and no other camera or export options')
-    if args.inscriptions and (args.maps!=['vellara'] or args.view or upstairs or args.targets
-                              or args.coverage or args.export_light or args.collapse or args.shop_probe):
-        parser.error('Use --inscriptions with --map vellara and no other camera or export options')
+    routes = [args.bookseller, args.joinery, args.inscriptions]
+    if any(routes) and (sum(routes)>1 or args.maps!=['vellara'] or args.view or upstairs or args.targets
+                        or args.coverage or args.export_light or args.collapse or args.shop_probe):
+        parser.error('Choose one of --bookseller, --joinery or --inscriptions with --map vellara and no other camera or export options')
     if args.portals and any(key not in ('vellara', 'ferro') for key in args.maps):
         parser.error('--portals requires --map vellara, ferro or both. Use tools/test_layouts.cjs for the other districts.')
     if upstairs and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
@@ -598,6 +614,8 @@ def main():
                     plan = [(label,coords,lens) for label,*coords in poses]
                     if args.bookseller:
                         plan = BOOKSELLER
+                    if args.joinery:
+                        plan = JOINERY
                     if args.coverage:
                         angle,x,z,tx,ty,tz=TARGETS[key]
                         yaw = math.atan2(tx-x,tz-z)

@@ -537,7 +537,7 @@ class Batch {
       if (key !== "bid" || this.hasBid) g.setAttribute(key, new THREE.BufferAttribute(this.data[key].slice(0, this.count * size), size));
     }
     // Packed props reuse their primary atlas for baked micro-occlusion.
-    if (mat.aoMap) g.setAttribute("uv2",this.data.uv2
+    if (mat.aoMap || this.data.uv2) g.setAttribute("uv2",this.data.uv2
       ?new THREE.BufferAttribute(this.data.uv2.slice(0,this.count*2),2):g.attributes.uv);
     const Index = this.count <= 65535 ? Uint16Array : Uint32Array;
     g.setIndex(new THREE.BufferAttribute(new Index(this.indices.subarray(0, this.used)), 1));
@@ -673,6 +673,8 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-gallery.js@@
 @@SALVO_INCLUDE:environment/vellara-wallpaper.js@@
 @@SALVO_INCLUDE:environment/stairs.js@@
+@@SALVO_INCLUDE:environment/vellara-shutters.js@@
+
 @@SALVO_INCLUDE:environment/facades.js@@
 @@SALVO_INCLUDE:environment/vellara-limewash.js@@
 
@@ -14388,7 +14390,7 @@ const POST = (() => {
     void main() { vec2 h = uHp; vec3 s = texture2D(tSrc, vUv + vec2(-h.x * 2.0, 0.0)).rgb + texture2D(tSrc, vUv + vec2(-h.x, h.y)).rgb * 2.0 + texture2D(tSrc, vUv + vec2(0.0, h.y * 2.0)).rgb + texture2D(tSrc, vUv + vec2(h.x, h.y)).rgb * 2.0
       + texture2D(tSrc, vUv + vec2(h.x * 2.0, 0.0)).rgb + texture2D(tSrc, vUv + vec2(h.x, -h.y)).rgb * 2.0 + texture2D(tSrc, vUv + vec2(0.0, -h.y * 2.0)).rgb + texture2D(tSrc, vUv + vec2(-h.x, -h.y)).rgb * 2.0; gl_FragColor = vec4(s / 12.0, 1.0); }`,
     { tSrc: { value: null }, uHp: { value: new THREE.Vector2() } }, true);
-  const fin = mk(`${finiteScene}${meteredGain}uniform sampler2D tHdr, tBloom; uniform float uBarrel; uniform float uExp, uBloom, uTime, uVig, uGrain, uCA; uniform vec2 uRes; varying vec2 vUv;
+  const fin = mk(`${finiteScene}${meteredGain}uniform sampler2D tHdr, tBloom; uniform bool uTownHDR; uniform float uBarrel; uniform float uExp, uBloom, uTime, uVig, uGrain, uCA; uniform vec2 uRes; varying vec2 vUv;
     vec3 RRTAndODTFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
     vec3 aces(vec3 c,float gain) {
       const mat3 I = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
@@ -14414,6 +14416,14 @@ const POST = (() => {
         if(!validSample(c))c=vec3(.18);
       }
       c += texture2D(tBloom, sensor).rgb * uBloom / max(gain, 0.05);
+      if(uTownHDR){
+        // A sunlit ceramic tile can be many stops above shaded grout.
+        // Ease the peak in exposed linear light before the ACES fit.
+        // The join has unit slope. Scale all three channels together to
+        // retain pigment in the highlights and leave the shadows alone.
+        float peak=max(max(c.r,c.g),c.b)*gain;
+        if(peak>1.)c*=(1.+log(peak))/peak;
+      }
       c = aces(c,gain);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       // Preserve detail in pale surfaces and keep saturated paint from
@@ -14428,7 +14438,7 @@ const POST = (() => {
       c += (hash(vUv * uRes + fract(uTime) * 61.0) - 0.5) * uGrain;
       gl_FragColor = vec4(c, 1.0);
     }`,
-    { ...meterParams, uBarrel:{value:0}, tHdr: { value: null }, tBloom: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.018 }, uCA: { value: 0.0 }, uRes: { value: new THREE.Vector2() } });
+    { ...meterParams, uTownHDR:{value:false}, uBarrel:{value:0}, tHdr: { value: null }, tBloom: { value: null }, uExp: { value: 1 }, uBloom: { value: 0.55 }, uTime: { value: 0 }, uVig: { value: 0.32 }, uGrain: { value: 0.018 }, uCA: { value: 0.0 }, uRes: { value: new THREE.Vector2() } });
   let main=null,w=0,h=0,prevTM=THREE.ACESFilmicToneMapping,t=0,profile=null,prevTarget=null,prevAuto=true,inFrame=false;
   const lv=[],dbs=new THREE.Vector2();let NL=5;
   const capabilities={webgl2:true,colorBufferFloat:hdr,maxSamples:renderer.getContext().getParameter(renderer.getContext().MAX_SAMPLES),maxTextureSize:renderer.capabilities.maxTextureSize};
@@ -14497,6 +14507,11 @@ const POST = (() => {
       for (let k = NL - 1; k > 0; k--) pass(up, lv[k], lv[k - 1], lv[k]);
       renderer.autoClear = ac;
       const u = fin.uniforms; u.tHdr.value = main.texture; u.tBloom.value = lv[0].texture; u.uExp.value = exp; u.uTime.value = t; u.uRes.value.set(w, h); u.uCA.value = Q.ca ? Math.min(.003, 3.2 / w) : 0;
+      // The upsample pyramid sums each level. Keep the integrated glow
+      // consistent when changing quality and restore the shared defaults
+      // when leaving Old Town. Byte targets have no highlight headroom.
+      u.uTownHDR.value=MAPID===0&&hdr;
+      u.uBloom.value=u.uTownHDR.value ? .65/NL : .55;
       quad.material = fin; renderer.setRenderTarget(null); renderer.render(sc, cam);
       }finally{restore();}
     },

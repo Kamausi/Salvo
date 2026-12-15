@@ -15,7 +15,7 @@ function part(from,to){
 const sim=new WebAssembly.Module(read('assets/sim.wasm'));
 const noop=()=>{};
 class Batch {static omit=false;}
-const MAT={},bands=[[0,40],[448,832],[960,1024]]; // Numbers, six signs, valances
+const MAT={metal:{}},bands=[[0,40],[448,832],[960,1024]]; // Numbers, six signs, valances
 const onEnamel=(top,bottom)=>bands.some(([a,b])=>top>=a&&bottom<=b);
 
 // Observe atlas paint before any sampling. Record the full-height backgrounds
@@ -154,7 +154,7 @@ function fbox(mat,f,x,y,z,w,h,d,color,o){
 }
 const ctx=vm.createContext({
   THREE,MAPID:0,MAT,BK:{},Batch,LAMPS:[],SHARED_MATS:new Set(),SHARED_TEX:new Set(),
-  canvasTex,std:o=>new THREE.MeshStandardMaterial(o),fbox,fput,put:noop,box:noop,
+  loadSurfaceTexture:()=>new THREE.Texture(),canvasTex,std:o=>new THREE.MeshStandardMaterial(o),fbox,fput,put:noop,box:noop,
   townVerge:{joint:noop,tower:noop},oasisWaterSkin:noop,rivieraSurfaces:noop,vellaraStreet:noop,
   vellaraStreetPlate:noop,vellaraDrain:noop,vellaraEaves:noop,gableRoof:noop,
   vellaraShopShelves(f,u,w,id){
@@ -172,11 +172,12 @@ vm.runInContext([
   part('const rgba =','function canvasTex('),
   part('function rng32(','function fbox('),
   part('const fpoint =','@@SALVO_INCLUDE:environment/floorplan.js'),
-  ...['floorplan','owners','room-finish','stairs','landmarks','terminal','facades','vellara-roofs'].map(env),
+  ...['floorplan','owners','room-finish','stairs','landmarks','terminal','vellara-alloy','vellara-shutters','facades','vellara-roofs'].map(env),
   part('function roofFor(','@@SALVO_INCLUDE:environment/landmarks'),
   part('function house(b,','// ---------- props built'),
   part('function townContent(boxes)','for (const b of boxes) {')+'}',
-  `let CUR_BID=0;
+  `vellaraAlloySurface.tile={map:new THREE.Texture(),normalMap:new THREE.Texture()};
+   let CUR_BID=0;
    function ownerId(){return CUR_BID;}
    function rivieraAdvance(n){while(n--)RND();}
    function build(boxes){RND=rng32(7);townContent(boxes);}

@@ -2,8 +2,22 @@
 // layer, the exposed undercoat and the strength of the relief.
 const valeShells=new WeakMap();
 const VALE_FINISH_GLSL=`
+  // Slow variation controls which coat survives. The actual hairline
+  // cracks are much finer and must track the same UVs on pasted paper.
+  #ifdef VELLARA_LIME
+  uniform sampler2D uValeCoatRelief;
+  vec2 valeCoatUV(vec2 coord){return coord*vec2(1.96,2.07);}
+  vec2 valeRelief(vec2 coord,vec2 grain,float cover){
+    vec2 fine=texture2D(uValeCoatRelief,valeCoatUV(coord)).rg*2.-1.;
+    return mix(1.45*grain,.29*grain+1.85*fine,cover);
+  }
+  #endif
   vec4 valeSurface(sampler2D mineral,sampler2D valePaint,vec2 coord){
+      #ifdef VELLARA_LIME
+      vec2 coatUv=valeCoatUV(coord);
+      #else
       vec2 coatUv=coord*vec2(.85,.92);
+      #endif
       vec3 coat=texture2D(valePaint,coatUv).rgb*vec3(1.29,1.18,1.);
       vec3 chip=texture2D(mineral,coord).rgb;
       vec2 drift=vec2(coord.x*.95+coord.y*.63,coord.y-coord.x*.6);
@@ -12,7 +26,14 @@ const VALE_FINISH_GLSL=`
       float flake=sRGBTransferOETF(texture2D(valePaint,drift*.45)).r;
       float weather=.52*flake+.22*cos(dot(coord,vec2(1.83,1.27)))+.13*sin(dot(coord,vec2(4.3,-3.3)));
       weather+=.4*chip.r+.05*sin(coord.x*16.);
+      #ifdef VELLARA_LIME
+      // Abrasion opens small breaks in the finish above dark, friable
+      // patches. Preserve clean plaster between those exposed edges.
+      float valeCover=smoothstep(.387,.497,weather+.16*(chip.g-.258));
+      coat*=vec3(.94,.926,.91);
+      #else
       float valeCover=smoothstep(.33,.47,weather);
+      #endif
       return vec4(mix(chip,coat,.1+.82*valeCover),valeCover);
   }
 `;
@@ -38,16 +59,24 @@ function valeMaterials(){
   const wall=MAT.valeLime,standard=wall.onBeforeCompile,key=wall.customProgramCacheKey;
   const coating=loadSurfaceTexture(RIVIERA_DATA.worn_cracked_plaster_diff);
   wall.userData.coating=coating;
+  wall.userData.coatRelief=loadSurfaceTexture(RIVIERA_DATA.worn_cracked_plaster_nor_gl,true);
   wall.customProgramCacheKey=()=>key.call(wall)+'|vale-lime';
   wall.onBeforeCompile=(sh,renderer)=>{
     standard.call(wall,sh,renderer);
     sh.uniforms.valePaint={value:coating};
+    sh.uniforms.uValeCoatRelief={value:wall.userData.coatRelief};
     sh.fragmentShader=VALE_FINISH_GLSL+'uniform sampler2D valePaint;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
       vec4 pigment=valeSurface(map,valePaint,vMapUv);
       float valeCover=pigment.a;
       diffuseColor.rgb*=pigment.rgb;
     `).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace(
-      'mapN.xy *= normalScale;', 'mapN.xy *= normalScale * (1.-.76*valeCover);'));
+      'mapN.xy *= normalScale;', `
+      #ifdef VELLARA_LIME
+        mapN.xy=normalScale*valeRelief(vMapUv,mapN.xy,valeCover);
+      #else
+        mapN.xy *= normalScale * (1.-.76*valeCover);
+      #endif
+    `));
   };
   // Long exposed fibres, hairline splitting, flecks of the previous coat,
   // and dark cut ends. This atlas is independent of the world layout seed.
@@ -726,7 +755,8 @@ function vellaraPlinth(f,b,S) {
     if(half<.14||!exposed(...fpoint(f,center,.13)))continue;
     const rand=rng32(7817*p.i+193*b.i+f.nz);
     const left=doors.find(d=>d.u<center),right=doors.find(d=>d.u>center);
-    const mid=((left?left.u+left.width*.5:-f.W*.5-.032)+(right?right.u-right.width*.5:f.W*.5+.032))*.5;
+    const section=f.footings?.find(s=>center>=s.l&&center<=s.r);
+    const mid=section?.mid??((left?left.u+left.width*.5:-f.W*.5-.032)+(right?right.u-right.width*.5:f.W*.5+.032))*.5;
     FerroOwners.withId(p.i+1,()=>{
       // Worn limestone toe, darker at the cobbles, with shallow broken
       // arrises. Build just the exposed section of the profile.
@@ -758,14 +788,30 @@ function vellaraPlinth(f,b,S) {
       const width=Math.min(half*1.37,.72+1.34*rand());
       const u0=a+.16+rand()*(2*half-width-.32),peak=.09+.36*rand();
       const patch=[],uv=[],shading=[],tris=[];
-      for(let k=0;k<=27;k++){
-        const t=k/27,u=u0+width*t,falloff=Math.sin(t*Math.PI);
-        const y=Math.min(p.h-.04,.603+peak*Math.sqrt(falloff)*(.68+.22*Math.cos(t*11)+.38*rand()));
+      // Weathering follows a few connected patches of loose mortar.
+      // Vary the spacing and round the shoulders of each exposed course.
+      // Keep the chips below the pasted prints and the lowest opening.
+      const noise=n=>{
+        const samples=Array.from({length:n+1},()=>rand()-.5);
+        return t=>{
+          const i=Math.min(n-1,Math.floor(t*n)),v=t*n-i;
+          return samples[i]+(samples[i+1]-samples[i])*v*v*(3-2*v);
+        };
+      };
+      const breakLine=noise(5),chips=noise(17),grain=noise(43);
+      const steps=Math.ceil(width/.017),ceiling=Math.min(.932,p.h-.027);
+      if(ceiling<.619)return;
+      for(let k=0;k<=steps;k++){
+        const t=(k+(k&&k<steps?.48*(rand()-.5):0))/steps;
+        const u=u0+width*t,rise=Math.sqrt(Math.max(0,4*t*(1-t)));
+        const lift=peak*(.67+.59*breakLine(t)+.16*chips(t))+.02*grain(t);
+        const y=Math.min(ceiling,.602+lift*rise);
+        const lip=.004+.009*rand(),d=.005+.002*rand();
         const j=shading.length;
-        for(const [v,out,tint] of [[.592,.008,.84],[y,.008,.88+.15*rand()],[y+.017,.002,.44]]){
+        for(const [v,out,tint] of [[.592,.009,.77],[y-.008,d,.82],[y,d+.001,.48],[y+lip,.001,.34]]){
           patch.push(u,v,out);uv.push((u-mid)/2.48,(v-.302)/2.48);shading.push(tint);
         }
-        if(k)for(let l=j;l<=j+1;l++)tris.push(l-3,l,l-2,l-2,l,l+1);
+        if(k)for(let l=j;l<=j+2;l++)tris.push(l-4,l,l-3,l-3,l,l+1);
       }
       const scar=new THREE.BufferGeometry();
       scar.setAttribute("position",new THREE.Float32BufferAttribute(patch,3));
@@ -779,33 +825,7 @@ function vellaraPlinth(f,b,S) {
 // A shop shutter folded flat against the street wall. The paired doors
 // open outwards, leaving the full native opening clear even at the hinge.
 function vellaraFoldedDoor(f,side,jamb,width,h,paint,age){
-  const u=jamb+side*(width*.5+.025),edge=width*.5-.044;
-  const wear=mixHex(paint,"#c8b695",.19+.13*age), iron="#42382b";
-  const plank=(dx,y,out,w,height,d,color)=>fbox("valeTimber",f,u+dx,y,out,w,height,d,color,{stretch:true});
-  plank(0,h*.5,.14,width,h-.062,.053,mixHex(paint,"#281f16",.5));
-  for(const s of [-1,1])
-    plank(s*edge,h*.5,.166,.087,h-.074,.033,paint);
-  for(const y of [.143,.812,h-.097])plank(0,y,.166,width-.158,y===.143?.202:.115,.034,paint);
-  for(const [lo,hi] of [[.249,.748],[.878,h-.163]]){
-    const w=width-.211;
-    for(const s of [-1,1]){
-      plank(s*(w*.5+.009),(lo+hi)*.5,.169,.018,hi-lo,.021,wear);
-      plank(0,s<0?lo+.009:hi-.009,.169,w,.018,.021,s<0?wear:paint);
-      plank(s*w*.251,(lo+hi)*.5,.165,w*.49,hi-lo-.041,.015,paint);
-    }
-  }
-  for(const y of [.36,h-.37]){
-    const hook=jamb+side*.069;
-    fput("metal",new THREE.CylinderGeometry(.018,.018,.133,7),f,hook,y,.188,iron);
-    fbox("metal",f,hook+side*.082,y,.187,.175,.039,.014,iron);
-    for(const x of [.049,.143])fput("metal",new THREE.CylinderGeometry(.01,.01,.008,6),
-      f,hook+side*x,y,.197,"#ae895b",{rx:Math.PI*.5});
-  }
-  fbox("metal",f,u, .072,.186,width-.038,.055,.009,"#93734a");
-  const x=u+side*edge;
-  fbox("metal",f,x,1.074,.186,.053,.155,.015,iron);
-  fput("metal",new THREE.SphereGeometry(.024,7,5),f,x,1.11,.207,"#b38b4f");
-  fput("metal",new THREE.TorusGeometry(.032,.006,4,12),f,x,1.084,.218,"#987241");
+  vellaraShutters.leaf(f,side,jamb,width,h,paint,age);
 }
 
 function vellaraEntries(f,b,S){

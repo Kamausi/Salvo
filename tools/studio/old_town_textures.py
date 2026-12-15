@@ -42,7 +42,8 @@ def stage(work):
     # Several original cookers resolve their destination relative to __file__.
     # Give them a private source tree containing inputs only, never shipped WebPs.
     files = ['tools/environment_assets.py', 'tools/pier_materials.py', 'tools/cook_props.py',
-             'tools/studio/*.py', 'tools/studio/damp.cjs', str(PAPER), 'licenses/Vellara-Prints.json',
+             'tools/studio/*.py', 'tools/studio/damp.cjs', 'tools/studio/shutter.cjs',
+             str(PAPER), 'licenses/Vellara-Prints.json',
              'art/foliage/manifest.json', 'art/foliage/plane.png', 'modes/pier-07/src/surfaces.mjs',
              'modes/pier-07/assets/harbor.png', 'modes/pier-07/assets/paving.png',
              str(PROPS/'ewer.bin'), str(PROPS/'household.json')]
@@ -74,6 +75,7 @@ def cook(work, originals, foil):
         if assets.digest(source) != expected:
             raise ValueError(f'Wrong original {source}')
         run('magick', source, '-strip', '-quality', str(quality), props/f'{name}.webp')
+    run('node', 'tools/studio/shutter.cjs', originals/'shutter.png', props)
     run('node', 'tools/studio/damp.cjs', originals, props)
     run(sys.executable, 'tools/studio/keepsakes.py', '--posters', originals,
         '--album', originals/'album.png', '--cook', props)
@@ -99,7 +101,7 @@ def cook(work, originals, foil):
 
     run(sys.executable, 'tools/studio/brass.py', 'build')
     run(sys.executable, 'tools/studio/occlusion.py', 'build', '--foil', foil)
-    for name in ('brass.json', 'pan.bin', 'weight.bin', 'ewer.uv2', 'ewer_ao.json', 'damp.json'):
+    for name in ('brass.json', 'pan.bin', 'weight.bin', 'ewer.uv2', 'ewer_ao.json', 'damp.json', 'shutter.json'):
         if (props/name).read_bytes() != (ROOT/PROPS/name).read_bytes():
             raise ValueError(f'Prop or recipe changed: {name}')
 

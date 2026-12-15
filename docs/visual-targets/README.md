@@ -116,6 +116,8 @@ Use the [illustrated walk guide](../old-town-guide.md#walk-old-town-with-a-body-
 
 **On the GPU.** Three.js r187 supplies scene transforms, cameras, buffers and WebGL 2. [Vellara’s direct response](../../src/environment/old-town-brdf.glsl) uses a rough diffuse lobe and height-correlated Smith GGX on participating opaque materials. Nine shadow comparisons filter the cached sun map. High quality applies depth-based ambient occlusion and a [ten-step single-scattering pass](../../src/environment/airlight.glsl) before bloom. Sun visibility changes along the camera ray. Rain keeps the mist but drops the shafts. Eligible planar reflections use half-float color if the device supports it.
 
+**Highlights in Old Town.** [The joinery review](../old-town-joinery.md) covers the two entrances, weathering, poster adhesion and the tile in direct sun. On floating-point targets Old Town compresses bright highlights before ACES and shares the bloom energy across the active levels. Both changes run during play, photo mode and the walk. Output remains SDR. The low preset skips post-processing.
+
 **Under motion.** The walk uses the native movement predictor and a 1.62 m standing camera. Distance drives stride. A separate walk model reuses the civilian leather boots, fits trouser folds between the hips and ankles and samples the native floor boxes under the heel and toe. The steady option removes camera roll, stride motion, vertical lag and optical distortion. The [meter](../../src/environment/exposure.glsl) averages log luminance over 135 weighted samples before bloom. It moves faster into sunlight than into shade and resets at each new location. Two alternating one-pixel targets store gain in two channels so small changes accumulate on RGBA8 as well as RGBA16F. The final pass grades and tone maps to sRGB. Fixed-exposure inspection and gameplay do not use this meter.
 
 **Repeat the review.** Install the [capture tools](#capture-protocol). Use a fresh output directory. The browser check steps only the walk’s animation callback, sends movement and mouse input and saves the WebGL drawing buffer. It leaves the camera and shaders in control of the image. Keep focus on the browser for pointer lock. The resulting images validate resolution and framing. They cannot measure live frame rate.
@@ -231,8 +233,8 @@ python3 tools/pier_materials.py --round-trip "$work/return"
 
 | Check | Result |
 | --- | --- |
-| High in rain, 1280 × 720 | 154 of 154 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
-| Low in dry weather, 640 × 360 | 153 of 153 meet it on both visits. The wet print mask only appears in rain. |
+| High in rain, 1280 × 720 | 156 of 156 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
+| Low in dry weather, 640 × 360 | 155 of 155 meet it on both visits. The wet print mask only appears in rain. |
 | Active materials with Pier detail, in visit order | 12 in Old Town, 0 in Kestrel, 12 back in Old Town |
 | Base colour density | 255 of 837 room groups fall below 512 texels/m. Of those, 228 use a Pier detail layer and 27 use a separate wool surface. |
 

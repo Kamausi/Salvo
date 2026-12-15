@@ -100,6 +100,7 @@ const vellaraSurfaces=(()=>{
           normal=normalize(normal+mat3(viewMatrix)*chisel*(.64*tooth));
           #include <clearcoat_normal_fragment_begin>
         `);
+      if(name==='valeLime') sh.fragmentShader='#define VELLARA_LIME\n'+sh.fragmentShader;
       if(floor)sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','');
     };
     tracked.add(m);

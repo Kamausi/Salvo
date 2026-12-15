@@ -89,6 +89,7 @@ jobs:
       - run: node tools/test_vellara_sieves.cjs
       - run: node tools/test_vellara_patterns.cjs
       - run: node tools/test_vellara_fronts.cjs
+      - run: node tools/test_vellara_folded_doors.cjs
       - run: node tools/test_vellara_carts.cjs
       - run: node tools/test_vellara_notices.cjs
       - run: node tools/test_vellara_paste.cjs
