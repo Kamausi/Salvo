@@ -53,6 +53,7 @@
       ...(t.userData?.page?{page:t.userData.page}:{}),
       ...(t.userData?.coverage?{coverage:t.userData.coverage}:{}),
       format,width:w,height:h,depth,channel:t.channel??0,colorSpace:t.colorSpace||'raw',
+      flipY:t.flipY,wrapS:t.wrapS,wrapT:t.wrapT,
       origin:format==='canvas'?'runtime canvas':format==='decoded image'?'image asset':
         array?'texture array':format==='data'?'packed or procedural pixels':'unknown',
       handle:id(handles,handle),uploaded,uploadSizeEstimate:uploaded&&w&&h&&depth&&Math.max(w,h)<=max?
@@ -64,6 +65,7 @@
   function role(key,sky){
     if(key==='uPierPictures')return 'colour';
     if(key==='uPierProfiles')return 'surface data';
+    if(key==='uOutletSlope')return 'simulation lookup';
     if(sky||/^(uSkyField|uJetNoise|uRunoff|uAge|flowField)$/.test(key))return 'atmosphere/noise';
     if(/^(dfgLUT|uIndirectLight|uMountContact|uLeafMask|uShelter|lightMap|uBoxState|uCollapse|uDamage|uDestroyed)/.test(key))return 'lighting/state';
     if(/^(map|emissiveMap|sheenColorMap|specularColorMap|uLimeBase|uStoneBase|uSurfacePaint|coating|valePaint|uWriting)$/.test(key))return 'colour';
@@ -76,6 +78,7 @@
     const row={id:materials.size+1,name:named.get(m)||m.name||obj.name||(sky?'sky':m.type),
       type:m.type,sky,compiled:!!info?.currentProgram,meshes:0,triangles:0,
       slots:{},owners:new Set(),rooms:new Set(),degenerateUvM2:0};
+    if(m.normalScale)row.normalScale=m.normalScale.toArray();
     // PMREM targets are generated locally. Report their actual binding
     // without counting them as additional artwork or exposing GPU handles.
     if(m.envMap&&typeof shopReflections!=='undefined'){

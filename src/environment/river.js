@@ -520,10 +520,11 @@ function varnBanks(river,bed){
 }
 
 // One world-only planar capture, shared by receivers at a common elevation.
-// Filter the static group instead of reflecting players, HUD or hidden items.
+// Filter the static group. A surface can also supply a list of opaque
+// panels for the duration of the draw. Never traverse riders or HUD.
 // The capture runs before the main scene pass so it never nests render calls.
 let activeMapReflection=null;
-function createMapReflection(group,height,eligible,nearSurface=()=>true){
+function createMapReflection(group,height,eligible,nearSurface=()=>true,moving=null){
   activeMapReflection?.dispose();
   // Keep bright sky and sunlit stone above 1.0 until Old Town composites
   // the reflected light with the pavement and applies its final grade.
@@ -535,7 +536,8 @@ function createMapReflection(group,height,eligible,nearSurface=()=>true){
   const plane=new THREE.Plane(),clip=new THREE.Vector4(),q=new THREE.Vector4();
   const lastEye=new THREE.Vector3(),lastRotation=new THREE.Quaternion(),clearColor=new THREE.Color();
   let rt=null,sky=null,last=-Infinity,lastZoom=0;
-  const casters=[];
+  const casters=[],temporary=[];
+  let lastRevision=0;
   function include(o){o.layers.enable(layer);casters.push(o)}
   for(const light of [sun,hemi,bounce])include(light);
   group.traverse(o=>{
@@ -549,6 +551,11 @@ function createMapReflection(group,height,eligible,nearSurface=()=>true){
   }
   function dispose(){
     release();
+    if(api.moving){
+      moving.panels.length=0;
+      api.moving=null;
+      moving.dispose();
+    }
     for(const o of casters)o.layers.disable(layer);
     casters.length=0;
     sky?.traverse(o=>o.layers.disable(layer));sky=null;
@@ -589,7 +596,7 @@ function createMapReflection(group,height,eligible,nearSurface=()=>true){
     const moved=lastEye.distanceToSquared(camera.position);
     const turn=Math.abs(lastRotation.dot(camera.quaternion));
     const zoom=camera.projectionMatrix.elements[5];
-    const still=moved<.00001&&turn>.999999;
+    const still=moved<.00001&&turn>.999999&&(!moving||lastRevision===moving.revision);
     if(ready.value&&rt&&rt.width===w&&rt.height===h&&skyGroup===sky&&lastZoom===zoom&&
        now>=last&&now-last<(still?135:qLevel===3?33:60)&&moved<.075&&turn>.998)return;
     if(!project()){ready.value=0;return}
@@ -611,15 +618,24 @@ function createMapReflection(group,height,eligible,nearSurface=()=>true){
       renderer.toneMapping=THREE.NoToneMapping;
       renderer.setRenderTarget(rt);
       renderer.setClearColor(scene.fog.color,1);renderer.clear();
+      if(moving)for(const {mesh,material} of moving.panels){
+        if(!mesh.visible||mesh.material!==material||!material.visible||material.transparent||
+           !mesh.layers.test(camera.layers)||mesh.layers.isEnabled(layer))continue;
+        mesh.layers.enable(layer);
+        temporary.push(mesh);
+      }
       renderer.render(scene,mirror);
+      if(moving)lastRevision=moving.revision;
       last=now;lastEye.copy(camera.position);lastRotation.copy(camera.quaternion);lastZoom=zoom;
       texture.value=rt.texture;ready.value=1;
     }finally{
+      for(const mesh of temporary)mesh.layers.disable(layer);
+      temporary.length=0;
       renderer.setRenderTarget(prev);renderer.setClearColor(clearColor,alpha);
       renderer.toneMapping=tm;sh.autoUpdate=auto;sh.needsUpdate=needs;
     }
   }
-  const api={colorType,texture,ready,viewProjection,capture,dispose};
+  const api={colorType,texture,ready,viewProjection,capture,release,dispose,moving};
   activeMapReflection=api;
   return api;
 }

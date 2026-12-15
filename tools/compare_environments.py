@@ -4,6 +4,8 @@
 python3 tools/compare_environments.py baseline current --out environments.html
 python3 tools/compare_environments.py old-rooms new-rooms --walk --out rooms.html
 python3 tools/compare_environments.py dry rain --walk --weather --out weather.html
+python3 tools/compare_environments.py dry rain --walk --weather --out weather.zip
+python3 tools/compare_environments.py dry rain --walk --weather --targets --out studies.zip
 
 Uses Python's standard library and ImageMagick convert. Captures are encoded at
 their original pixel dimensions without cropping, grading or compositing.
@@ -19,6 +21,8 @@ import re
 import shutil
 import struct
 import subprocess
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 QUALITY = 91
@@ -39,7 +43,8 @@ def index(records, key, size, context):
     return table
 
 
-def report(directory, walk=False):
+def report(directory, walk=False, *, by_camera=False):
+    """Keep file names for image validators. Match across codecs only for A/B review."""
     manifest = directory / 'environments.json'
     data = json.loads(manifest.read_text(encoding='utf-8'))
     require(data['failures'] == [], f'{manifest} reports capture failures')
@@ -53,7 +58,7 @@ def report(directory, walk=False):
         require(area['views'], f'No views in {context}')
         views = index(area['views'], 'path', len(area['views']) if walk else 3, context)
         for label, view in views.items():
-            require(re.fullmatch(fr'{i}-[a-z0-9]+-[a-z0-9-]+\.png', label),
+            require(re.fullmatch(fr'{i}-[a-z0-9]+-[a-z0-9-]+\.(?:png|webp)', label),
                     f'Invalid capture name in {context}')
             for key in ('feet', 'eye', 'target'):
                 vec = view[key]
@@ -61,7 +66,11 @@ def report(directory, walk=False):
                         f'Invalid {key} for {label}')
             require(0 < view['fov'] < 180, f'Invalid FOV for {label}')
             require(type(view['post']) is bool, f'Invalid post setting for {label}')
-        area['views'] = views
+        # A camera keeps its identity when a capture switches codecs. A
+        # duplicate stem would overwrite a full-size image in the ZIP.
+        cameras = {Path(label).stem: view for label, view in views.items()}
+        require(len(cameras) == len(views), f'Duplicate camera stem in {context}')
+        area['views'] = cameras if by_camera else views
     return data, maps
 
 
@@ -69,24 +78,35 @@ def b64(payload):
     return b64encode(payload).decode('ascii')
 
 
-def compress(convert, path, record):
-    png = path.read_bytes()
-    require(sha256(png).hexdigest() == record['sha256'], f'Capture hash mismatch for {path}')
-    require(png.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR') and
-            struct.unpack('>II', png[16:24]) == (record['width'], record['height']),
+def full_size(convert, path, record):
+    raw = path.read_bytes()
+    require(sha256(raw).hexdigest() == record['sha256'], f'Capture hash mismatch for {path}')
+    if path.suffix == '.webp':
+        # Chromium includes an ICC profile. Verify the actual decode and
+        # preserve that profile and the original bitstream exactly.
+        require(raw[:4] == b'RIFF' and raw[8:12] == b'WEBP'
+                and int.from_bytes(raw[4:8], 'little') + 8 == len(raw),
+                f'Invalid WebP container for {path}')
+        result = subprocess.run([convert, 'webp:-', '-format', '%wx%h', 'info:'],
+                                input=raw, capture_output=True, timeout=60)
+        size = f"{record['width']}x{record['height']}".encode()
+        require(result.returncode == 0 and result.stdout == size, f'Invalid WebP or resolution for {path}')
+        return raw
+    require(raw.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR') and
+            struct.unpack('>II', raw[16:24]) == (record['width'], record['height']),
             f'Invalid PNG or resolution for {path}')
     # Pipe bytes through fixed format specifiers. No filenames or settings from
     # the capture manifest become ImageMagick arguments.
     result = subprocess.run([convert, 'png:-', '-quality', str(QUALITY), 'webp:-'],
-                            input=png, capture_output=True, timeout=60)
+                            input=raw, capture_output=True, timeout=60)
     require(result.returncode == 0 and result.stdout[8:12] == b'WEBP',
             f'WebP conversion failed for {path}: {result.stderr.decode(errors="replace")[:320]}')
-    return 'data:image/webp;base64,' + b64(result.stdout)
+    return result.stdout
 
 
 def match(before, after, walk=False, *, weather=False):
-    first, left = report(before, walk)
-    last, right = report(after, walk)
+    first, left = report(before, walk, by_camera=True)
+    last, right = report(after, walk, by_camera=True)
     require(first['tier'] == last['tier'], 'Mismatched graphics tiers')
     require(left.keys() == right.keys(), 'Mismatched districts')
     if weather:
@@ -104,8 +124,9 @@ def match(before, after, walk=False, *, weather=False):
             require(a['weather'] == b['weather'], f'Map {i} has different weather values')
         # A new walk may add details. Every baseline camera must still match.
         require(a['views'].keys() <= b['views'].keys(), f'Map {i} has different locations')
-        for path, old in a['views'].items():
-            new = b['views'][path]
+        for camera, old in a['views'].items():
+            path = old['path']
+            new = b['views'][camera]
             for key in ('feet', 'eye', 'target', 'fov', 'width', 'height', 'post', 'vehicles'):
                 require(old[key] == new[key], f'{path} has different {key} values')
             if weather:
@@ -133,8 +154,10 @@ def match(before, after, walk=False, *, weather=False):
     return dict(builds=[first, last], quality=QUALITY, pairs=pairs, walk=walk)
 
 
-def build(before, after, destination, walk=False, labels=None, *, bounce=False, weather=False):
+def build(before, after, destination, walk=False, labels=None, *, bounce=False, weather=False, targets=False):
     require(not (bounce and weather), 'Compare one variable at a time')
+    require(not targets or (weather and walk and not labels and destination.suffix.lower()=='.zip'),
+            'Use --targets on an Old Town --walk --weather ZIP without custom labels')
     package = match(before, after, walk, weather=weather)
     if weather:
         package['weatherCompare'] = True
@@ -154,12 +177,51 @@ def build(before, after, destination, walk=False, labels=None, *, bounce=False, 
         for pair, label in zip(package['pairs'], labels):
             require(label.strip(), 'View labels cannot be empty')
             pair['label'] = label
-    convert = shutil.which('convert')
-    require(convert, 'ImageMagick convert is required')
+    convert = shutil.which('magick') or shutil.which('convert')
+    require(convert, 'ImageMagick is required')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.suffix.lower() == '.zip':
+        # Never assemble all 4K bitstreams into the same JS string. The
+        # archive keeps the two full frames separate from the filmstrip.
+        with TemporaryDirectory(dir=destination.parent) as tmp:
+            pending = Path(tmp) / 'review.zip'
+            with ZipFile(pending, 'w') as archive:
+                if targets:
+                    if __package__:
+                        from .trade_study import attach
+                    else:
+                        from trade_study import attach
+                    attach(package, archive)
+                pictures(package, before, after, convert, archive)
+                archive.writestr(ZipInfo('index.html'), render(package))
+            pending.replace(destination)
+    else:
+        pictures(package, before, after, convert)
+        destination.write_text(render(package), encoding='utf-8')
+    print(f'{destination}   {len(package["pairs"])} matched views   {destination.stat().st_size:,} bytes')
+
+
+def pictures(package, before, after, convert, archive=None):
+    names = ('dry', 'rain') if package.get('weatherCompare') else ('before', 'after')
+    prefix = 'data:image/webp;base64,'
     for pair in package['pairs']:
-        for key, folder in [('old', before), ('new', after)]:
+        for key, folder, name in zip(('old', 'new'), (before, after), names):
             record = pair[key]
-            record['src'] = compress(convert, folder / pair['path'], record)
+            path = folder / record['path']
+            pixels = full_size(convert, path, record)
+            if archive is None:
+                record['src'] = prefix + b64(pixels)
+            else:
+                record['src'] = f'{name}/{path.stem}.webp'
+                archive.writestr(ZipInfo(record['src']), pixels)
+                if key == 'new':
+                    small = subprocess.run([convert, 'webp:-', '-thumbnail', '192x108', '-quality', '78', 'webp:-'],
+                                           input=pixels, capture_output=True, timeout=60)
+                    require(small.returncode == 0 and small.stdout[8:12] == b'WEBP', f'Invalid preview for {path}')
+                    pair['thumb'] = prefix + b64(small.stdout)
+
+
+def render(package):
     fonts, notices = [], []
     for title, name, weight in [('Title', 'big-shoulders-display', 800), ('Body', 'chivo', 500),
                                 ('Mono', 'jetbrains-mono', 500)]:
@@ -170,9 +232,9 @@ def build(before, after, destination, walk=False, labels=None, *, bounce=False, 
     payload = json.dumps(package, separators=(',', ':'), allow_nan=False).replace('<', r'\u003c')
     html = (VIEWER.replace('@@FONTS@@', '\n'.join(fonts))
            .replace('@@NOTICES@@', escape('\n'.join(notices))).replace('@@REPORT@@', payload))
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(html, encoding='utf-8')
-    print(f'{destination}   {len(package["pairs"])} matched views   {destination.stat().st_size:,} bytes')
+    if package['pairs'][0]['old']['src'].startswith('data:'):
+        return html
+    return html.replace("img-src data:;", "img-src data: 'self' file:;", 1)
 
 
 def main():
@@ -182,11 +244,13 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--walk', action='store_true', help='Compare every baseline view of one district')
     parser.add_argument('--weather', action='store_true', help='Compare dry and rain runs of the same build')
+    parser.add_argument('--targets', action='store_true',
+                        help='Include the matched Old Town art targets and Pier 07 stills in a weather ZIP')
     parser.add_argument('--labels', nargs='+', help='Names for the baseline cameras in walk order')
     args = parser.parse_args()
     try:
-        require(args.out.suffix.lower() == '.html', '--out must be an HTML file')
-        build(args.before, args.after, args.out, args.walk, args.labels, weather=args.weather)
+        require(args.out.suffix.lower() in ('.html', '.zip'), '--out must be an HTML or ZIP file')
+        build(args.before, args.after, args.out, args.walk, args.labels, weather=args.weather, targets=args.targets)
     except (OSError, KeyError, TypeError, ValueError, struct.error, subprocess.TimeoutExpired) as exc:
         parser.error(str(exc))
 
@@ -287,6 +351,20 @@ dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
 #details section{border-top:1px solid #3b4338;padding:12px 0}
 strong{color:var(--accent);font-weight:normal}
 #shrink{display:none}
+#studies{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin:0 0 14px}
+#studies[hidden],#reference[hidden]{display:none}
+#studies .row{gap:0;border:1px solid #474e42}
+#studies button{padding:8px 13px;color:#c6cbbf;font-size:13px}
+#studies button[aria-pressed=true]{color:var(--accent);background:#293321}
+#cue{flex:1 1 260px;font-size:14px;line-height:1.4;color:#c6cbbf}
+#reference{position:relative;display:grid;place-items:center;aspect-ratio:var(--ratio);background:#080a08}
+#reference-clip{display:block;position:relative;overflow:hidden}
+#reference-clip img{position:absolute;display:block}
+#reference .tag{overflow-wrap:anywhere;max-width:90%;text-align:left}
+body:not(.expanded).studying .wrapper{max-width:2048px}
+.studying #duet{display:grid;gap:8px;align-items:center;grid-template-columns:repeat(2,minmax(0,1fr))}
+.expanded #studies,.expanded #reference{display:none}
+.expanded #duet{display:block}
 .expanded header,.expanded nav,.expanded .mast,.expanded #location-bar,.expanded footer{display:none}
 .expanded main{display:grid;grid-template-columns:auto;place-items:center;height:100dvh;background:#060706}
 .expanded .wrapper{width:100%;max-width:100%}
@@ -296,6 +374,8 @@ strong{color:var(--accent);font-weight:normal}
   header{height:52px}.mast,.rail-head{height:60px}#location-bar{height:54px}footer{height:48px}
 }
 @media(max-width:980px){
+  .studying:not(.expanded) #duet{grid-template-columns:minmax(0,1fr)}
+  .walk #maps{max-height:50svh}
   .wrapper{width:calc(100% - 32px)}main{grid-template-columns:1fr;gap:0}
   #maps{grid-template-rows:auto;grid-template-columns:repeat(3,1fr)}
   .rail-head{height:46px}.mast{height:64px}header,#location-bar{height:55px}
@@ -347,6 +427,19 @@ strong{color:var(--accent);font-weight:normal}
         </button>
       </div>
     </div>
+    <div id="studies" hidden>
+      <div class="row" role="group" aria-label="Reference to show beside the game">
+        <button data-study="">Game only</button>
+        <button data-study="art" title="Toggle art target (T)">Art target</button>
+        <button data-study="pier" title="Toggle Pier 07 (P)">Pier 07</button>
+      </div>
+      <span id="cue"></span>
+    </div>
+    <div id="duet">
+    <div id="reference" hidden>
+      <span id="reference-clip"></span>
+      <div id="reference-name" class="tag"></div>
+    </div>
     <div id="stage">
       <div id="slider" tabindex="0" role="slider" aria-label="Proportion showing the earlier capture"
            aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
@@ -358,6 +451,7 @@ strong{color:var(--accent);font-weight:normal}
       <button id="shrink" aria-label="Exit enlarged view" title="Exit enlarged view (Esc)">
         <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg>
       </button>
+    </div>
     </div>
     <div id="location-bar" class="row between">
       <div id="locations" class="row" role="group" aria-label="Location"></div>
@@ -396,7 +490,7 @@ const review=@@REPORT@@;
 const el=id=>document.getElementById(id);
 const pairs=review.pairs, stage=el('stage'), slider=el('slider'), dialog=el('capture');
 const pad=n=>String(n).padStart(2,'0');
-const label=pair=>pair.label||pair.path.slice(0,-4).split('-').slice(2).filter(Boolean).map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
+const label=pair=>pair.label||pair.path.split('.')[0].split('-').slice(2).filter(Boolean).map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
 const modes=Array.from(el('mode').children);
 const captions=review.weatherCompare?['Dry','Rain']:review.bounce?['0 bounces','5 bounces']:['Before','After'];
@@ -414,6 +508,50 @@ if(review.bounce||review.weatherCompare){
   modes[2].textContent=el('after').textContent=captions[1];
 }
 let active=0, split=50, generation=0;
+let study='',currentReference='';
+const options=Array.from(document.querySelectorAll('[data-study]'));
+if(review.boards)el('studies').hidden=false;
+function setStudy(kind){
+  if(document.body.classList.contains('expanded'))expand(false);
+  study=kind;
+  document.body.classList.toggle('studying',!!kind);
+  el('reference').hidden=!kind;
+  options.forEach(b=>pressed(b,b.dataset.study===kind));
+  const rail=el('maps'),selected=rail.querySelector('[aria-pressed=true]');
+  if(selected)rail.scrollTop=selected.offsetTop-rail.offsetTop;
+  reference();
+}
+options.forEach(b=>b.onclick=()=>setStudy(b.dataset.study));
+function reference(){
+  if(!review.boards)return;
+  const pair=pairs[active];
+  el('cue').textContent=pair.cue;
+  const pier=study==='pier',art=review.boards[pair.board];
+  const cell=split<50?pair.rainCell:pair.cell;
+  const mark=[active,study,pier?1:cell].join('/');
+  if(mark===currentReference)return;
+  currentReference=mark;
+  if(!study)return;
+  const clip=el('reference-clip'),title=el('reference-name'),picture=new Image();
+  const original=pier?review.pier[pair.pier]:art;
+  const rows=pier?1:art.rows,cols=pier?1:2,slot=pier?0:cell-1;
+  clip.replaceChildren();
+  title.textContent='Loading reference';
+  picture.alt=pier?'Pier 07 · '+original.title:label(pair)+' · Art target';
+  picture.src=original.src;
+  picture.decode().then(()=>{
+    if(mark!==currentReference)return;
+    // Letterbox the actual cell. Some studies are 3:2 and must never
+    // be stretched or cropped to the gameplay aspect ratio.
+    const ratio=picture.naturalWidth*rows/(picture.naturalHeight*cols);
+    const aspect=pair.old.width/pair.old.height;
+    clip.style.width=Math.min(100,100*ratio/aspect)+'%';
+    clip.style.height=Math.min(100,100*aspect/ratio)+'%';
+    picture.style.cssText='width:'+100*cols+'%;height:'+100*rows+'%;left:'+(-100*(slot%cols))+'%;top:'+(-100*Math.floor(slot/cols))+'%';
+    clip.replaceChildren(picture);
+    title.textContent=pier?'Pier 07 · '+original.title:'Art target';
+  }).catch(()=>{if(mark===currentReference)title.textContent='Reference unavailable'});
+}
 
 function compare(value){
   split=Math.round(Math.min(100,Math.max(0,value)));
@@ -424,6 +562,7 @@ function compare(value){
   el('before').hidden=split<22;
   el('after').hidden=split>78;
   modes.forEach(button=>pressed(button,Number(button.dataset.split)===(split===0||split===100?split:50)));
+  reference();
 }
 for(const button of modes)button.onclick=()=>compare(Number(button.dataset.split));
 function drag(event){
@@ -455,9 +594,16 @@ const maps=Array.from({length:walk?pairs.length:7},(_,i)=>{
   const start=walk?i:i*3;
   const pair=pairs[start],button=document.createElement('button'),thumb=new Image();
   const number=document.createElement('small'),name=document.createElement('span');
-  thumb.alt='';thumb.src=pair.new.src;number.textContent=pad(i+1);number.className='micro';
+  thumb.alt='';thumb.src=pair.thumb||pair.new.src;number.textContent=pad(i+1);number.className='micro';
   name.append(number,walk?label(pair):pair.name);button.append(thumb,name);el('maps').append(button);
-  button.onclick=()=>show(start);return button;
+  button.onclick=()=>{
+    show(start);
+    if(walk&&window.matchMedia('(max-width:980px)').matches){
+      // Return to the pair after choosing a stop in the list below it.
+      el('duet').scrollIntoView({block:'center'});
+    }
+  };
+  return button;
 });
 const locations=Array.from({length:walk?0:3},(_,i)=>{
   const button=document.createElement('button'),n=document.createElement('span');
@@ -489,6 +635,7 @@ async function show(index){
   document.documentElement.style.setProperty('--ratio',String(view.width/view.height));
   document.title='SALVO · '+pair.name+' / '+label(pair);
   el('pending').textContent='Loading';
+  reference();
   const a=new Image(),b=new Image();
   a.src=pair.old.src;b.src=pair.new.src;
   a.alt=pair.name+' '+label(pair)+' '+captions[0];b.alt=pair.name+' '+label(pair)+' '+captions[1];
@@ -523,7 +670,8 @@ function details(){
   row(pair.name+' / '+label(pair), el('summary').textContent,
       'Eye (m)     '+vector(v.eye),'Target (m)  '+vector(v.target),
       'Post '+(v.post?'on':'off')+'   ·   Vehicles '+v.vehicles,
-      'Full-size WebP  ·  Quality '+review.quality+'  ·  No image adjustments');
+      [pair.old,pair.new].map((frame,i)=>captions[i]+'  ·  '+(frame.path.endsWith('.webp')?
+        'Original WebP  ·  No recompression':'Full-size WebP  ·  Quality '+review.quality)).join('\n'));
   if(review.bounce)row('Fixed exposure '+v.exposure,'768 samples per texel and probe',
       'Both views retain direct sunlight, sky visibility and emitters.');
   [pair.old,pair.new].forEach((frame,i)=>{
@@ -532,8 +680,15 @@ function details(){
     const profile=review.weatherCompare?'  ·  Exposure '+frame.exposure.toFixed(4)+'  ·  Planar '+mirror:'';
     row(captions[i],'Chromium '+build.browser+profile,
         frame.drawCalls+' draw calls  ·  '+frame.renderedTriangles.toLocaleString()+' rendered triangles',
-        'Build SHA-256  '+build.sha256,'Source PNG SHA-256  '+frame.sha256);
+        'Build SHA-256  '+build.sha256,'Source '+(frame.path.endsWith('.webp')?'WebP':'PNG')+' SHA-256  '+frame.sha256);
   });
+  if(review.boards){
+    const study=review.boards[pair.board],pier=review.pier[pair.pier];
+    row('Art target',pair.board+'  ·  Cell '+pair.cell+(pair.cell===pair.rainCell?'':' dry / '+pair.rainCell+' rain'),
+        'Source SHA-256  '+study.sha256);
+    row('Pier 07 · '+pier.title,'Standing eye 1.65 m · Different location and camera',pier.path,
+        'Source SHA-256  '+pier.sha256);
+  }
   dialog.showModal();dialog.scrollTop=0;
 }
 el('info').onclick=details;el('close').onclick=()=>dialog.close();
@@ -546,6 +701,8 @@ document.onkeydown=event=>{
   else if(!walk&&/^[1-7]$/.test(key))show(3*(Number(key)-1));
   else if(review.bounce&&key==='g')compare(split===100?0:100);
   else if(review.weatherCompare&&key==='w')compare(split===100?0:100);
+  else if(review.boards&&key==='t')setStudy(study==='art'?'':'art');
+  else if(review.boards&&key==='p')setStudy(study==='pier'?'':'pier');
   else if(key==='b')compare(100);
   else if(key==='a')compare(0);
   else if(key==='s')compare(50);
@@ -555,6 +712,7 @@ document.onkeydown=event=>{
   event.preventDefault();
 };
 compare(50);show(0);
+if(review.boards)setStudy('art');
 </script>
 </html>
 """

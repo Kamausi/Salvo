@@ -30,7 +30,10 @@ const program=[
    const std=o=>new THREE.MeshStandardMaterial(o);
    function packingMaterials(){} function freightMaterial(){} function oasisWaterSkin(){} function vellaraCrust(){}
    function vellaraBoards(){} function vellaraTileMaterial(){} function vellaraCabinet(){} function vellaraRoomFinish(){return [];}
-   function vellaraFurnishings(){} function vellaraReturns(){} function vellaraWashstand(){}
+   function vellaraFurnishings(){} function vellaraReturns(){} function vellaraWashstand(){} function vellaraCrockery(){}
+   function vellaraDeliveries(){}
+   function vellaraMerchant(){}
+   const vellaraReceivers={furnish(){}};
    let entries,brick;
    const putProp=fput;
    fput=(material,g,...args)=>{

@@ -35,7 +35,7 @@ const hooks=vm.runInContext([
     'RUBBLE.reset();refreshAcoustics();'),
   '}',
   '({MAT,finish,weather,reset,std,BOX_STATE,WET,WET_MATS,',
-  section(game,'stage(id,level){','layout(removed,piles){'),
+  section(game,'stage(id,level){','openings:updateOpenings'),
   '})'
 ].join('\n'),context);
 const {MAT,finish,weather,reset,std,BOX_STATE,WET,WET_MATS}=hooks;

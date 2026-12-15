@@ -194,7 +194,8 @@ function vellaraFinishWall(g,room,face,x,y,z,tint){
         for(let channel=0;channel<3;channel++)rgb[i*3+channel]*=k;
       }
     }
-    put(finish?"vellaraWashCoat":"valeLime",panel,x,y,z,finish?mixHex(tint,"#f3e4c9",.27):tint);
+    put(finish?"vellaraWashCoat":"valeLime",panel,x,y,z,finish?mixHex(tint,"#f3e4c9",.27):tint,
+        finish?{lightRoom:room}:undefined);
   }
   range(0,inside,false);
   range(inside,inside+1,true);

@@ -4,6 +4,7 @@
 const townVerge=(()=>{
   const names=["daisy","ivy","plantain","sage","stonecrop","wallFern","whiteClover"];
   const key="townHerb";
+  const blooms=new Map();
   let depth;
   function decode(bytes){
     const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
@@ -27,7 +28,7 @@ const townVerge=(()=>{
         const free=vine?Math.max(0,p.getZ(i)-.035)*6:t*t;
         uv.setXY(i,light,rise*free*light);
       }
-      propSources.set("verge_"+name,g);
+      propSources.set("verge_"+name,name==="sage"?vellaraHerbarium(g):g);
       start=end+4*n;
     }
     if(start!==bytes.length)throw Error("Trailing plant bytes");
@@ -76,20 +77,41 @@ const townVerge=(()=>{
     prepare();
     if(!propSources.has("verge_"+name))
       decode(new Uint8Array(assetBytes("@@SALVO_ASSET:assets/props/vellara/plants.bin@@")));
-    put(key,propSources.get("verge_"+name),x,y,z,tone,{ry:angle,sx:scale,sy:scale,sz:scale});
+    const g=propSources.get("verge_"+name);
+    put(key,g,x,y,z,tone,{ry:angle,sx:scale,sy:scale,sz:scale});
+    return g;
   }
 
   function bed(b){
     const r=rng32(73926+b.i);
     const tint=["#f4f0c9","#eff2dc","#fff8fd"];
     // Sage above the evergreen leaves, smaller flowers in the open outer lip.
+    const tips=[];
     for(let j=0;j<14;j++){
       const a=j*2.39996+b.i;
       const size=.79+r()*.29;
       const t=j<3?.295:.405+.039*r();
       const name=j<3?"sage":j%3===0?"plantain":j%3===1?"whiteClover":"daisy";
-      grow(name,b.cx+Math.cos(a)*t,b.h+.038,b.cz+Math.sin(a)*t,a+r(),size,tint[j%3]);
+      const x=b.cx+Math.cos(a)*t,z=b.cz+Math.sin(a)*t,angle=a+r();
+      const g=grow(name,x,b.h+.038,z,angle,size,tint[j%3]);
+      if(name==="sage"){
+        // Keep the exact painted flower apex and wind weight. The visitor
+        // uses the same displacement as this vertex in the shade pass.
+        const {position:p,uv}=g.attributes;
+        let k=0;
+        for(let i=1;i<p.count;i++)if(p.getY(i)>p.getY(k))k=i;
+        const pos=new THREE.Vector3().fromBufferAttribute(p,k).multiplyScalar(size);
+        pos.applyAxisAngle(new THREE.Vector3(0,1,0),angle);
+        pos.add(new THREE.Vector3(x,b.h+.038,z));
+        tips.push({pos,weight:uv.getY(k)});
+      }
     }
+    blooms.set(b.i,{box:b,tips});
+    // Late morning light enters from +X,+Z. Root the fern on the far
+    // side of the trunk and the dry blades on the open side of the bed.
+    const ground=b.h+.039,azimuth=r()*Math.PI*2;
+    vellaraFronds("fern",b.cx-.326,ground,b.cz-.343,azimuth,.77+.073*r(),b.i);
+    vellaraFronds("tussock",b.cx+.363,ground,b.cz+.327,azimuth+.7,.69+.093*r(),b.i+1);
   }
 
   // Store locations in wall coordinates. Keep the lowest pots below
@@ -152,5 +174,5 @@ const townVerge=(()=>{
       }
     });
   }
-  return {get depth(){return depth;},bed,joint,tower};
+  return {get depth(){return depth;},bed,joint,tower,prepare,blooms};
 })();

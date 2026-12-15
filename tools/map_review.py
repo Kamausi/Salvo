@@ -118,7 +118,10 @@ def data(standalone):
         return name
 
     maps = {}
-    for line in text.splitlines():
+    # District notes can include other tables with linked first columns.
+    # Read only the location register, up to its first blank line.
+    register = text.partition('| Location and game frame |')[2].split('\n\n', 1)[0]
+    for line in register.splitlines():
         if not line.startswith('| ['):
             continue
         title, evidence, walk, damage = (s.strip() for s in line.strip('|').split('|'))

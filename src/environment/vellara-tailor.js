@@ -227,9 +227,12 @@ function vellaraTailor(f,u,base,rand,roomId){
   for(const key of [casting,enamel]){
     if(!MAT[key]){
       const m=MAT[key]=key===casting?
-        std({map:MAT.vellaraTailorPrint.map,roughness:.243,metalness:.28},{roomLight:true}):
+        std({map:MAT.vellaraTailorPrint.map,roughness:.243,metalness:side?.055:.28},{roomLight:true}):
         std({roughness:.254,metalness:.51});
-      if(side)shopFinish(m,1.04,roomId===22?"tanners-west":"tanners-east");
+      // Lacquer is a dielectric on top of the iron. Retain the darker
+      // eastern room but recover half the measured difference in stops.
+      if(side)shopFinish(m,1.04*(side==="East"?Math.sqrt(.1171/.08665):1),
+        side==="West"?"tanners-west":"tanners-east");
       SHARED_MATS.add(m);
     }
     if(!BK[key])BK[key]=new Batch();

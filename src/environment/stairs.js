@@ -236,10 +236,13 @@ function buildRoom(room,S) {
     box("metal",onX?w-.042:.022,.007,onX?.022:d-.042,x-ox*lip,h-.001,z-oz*lip,"#aa8552");
   });
   if(household){
+    vellaraReceivers.furnish(room,household.items);
     const layout=vellaraRoomFinish(room,S);
-    vellaraFurnishings(room,S,layout,household.tables,household.items);
+    vellaraFurnishings(room,S,layout,household.tables,household.items,vellaraCrockery,vellaraMerchant(room,layout));
+    if(layout[1])vellaraLandingFixtures(room,layout[1],household.items);
     if(room.id===15)vellaraReturns(room,layout,household.items);
     if(room.id===12||room.id===13)vellaraWashstand(room,layout[0]);
+    vellaraDeliveries(room,layout,household.items);
     vellaraDressFloors(room,household.items);
   }
 }

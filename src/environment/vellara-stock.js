@@ -93,6 +93,8 @@ function vellaraBottleMaterial(){
 const vellaraStock=(()=>{
   const cache=new Map();
   const hues=["#62291b","#555c2e","#411d1b","#193f40","#a25b1e","#5d602e","#b75120","#b8801e"];
+  const stock=["#482310","#525625","#391b11","#25413c"];
+  const mineral=["#35433a","#3f5333","#294644","#395252"];
   function turn(shape,arc=16,print=-1){
     const g=new THREE.LatheGeometry(shape.map(([r,h])=>new THREE.Vector2(r*.001,h*.001)),
       arc,-Math.PI*arc/16,Math.PI*arc/8);
@@ -120,7 +122,7 @@ const vellaraStock=(()=>{
     }
     return g;
   }
-  function profile(label,seal){
+  function profile(label,seal,vintage){
     const jar=label>=4,cork=!jar&&seal===0;
     const glass=turn(jar ? [
       [0,4,.5],[39,0,.22],[46,0,.33],[50,4,.68],[51,11,1.3],
@@ -133,7 +135,13 @@ const vellaraStock=(()=>{
     ]);
     // Match the facets of the underlying bottle exactly. The paper stands
     // .65 mm proud, including when a vessel is turned away from the aisle.
-    const paper=turn(jar?[[51.65,36],[51.65,109]]:[[41.65,51],[41.65,143]],6,label);
+    const paper=vintage?turn([[41.38,59],[41.38,140]],10):
+      turn(jar?[[51.65,36],[51.65,109]]:[[41.65,51],[41.65,143]],6,label);
+    if(vintage){
+      const {uv}=paper.attributes;
+      for(let i=0;i<uv.count;i++)
+        uv.setXY(i,.004+.992*uv.getX(i),(label===1?.004:.504)+.492*uv.getY(i));
+    }
     const wrap=turn(jar?[[47,148],[47,166]]:
       cork?[[11.75,290],[11.75,302]]:[[15.6,262],[15.6,295]],16,seal+8);
     const cap=turn(jar?[[44,146],[47.5,146],[47.5,149],[46.8,149],
@@ -142,7 +150,7 @@ const vellaraStock=(()=>{
       [[12,260],[15.8,260],[15.8,263],[15.3,263],[15.3,294],[16,294],[16,296],[14,298],[0,298]]);
     return {glass,paper,wrap,cap};
   }
-  return function draw(add,x,y,z,type,col,rand){
+  return function draw(add,x,y,z,type,col,rand,merchant){
     const glass=vellaraBottleMaterial();
     oasisWaterSkin("vellaraPaper",1024,512,vellaraStockPrint,.59,.025);
     // Preserve the three original layout draws per item.
@@ -150,16 +158,29 @@ const vellaraStock=(()=>{
     const jar=type==="jar";
     // Leave clearance for the raised seams on the backboard (z=42.5 mm).
     if(jar)pose.sx=pose.sz=.94;
-    const label=jar?col==="#233731"?5:col==="#9b5925"?6:col==="#676b3b"?7:4:
+    let label=jar?col==="#233731"?5:col==="#9b5925"?6:col==="#676b3b"?7:4:
       col==="#233731"?3:col==="#676b3b"||col==="#46411f"?1:col==="#693224"?2:0;
+    const local=merchant&&!jar;
+    if(local){
+      // Vary the lots without consuming the next layout draw. Preserve
+      // the grocer's mixed stock. The well sells water and the cellar wine.
+      if(merchant.trade==="well")label=3;
+      if(merchant.trade==="wine"&&label===3)label=variation<.5?0:variation<.76?1:2;
+      // The counter-facing edge of an occasional return bottle is blank.
+      const yaw=pose.ry;
+      pose.ry=1.54*yaw+(pose.sy<.873?Math.PI*.72:0);
+    }
+    const vintage=local&&label<2;
     const seal=jar?3:variation<.32?0:label%2?2:1;
-    const key=4*label+seal;
-    if(!cache.has(key))cache.set(key,profile(label,seal));
+    const key=4*label+seal+(vintage?32:0);
+    if(!cache.has(key))cache.set(key,profile(label,seal,vintage));
     const g=cache.get(key);
-    add(glass,g.glass,x,y,z,hues[label],pose);
-    add("vellaraPaper",g.paper,x,y,z,"#ffffff",pose);
+    const tint=local?(label===3?mineral[Math.floor(variation*4)%4]:stock[label]):hues[label];
+    add(local?merchant.glass:(merchant?.glaze||glass),g.glass,x,y,z,tint,pose);
+    add(vintage?"vellaraEtichette":"vellaraPaper",g.paper,x,y,z,"#ffffff",
+      vintage?{...pose,lightRoom:merchant.room}:pose);
     add("vellaraPaper",g.wrap,x,y,z,"#ffffff",pose);
-    add(seal?"metal":"plain",g.cap,x,y,z,seal?"#bd9958":"#be9157",pose);
+    add(seal?(merchant?.copper||"metal"):"plain",g.cap,x,y,z,seal?"#bd9958":"#be9157",pose);
     return pose.sy*(jar?.169:seal?.298:.303);
   };
 })();

@@ -67,7 +67,7 @@ async frames=>{
   function replay(rows,index){
     if('tickTime' in rows[0]){
       const key=rows[0].visit;
-      const visit=key?.length===1?'1234567890BFGH'.indexOf(key.toUpperCase()):-1;
+      const visit=key?.length===1?'1234567890BFGHJKL'.indexOf(key.toUpperCase()):-1;
       if(visit<0||!rows.every(r=>Number.isFinite(r.tickTime)))throw Error('Incomplete timing in shot '+index);
       const result=trace(rows,visit,0);
       if(!result)throw Error('Camera path differs from the recorded clock in shot '+index);

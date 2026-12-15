@@ -43,7 +43,10 @@ jobs:
       - run: python3 -m unittest discover -s tools -p test_map_review.py
       - run: python3 -m unittest discover -s tools -p test_household_review.py
       - run: python3 -m unittest discover -s tools -p test_upper_review.py
+      - run: python3 -m unittest discover -s tools -p test_upstairs_gallery.py
       - run: python3 -m unittest discover -s tools -p test_compare_environments.py
+      - run: python3 -m unittest discover -s tools -p test_film_sound.py
+      - run: python3 -m unittest discover -s tools -p test_film_old_town.py
       - run: python3 tools/bundle.py --check
       - uses: actions/setup-node@v4
         with:
@@ -58,6 +61,27 @@ jobs:
       - run: node tools/test_vellara_tailor.cjs
       - run: python3 tools/studio/test_nearfield.py
       - run: node tools/studio/workroom.cjs --check
+      - run: node tools/studio/deliveries.cjs --check
+      - run: node tools/test_vellara_deliveries.cjs
+      - run: node tools/test_vellara_openings.cjs
+      - run: node tools/test_vellara_rail.cjs
+      - run: node tools/test_vellara_trough.cjs
+      - run: node tools/test_vellara_pears.cjs
+      - run: node tools/studio/cartwheel/check.cjs
+      - run: node tools/test_vellara_plots.cjs
+      - run: node tools/test_vellara_coachwork.cjs
+      - run: node tools/studio/kogus.cjs --check
+      - run: node tools/studio/shelves.cjs --check
+      - run: node tools/test_vellara_crockery.cjs
+      - run: node tools/studio/rootcause.cjs --check
+      - run: node tools/test_vellara_fronds.cjs
+      - run: node tools/test_vellara_herbarium.cjs
+      - run: node tools/test_vellara_crowns.cjs
+      - run: node tools/test_vellara_citrus.cjs
+      - run: node tools/test_vellara_rills.cjs
+      - run: node tools/studio/ripples.cjs --check
+      - run: node tools/studio/anima.cjs --check
+      - run: node tools/test_vellara_white.cjs
       - run: node tools/test_arcade_pipes.cjs
       - run: node tools/test_vellara_clock.cjs
       - run: node tools/test_vellara_alloy.cjs

@@ -1,0 +1,57 @@
+{
+  "format": "uint32 LE byte offsets + linear RGB8 diffuse transfer",
+  "samples": 768,
+  "bounces": 5,
+  "radiusMetres": 0.1,
+  "layout": [
+    {
+      "room": 4,
+      "vertices": 18254,
+      "triangles": 33408,
+      "pointsSHA256": "57792af985e90325af76cdf5f8ca78c39fca28fc00b15807b234791b96879879",
+      "facesSHA256": "4c51618675abcdba95608111033f30cd024936d81313dac4b633507a150c8017",
+      "transferSHA256": "cae87fd64b756d253709a159592355367aebb791ce0c153ec9113feb26c2f456"
+    },
+    {
+      "room": 5,
+      "vertices": 12372,
+      "triangles": 22408,
+      "pointsSHA256": "e4cf4204ed0f2f4e4b1f4660ab275567a2f49fe572863dcdd52bc3308a50c9c8",
+      "facesSHA256": "6f6cea37e76bdf83028b8b9e7d9aa3f36f67e53014f0abb749d639d1cd65fed4",
+      "transferSHA256": "b490d75734d48965e60f7024bf4cc660aa1d5d7ab81efb62c12eb669f996d68b"
+    },
+    {
+      "room": 12,
+      "vertices": 12372,
+      "triangles": 22408,
+      "pointsSHA256": "62e7871aef53900aa2f91ab43a8baba0c04595ca06b386b162296b57d65d51a8",
+      "facesSHA256": "923b3c189fe0a0dc7b4ff2897c6c339163d21871c207ad07b321c926c50410c4",
+      "transferSHA256": "5b6ff6b4a157ad5c15cb1dcfd46dfe06a58d8efabfa0dd55806ba4ef1d845e35"
+    },
+    {
+      "room": 13,
+      "vertices": 18254,
+      "triangles": 33408,
+      "pointsSHA256": "81eb9543f7bce1663a0a5fa69329afb0ccfb0d9ff93dfaf5d6484072232c01c1",
+      "facesSHA256": "f0e384c9f97497630428a94e831e083ac767deb56d10a957fb5933b34e3ac2c0",
+      "transferSHA256": "47ed6c97502c1835299097a36c66d82f40b240db1a908b5a676bc540457bf766"
+    },
+    {
+      "room": 20,
+      "vertices": 15974,
+      "triangles": 29408,
+      "pointsSHA256": "d493947db4f8aa18edb2544e829d097b61510850f6e330a8a6ae53516570a517",
+      "facesSHA256": "7d94ee7e981ce3f4e6ae7831da32b930a11b0da14d23b6b1ec0dfa590fc509bc",
+      "transferSHA256": "6b7c7644b26ad3fdf1dd0569c36cc6aa1ba75b84ebbf7ddd26ce3684549e393e"
+    },
+    {
+      "room": 21,
+      "vertices": 10092,
+      "triangles": 18408,
+      "pointsSHA256": "2ec69d1c3a658ef952c0ce75dc385fbf57a3b6d9e8ca0d0d14ff7d769aa8eae7",
+      "facesSHA256": "98df0979071445e30aae7efffb78b39135981735f6e60eedae03f6b75a358b3a",
+      "transferSHA256": "3c12cd8417fa8dd701c2f330f015166bb6428677f0381e69b39b98c095cabbe1"
+    }
+  ],
+  "sha256": "4bc1d712e9fa5c0e8d4c86222d662b0839619a2c808d4e6023d77fcb6fc1cdb1"
+}

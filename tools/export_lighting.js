@@ -131,7 +131,7 @@
   worldGroup.updateMatrixWorld(true);
   worldGroup.traverseVisible(obj=>{
     const m=obj.material,g=obj.geometry;
-    if(obj.userData.salvoCloth||!obj.isMesh||obj.isInstancedMesh||!g||g.isInstancedBufferGeometry||
+    if(obj.userData.salvoCloth||obj.userData.salvoInsect||!obj.isMesh||obj.isInstancedMesh||!g||g.isInstancedBufferGeometry||
        !m?.isMeshStandardMaterial||m.transparent||m.alphaTest||m.userData.blades||m===MAT.vellaraLinen)return;
     const {position,bid,color,deckTint}=g.attributes;
     // Room spill and ambient occlusion are lighting, not reflectance.

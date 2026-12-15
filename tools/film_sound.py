@@ -14,6 +14,8 @@ import shutil
 import subprocess
 import wave
 
+from film_old_town import FPS, LENGTH, check_inputs, file_hash
+
 
 def source(html):
     """Select the embedded simulation, room layout and audio from the exact build."""
@@ -39,17 +41,34 @@ def source(html):
     ])
 
 
-def extract(entry, folder, shots, trace=False):
-    html = entry.read_bytes()
-    digest = hashlib.sha256(html).hexdigest()
+def recording(folder, digest, shots):
+    """Validate the cuts before starting Node or Chromium."""
+    if shots not in range(1, 6):
+        raise ValueError('Expected one to five shots')
     frames = []
     for i in range(shots):
         shot = json.loads((folder / f'shot-{i}.json').read_text())
-        if (shot['build'] != digest or shot['fps'] != 24 or len(shot['frames']) != 96
+        if i == 0:
+            route = shot.get('route', 'original')
+        if shot.get('route', 'original') != route:
+            raise ValueError(f'Capture route mismatch in shot {i}')
+        if (shot['build'] != digest or shot['fps'] != FPS or len(shot['frames']) != LENGTH
                 or not all(f['frame'] == j and f['state'] == 'walk' and not f['paused']
                            and f['actors'] == 1 for j, f in enumerate(shot['frames']))):
             raise ValueError(f'Invalid or mismatched recording in shot {i}')
+        check_inputs(shot, i, route)
+        if 'videoSha256' in shot:
+            clip = folder / f'shot-{i}.mp4'
+            if not clip.is_file() or file_hash(clip) != shot['videoSha256']:
+                raise ValueError(f'Missing or changed video for shot {i}')
         frames.append(shot['frames'])
+    return route, frames
+
+
+def extract(entry, folder, shots, trace=False):
+    html = entry.read_bytes()
+    digest = hashlib.sha256(html).hexdigest()
+    route, frames = recording(folder, digest, shots)
     code = source(html.decode('utf-8'))
     replay = Path(__file__).with_name('film_sound.js').read_text()
     marker = '/* WALK_SOURCE */'
@@ -66,17 +85,23 @@ def extract(entry, folder, shots, trace=False):
         browser = p.chromium.launch(executable_path=chrome, args=['--disable-gpu'])
         page = browser.new_page(offline=True, service_workers='block')
         audio = page.evaluate(src, frames)
-        audio.update(build=digest, browser=browser.version)
+        audio.update(build=digest, browser=browser.version, route=route)
         browser.close()
     pcm = base64.b64decode(audio.pop('pcm'), validate=True)
+    save_mix(folder, shots, audio, pcm)
+    return audio
+
+
+def save_mix(folder, shots, audio, pcm):
     if len(pcm) != shots * 4 * audio['sampleRate'] * 4:
         raise ValueError('Unexpected stereo PCM length')
     audio['pcmSha256'] = hashlib.sha256(pcm).hexdigest()
-    with wave.open(str(folder / 'walk.wav'), 'wb') as out:
+    # A preview must never replace the full-length mix prepared for delivery.
+    stem = 'walk' if shots == 5 else f'walk-preview-{shots}'
+    with wave.open(str(folder / f'{stem}.wav'), 'wb') as out:
         out.setparams((2, 2, audio['sampleRate'], 0, 'NONE', 'not compressed'))
         out.writeframes(pcm)
-    (folder / 'walk-audio.json').write_text(json.dumps(audio, indent=2)+'\n')
-    return audio
+    (folder / f'{stem}-audio.json').write_text(json.dumps(audio, indent=2)+'\n')
 
 
 if __name__ == '__main__':

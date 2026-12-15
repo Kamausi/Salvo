@@ -25,7 +25,7 @@ function start(map,legacy=false){
   x.sim_init(1123,0,1,1,10000);
   const plan=rooms.install(x,{map,floorplan:rooms.supports(map)?rooms.revision:undefined,
     fracture:legacy?undefined:rooms.fractureVersion(map)});
-  return {plan,radius:x.sim_half()};
+  return {plan,radius:x.sim_half(),x};
 }
 
 const encoded=h=>Math.min(255,Math.round(h*16));
@@ -123,6 +123,92 @@ function check(map){
   sample(x,25,0);
 }
 
+// Cast down onto the actual canopy triangles. This independently checks
+// orientation, eaves and folds instead of copying the footprint equation.
+function checkMarket(){
+  const {plan,radius,x}=start(0);
+  const raw=new Float32Array(x.memory.buffer,x.sim_boxes(),x.sim_box_count()*7);
+  const boxes=Array.from({length:x.sim_box_count()},(_,i)=>{
+    const [x0,y0,z0,x1,h,z1,kind]=raw.subarray(i*7,i*7+7);
+    return Object.freeze({i,x0,y0,z0,x1,h,z1,kind,cx:(x0+x1)/2,cz:(z0+z1)/2,w:x1-x0,d:z1-z0});
+  });
+  const game=read('game.js').toString();
+  function part(src,start,end){
+    const i=src.indexOf(start),j=src.indexOf(end,i+1);
+    assert(i>=0&&j>i,'Missing '+start);
+    return src.slice(i,j);
+  }
+  let sheet;
+  const kit=vm.runInNewContext([
+    part(game,'function rng32','let RND ='),
+    part(read('environment/oasis.js').toString(),'function marketFrame','function soukAwning'),
+    part(read('environment/piazza.js').toString(),'function vellaraMarketRoof','function stall('),
+    `({
+      install(MAPID,WEATHER){
+        ${part(game,'const awnings=MAPID','if(MAPID===0)skyReach=')}
+      },
+      mesh(b){
+        vellaraAwning(marketFrame(b),b.w>=b.d?0:-Math.PI/2,0,vellaraMarketRoof(b));
+      }
+    })`
+  ].join('\n'),{
+    THREE,X:x,SalvoShelter:shelter,WORLD_BOXES:boxes,floorplan:plan,box(){},seg(){},
+    put(key,geo,cx,y,cz,color,options){
+      if(sheet)return;
+      sheet=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+      sheet.position.set(cx,y,cz);
+      sheet.rotation.y=options.ry;
+      sheet.updateMatrixWorld();
+    }
+  });
+  const stalls=boxes.filter(b=>b.kind===6),carts=boxes.filter(b=>b.kind===8);
+  assert.equal(stalls.length,4);
+  assert.equal(carts.length,4);
+  assert.equal(stalls.filter(b=>b.d>b.w).length,2);
+  kit.install(0,1);
+  const intact=data.slice(),ray=new THREE.Raycaster();
+  ray.ray.direction.set(0,-1,0);
+  for(const b of stalls){
+    sheet=null;kit.mesh(b);
+    const limits=new THREE.Box3().setFromObject(sheet);
+    const world=k=>((k+.5)/width*2-1)*(radius+1);
+    const cell=v=>Math.floor((v/(radius+1)+1)*.5*width);
+    const heights=new Set();
+    for(let row=cell(limits.min.z)-1;row<=cell(limits.max.z)+1;row++){
+      for(let col=cell(limits.min.x)-1;col<=cell(limits.max.x)+1;col++){
+        const px=world(col),pz=world(row);
+        ray.ray.origin.set(px,4,pz);
+        const hit=ray.intersectObject(sheet,false)[0],h=shelter.at(px,pz);
+        assert.equal(data[row*width+col],encoded(h));
+        if(!hit)assert.equal(h,0,'Rain stopped beyond canopy '+b.i);
+        else{
+          // Half a height code plus 2 mm for the linear cloth triangles.
+          assert(Math.abs(h-hit.point.y)<=1/32+.002,'Canvas mismatch '+[b.i,px,pz,h,hit.point.y]);
+          heights.add(h);
+        }
+      }
+    }
+    assert(heights.size>=3,'Lost pitch on '+b.i);
+    sheet.geometry.dispose();sheet.material.dispose();
+  }
+  for(const b of carts)sample(b.cx,b.cz,0);
+  for(const b of stalls){
+    shelter.changed(new Set([b.i]));
+    sample(b.cx,b.cz,0);
+    for(const other of stalls)if(other!==b)assert(shelter.at(other.cx,other.cz)>2.5);
+  }
+  kit.install(0,1);
+  assert.deepEqual(data,intact);
+  kit.install(0,0);
+  assert(!data.some(Boolean));
+  kit.install(0,1);
+  assert.deepEqual(data,intact);
+  // Even if another district had the same box IDs, only Old Town has this cover.
+  kit.install(1,1);
+  for(const b of stalls)sample(b.cx,b.cz,0);
+}
+
+checkMarket();
 for(const map of [0,1])check(map);
 const wet=start(0);
 shelter.reset(wet.plan,wet.radius,true);
@@ -136,4 +222,4 @@ for(const map of [2,3,4,5,6]){
   assert.ok(!data.some(Boolean));
   sample(-21,25,0);
 }
-console.log('Rain shelter passed for Vellara and Ferro, stacked decks, replay reset and five maps without room plans.');
+console.log('Rain shelter passed for four pitched awnings, open carts, stacked decks, replay reset and five maps without room plans.');

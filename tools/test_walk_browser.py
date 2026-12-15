@@ -158,7 +158,10 @@ def check(entry, out, width):
         for key,name,x,z in [('9','arcade',1.25,7.51),('0','tree-bed',-5.75,-4.71),
                              ('B','bookseller',9.65,-22.53),('F','la-fonte',20.01,25.45),
                              ('G','west-gate',-27.57421,23.54055),
-                             ('H','bakers-row',22.94,13.49)]:
+                             ('H','bakers-row',22.94,13.49),
+                             ('J','wine-street',-21.84,25.8),
+                             ('K','fruit-crates',-21.12,11.05),
+                             ('L','bread-trough',20.55,11.47)]:
             page.keyboard.press(key)
             px,py,pz=capture(name)['eye']
             assert math.hypot(px-x,pz-z)<.025 and abs(py-1.62)<.001

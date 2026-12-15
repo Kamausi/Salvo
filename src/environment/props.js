@@ -51,6 +51,27 @@ function readPropGeometry(encoded){
   return g;
 }
 
+// A linear RGB byte triple follows each packed vertex. Records can have
+// odd lengths, so keep offsets in bytes and use a DataView for headers.
+function readTintedProps(bytes,count){
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+  const parts=[];
+  let at=0;
+  for(let i=0;i<count;i++){
+    if(at+32>bytes.length)throw Error("Truncated tinted prop header");
+    const n=view.getUint32(at,true),indices=view.getUint32(at+4,true);
+    const end=at+32+16*n+2*indices;
+    if(end+3*n>bytes.length)throw Error("Truncated tinted prop colours");
+    const g=readPropGeometry(bytes.subarray(at,end));
+    const rgb=g.userData.roomRadiance=new Float32Array(3*n);
+    for(let j=0;j<rgb.length;j++)rgb[j]=bytes[end+j]/255;
+    parts.push(g);
+    at=end+3*n;
+  }
+  if(at!==bytes.length)throw Error("Trailing tinted prop data");
+  return parts;
+}
+
 // The Blender recipes preserve bottom-up UVs and OpenGL normal maps. The
 // original glTF models have top-left UVs, including the tangent Y sign.
 const balanceLibrary={
@@ -67,7 +88,11 @@ const balanceLibrary={
     "@@SALVO_ASSET:assets/props/vellara/weight_arm.webp@@"
   ]
 };
-function placeProp(key,assets,f,u,y,out,flipY,metalness=1){
+function propGeometry(key,mesh){
+  if(!propSources.has(key))propSources.set(key,readPropGeometry(mesh));
+  return propSources.get(key);
+}
+function placeProp(key,assets,f,u,y,out,flipY,metalness=1,options={}){
   const [mesh,albedo,normal,orm]=assets;
   if(!MAT[key]){
     const map=loadSurfaceTexture(albedo),normalMap=loadSurfaceTexture(normal,true);
@@ -75,17 +100,21 @@ function placeProp(key,assets,f,u,y,out,flipY,metalness=1){
     for(const tex of [map,normalMap,packed]){
       tex.flipY=flipY;
       if(flipY)tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+      if(options.vessel){
+        tex.wrapS=THREE.RepeatWrapping;
+        tex.wrapT=THREE.ClampToEdgeWrapping;
+      }
     }
     const m=std({map,normalMap,roughnessMap:packed,metalnessMap:packed,
       roughness:1,metalness,aoMap:packed,aoMapIntensity:.86,
-      normalScale:new THREE.Vector2(1,flipY?1:-1),side:THREE.DoubleSide});
+      normalScale:new THREE.Vector2(1,flipY?1:-1),
+      side:options.vessel?THREE.FrontSide:THREE.DoubleSide});
     if(assets===balanceLibrary.pan||assets===balanceLibrary.weight)shopFinish(m,1.48);
     MAT[key]=m;
     SHARED_MATS.add(m);
   }
   if(!BK[key])BK[key]=new Batch();
-  if(!propSources.has(key))propSources.set(key,readPropGeometry(mesh));
-  fput(key,propSources.get(key),f,u,y,out,"#ffffff");
+  fput(key,propGeometry(key,mesh),f,u,y,out,options.tint||"#ffffff",{ry:options.ry||0});
 }
 function ferroProp(id,f,u,y,out){
   placeProp("dock_"+id,ferroLibrary[id],f,u,y,out,false,id==="old_tyre"?0:1);

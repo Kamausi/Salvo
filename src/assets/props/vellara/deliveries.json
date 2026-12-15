@@ -1,0 +1,117 @@
+{
+  "format": "uint32 LE byte offsets + linear RGB8 diffuse transfer",
+  "samples": 768,
+  "bounces": 5,
+  "radiusMetres": 0.1,
+  "layout": [
+    {
+      "kind": "bench",
+      "east": false,
+      "vertices": 50914,
+      "triangles": 91144,
+      "pointsSHA256": "d21e40f357d20f7a61538faaa974a678748c723a5e331c61e8c0f4a481347cf1",
+      "facesSHA256": "fe230d1b78f01a0e5b5c54ace531458bf39f7f2af9c237ca7e37a0dc5723a903",
+      "transferSHA256": "33c4a9efe17d89fa9d038b69b9e3c54c49235b99ddb5ba52680ef731dfc6fda9"
+    },
+    {
+      "kind": "bench",
+      "east": true,
+      "vertices": 41295,
+      "triangles": 72292,
+      "pointsSHA256": "5700075ff51a7ed2c4ebcd3e56008e1f31c0a621ebbba2b0d4e6d3a23eb5cd4f",
+      "facesSHA256": "5f901810623b1e889c8f601550901ed83675f362daf848ae0b8b1dc5ca8cf672",
+      "transferSHA256": "52713bb549be3ecd022d3bf4c7d83c2f68c2c460ae6516ca3eaedf6a9e67b0e3"
+    },
+    {
+      "kind": "empties",
+      "east": false,
+      "vertices": 21538,
+      "triangles": 37492,
+      "pointsSHA256": "8eb35489f0d497b95e37200c22f36c2e1a416fafd4a8d869dc380a29019d832a",
+      "facesSHA256": "983507edcd673b41a9e17fbb6fcaa202fc1f2fb1fcced34fafb4db66cb4f9097",
+      "transferSHA256": "c11ba411955fd5667d10414015f7b9ec1eefa35e84b337c4b2d250416ad217d2"
+    },
+    {
+      "kind": "empties",
+      "east": true,
+      "vertices": 31386,
+      "triangles": 56916,
+      "pointsSHA256": "0158027b38ac2f2121d15f7a47d5300ad2c5a8d76da4ba89b86536590e92195c",
+      "facesSHA256": "08ce53072b621954f9a5d6304800d5c400eb7a3d456abc7f57e85ab2a7977c29",
+      "transferSHA256": "8f07584cca0cc13eb5584b14f684bacadac32f2be7f5aa32b8713c90becb5404"
+    },
+    {
+      "kind": "fruit",
+      "east": false,
+      "vertices": 26303,
+      "triangles": 47084,
+      "pointsSHA256": "f227a6640422bc2cecb84c943d20b98b17b384d25e785d029ae903ff12c176ae",
+      "facesSHA256": "b6de521761e92904ad3483869303c721240d16a63ae59f027e20f1be4e1595bd",
+      "transferSHA256": "983e82b56d86d98ba27e36899f8232386b8408a9e186a5deeacce1cf78b3f997"
+    },
+    {
+      "kind": "fruit",
+      "east": true,
+      "vertices": 35651,
+      "triangles": 65596,
+      "pointsSHA256": "e4b72344a53f8242765f954181fc49984ae55346c7e15312cf47363aa6f30672",
+      "facesSHA256": "7b99c84de5bf255abfeffe4c131975bfeea7d106e3594d5c75ed36d347957579",
+      "transferSHA256": "1c5cccb586568cbf1da0bce9d999f41d767d14387aaa07fe7246c9369cc64bf6"
+    },
+    {
+      "kind": "trough",
+      "east": false,
+      "vertices": 24409,
+      "triangles": 43688,
+      "pointsSHA256": "55a2bb23b4d293c788f8b87ef1d42f7b88bb154207a7c8679ab1a43fe0e6172a",
+      "facesSHA256": "d9d35568c174a6231945c4fdc69eaa959d2d7feafd65ace797332103282b4893",
+      "transferSHA256": "94f525bf70ef0572a2113d191897dd66ca49038c81333ba38227acb8ec69e585"
+    },
+    {
+      "kind": "trough",
+      "east": true,
+      "vertices": 24409,
+      "triangles": 43688,
+      "pointsSHA256": "255aa3647298c9f4f771decb58f6806942ec5bdd6d0555b6d2f01e171ff47de4",
+      "facesSHA256": "06d09aa5ccca2f0715d411235c64721fe2d62abf41ebf5f77d8e43844aecbe22",
+      "transferSHA256": "f4291a2cbc68d2b77daf102d3a07b4bb6e221edae96a771a09a1626a8c190de9"
+    },
+    {
+      "kind": "well",
+      "east": false,
+      "vertices": 21451,
+      "triangles": 37248,
+      "pointsSHA256": "1ae1c46613aba59bc42c71104f75fc066eb7ee8dcf2e22b6e887a4d1623a4631",
+      "facesSHA256": "42b1dd3b178169628a7151c793c6f16a69e26a23678303b2b219270f2ee23fe9",
+      "transferSHA256": "a368c262771e2dca656b0a49690c1d33314a96db6d16924d8e776942e7626e34"
+    },
+    {
+      "kind": "well",
+      "east": true,
+      "vertices": 30241,
+      "triangles": 55124,
+      "pointsSHA256": "ea1addc12eec1814f26232adc67f283108dfd6f666c80a16b7326858ca5bab5a",
+      "facesSHA256": "c23be96fc12d5a70687ef1dc20fdc166ec61b7d403878ed2bd8a833f09c6d685",
+      "transferSHA256": "66ce3073936b9c1e2e7b732ad5acf78082050ebca4e0188b105809fd1b5a504b"
+    },
+    {
+      "kind": "rush",
+      "east": false,
+      "vertices": 24669,
+      "triangles": 44088,
+      "pointsSHA256": "552ab9e364fa67316c78b1fb66e575dda5b0f005089b87600a2c3db82669f446",
+      "facesSHA256": "ac397c8bf77a5fcd504e08d23f4e3acd3717847688c00485cf32d59ae0027f7a",
+      "transferSHA256": "9050f7a1061cdf8d288f289afb8eb926618cee4fdd6d7bbf55db4edce2d9f956"
+    },
+    {
+      "kind": "rush",
+      "east": true,
+      "vertices": 32919,
+      "triangles": 60416,
+      "pointsSHA256": "97dab30ea06c3b5adc0463a6974b17236b0a39bba5606e05d8e73f1260b82f06",
+      "facesSHA256": "d123e5c751664002cd60164690ec127cc465f511340c9da5457cd1f27673d5ed",
+      "transferSHA256": "dfa23b6c50157b6dc7c46160ad12760cee2f3b1585eef988cffb6399d58e6cfe"
+    }
+  ],
+  "sha256": "158051479d13f9f279c7c1f2e69edb7251e8eddaa4dfcf25737add3ded608272"
+}

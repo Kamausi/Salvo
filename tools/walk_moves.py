@@ -44,6 +44,24 @@ def moves(route="original"):
             ('4', ((3, 20, 'a'), (22, 84, 'w')),
              ((0, 0, 0), (33, 3, 6), (62, 9, 16), (95, 18, 39))),
         )
+    elif route == 'deliveries':
+        shots = (
+            # Tree bed. Pass the sunlit sage, then follow the rim of the basin.
+            ('0', ((3, 16, 'w'), (33, 47, 'd'), (59, 80, 'w')),
+             ((0, 0, 0), (23, 7, -9), (55, 18, -8), (95, 37, -20))),
+            # Fruit market. Follow the paper into the crate, then turn back to the counter.
+            ('K', ((5, 20, 'w'), (43, 50, 'd')),
+             ((0, 0, -8), (24, 0, 30), (38, -4, 32), (55, -55, 28), (95, -151, -31))),
+            # Bread trough. Move to the short end to pick up the folds.
+            ('L', ((5, 21, 'w'), (46, 54, 'a')),
+             ((0, 0, -4), (24, -3, 30), (42, 0, 34), (59, 51, 31), (95, 119, -24))),
+            # Wine Street. From the door to the news clipping, then up to the weave.
+            ('J', ((4, 26, 'w'), (41, 45, 'a')),
+             ((0, 40, -10), (27, -20, 28), (40, -22, 32), (59, -19, 42), (95, -1, 27))),
+            # Far arcade. Step out towards the square and finish on the skyline.
+            ('9', ((3, 24, 'd'), (25, 79, 'w')),
+             ((0, 0, 0), (30, -6, 5), (65, -13, 9), (95, -23, -9))),
+        )
     elif route != 'original':
         raise ValueError('Unknown camera route')
     for visit, spans, marks in shots:

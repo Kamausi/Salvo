@@ -250,8 +250,8 @@ const vellaraFurnishings=(()=>{
       block((ax+bx)/2,(ay+by)/2,z,Math.hypot(bx-ax,by-ay),size,size,color,mat,Math.atan2(by-ay,bx-ax));
     }
     const choose=colors=>colors[rand()*colors.length|0];
-    function vessel(x,y,z,type,col){
-      return vellaraStock(add,x,y,z,type,col,rand);
+    function vessel(x,y,z,type,col,merchant){
+      return vellaraStock(add,x,y,z,type,col,rand,merchant);
     }
     function spool(x,y,z,col){
       vellaraBobbin(f,u+x,base+y,z,col);
@@ -462,7 +462,7 @@ const vellaraFurnishings=(()=>{
 
     // V-grooved backboards, projecting shelf noses and brass key pegs.
     // Maximum depth is 15 cm, even on the short returns of the wine annex.
-    function shelves(width,mode,rows,bakeware=false){
+    function shelves(width,mode,rows,bakeware=false,finishedTop=false,merchant=null){
       if(mode==="bread")return coolingShelf(width);
       const cell=shelfHeight[mode];
       const h=cell*rows+.069,edge=width/2-.023;
@@ -481,7 +481,7 @@ const vellaraFurnishings=(()=>{
       for(let j=0;j<=rows;j++){
         const y=.024+j*cell;
         if(glass&&j<rows)block(0,y-.00075,.085,width,.0325,.131,"#ebc295");
-        else block(0,y,.085,width,j===rows?.046:.034,.131,"#ebc295");
+        else if(j!==rows||!finishedTop)block(0,y,.085,width,j===rows?.046:.034,.131,"#ebc295");
         block(0,y-.013,.143,width,.012,.014,"#bb8751","plain");
         if(j===rows)break;
         const low=y+.017;
@@ -497,7 +497,7 @@ const vellaraFurnishings=(()=>{
           const x=(i-(n-1)/2)*(width-.102)/n,z=.091+rand()*.006;
           if(mode==="thread")spool(x,low,z,bobbins[(i+j*2)%bobbins.length]);
           else {
-            const h=vessel(x,low,z,mode,i%4?shade:choose(["#a55227",ink,"#7b3926"]));
+            const h=vessel(x,low,z,mode,i%4?shade:choose(["#a55227",ink,"#7b3926"]),merchant);
             if(h)items.push({x,z,h});
           }
         }
@@ -1512,7 +1512,7 @@ const vellaraFurnishings=(()=>{
     }
   }
 
-  return function vellaraFurnishings(room,S,layout,tables,items){
+  return function vellaraFurnishings(room,S,layout,tables,items,onShelf,merchant=null){
     if(MAPID!==0||!layout)return;
     stock??=kit();
     const trade=VELLARA_PRINTS.findIndex(([key])=>room.name.includes(key));
@@ -1564,10 +1564,13 @@ const vellaraFurnishings=(()=>{
           shelves.push({f,u,w:width});
           const bakeware=work==="bakery"&&room.id===11&&!level&&accent&&f.id==="+z"&&
             width>=1.01&&bottom+step*n+.72<=height;
-          fittings(f,u,floor+bottom,rand).shelves(width,mode,n,bakeware);
+          const wine=work==="wine";
+          const finishedTop=!level&&accent&&width===1.024&&
+            onShelf?.(room.id,f,u,floor+bottom+step*n+(wine?.124:.047));
+          fittings(f,u,floor+bottom,rand).shelves(width,mode,n,bakeware,finishedTop&&!wine,level?null:merchant);
           if(above&&!tables?.has(p)&&!level&&(work==="market"||work==="bakery"||work==="water"))
             vellaraBench.underShelf(f,u,width,bottom,p,work);
-          if(work==="wine")vellaraCellar.casework(f,u,floor+bottom,width,mode,step,n);
+          if(wine)vellaraCellar.casework(f,u,floor+bottom,width,mode,step,n,finishedTop,merchant);
         });
       }
       place(primary,false);

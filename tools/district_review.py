@@ -35,7 +35,10 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from visual_review import DOCS, KEYS, PIER, ROOT, digest, encode
+if __package__:
+    from .visual_review import DOCS, KEYS, PIER, ROOT, digest, encode
+else:
+    from visual_review import DOCS, KEYS, PIER, ROOT, digest, encode
 
 
 # Match by shot, never by position in the gallery. Compare the treatment
@@ -73,7 +76,7 @@ VELLARA_PAIRS = {
 }
 
 
-def add_pier(run):
+def add_pier(run, pairs=VELLARA_PAIRS, save=None):
     # Only the standing camera stops in the published walk qualify. This
     # excludes archival renders, before images and the match with HUD.
     plan = (PIER/'docs/walk.js').read_text(encoding='utf-8')
@@ -81,7 +84,7 @@ def add_pier(run):
     names = {v['id']: v['title'] for v in views}
     stills = {}
     for frame in run['frames']:
-        pair = VELLARA_PAIRS.get(frame['label'])
+        pair = pairs.get(frame['label'])
         if not pair or pair[0] not in names:
             raise ValueError('Missing Pier 07 comparison for '+frame['label'])
         key, cue = pair
@@ -96,8 +99,9 @@ def add_pier(run):
             raise ValueError('Invalid Pier 07 still '+path.name)
         # Embed each original JPEG once. Its SHA-256 also identifies the
         # exact file viewed offline, without a second lossy conversion.
+        src = save(path, raw) if save else 'data:image/jpeg;base64,'+b64encode(raw).decode('ascii')
         stills[key] = dict(title=names[key], path=path.relative_to(ROOT).as_posix(),
-                           sha256=digest(raw), src='data:image/jpeg;base64,'+b64encode(raw).decode('ascii'))
+                           sha256=digest(raw), src=src)
     run['pier'] = stills
 
 
@@ -471,11 +475,14 @@ document.title='SALVO · '+locationLabel+' · Environment review';
 get('#place').textContent=locationLabel;
 get('#build').textContent='Build '+run.build.slice(0,12)+' · Tier '+run.tier+' · HUD hidden';
 get('#build').title='SHA-256 '+run.build;
-get('#hashes').textContent=['Build   '+run.build,'Board   '+run.boardHash,
-  ...(run.detailBoardHash?['Detail  '+run.detailBoardHash]:[]),
-  ...(run.roomBoardHash?['Room    '+run.roomBoardHash]:[]),
-  ...(run.courtBoardHash?['Court   '+run.courtBoardHash]:[]),
-  ...(run.rainBoardHash?['Rain    '+run.rainBoardHash]:[]),
+const titles=run.boardTitles||{};
+const boardRows=key=>key==='board'?(run.boardRows||3):2;
+for(const button of refs){
+  if(titles[button.dataset.ref])button.textContent=titles[button.dataset.ref];
+}
+const boardNames={board:'Board',detailBoard:'Detail',roomBoard:'Room',courtBoard:'Court',rainBoard:'Rain',...titles};
+get('#hashes').textContent=['Build   '+run.build,
+  ...Object.keys(boardNames).filter(k=>run[k+'Hash']).map(k=>boardNames[k].padEnd(8)+' '+run[k+'Hash']),
   ...frames.map(v=>v.path+'   '+v.sha256),
   ...(run.pier?['','Pier 07 · WebGL stills · 1.65 m eye · HUD and actors hidden',
     'Captured with modes/pier-07/tools/stills.py from the documented walk',
@@ -484,7 +491,7 @@ pair.classList.toggle('has-details',!!run.detailBoard||!!run.roomBoard||!!run.co
 pair.classList.toggle('has-pier',!!run.pier);
 get('#pierHint').hidden=get('#pier').hidden=!run.pier;
 sheet.onload=()=>{
-  const rows=sheet.dataset.board==='board'?3:2;
+  const rows=boardRows(sheet.dataset.board);
   const ratio=sheet.naturalWidth*rows/(sheet.naturalHeight*2);
   crop.style.width=Math.min(100,ratio*900/16)+'%';
   crop.style.height=Math.min(100,1600/(9*ratio))+'%';
@@ -510,7 +517,8 @@ function layout(mode){
 const fields={rainBoard:'rainCell',courtBoard:'courtCell',roomBoard:'roomCell',detailBoard:'detail',board:'cell'};
 const cues={
   rainBoard:'Compare mist layers, wet cobbles and roof separation',
-  courtBoard:'Compare greenery, shaded thresholds and the route to the cart'
+  courtBoard:'Compare greenery, shaded thresholds and the route to the cart',
+  ...run.cues
 };
 function target(v){
   return Object.keys(fields).find(key=>v[fields[key]]);
@@ -539,13 +547,13 @@ function reference(key){
     }
     return;
   }
-  const detail=key!=='board', rows=detail?2:3;
+  const rows=boardRows(key);
   const cell=v[fields[key]]-1;
   get('#cell').textContent=(target(v)==='board'?'Board ':'')+number(cell+1)+' / '+number(rows*2);
   sheet.style.height=rows*100+'%';
   sheet.style.left=-(cell%2)*100+'%';
   sheet.style.top=-Math.floor(cell/2)*100+'%';
-  sheet.alt=v.label+' · '+({rainBoard:'rain',courtBoard:'courtyard',board:'study'}[key]||'detail')+' target';
+  sheet.alt=v.label+' · '+(titles[key]||{rainBoard:'rain',courtBoard:'courtyard',board:'study'}[key]||'detail')+' target';
   if(sheet.dataset.board!==key){
     sheet.dataset.board=key;
     sheet.src=run[key];

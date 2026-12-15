@@ -8,6 +8,10 @@ on:
       - tools/old-town-walk.*
       - tools/build_old_town_walk.py
       - tools/test_walk_browser.py
+      - tools/test_walk_exposure.py
+      - tools/glsl_review.py
+      - tools/review_programs.js
+      - src/environment/exposure.glsl
       - tools/test_shutter_shadow.py
       - src/environment/shutter-shadow.glsl
       - docs/visual-targets/vellara-views.json
@@ -61,7 +65,9 @@ jobs:
         run: python3 tools/test_shutter_shadow.py
       - name: Check filtered texture seams against continuous artwork
         run: xvfb-run -a python3 tools/test_vellara_filter.py
-      - name: Walk all fourteen stops in WebGL 2
+      - name: Verify metering and relink the exposure programs
+        run: xvfb-run -a python3 tools/test_walk_exposure.py --shader-review frames/exposure
+      - name: Walk all seventeen stops in WebGL 2
         env:
           WIDTH: ${{ inputs.width || '1920' }}
         run: |

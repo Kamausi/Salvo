@@ -1,0 +1,179 @@
+{
+  "source": {
+    "collection": "https://crockery.kogus.dev/collection.json",
+    "page": "https://crockery.kogus.dev/",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "scope": "Vessel geometry and textures, as stated in the viewer guide and GLB asset.extras."
+  },
+  "units": "metres",
+  "up": "+Y",
+  "ground": 0,
+  "cooker": "node tools/studio/kogus.cjs --bake GLB_DIRECTORY THREE_EXAMPLES_LIBS [OUTPUT]",
+  "meshopt": {
+    "package": "three@0.187.0/examples/jsm/libs",
+    "sha256": {
+      "decoder": "d428e73a000057c6c94bfcedc3412d0c2dc14ca8800e88553aab05113ad2bf19",
+      "simplifier": "614402ffac05c8a40711f0d9a5d9a904dadc3ee2e7ed56d4568751dbd7fc8c35"
+    }
+  },
+  "material": {
+    "baseColorFactor": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "roughnessFactor": 1,
+    "metallicFactor": 1,
+    "occlusionStrength": 1,
+    "normalScale": 1,
+    "doubleSided": false,
+    "uv": "TEXCOORD_0",
+    "flipY": false,
+    "wrapS": "Repeat",
+    "wrapT": "ClampToEdge",
+    "derivativeNormalScale": [
+      1,
+      -1
+    ]
+  },
+  "models": [
+    {
+      "id": "jug",
+      "original": {
+        "url": "https://crockery.kogus.dev/ceramic-26-terracotta-jug-cc0.glb?v=5c0057111bfd3457",
+        "sha256": "5c0057111bfd345737dae5f25d4615d028715fa252720e2247eda5dfcc0197e8"
+      },
+      "mesh": {
+        "file": "jug.bin",
+        "bytes": 220624,
+        "sha256": "0894f39c5cbd0bab82b642690ddf75512919c0990ac019b309c381b23992909d",
+        "vertices": 8162,
+        "triangles": 15000,
+        "min": [
+          -0.06763184815645218,
+          0,
+          -0.06747161597013474
+        ],
+        "max": [
+          0.09874435514211655,
+          0.18514998257160187,
+          0.0673849880695343
+        ],
+        "error": 0.0016193259507417679,
+        "sourceVertices": 18646,
+        "sourceTriangles": 35806
+      },
+      "textures": [
+        {
+          "name": "color",
+          "suffix": "diff",
+          "size": 1024,
+          "colorSpace": "sRGB",
+          "channels": "RGB base colour",
+          "filter": "original",
+          "file": "jug_diff.webp",
+          "bytes": 199918,
+          "sha256": "a3c01830b5fcaa4975e06a27e5bd2776b2fb3fd42a443d5345b5b136b22ab71c",
+          "sourceSHA256": "a3c01830b5fcaa4975e06a27e5bd2776b2fb3fd42a443d5345b5b136b22ab71c",
+          "sourceSize": 1024
+        },
+        {
+          "name": "normal",
+          "suffix": "nor_gl",
+          "size": 512,
+          "colorSpace": "data",
+          "channels": "XYZ tangent normal",
+          "filter": "unit vector mean",
+          "file": "jug_nor_gl.webp",
+          "bytes": 156500,
+          "sha256": "5f3a453d60c883ef6e86475687c251e547025801fb6e5159a830727ee113c08f",
+          "sourceSHA256": "4400d95e3da675d441f0a1415902d629a88e6ce5fd64749ceebafafea5a7f351",
+          "sourceSize": 1024
+        },
+        {
+          "name": "orm",
+          "suffix": "arm",
+          "size": 512,
+          "colorSpace": "data",
+          "channels": "R occlusion, G roughness, B metallic",
+          "filter": "linear mean",
+          "file": "jug_arm.webp",
+          "bytes": 151888,
+          "sha256": "6b75bc2b75625a5f94d7996ed5d48f9c35bf68920fa73ec93bc9ee43ec31aec7",
+          "sourceSHA256": "1c70f2ff89685f04ef955ec8f1104d60a4f83af12c7e0f3e4707bb53da55582a",
+          "sourceSize": 1024
+        }
+      ]
+    },
+    {
+      "id": "bowl",
+      "original": {
+        "url": "https://crockery.kogus.dev/ceramic-18-ochre-bowl-cc0.glb?v=76c6696ebaf04783",
+        "sha256": "76c6696ebaf04783e52ec2a7d527512132f686a54f3dafa25fbc6ede366eea25"
+      },
+      "mesh": {
+        "file": "bowl.bin",
+        "bytes": 160144,
+        "sha256": "1bd242cddba652ac0a0a2091b92c632de9ceac61ebbd062dd6509237f28a3a74",
+        "vertices": 5882,
+        "triangles": 11000,
+        "min": [
+          -0.06106843799352646,
+          0,
+          -0.0635448694229126
+        ],
+        "max": [
+          0.06295593827962875,
+          0.04938274621963501,
+          0.06317655742168427
+        ],
+        "error": 0.0015820935368537903,
+        "sourceVertices": 14562,
+        "sourceTriangles": 28214
+      },
+      "textures": [
+        {
+          "name": "color",
+          "suffix": "diff",
+          "size": 1024,
+          "colorSpace": "sRGB",
+          "channels": "RGB base colour",
+          "filter": "original",
+          "file": "bowl_diff.webp",
+          "bytes": 211248,
+          "sha256": "c0273025a139d0aec37bd4358008ba6c9b495addded6028c459a7f820d311075",
+          "sourceSHA256": "c0273025a139d0aec37bd4358008ba6c9b495addded6028c459a7f820d311075",
+          "sourceSize": 1024
+        },
+        {
+          "name": "normal",
+          "suffix": "nor_gl",
+          "size": 512,
+          "colorSpace": "data",
+          "channels": "XYZ tangent normal",
+          "filter": "unit vector mean",
+          "file": "bowl_nor_gl.webp",
+          "bytes": 206720,
+          "sha256": "17d68f84b11c7660f11809eafd407ab32b9a29ccd90143370f3c6e7188a2e75b",
+          "sourceSHA256": "2f1ab2417e61a8dc935b9ef500adfb3415b654f4b75f688a9284a2f82958c65f",
+          "sourceSize": 1024
+        },
+        {
+          "name": "orm",
+          "suffix": "arm",
+          "size": 512,
+          "colorSpace": "data",
+          "channels": "R occlusion, G roughness, B metallic",
+          "filter": "linear mean",
+          "file": "bowl_arm.webp",
+          "bytes": 150442,
+          "sha256": "93ea02fab52fef6fe3679928157ca64cfec6545cc5958bbc0b298dedc65abf3a",
+          "sourceSHA256": "b5a30907a31d6c935302282ba759eada33594b5d8ed2729fc6041ce196808fc0",
+          "sourceSize": 1024
+        }
+      ]
+    }
+  ]
+}

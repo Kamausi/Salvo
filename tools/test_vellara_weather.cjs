@@ -14,7 +14,7 @@ function part(start,end){
 const sun=part('const THEMES =','sunCol:').match(/sun:\s*(\[[^\]]+\])/)[1];
 const session=new Function('THREE','X',[
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
-  ...['floorplan','owners','room-finish','vellara-furnishings','vellara-light']
+  ...['floorplan','owners','room-finish','vellara-furnishings','vellara-light','vellara-receivers']
     .map(n=>read('environment/'+n+'.js')),
   `const SUN=new THREE.Vector3(...${sun}).normalize(),MAPID=0,LAMPS=[];
    const MAT={entryTiles:new THREE.MeshStandardMaterial({vertexColors:true})};

@@ -5,11 +5,24 @@
   const w=128,h=64,n=112,vec=(...a)=>new THREE.Vector3(...a);
   if(MAPID!==0||WEATHER||!renderer.extensions.has("EXT_color_buffer_float"))
     throw Error("Capture the sunny Vellara shop on a floating-point WebGL 2 renderer");
-  const ledger=site==="bookseller",west=site==="tanners-west";
-  const tailor=west||site==="tanners-east";
-  const room=floorplan.rooms.get(tailor?(west?22:23):ledger?15:12);
+  // The street pair follows the bench, the others sit just above the
+  // outward face of their crates. Aim out of the local shadow of a tread.
+  const delivery=vellaraFlaskCaptures[site];
+  const rooms={"well-street":12,bookseller:15,"tanners-west":22,"tanners-east":23};
+  const room=floorplan.rooms.get(delivery?.[0]??rooms[site]);
+  if(!room)throw Error("Missing shop for reflection capture "+site);
+  const ledger=site==="bookseller",tailor=site.startsWith("tanners-");
+  const eye=vec();
   const cabinet=room.parts.find(p=>p.role==="cabinet"&&p.y0===room.box.y0);
-  const eye=vec((cabinet.x0+cabinet.x1)/2,cabinet.h+.485,(cabinet.z0+cabinet.z1)/2);
+  if(delivery){
+    eye.set(delivery[1],room.box.y0+delivery[2],delivery[3]);
+    const b=room.box,t=room.thickness;
+    if(eye.x<=b.x0+t||eye.x>=b.x1-t||eye.z<=b.z0+t||eye.z>=b.z1-t||
+       room.parts.some(p=>eye.x>=p.x0&&eye.x<=p.x1&&eye.z>=p.z0&&eye.z<=p.z1&&eye.y>=p.y0&&eye.y<=p.h))
+      throw Error(site+" probe outside the room or inside a solid");
+  }else{
+    eye.set((cabinet.x0+cabinet.x1)/2,cabinet.h+.485,(cabinet.z0+cabinet.z1)/2);
+  }
   // Centre this capture inside the shade, beside the light. Hide the
   // diffuser too, or its white liner would fill the lower hemisphere.
   if(ledger){
@@ -27,7 +40,8 @@
     const [x,z]=fpoint(f,-.072,.364);
     eye.set(x,cabinet.h+.292,z);
   }
-  const exclude=tailor?[MAT.vellaraEnamelWest,MAT.vellaraEnamelEast,MAT.vellaraPolishEast,MAT.vellaraPolishWest]:
+  const exclude=delivery?Object.keys(MAT).filter(k=>k.startsWith("vellaraFlask")).map(k=>MAT[k]):
+    tailor?[MAT.vellaraEnamelWest,MAT.vellaraEnamelEast,MAT.vellaraPolishEast,MAT.vellaraPolishWest]:
     ledger?[MAT.vellaraLedgerBrass,MAT.vellaraLedgerShade,MAT.vellaraLedgerOpal,MAT.vellaraInk]
     :[MAT.balance_weight,MAT.balance_pan,MAT.ewerBrass,MAT.vellaraEwer,MAT.vellaraFonte,MAT.vellaraDrinkingCup];
   const hidden=[];

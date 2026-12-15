@@ -18,6 +18,8 @@ function section(src,a,b){
 }
 const part=(a,b)=>section(game,a,b);
 const verge=env('verge').replace('@@SALVO_ASSET:assets/props/vellara/plants.bin@@',binary.toString('base64'));
+const fronds=env('vellara-fronds').replace('@@SALVO_ASSET:assets/props/vellara/rootcause/fronds.bin@@',
+  read('assets/props/vellara/rootcause/fronds.bin').toString('base64'));
 let loads=0;
 const ctx={THREE,window:{},vellaraSurfaces:{bind(){}},renderer:{capabilities:{isWebGL2:true}},GRASS_T:{value:0},
   SHARED_MATS:new Set(),MAT:{},LAMPS:[],atob(s){loads++;return atob(s);}};
@@ -34,8 +36,8 @@ for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','
   ctx[name]=null;
 
 const api=vm.runInNewContext([
-  env('floorplan'),env('owners'),env('shelter'),env('props'),env('vellara-bench'),verge,
-  env('vellara-fern'),env('vellara-citrus'),
+  env('floorplan'),env('owners'),env('shelter'),env('props'),env('vellara-bench'),env('vellara-herbarium'),verge,
+  env('vellara-fern'),env('vellara-citrus'),fronds,
   env('vellara-graffiti'),env('vellara-limewash'),env('vellara-mount-light'),env('vellara-paste'),
   section(env('vellara-keepsakes'),'function vellaraBacking','function vellaraPrintBatch'),
   part('const COLC =','const SUN ='),
@@ -57,7 +59,7 @@ const api=vm.runInNewContext([
      if(key==="vellaraStone"&&CUR_BID)insets.push({x,y,z,o,id:CUR_BID,g});
      if(key==="saucerShade")return submit(key,g,x,y,z,tone,o);
      if(key!=="townHerb")return;
-     const name=[...propSources].find(([,source])=>source===g)?.[0].slice(6)||"gate";
+     const name=[...propSources].find(([,source])=>source===g)?.[0].replace(/^verge_/,"")||"gate";
      rows.push({name,x,y,z,tone,scale:o.sx,angle:o.ry,id:CUR_BID,base:BK[key].count,g});
      submit(key,g,x,y,z,tone,o);
    };
@@ -91,7 +93,7 @@ function run(map,wet=0,version){
   assert.equal(x.sim_checksum(),result.state,'Plant dressing changed native simulation');
   assert.equal(result.boxes.length,x.sim_box_count());
   assert.equal(result.sources,0,'Source geometry retained after batching');
-  assert.equal(loads-before,map===0?1:0,'Unexpected plant asset loads for map '+map);
+  assert.equal(loads-before,map===0?2:0,'Unexpected plant asset loads for map '+map);
   assert.equal(result.worldGroup.children.length,map===0?2:0);
   if(map===0){
     const shade=result.worldGroup.children.find(m=>m.material===ctx.MAT.saucerShade);
@@ -175,7 +177,8 @@ function checkLayout({herbs,rows,pots,insets,floorplan,boxes},expectedHerbs){
   assert.equal(pots.length,12);
   assert.equal(insets.length,1);
   assert.equal(new Set(pots.map(p=>p.id)).size,8);
-  assert.equal(rows.length-shrubs.length,expectedHerbs);
+  assert.equal(rows.length-shrubs.length,expectedHerbs+8);
+  const genera=new Map();
   const g=herbs.geometry;
   const {position,normal,uv,bid,color}=g.attributes;
   assert.equal(rooms.length,22);
@@ -191,6 +194,23 @@ function checkLayout({herbs,rows,pots,insets,floorplan,boxes},expectedHerbs){
   for(const row of rows){
     const {base,name,id}=row,m=models.find(m=>m.name===name);
     const msg=name+' at '+row.x+', '+row.z;
+    if(name.startsWith('rootcause_')){
+      const fern=name.includes('fern'),reach=(fern?.35:.31)*row.scale;
+      const bed=beds.find(b=>Math.abs(row.x-b.cx)<.517&&Math.abs(row.z-b.cz)<.517);
+      assert(bed&&id===0&&base===vertices,msg+' bad planting');
+      near(row.y,bed.h+.039,msg+' off the loam');
+      assert(Math.abs(row.x-bed.cx)+reach<.65&&Math.abs(row.z-bed.cz)+reach<.65,msg+' past the lip');
+      const k=bed.i+(fern?'fern':'tuft');
+      assert(!genera.has(k),msg+' duplicate in a planter');
+      genera.set(k,row.g);
+      for(let i=0;i<row.g.attributes.position.count;i++){
+        const j=vertices+i;
+        near(uv.getY(j),row.g.userData.bladeWeight[i]*row.scale,msg+' wind');
+        near(bid.getX(j),0,msg+' unexpectedly attached to a wall');
+      }
+      vertices+=row.g.attributes.position.count;indices+=row.g.index.count;
+      continue;
+    }
     if(name==='gate'){
       const group=pots.filter(p=>p.id===id),pot=group.find(p=>p.o.sy>.5);
       const wall=walls.get(id);
@@ -250,18 +270,22 @@ function checkLayout({herbs,rows,pots,insets,floorplan,boxes},expectedHerbs){
     }
     assert.ok(m,msg);
     assert.equal(base,vertices,msg);
+    // The sage crown is retessellated before batching. The independent
+    // herbarium test checks it against the source stalks and flowers.
+    const crown=name==='sage';
+    const count=crown?9824:m.vertices,length=crown?37512:m.indices;
     if(!sources.has(name)){
       sources.set(name,row.g);
-      assert.equal(row.g.index.count,m.indices,msg);
-      assert.equal(row.g.attributes.position.count,m.vertices,msg);
+      assert.equal(row.g.index.count,length,msg);
+      assert.equal(row.g.attributes.position.count,count,msg);
       row.g.computeBoundingBox();
       const {min,max}=row.g.boundingBox;
-      [...min.toArray(),...max.toArray()].forEach((v,k)=>near(v,m.bounds[k],msg+' bounds'));
+      [...min.toArray(),...max.toArray()].forEach((v,k)=>crown?assert(Math.abs(v-m.bounds[k])<.001,msg+' crown'):near(v,m.bounds[k],msg+' bounds'));
     }
     assert.equal(row.g,sources.get(name),'Repeated decode of '+name);
-    for(let i=0;i<m.indices;i++){
-      const local=binary.readUInt16LE(m.offset+32+16*m.vertices+2*i);
-      assert.ok(local<m.vertices&&g.index.getX(indices+i)===base+local,msg);
+    for(let i=0;i<length;i++){
+      const local=crown?row.g.index.getX(i):binary.readUInt16LE(m.offset+32+16*m.vertices+2*i);
+      assert.ok(local<count&&g.index.getX(indices+i)===base+local,msg);
     }
     // Independent expected colours from the linear RGB+transmission trailer.
     const tail=m.offset+m.bytes-4*m.vertices;
@@ -269,12 +293,12 @@ function checkLayout({herbs,rows,pots,insets,floorplan,boxes},expectedHerbs){
     const local=row.g.attributes.position;
     const bounds=new THREE.Box3(),point=new THREE.Vector3();
     let maxSway=0,minSway=Infinity;
-    for(let i=0;i<m.vertices;i++){
-      const j=base+i,light=binary[tail+4*i+3]/255;
+    for(let i=0;i<count;i++){
+      const j=base+i,light=crown?row.g.attributes.uv.getX(i):binary[tail+4*i+3]/255;
       const t=Math.max(0,Math.min(1,local.getY(i)/m.bounds[4]));
       const shade=.44+.6*Math.sqrt(t);
       for(let c=0;c<3;c++)
-        near(color.array[3*j+c],tone[c]*shade*binary[tail+4*i+c]/255,msg);
+        near(color.array[3*j+c],tone[c]*(crown?row.g.userData.roomRadiance[3*i+c]:shade*binary[tail+4*i+c]/255),msg);
       near(uv.getX(j),light,msg);
       const sway=uv.getY(j);
       assert.ok(sway>=0&&sway<=.022*light+1e-7,msg);
@@ -311,9 +335,11 @@ function checkLayout({herbs,rows,pots,insets,floorplan,boxes},expectedHerbs){
       assert.ok(out>root&&out<.26,msg+' projects into a lane');
       maxOut=Math.max(maxOut,out);
     }
-    vertices+=m.vertices;indices+=m.indices;
+    vertices+=count;indices+=length;
   }
   assert.equal(g.index.count,indices);
+  assert.equal(genera.size,8);
+  assert.equal(new Set(genera.values()).size,6);
   for(const attr of [position,normal,uv,bid,color])assert.equal(attr.count,vertices);
   assert.equal(faces.size,4);
   assert.equal(sources.size,models.length);

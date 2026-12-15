@@ -4,17 +4,17 @@
 
 **For a match**, open the top-level [index.html](../index.html) and choose **Multiplayer → Standard → Custom match → Vellara → Deploy locally**. Select rain in the weather options to see the wet streets. Use a new local match for [structural damage](environment-checks.md#structural-damage-in-old-town-and-ferro-yard).
 
-**For a close look**, use the separate body-camera walk below. It uses the same Classic district in clear weather. Use the ten number keys, **B**, **F**, **G** or **H** to jump between locations.
+**For a close look**, explore the same Classic district in clear weather with the separate body-camera walk. Choose from [17 starting points](#walk-old-town-with-a-body-camera) or follow [the morning deliveries](#morning-deliveries).
 
 ## Walk Old Town with a body camera
 
-Open **SALVO-Old-Town-Walk.html** from the [offline package](https://github.com/Kamausi/Salvo/actions/workflows/webpack.yml) or build it from the repository root. The file includes the scene, textures, lighting, sound and movement simulation. It runs in a WebGL 2 browser without a server or account.
+From the repository root, run the [standalone Walk builder](../tools/build_old_town_walk.py).
 
 ```sh
 python3 tools/build_old_town_walk.py --out dist/SALVO-Old-Town-Walk.html
 ```
 
-Use the `.zip` extension on the output path to package the same offline walk with its licenses and scan credits.
+Open **dist/SALVO-Old-Town-Walk.html** in a WebGL 2 browser. The file includes the scene, textures, lighting, sound and movement simulation. It runs without a server or account. Use the `.zip` extension on the output path to package the same offline walk with its licenses and scan credits.
 
 Start by the clock. Walk up to the gears, look down at the runner, then turn toward the tide ledger. The chart and the rooftops across the street are part of the same 3D scene. Exposure adapts as you turn. The separate walk keeps the match clock stopped and leaves your profile alone.
 
@@ -22,16 +22,16 @@ Start by the clock. Walk up to the gears, look down at the runner, then turn tow
 | --- | --- |
 | ![Sun on the roofs beside the gears](visual-targets/frames/vellara-walk-clock.webp) | ![View back to the weather ledger](visual-targets/frames/vellara-walk-charts.webp) |
 
-Use **WASD** to walk, **Shift** to hurry, and the mouse, drag or arrow keys to look. **M** toggles the steady camera. **Esc** pauses. On touchscreens, drag on the left to move and the right to look.
+Use **WASD** to walk, **Shift** to hurry and the mouse, drag or arrow keys to look. **Esc** pauses. Press **M** or select **Steady camera** to turn off head bob, roll and lens distortion. The walk starts in steady mode if your device requests reduced motion.
 
-Walk from any starting point or switch locations from the pause menu. Upper-floor shortcuts follow the actual stair routes.
+Use the number row or letter keys while walking. You can also choose a place before you enter or while paused. On touchscreens, drag on the left to walk and on the right to look. Tap pause at the top right, choose a place and tap **Resume walk**. Upper-floor shortcuts follow the actual stair routes.
 
 | Place | Keys |
 | --- | --- |
-| Bell tower | **1** Stairs · **2** Bell board · **3** Tide chart · **6** Clock |
-| Fountain Square | **4** Fountain · **9** Opposite arcade · **0** Stone tree bed |
-| West Gate | **G** Street facing the gable |
-| Homes and shops | **5** Bedroom · **7** Tailor · **8** Fruit counter · **B** Bookshop · **F** La Fonte · **H** East Bakers’ Row |
+| Bell tower | **1** Stairs · **2** Bell board · **3** Tide chart · **6** Clock room |
+| Streets and square | **4** Square · **9** Far arcade · **0** Tree bed · **G** West Gate |
+| Homes and shops | **5** Bedroom · **7** Tailor · **8** Market · **B** Bookshop · **F** La Fonte · **H** East Bakers’ Row |
+| Deliveries | **J** Wine Street · **K** Fruit crates · **L** Bread trough |
 
 Press **H** to face the staircase and cooling rack in East Bakers’ Row. Hold **W** for about three seconds. Turn right and look slightly down to see the loaves on the folded linen.
 
@@ -44,6 +44,22 @@ Look beneath the flags from both sides of [Fountain Square](visual-targets/READM
 | ![Fountain and clock tower](visual-targets/frames/vellara-walk-piazza.webp) | ![Facing back across the fountain](visual-targets/frames/vellara-walk-arcade.webp) | ![Stone and flowers under the canopy](visual-targets/frames/vellara-walk-tree-bed.webp) |
 
 [How the lighting works and how to repeat the captures](visual-targets/README.md#old-town-body-camera) · [Record a five-cut walk](old-town-capture.md)
+
+## Morning deliveries
+
+Follow **0 → K → L → J → 9** for a short tour from the square through the shops and back. Stop at each mark and turn around before moving on.
+
+| Stop | What to look for |
+| --- | --- |
+| **0** Tree bed | Circle the trunk to see the fern in the shade and the tuft of grass on the sunny side. In clear weather, watch the sage at two opposite tree beds for a [small white butterfly](../src/assets/props/vellara/anima/white.json). Its feet move with the flower as the stem bends. |
+| **K** Fruit crates | Look down between the pears. A copy of *La Voce di Vellara* lines the crate. Follow the print through the oak slats and over the lip, then turn back to the market counter. Compare the pictures with the [two archive photographs](../art/vellara/press/README.md) on the benches at Wine Street. |
+| **L** Bread trough | Step to the short end of the trough. Three scored loaves rest on a cloth. A second towel spills over the edge. Compare the view with the cooling rack at **H**. |
+| **J** Wine Street | Look under the bench for the bottle carrier. Above it, trace the willow wrapped around the large glass flask. Sidestep to see the window reflection move across the glass. |
+| **9** Far arcade | Step out of the shade and lift your gaze from the paving to the low banks of cloud above the roofs. Watch the exposure settle as the sky fills the frame. |
+
+To record this 20-second route, [build the current walk](old-town-capture.md#choose-a-build) with all three delivery shortcuts. Set `film="$work/deliveries"` and add `--route deliveries` to every [capture command](old-town-capture.md#capture-and-inspect) that calls `film_old_town.py`, including resumes and `--join-only`. The [input script](../tools/walk_moves.py) spends four seconds at each stop. Follow the same [audio steps](old-town-capture.md#reproduce-the-synthetic-mix) with this folder.
+
+## Camera reviews
 
 The [Old Town camera review](https://github.com/Kamausi/Salvo/actions/workflows/old-town-walk.yml) checks the walk in Chromium on software graphics. Download **Old-Town-camera** from a successful run for the PNGs and `walk.json` with camera poses and file hashes. Changes on `main` covered by the [workflow triggers](../.github/workflows/old-town-walk.yml) start a 1080p run. Manual reviews also support 720p and 4K. Use these frames to judge composition and compare surfaces. Measure frame rate on the target hardware.
 
@@ -85,7 +101,11 @@ Press **H** for [East Bakers’ Row](old-town-bakery.md). Look for a row of spli
 
 [Inspect the folded doors and sunlit threshold](old-town-joinery.md) from the square, the side street and the counter. The three panel widths follow the original openings.
 
-[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 160 shared surface textures between clear skies and rain, plus the wet footprint mask.
+On the wine bench, look for a red tower on the 1936 vintage and green sails on the 1938. Compare the bottles on Wine Street with those on Market Street and Well Street. The glass picks up a different window and room in each of the six houses. Move around a bottle to see the light change along its thick heel and neck.
+
+On Wine Street, Well Street and Bakers’ Row, look for the [terracotta jugs and ochre bowls from Kogus](../src/assets/props/vellara/kogus/kogus.json). Six oak shelves carry the pottery. Each shelf has its own baked shadows under the vessels. In a local match, the crockery follows its shelf when the wall gives way. The crates and benches stand on the ground and stay in place if the stairs fall.
+
+[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. On High, the [material check](../tools/pier_materials.py) compares 173 shared surface textures between clear skies and rain, plus the wet footprint mask.
 
 | Well Street scales | Upstairs key cabinet |
 | --- | --- |
@@ -93,7 +113,7 @@ Press **H** for [East Bakers’ Row](old-town-bakery.md). Look for a row of spli
 
 Both images are 3840 × 2160 captures from the browser. Open either image to inspect it at full size.
 
-Press **1** to start at the foot of the bell tower. Look at the joints along the right wall as you turn the corner. Press **5** for the West Arcade bedroom. Follow the weave of the runner up to the bed and look back toward the window.
+Press **1** to start at the foot of the bell tower. Look down at your boots as your stride shortens on the steps. Follow the joints along the right wall as you turn the corner. Press **5** for the West Arcade bedroom. Follow the weave of the runner up to the bed and look back toward the window.
 
 | Tower stairs | West Arcade bedroom |
 | --- | --- |
@@ -192,6 +212,8 @@ At the gates, follow the runoff along the kerb. Inside, light from the door and 
 *Eight in-engine views from [the 12-stop walk](visual-targets/README.md#old-town-after-curfew). Compare the [courtyard art target](visual-targets/vellara-court.png) with the actual corners. Return to the west market after a collapse and look for [the broken tile edges and undersides](studio-stack.md#keeping-a-broken-roof-recognizable).*
 
 **Old Town in rain.** At East Gate, look between the shops at the farm roofs above the street. Follow the ridge behind the courtyard bell tower. Wind pushes short streaks across the lamps while low cloud breaks up the distant slopes. Low quality keeps the ridges and skips the distant orchards and farms.
+
+Follow the downpipes at both Wine Street houses, on East Well Street and at West Little Square. Look for [ferns and grasses](../src/assets/props/vellara/rootcause/fronds.json) beside the green mineral stains on the paving. In a rainy local match, water from four outlets splashes onto the cobbles. Watch the ripples bend the reflection around each splash. If the supporting wall falls, the flow stops and the plants remain.
 
 [![East Gate, West Gate, east courtyard and the rear tower lane in rain](visual-targets/frames/vellara-rain.webp)](visual-targets/frames/vellara-rain.webp)
 

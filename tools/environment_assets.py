@@ -91,18 +91,21 @@ def prop_texture(code, path, expected):
     return width, height, alpha, codec
 
 
-def bread(code, folder):
-    recipe = json.loads((folder / "crust.json").read_text())
+def surface_tile(code, folder, stem, source_hash, *, lossless_roughness=False):
+    """Match the square material cooker, including its OpenGL tangent-space convention."""
+    recipe = json.loads((folder / f"{stem}.json").read_text())
     settings = {
-        "crust.webp": {"colorSpace": "sRGB", "quality": 95},
-        "crust-nor.webp": {"colorSpace": "data", "quality": 100, "lossless": True,
-                           "channels": ["X", "Y (OpenGL)", "Z"]},
-        "crust-rough.webp": {"colorSpace": "data", "quality": 94, "channel": "G", "greyscale": True},
+        f"{stem}.webp": {"colorSpace": "sRGB", "quality": 95},
+        f"{stem}-nor.webp": {"colorSpace": "data", "quality": 100, "lossless": True,
+                             "channels": ["X", "Y (OpenGL)", "Z"]},
+        f"{stem}-rough.webp": {"colorSpace": "data", "quality": 94, "channel": "G", "greyscale": True},
     }
-    if (recipe["source"] != "crust.png" or recipe["sourceSize"] != 1254
-            or recipe["sourceSHA256"] != "8c40cfccd0279fcbe9494be2623de701efcf0d1fe391ea74651ba091453ef18f"
+    if lossless_roughness:
+        settings[f"{stem}-rough.webp"].update(quality=100, lossless=True)
+    if (recipe["source"] != f"{stem}.png" or recipe["sourceSize"] != 1254
+            or recipe["sourceSHA256"] != source_hash
             or recipe["size"] != 1024 or recipe["overlap"] != 128 or recipe["textures"].keys() != settings.keys()):
-        raise ValueError("Unexpected Old Town bread recipe")
+        raise ValueError(f"Unexpected Old Town {stem} recipe")
     for name, expected in settings.items():
         item = recipe["textures"][name]
         if any(item.get(key) != value for key, value in expected.items()):
@@ -113,7 +116,7 @@ def bread(code, folder):
 
 
 def household(code):
-    """Check original household atlases and the separately baked crust set."""
+    """Check original household atlases and the separately baked material sets."""
     folder = SRC / "assets/props/vellara"
     spec = json.loads((folder / "household.json").read_text())
     sizes = {"weave.webp": (2, 1, False), "travel.webp": (1, 2, False), "spall.webp": (2, 2, True)}
@@ -129,7 +132,17 @@ def household(code):
             raise ValueError(f"Insufficient or uneven atlas cells in {name}")
         if name == "weave.webp" and width != 2560:
             raise ValueError("Expected the two 1280 × 2560 woven runners")
-    bread(code, folder)
+    surface_tile(code, folder, "crust", "8c40cfccd0279fcbe9494be2623de701efcf0d1fe391ea74651ba091453ef18f")
+    # The oak master lives in this checkout, including in a staged offline rebuild.
+    oak = digest(ROOT / "art/vellara/oak.png")
+    if oak != "aed6012ca32ad4ccf271ddccddf5e71af10c066386879006182a0c5afb88906f":
+        raise ValueError("Changed oak source in art/vellara")
+    surface_tile(code, folder, "oak", oak, lossless_roughness=True)
+    labels = digest(ROOT / "art/vellara/labels.png")
+    plate = "850ea8a64e8d3e7a68c465d96d8011dec73592d47e24adf46ad0704626f9efe2"
+    if (labels != "da5d8f7bde7276de9d6d83e72021cba1f2fd3eb87dcba06bd72107519b646026"
+            or prop_texture(code, folder / "labels.webp", plate) != (1254, 1254, False, b'VP8 ')):
+        raise ValueError("Changed Vellara and La Riva bottle labels")
     paper = json.loads((folder / "modelli.json").read_text())
     if (paper['source'] != 'modelli.png' or paper['file'] != 'modelli.webp'
             or paper['sourceSHA256'] != 'bafc7b83b3b1b732f69992a2e21c4d7868fce818ff08669bcee7d5d5949db947'
@@ -139,7 +152,7 @@ def household(code):
             or paper['colorSpace'] != 'sRGB' or paper['quality'] != 94
             or prop_texture(code, folder / paper['file'], paper['sha256']) != (1536, 1536, False, b'VP8 ')):
         raise ValueError("Incorrect fashion plates or pattern chart on Tanners' Lane")
-    print(f"Verified {len(sizes) + 1} Old Town material atlases and the bread colour, normal and roughness maps")
+    print(f"Verified {len(sizes) + 2} Old Town material atlases and the bread and oak colour, normal and roughness maps")
 
 
 def check(cache=None, repack=False):

@@ -12,6 +12,7 @@ const sim=new WebAssembly.Module(read('assets/sim.wasm'));
 const build=vm.runInNewContext([
   read('environment/room-finish.js'),read('environment/stores.js').toString().split('function freightSurfaces')[0],
   read('environment/floorplan.js'),read('environment/owners.js'),read('environment/facades.js'),
+  read('environment/vellara-receivers.js'),
   read('environment/desert.js').toString().split('function oasisSurfaces')[0],
   read('environment/surfaces.js').toString().split('const surfaceTextures')[0],
   read('environment/vellara-keepsakes.js'),read('environment/vellara-graffiti.js'),

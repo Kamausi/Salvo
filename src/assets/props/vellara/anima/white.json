@@ -1,0 +1,166 @@
+{
+  "provenance": {
+    "species": "Pieris rapae",
+    "key": "small-white",
+    "repository": "https://github.com/maxliebscher/animaJS",
+    "revision": "374d16304317e495581cc9404f295bf056ac543b",
+    "url": "https://raw.githubusercontent.com/maxliebscher/animaJS/374d16304317e495581cc9404f295bf056ac543b/assets/insects-butterflies.glb",
+    "sha256": "0799202438337fbd190bb7f36392d498d0664ee614c666ebbd522f8979b1e550",
+    "license": "MIT",
+    "notice": "licenses/AnimaJS.txt",
+    "noticeSHA256": "1f9f5b286bacdc6659b609b4af4983afcff98b513f3ec628e03a54fda3daec19",
+    "tool": "three@0.187.0/examples/jsm/libs/meshopt_simplifier.module.js",
+    "toolSHA256": "614402ffac05c8a40711f0d9a5d9a904dadc3ee2e7ed56d4568751dbd7fc8c35",
+    "cook": "node tools/studio/anima.cjs --bake insects-butterflies.glb THREE_EXAMPLES_LIBS"
+  },
+  "format": {
+    "file": "white.bin",
+    "units": "metres",
+    "forward": "X",
+    "up": "Y",
+    "right": "Z",
+    "layout": "Five readPropGeometry records, each followed by linear RGB8 per vertex.",
+    "uv": "Normalized local X and absolute span from the hinge. No texture required.",
+    "hinge": "Positions are local to each pivot. A positive lift rotates by -side * angle about local X.",
+    "rest": "All five local quaternions at identity. Pivots and anchors in body coordinates."
+  },
+  "span": 0.046026933355712896,
+  "foot": -0.0029348,
+  "anchors": {
+    "mouth": [
+      0.006632022,
+      -0.0007912,
+      0
+    ],
+    "landing": [
+      0.003377062,
+      -0.0029348,
+      0
+    ],
+    "foot0": [
+      0.006929366,
+      -0.0029348,
+      -0.002713264
+    ],
+    "foot1": [
+      0.006929366,
+      -0.0029348,
+      0.002713264
+    ],
+    "foot2": [
+      0.003577622,
+      -0.0029348,
+      -0.0037168
+    ],
+    "foot3": [
+      0.003577622,
+      -0.0029348,
+      0.0037168
+    ],
+    "foot4": [
+      -0.000375802,
+      -0.0029348,
+      -0.003122112
+    ],
+    "foot5": [
+      -0.000375802,
+      -0.0029348,
+      0.003122112
+    ],
+    "proboscis": [
+      0.006632022,
+      -0.0029348,
+      0
+    ]
+  },
+  "metalness": 0,
+  "roughness": 0.71,
+  "parts": [
+    {
+      "part": "body",
+      "side": 0,
+      "role": "body",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "doubleSided": true,
+      "offset": 0,
+      "bytes": 27329,
+      "vertices": 963,
+      "triangles": 1500,
+      "sourceTriangles": 2906,
+      "error": 0.0025455693248659372
+    },
+    {
+      "part": "foreR",
+      "side": 1,
+      "role": "fore",
+      "pivot": [
+        0.004175621661949158,
+        0.0009751999999999997,
+        0.0007452
+      ],
+      "doubleSided": false,
+      "offset": 27329,
+      "bytes": 28876,
+      "vertices": 950,
+      "triangles": 1799,
+      "sourceTriangles": 2830,
+      "error": 0.0022721977438777685
+    },
+    {
+      "part": "foreL",
+      "side": -1,
+      "role": "fore",
+      "pivot": [
+        0.004175621661949158,
+        0.0009751999999999997,
+        -0.0007452
+      ],
+      "doubleSided": false,
+      "offset": 56205,
+      "bytes": 28876,
+      "vertices": 950,
+      "triangles": 1799,
+      "sourceTriangles": 2830,
+      "error": 0.0022721977438777685
+    },
+    {
+      "part": "hindR",
+      "side": 1,
+      "role": "hind",
+      "pivot": [
+        0.0026760216619491585,
+        0.0005243999999999996,
+        0.0007452
+      ],
+      "doubleSided": false,
+      "offset": 85081,
+      "bytes": 28686,
+      "vertices": 940,
+      "triangles": 1799,
+      "sourceTriangles": 2830,
+      "error": 0.0025784799363464117
+    },
+    {
+      "part": "hindL",
+      "side": -1,
+      "role": "hind",
+      "pivot": [
+        0.0026760216619491585,
+        0.0005243999999999996,
+        -0.0007452
+      ],
+      "doubleSided": false,
+      "offset": 113767,
+      "bytes": 28686,
+      "vertices": 940,
+      "triangles": 1799,
+      "sourceTriangles": 2830,
+      "error": 0.0025784799363464117
+    }
+  ],
+  "sha256": "c0a4bc648389ce39a63fd175b90c63027bed80e43558218466704bae9369cd52"
+}

@@ -36,7 +36,7 @@ const vellaraCellar=(()=>{
 
   // Timber on the cabinet faces runs along the long side of the piece.
   // Use a narrow strip between the joints of a real Vellara oak board.
-  function bench(f,u,y){
+  function bench(f,u,y,hardware=metal){
     const fit=(mat,g,x,h,d,col,o)=>fput(mat,g,f,u+x,y+h,d,col,o);
     function wood(x,h,d,w,a,t,col){
       const g=new THREE.BoxGeometry(w,a,t);
@@ -50,7 +50,16 @@ const vellaraCellar=(()=>{
       fit("vellaraBoards",g,x,h,d,col);
     }
     function pin(x,h,d,r,l,col,axis){
-      fit(metal,new THREE.CylinderGeometry(r,r,l,12),x,h,d,col,
+      const pin=new THREE.CylinderGeometry(r,r,l,12,l>.27?16:1);
+      if(l>.27){
+        const {position:p}=pin.attributes,light=pin.userData.hearthLight=[];
+        for(let i=0;i<p.count;i++){
+          const v=p.getY(i)/l;
+          const wear=.76+.086*Math.cos(36*v+19*x)+.05*Math.sin(17*v+112*h);
+          light.push(wear*(1-.64*Math.exp(-23*(.5-Math.abs(v)))));
+        }
+      }
+      fit(hardware,pin,x,h,d,col,
         {rx:axis==="z"?tau/4:0,rz:axis==="x"?tau/4:0});
     }
     // Subtle contact shading lives on the wood. The normal, roughness and
@@ -72,7 +81,7 @@ const vellaraCellar=(()=>{
 
   // The trading houses have clearance for a lunette above the shelves.
   // Keep the crown below the oak ceiling beams even at the central key.
-  function lunette(fit,width,base){
+  function lunette(fit,width,base,merchant){
     const r=width*.5-.075,h=.416;
     // A faded red limewash in the recess. Darken its reveal and the
     // footprints of the large crocks without another transparent pass.
@@ -132,7 +141,7 @@ const vellaraCellar=(()=>{
       [.61,1],[.52,.994],[.511,.909],[0,.879]],true);
     for(const [cx,w,a,tint,pottery,cane] of groups){
       const x=r*cx,scale={sx:.097*w,sy:.328*a,sz:.067*w};
-      fit(pottery?"valeLime":"vellaraBottle",pottery?jar:bottle,x,base,.083,tint,scale);
+      fit(pottery?"valeLime":merchant?.glass||"vellaraBottle",pottery?jar:bottle,x,base,.083,tint,scale);
       // A woven cane boot on the wide demijohn. Turn each course tightly
       // over the previous one, crossing alternate vertical ribs.
       if(cane){
@@ -159,9 +168,9 @@ const vellaraCellar=(()=>{
 
   // Fit into the bottle rack already populated by fittings.shelves. Place
   // stiles strictly in the gaps of the existing bottle/stoneware pitch.
-  function casework(f,u,base,width,mode,step,rows){
+  function casework(f,u,base,width,mode,step,rows,finishedTop=false,merchant=null){
     copper();
-    const {fit,wood,pin,backing}=bench(f,u,base);
+    const {fit,wood,pin,backing}=bench(f,u,base,merchant?.copper);
     const n=Math.floor((width-.112)/(mode==="jar"?.124:.113));
     const pitch=(width-.102)/n,sections=Math.max(2,Math.round(n/5));
     const posts=[-width/2+.025];
@@ -194,13 +203,13 @@ const vellaraCellar=(()=>{
     // Stepped cornice with an inset brass line and dentils.
     wood(0,top+.03,.141,width,.029,.042,nut);
     wood(0,top+.065,.093,width,.035,.129,oak);
-    wood(0,top+.091,.09,width,.018,.15,edge);
+    if(!finishedTop)wood(0,top+.091,.09,width,.018,.15,edge);
     pin(0,top+.046,.158,.005,width,gold,"x");
     const count=Math.floor(width/.085);
     for(let i=0;i<count;i++)wood(((i+.5)/count-.5)*width,top+.066,.159,.036,.028,.009,edge);
     wood(0,-.014,.084,width,.04,.146,oak);
     wood(0,-.039,.078,width-.014,.013,.138,nut);
-    if(rows===3&&width>1.68)lunette(fit,width,top+.1);
+    if(rows===3&&width>1.68)lunette(fit,width,top+.1,merchant);
   }
 
   // Fielded walnut panelling up to the existing chair rail. The field sits

@@ -4,6 +4,7 @@ python3 tools/test_walk_exposure.py
 Use PIER_MESA=1 with DISPLAY for desktop GL, as in test_environments.py.
 Only this isolated test reads the GPU meter back to the CPU.
 """
+import argparse
 import json
 import os
 from pathlib import Path
@@ -145,6 +146,59 @@ close(returned.green,shade.green,6,'returned to shade');
 POST.resetMeter();
 const gray=frame(.125,.001);
 close(gray.gain,(.18/.125)**.32,.012,'gray card');
+// A grey card cannot catch swapped channels or transposed metering
+// coordinates. Place coloured dots under all 135 sample locations using
+// integer hundredths on the CPU, independent of the GLSL mat2 layout.
+function colourGrid(weighted){
+  const points=new Uint32Array(128*80).fill(0x0404045a);
+  let logSum=0,total=0;
+  function taps(cell,phase,length,count){
+    // fract() can fall on either side of an exact integer after the GPU
+    // rounds the coefficients. Cover both possibilities only at that seam.
+    return (phase?[phase]:[0,100]).flatMap(k=>{
+      const first=Math.floor((cell+.15+.007*k)*length/count-.5);
+      return [first,first+1];
+    });
+  }
+  for(let j=0;j<9;j++)for(let i=0;i<15;i++){
+    const a=(38*i+71*j)%100,b=(67*i+41*j)%100;
+    const xs=taps(i,a,128,15),ys=taps(j,b,80,9);
+    // The second card has a bright centre. Dropping the rim of the
+    // grid or changing the radial weights changes the metered result.
+    const level=i>=4&&i<=10&&j>=2&&j<=6?128:32;
+    const [r,g,bk]=weighted?[level,level,level]:[135,32,11];
+    const word=(r<<24 | g<<16 | bk<<8 | 0x5a)>>>0;
+    const x=(i+.15+.007*a)/15-.5,y=(j+.15+.007*b)/9-.5;
+    const w=.18+Math.exp(-8*(x*x+y*y));
+    logSum+=w*Math.log2((.2126*r+.7152*g+.0722*bk)/255);
+    total+=w;
+    for(const y of ys)for(const x of xs)points[128*y+x]=word;
+  }
+  const data=new THREE.DataTexture(points,128,80,THREE.RedIntegerFormat,THREE.UnsignedIntType);
+  data.needsUpdate=true;
+  const original=card.material;
+  card.material=new THREE.ShaderMaterial({
+    uniforms:{marks:{value:data}},depthTest:false,depthWrite:false,
+    vertexShader:original.vertexShader,
+    fragmentShader:`uniform highp usampler2D marks;
+      void main(){
+        uint p=texelFetch(marks,ivec2(gl_FragCoord.xy),0).r;
+        uvec3 bgr=(uvec3(p)>>uvec3(8u,16u,24u))&uvec3(255u);
+        gl_FragColor=vec4(vec3(bgr.zyx)/255.,1.);
+      }`
+  });
+  try{
+    POST.resetMeter();
+    const sample=frame(0,.001);
+    const luminance=2**(logSum/total);
+    close(sample.gain,(.18/luminance)**.32,.006,weighted?'meter weighting':'RGB or grid coordinates');
+    return sample;
+  }finally{
+    card.material.dispose();data.dispose();card.material=original;
+  }
+}
+const chromatic=colourGrid(false),weighted=colourGrid(true);
+const linked=review && review(renderer);
 POST.resetMeter();
 close(frame(bright,.001).gain,low,.009,'cut retained stale history');
 
@@ -183,14 +237,14 @@ CFG.post=1;
 close(frame(bright,.001).gain,low,.009,'restart retained stale history');
 POST.dispose();
 check(renderer.info.memory.textures===0,'restart leaked textures');
-const result={three:THREE.REVISION,gl:gl.getParameter(gl.VERSION),hdr:half,daylight,fixedDark,
-  shade,sun,returned,gray,fixedBright,steady,moving,nearHigh,nearLow};
+const result={three:THREE.REVISION,gl:gl.getParameter(gl.VERSION),hdr:half,linked,daylight,fixedDark,
+  shade,sun,returned,gray,chromatic,weighted,fixedBright,steady,moving,nearHigh,nearLow};
 card.material.dispose();card.geometry.dispose();renderer.dispose();
 return result;
 """
 
 
-def run():
+def run(shader_review=None):
     js = (SRC/'game.js').read_text()
     start = js.index('/* Allocation-time contracts')
     post = js[start:js.index('function frameRest(', start)]
@@ -211,10 +265,20 @@ def run():
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
         page.add_script_tag(path=SRC/'vendor/three-r187.js')
         try:
-            exercise = 'forceByte => {\n'+SETUP+post+CHECK+'\n}'
+            review = 'null'
+            if shader_review:
+                from glsl_review import REVIEW, archive
+                review = REVIEW
+            exercise = 'forceByte => {\nconst review='+review+';\n'+SETUP+post+CHECK+'\n}'
             results = [page.evaluate(exercise, False)]
             if results[0]['hdr']:
                 results.append(page.evaluate(exercise, True))
+            for result in results:
+                linked = result.pop('linked')
+                if shader_review:
+                    mode = 'hdr' if result['hdr'] else 'byte'
+                    result['shaders'] = archive(shader_review/f'exposure-{mode}.zip', linked,
+                                                fixture='exposure', buffer=mode)
         finally:
             browser.close()
             if errors:
@@ -223,4 +287,7 @@ def run():
 
 
 if __name__ == '__main__':
-    run()
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--shader-review', type=Path,
+                     help='Recompile and archive the active GLSL programs in this directory')
+    run(cli.parse_args().shader_review)

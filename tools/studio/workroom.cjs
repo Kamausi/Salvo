@@ -3,8 +3,8 @@
 // node tools/studio/workroom.cjs --bake /path/to/nearfield output-folder
 // node tools/studio/workroom.cjs --check
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
-const {execFileSync}=require('node:child_process');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {exportParts,bakeParts}=require('./contact-bake.cjs');
 const {createHash}=require('node:crypto');
 const assert=require('node:assert/strict');
 const THREE=require('../three-classic.cjs');
@@ -30,30 +30,13 @@ function reflectance(key,g,tint){
   const weight=key==='metal'||key==='vellaraPolish'||key==='ewerBrass'?.13:key==='wood'?.49:.82;
   return color.toArray().map(c=>Math.max(.023,c*weight));
 }
-const point=v=>v.toArray().map(q=>Math.round(1e6*q)*1e-6).join(' ');
 function exportBench(room){
-  const vertices=[],triangles=[],board=[];
-  vellaraBenchParts(rng32(8507*room),'vellaraEnamel','vellaraPolish',(key,g,x,y,z,tint,o={})=>{
-    const matrix=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.rx||0,o.ry||0,o.rz||0,'YXZ'));
-    matrix.scale(new THREE.Vector3(o.sx||1,o.sy||1,o.sz||1)).setPosition(x,y,z);
-    const normal=new THREE.Matrix3().getNormalMatrix(matrix);
-    const {position:P,normal:N}=g.attributes;
-    const coords=[],v=new THREE.Vector3(),n=v.clone();
-    for(let i=0;i<P.count;i++){
-      const p=point(v.fromBufferAttribute(P,i).applyMatrix4(matrix));
-      if(key==='wood'&&g.type==='PlaneGeometry')board.push([vertices.length,v.x,v.z]);
-      coords.push(p);
-      vertices.push(p+' '+point(n.fromBufferAttribute(N,i).applyNormalMatrix(normal)));
-    }
-    const colour=reflectance(key,g,tint).map(x=>x.toFixed(4)).join(' ');
-    const at=i=>coords[g.index?g.index.getX(i):i];
-    for(let i=0;i<(g.index?.count??P.count);i+=3)
-      triangles.push([at(i),at(i+1),at(i+2),colour].join(' '));
+  const board=[];
+  const build=emit=>vellaraBenchParts(rng32(8507*room),'vellaraEnamel','vellaraPolish',emit);
+  const scene=exportParts(build,reflectance,(key,g,i,x,y,z)=>{
+    if(key==='wood'&&g.type==='PlaneGeometry')board.push([i,x,z]);
   });
-  const encode=a=>a.length+'\n'+a.join('\n')+'\n';
-  const points=encode(vertices),faces=encode(triangles);
-  return {points,faces,board,layout:{room,vertices:vertices.length,triangles:triangles.length,
-    pointsSHA256:digest(points),facesSHA256:digest(faces)}};
+  return {...scene,board,layout:{room,...scene.layout}};
 }
 
 function checkBoard(board,bytes){
@@ -76,26 +59,13 @@ function run(){
   const target=check?assets:path.resolve(out);
   const data=path.join(target,'workroom.rgb'),manifest=path.join(target,'workroom.json');
   const layout=[],parts=[],boards=[];
-  const scratch=check?null:fs.mkdtempSync(path.join(os.tmpdir(),'salvo-workroom-'));
-  try{
-    for(const room of [22,23]){
-      const scene=exportBench(room);
-      layout.push(scene.layout);
-      boards.push(scene.board);
-      if(check)continue;
-      const inputs=['points','faces','rgb'].map(s=>path.join(scratch,s));
-      fs.writeFileSync(inputs[0],scene.points);
-      fs.writeFileSync(inputs[1],scene.faces);
-      const result=JSON.parse(execFileSync(path.resolve(tracer),[...inputs,String(samples),'1'],{encoding:'utf8'}));
-      assert(result.points===scene.layout.vertices&&result.samples===samples&&
-        result.bounces===bounces&&result.radius===.1,'incorrect tracer settings');
-      console.log('Room',room,result);
-      const bytes=fs.readFileSync(inputs[2]);
-      assert.equal(bytes.length,scene.layout.vertices*3);
-      parts.push(bytes);
-    }
-  }finally{
-    if(scratch)fs.rmSync(scratch,{recursive:true,force:true});
+  for(const room of [22,23]){
+    const scene=exportBench(room);
+    layout.push(scene.layout);
+    boards.push(scene.board);
+    if(check)continue;
+    parts.push(bakeParts(tracer,scene,samples,bounces));
+    console.log('Room',room,scene.layout.vertices,'vertices baked');
   }
   const bytes=check?fs.readFileSync(data):Buffer.concat(parts);
   assert.equal(layout[0].vertices,layout[1].vertices);

@@ -1,0 +1,41 @@
+{
+  "title": "Vreme",
+  "date": "1933-11-03",
+  "data_provider": "University of Belgrade",
+  "language": "sr",
+  "confidence": 0.9302999973297119,
+  "nearby_ocr_caption": null,
+  "year": 1933,
+  "decade": 1930,
+  "page": 1,
+  "photo_id": "f934faf1ef61_2",
+  "collection": "9200339",
+  "issue_uri": "https://www.europeana.eu/item/9200339/BibliographicResource_3000095261418",
+  "page_id": "https://www.europeana.eu/item/9200339/BibliographicResource_3000095261418/$1",
+  "manifest_url": "https://iiif.europeana.eu/presentation/9200339/BibliographicResource_3000095261418/manifest",
+  "page_iiif_url": "https://iiif.europeana.eu/image/6AQ7BH2VJD7R4OAQVUXGP2KYKRPKJ5UTXBRLRSOOUUA3MZGFDLXQ/presentation_images/9f23eea0-0309-11e6-a651-fa163e2dd531/node-2/image/UB/Vreme/1933/11/03/UB_00043-19331103-0001/full/full/0/default.jpg",
+  "rights_code": "PDM-1.0",
+  "rights": "http://creativecommons.org/publicdomain/mark/1.0/",
+  "source": "europeana_iiif_wave1",
+  "bbox_xyxy": [
+    927.0,
+    1896.0,
+    1812.0,
+    2593.0
+  ],
+  "bbox_norm": [
+    0.4938800036907196,
+    0.7188299894332886,
+    0.9653000235557556,
+    0.9828699827194214
+  ],
+  "crop_width": 885,
+  "crop_height": 697,
+  "page_width": 1877,
+  "page_height": 2638,
+  "area_frac": 0.1245800033211708,
+  "hf_row": 0,
+  "sha256": "4e99aad9bea44d48f51d90befdaab58805113aaf8f9f124823eb6ae295227503",
+  "dataset_revision": "d7940d4419f68ee6704d0bef040bacdba608340e",
+  "viewer_url": "https://huggingface.co/datasets/biglam/europeana-newspaper-photographs/viewer/default/train?row=0"
+}

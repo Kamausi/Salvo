@@ -19,6 +19,9 @@ function oldTownWalker(sim, plan) {
     {ground:{x:20.01,y:0,z:25.45}, look:[22.11,.985,22.43]},
     {ground:{x:-27.57421,y:0,z:23.54055}, look:[-25.9,1.84,1.65]},
     {ground:{x:22.94,y:0,z:13.49}, look:[18.7,1.22,8.51]},
+    {ground:{x:-21.84,y:0,z:25.8}, look:[-23.72,1.02,27.54]},
+    {ground:{x:-21.12,y:0,z:11.05}, look:[-19.615,.35,12.1]},
+    {ground:{x:20.55,y:0,z:11.47}, look:[18.61,.68,11.2]},
   ];
   let yaw = 0, pitch = 0, phase = 0, stride = 0, lag = 0, roll = 0;
   const clamp = (n,limit) => Math.max(-limit,Math.min(limit,n));
@@ -100,6 +103,10 @@ function oldTownWalker(sim, plan) {
   applyQuality();
   const gate=$('walkGate'), enter=$('walkEnter'), pauseButton=$('walkPause'), stick=$('walkStick');
   const places=Array.from($('walkPlaces').children), held=new Set();
+  const jump=new Map(places.map((button,i)=>{
+    const k=button.querySelector('b').textContent;
+    return [(/^[0-9]$/.test(k)?'Digit':'Key')+k,i];
+  }));
   let active=false, lockedHere=false, steady=false, drag=null, joystick=null;
   let target=5, previous=0, elapsed=0, dirty=true;
   function steadyCam(value) {
@@ -230,10 +237,7 @@ function oldTownWalker(sim, plan) {
     if (code==='Enter' && !active && !e.target.closest('button')) resume(false);
     else if (code==='Escape' && active) suspend();
     else if (code==='KeyM' && !e.repeat) steadyCam(!steady);
-    else if (/^(Digit[0-9]|Key[BFGH])$/.test(code) && !e.repeat) {
-      const slot='1234567890BFGH'.indexOf(code.at(-1));
-      if (slot<places.length) visit(slot);
-    }
+    else if (jump.has(code) && !e.repeat) visit(jump.get(code));
     else if (active && /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(code)) held.add(code);
     else return;
     e.preventDefault();

@@ -1,8 +1,10 @@
 """Offline transport checks. Run 'python3 tests/bake.py' from any directory."""
 from pathlib import Path
+import hashlib
 import json
 import math
 import os
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -21,21 +23,35 @@ def plane(y, radius, *, mapped=False, albedo=BLACK, emit=BLACK):
     return [(*v[a], *v[b], *v[c], *mat) for a, b, c in ((0, 1, 2), (0, 2, 3))]
 
 
+def compile_baker(cxx, output, linker=None):
+    # Keep the shipping compiler settings, including the order of FP flags.
+    # An optional linker belongs only to the comparison binary.
+    command = [cxx, "-std=c++17", "-O3", "-pthread", "-fno-fast-math", "-ffp-contract=off"]
+    if linker:
+        command.append("-fuse-ld=" + linker)
+    subprocess.run(command + [str(ROOT / "tools/bake.cpp"), "-o", str(output)], check=True)
+
+
+def partial_cover():
+    scene = plane(0, 1, mapped=True)
+    for i in range(8):
+        scene += plane(.25+i*.25, .2+i*.05, albedo=(.36, .12, .05))
+    return scene
+
+
 class Bake(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory()
         cls.folder = Path(cls.temp.name)
         cls.bin = cls.folder / "bake"
-        subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-O3", "-pthread",
-                        "-ffp-contract=off", str(ROOT / "tools/bake.cpp"), "-o", str(cls.bin)],
-                       check=True, capture_output=True, text=True)
+        compile_baker(os.environ.get("CXX", "c++"), cls.bin)
 
     @classmethod
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def bake(self, triangles, *args, expected_probes=12*4*17):
+    def bake(self, triangles, *args, expected_probes=12*4*17, executable=None):
         def read(path, n):
             raw = path.read_bytes()
             self.assertEqual(len(raw), 12*n)
@@ -44,9 +60,13 @@ class Bake(unittest.TestCase):
             return pixels
 
         src, atlas, probes = [self.folder / n for n in ["scene", "atlas", "probes"]]
+        # A run that omits one of the two files must fail even if the
+        # preceding invocation produced the expected bytes.
+        atlas.unlink(missing_ok=True)
+        probes.unlink(missing_ok=True)
         lines = [" ".join(map(str, tri)) for tri in triangles]
         src.write_text(f"16 {len(lines)}\n" + "\n".join(lines) + "\n")
-        run = subprocess.run([self.bin, src, atlas, probes, *map(str, args)],
+        run = subprocess.run([executable or self.bin, src, atlas, probes, *map(str, args)],
                              capture_output=True, text=True, check=True)
         report = json.loads(run.stdout)
         self.assertEqual(report["texels"], 64)
@@ -108,13 +128,48 @@ class Bake(unittest.TestCase):
                 self.assertAlmostEqual(result[8*16+8][ch], expected, delta=.0002)
 
     def test_reproducible_across_threads(self):
-        scene = plane(0, 1, mapped=True)
-        for i in range(8):
-            scene += plane(.25+i*.25, .2+i*.05, albedo=(.36, .12, .05))
+        scene = partial_cover()
         one = self.bake(scene, 96, 5, 1)
         many = self.bake(scene, 96, 5, 4)
         self.assertEqual(one[:2], many[:2])
         self.assertLess(one[0][8*16+8][0], one[0][4*16+4][0])
+
+    @unittest.skipUnless(os.getenv("SALVO_COMPARE_CXX"), "No second compiler requested")
+    def test_compiler_parity(self):
+        """Read back both raw float buffers, including the signs of zeroes."""
+        reference = os.environ.get("CXX", "c++")
+        candidate = os.environ["SALVO_COMPARE_CXX"]
+        other = self.folder / "candidate"
+        linker = os.getenv("SALVO_COMPARE_LD")
+        versions = [subprocess.check_output([compiler, "--version"], text=True).splitlines()[0]
+                    for compiler in (reference, candidate)]
+        if not linker:
+            self.assertFalse(os.path.samefile(shutil.which(reference), shutil.which(candidate)),
+                             "Both compiler commands resolve to the same binary")
+        compile_baker(candidate, other, linker)
+        lattice = self.folder / "lattice"
+        lattice.write_text("2 2 3\n-.18 .11 -.32\n.56 .49 .36\n0 1 0\n1 1 1\n.51 .49 .41\n.27 .39 .6\n")
+
+        def capture(executable):
+            pixels, _, run = self.bake(partial_cover(), 768, 5, 1, lattice,
+                                       expected_probes=12, executable=executable)
+            self.assertGreater(run["bvhNodes"], 1)
+            self.assertEqual(run["paths"], 58368)
+            self.assertEqual(run["bounces"], 5)
+            self.assertLess(pixels[8*16+8][0], pixels[4*16+4][0])
+            return {name: (self.folder / name).read_bytes() for name in ("atlas", "probes")}
+
+        original, trial = capture(self.bin), capture(other)
+        result = dict(compilers=versions, candidateLinker=linker, paths=58368, sha256={})
+        for name, expected in original.items():
+            actual = trial[name]
+            if expected != actual:
+                where = next(i for i, (a,b) in enumerate(zip(expected, actual)) if a != b)
+                pairs = zip(struct.iter_unpack("<f", expected), struct.iter_unpack("<f", actual))
+                delta = max(abs(a[0]-b[0]) for a, b in pairs)
+                self.fail(f"{versions} differ in {name} at byte {where}, max absolute delta {delta}")
+            result["sha256"][name] = hashlib.sha256(actual).hexdigest()
+        print(json.dumps(result, sort_keys=True))
 
     def test_probe_grid_and_band_order(self):
         # Enclose one probe in an emissive cube. Its incident field is

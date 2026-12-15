@@ -14,6 +14,24 @@ Follow the same building through six phases (intact, release, fall, impact, sett
 
 Settled piles change movement and sightlines until cleared. Approach a low pile and jump to climb it. The [movement test](../tools/test_rubble_routes.cjs) checks the same route before and after clearing the obstruction. Small fragments and dust are cosmetic. Restarting the match restores the district. The [access guide](vertical-access.md) describes both districts and their replay rules. Previous recordings, the dedicated server and the other districts retain their existing physics.
 
+### East Well Street window
+
+The [opening test](../tools/check_opening_flux.js) follows a single ground-floor pane in house 13. Repeat it in both weathers. Each camera stays fixed at standing height. The Classic replay controller receives one crossing event, then the test loses and restores the WebGL context before restarting the room.
+
+```sh
+work=$(mktemp -d)
+for sky in clear rain
+do
+  set --
+  if [ "$sky" = rain ]; then set -- --rain; fi
+  python3 tools/test_environments.py index.html --map vellara --tier 3 \
+    --width 1440 --height 810 --portals --webp --pane-cycle --restore-check \
+    --out "$work/$sky" "$@"
+done
+```
+
+Read `maps[0].opening` in each `environments.json`. Opening the pane should brighten at least one vertex of both the limewash and the oak. The control room must keep its previous light. The break must preserve the simulation checksum. A graphics reset should keep the pane broken and retain the same vertex values and filtered reflections. The room reset must restore the original light buffer byte for byte. Moving foliage and temporal effects can still change the screen pixels. Omit `--restore-check` for the three-stage window test alone.
+
 ## Compare maps with Pier 07
 
 Open [the offline review](visual-targets/review.html) from a local checkout. Select a location, compare its gameplay capture with Pier 07 and switch to its original art target. The [review register](map-reviews.md) lists the walks, visual goals and structural checks. Source coverage and visual approval are tracked separately. Every location still has open work.
@@ -119,4 +137,6 @@ python3 tools/build_old_town_walk.py --out dist/SALVO-Old-Town-Walk.html
 node tools/test_old_town_walk.cjs . dist/SALVO-Old-Town-Walk.html
 ```
 
-Follow the [body-camera capture procedure](visual-targets/README.md#old-town-body-camera) for the fourteen stops, exposure checks and paired views. Return to Classic for rain and structural tests.
+Follow the [body-camera capture procedure](visual-targets/README.md#old-town-body-camera) for the seventeen stops, exposure checks and paired views. Return to Classic for rain and structural tests.
+
+When changing browsers or compilers, [compare the tracer and inspect linked shader programs](renderer-portability.md). The optional shader capture runs after the camera measurements and writes a separate archive for each map.

@@ -94,3 +94,60 @@ module.exports=function surfaceTile(size,overlap) {
   }
   return {readTile,pixel,field,blur,smooth,decode};
 };
+
+// Common square-stock cooker. Keep normal direction, wrapping, colour
+// encoding and validation identical across workshop materials.
+module.exports.material=function material({name,origin,sourceSHA256,minRough,losslessRough=false,derive}){
+  const {createHash}=require('node:crypto');
+  const {readFileSync,writeFileSync}=require('node:fs');
+  const {join}=require('node:path');
+  const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+  const [source,out]=process.argv.slice(2),size=1024,overlap=128;
+  const api=module.exports(size,overlap),{readTile,pixel,field,decode}=api;
+  if(!source||!out)throw Error('Usage: node '+name+'.cjs '+name+'.png|--check output-directory');
+  const filename=join(out,name+'.json'),check=source==='--check',textures={};
+  const recipe={origin,source:name+'.png',sourceSHA256,sourceSize:1254,size,overlap,
+    cook:'node tools/studio/'+name+'.cjs '+name+'.png OUTPUT',textures};
+  let colour,normal,rough;
+  if(!check){
+    const original=readFileSync(source);
+    if(digest(original)!==sourceSHA256)throw Error('Wrong original '+name+'.png');
+    colour=readTile(original);
+    normal=Buffer.alloc(colour.length);rough=Buffer.alloc(colour.length);
+    const relief=field();
+    derive({...api,colour,relief,rough});
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const i=3*pixel(x,y);
+      const dx=(relief[pixel(x-1,y)]-relief[pixel(x+1,y)])*.5;
+      // Image rows descend while tangent +Y runs up the tile.
+      const dy=(relief[pixel(x,y+1)]-relief[pixel(x,y-1)])*.5;
+      const k=127.5/Math.sqrt(1+dx*dx+dy*dy);
+      normal[i]=Math.round(127.5+dx*k);
+      normal[i+1]=Math.round(127.5+dy*k);
+      normal[i+2]=Math.round(127.5+k);
+    }
+  }
+  for(const [suffix,bytes,s] of [
+    ['',colour,{colorSpace:'sRGB',quality:95}],
+    ['-nor',normal,{colorSpace:'data',quality:100,lossless:true,channels:['X','Y (OpenGL)','Z']}],
+    ['-rough',rough,{colorSpace:'data',...(losslessRough?{quality:100,lossless:true}:{quality:94}),channel:'G',greyscale:true}]]){
+    const key=name+suffix+'.webp',file=join(out,key);
+    if(!check)execFileSync('magick',['-size',size+'x'+size,'-depth','8','RGB:-','-strip','-define','webp:method=6',
+      ...(s.lossless?['-define','webp:lossless=true']:[]),'-quality',String(s.quality),file],{input:bytes});
+    const rgb=decode(file);
+    if(s.lossless&&!check&&!rgb.equals(bytes))throw Error('Linear data changed during packing');
+    if(s.channels)for(let i=0;i<rgb.length;i+=3){
+      const x=rgb[i]/127.5-1,y=rgb[i+1]/127.5-1,z=rgb[i+2]/127.5-1;
+      if(z<=0||Math.abs(x*x+y*y+z*z-1)>.015)throw Error('Invalid tangent normal');
+    }
+    if(s.greyscale)for(let i=0;i<rgb.length;i+=3){
+      if(rgb[i]!==rgb[i+1]||rgb[i+1]!==rgb[i+2]||rgb[i+1]<minRough)
+        throw Error('Invalid '+name+' roughness');
+    }
+    textures[key]={...s,sha256:digest(readFileSync(file))};
+  }
+  if(check){
+    require('node:assert/strict').deepEqual(JSON.parse(readFileSync(filename,'utf8')),recipe);
+    console.log(name+' textures verified');
+  }else writeFileSync(filename,JSON.stringify(recipe,null,2)+'\n');
+};

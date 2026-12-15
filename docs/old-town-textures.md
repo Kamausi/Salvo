@@ -1,12 +1,20 @@
 # Verify the Old Town texture bake
 
-Run [the offline verifier](../tools/studio/old_town_textures.py) to reconstruct the 52 static WebPs used by the Vellara material cache and compare each one byte for byte with its game asset. It stages the existing cookers in a temporary tree without any shipped WebPs. Only a successful run publishes the rebuilt files and a checksum list. The checkout stays unchanged.
+Old Town has **62 static WebPs across two rebuilds**. Run the commands in this guide from the repository root.
 
-Seven WebPs keep their rectangular layouts. These are the three pan maps, the poster and album sheets, the damp tread mask and the open ledger. The renderer handles square WebGL pages separately. This command excludes runtime procedural materials, reflection captures and the C++ lighting bake.
+| Check | Coverage |
+| --- | --- |
+| [Main offline rebuild](#run-offline) | 56 WebPs across 26 district scans, 27 shop and household textures, two Pier 07 sheets and one plane tree image |
+| [Kogus rebuild](#kogus-crockery) | Six WebPs from two source GLBs, plus the two packed meshes |
+| [Shelf and delivery contact lighting](#shelf-and-delivery-contact-lighting) | Two sets of per-vertex diffuse lighting data, baked separately with C++ |
+| [Browser review](#square-textures-in-the-renderer) | Static and runtime materials, including generated artwork and square array layers |
+| [Shop reflections](#shop-reflections) | Ten HDR panoramas, their filtered cubemaps and the loaded sky cache |
+
+Seven WebPs keep rectangular layouts. These are the three pan maps, the poster and album sheets, the damp tread mask and the open ledger. The renderer handles square WebGL pages separately.
 
 ## Inputs
 
-Put these 42 files in one local directory. Keep the private originals outside Git. The verifier never downloads assets.
+Put these 42 inputs for the main rebuild in one local directory. Keep the private originals outside Git. The verifier never downloads assets. The oak and label artwork ships in the repository. The [two Kogus originals](#kogus-crockery) have their own input folder.
 
 | Count | Files | Source |
 | ---: | --- | --- |
@@ -38,6 +46,30 @@ The wall and street scans share the original UV registration. A darker limewash 
 | Dressed stone | 4096 | 2560 | Quality 95 |
 
 The five colour maps use quality 89. On the plaster and topcoat, a lossless normal encode preserves small changes in slope at grazing angles. Large stone blocks and paving use filtered scans. The game builds its walnut and trim at 1024 × 1024. Upstairs it draws 16 courses of floorboards at 1280 × 1280, one 150 mm course per 80 pixels. No extra geometry is needed for these finishes.
+
+The [oak baker](../tools/studio/oak.cjs) starts from SALVO’s [original image-generated 1254 × 1254 master](../art/vellara/oak.png). It uses the same 128-pixel seam overlap as the bread and estimates surface relief and wear from the grain. The [three 1024 × 1024 maps](../src/assets/props/vellara/oak.json) contain sRGB colour at quality 95, lossless OpenGL tangent normals and lossless roughness in green. The shelf caps and delivery furniture repeat all three channels together every 1.2 metres.
+
+To reproduce just the oak set with ImageMagick 7 and Node, compare the new files with the installed versions.
+
+```sh
+oak=$(mktemp -d)
+node tools/studio/oak.cjs art/vellara/oak.png "$oak"
+node tools/studio/oak.cjs --check src/assets/props/vellara
+for file in oak.json oak.webp oak-nor.webp oak-rough.webp
+do
+  cmp "$oak/$file" "src/assets/props/vellara/$file" || exit 1
+done
+```
+
+### Wine labels
+
+The [original label art](../art/vellara/labels.png) contains two fictional vintages. Vellara’s tower and La Riva’s boats share a 1254 × 1254 sRGB sheet. Each label spans 16 consecutive facets of the blown bottle. [The cooper’s bench](../src/environment/vellara-cooper.js) reads back the two rings of the actual glass to seat the stock, leaving 0.26 mm of paper and a lifted corner. The [fixture test](../tools/test_vellara_deliveries.cjs) checks face orientation, reading direction, separation, atlas boundaries and both sides of the district.
+
+```sh
+labels=$(mktemp -d)
+magick art/vellara/labels.png -strip -define webp:method=6 -quality 90 "$labels/labels.webp"
+cmp "$labels/labels.webp" src/assets/props/vellara/labels.webp
+```
 
 ### Bookseller and wall finishes
 
@@ -78,7 +110,7 @@ node tools/studio/shutter.cjs --check src/assets/props/vellara
 
 The reference run used Linux x86-64, Python 3.12, Node 24, ImageMagick 7.1.1-43 Q16 with `magick` and `convert`, libjpeg-turbo 2.1.5, libwebp 1.5.0, FFmpeg 7.1.5, Blender 4.3.2 and the [pinned Foil CLI](https://github.com/codepawl/foil/tree/0ab1d816331d7870a829746404ef6e0852ccd86e). Install these tools before going offline. Python 3.11 or later is required. Encoder and Blender versions can affect byte reproducibility.
 
-From the repository root, choose a new or empty destination outside both the checkout and the originals directory.
+Choose a new or empty destination outside both the checkout and the originals directory. The [offline verifier](../tools/studio/old_town_textures.py) stages the cookers without any shipped WebPs. It compares each rebuilt file byte for byte with the checkout and checks for one corresponding source binding. Only a successful run publishes the output and checksum list.
 
 ```sh
 python3 tools/studio/old_town_textures.py \
@@ -88,7 +120,52 @@ python3 tools/studio/old_town_textures.py \
 (cd ../old-town-rebuilt && sha256sum --check SHA256SUMS)
 ```
 
-The output mirrors `src/assets/` and includes diffuse and OpenGL normal pairs, foliage, Pier 07 sheets, posters, household atlases, woven runners, the three bread maps, Modelli fashion studies, ledger pages, book covers, wall paint, shutter grain and relief, tread wetness, brass PBR textures and ewer ambient occlusion. A mismatch fails the run. Check the named source, recipe and tool versions before replacing any production assets.
+The output mirrors `src/assets/`. The 56 lines in `SHA256SUMS` include the bread, oak and label sets. The verifier scans only the top level of `src/assets/props/vellara/` for workshop WebPs. Check the named source, recipe and tool versions if a comparison fails.
+
+## Kogus crockery
+
+[Kogus Crockery](https://crockery.kogus.dev/) supplies the terracotta jug and ochre bowl. The CC0 1.0 dedication covers their geometry and textures. The [manifest](../src/assets/props/vellara/kogus/kogus.json) records the source URLs, SHA-256 hashes, mesh dimensions in metres, sampler settings and output hashes. The [cooker](../tools/studio/kogus.cjs) checks the source licence metadata, preserves each original 1024 × 1024 sRGB glaze WebP and simplifies the jug to 15,000 triangles and the bowl to 11,000.
+
+Each vessel also has two lossless 512 × 512 data maps. The cooker averages 2 × 2 samples and normalises the resulting tangent normals. The other map stores ambient occlusion in red, roughness in green and metalness in blue. Classic uses glTF UVs with `flipY=false`, horizontal repeat, vertical clamp and a derivative normal scale of `[1, -1]`.
+
+Check the installed files with Node alone using `node tools/studio/kogus.cjs --check`. To reproduce them, save the [jug](https://crockery.kogus.dev/ceramic-26-terracotta-jug-cc0.glb?v=5c0057111bfd3457) and [bowl](https://crockery.kogus.dev/ceramic-18-ochre-bowl-cc0.glb?v=76c6696ebaf04783) GLBs in `../kogus-originals/` under their original filenames, dropping the query strings. Extract the `three@0.187.0` npm package under `../three-r187/` with its `package/` directory intact. The cooker checks both GLBs and the Meshopt decoder and simplifier against pinned hashes. Use a little-endian host with Node 22 or later and ImageMagick 7 with WebP support.
+
+```sh
+vessels=$(mktemp -d)
+node tools/studio/kogus.cjs --bake ../kogus-originals \
+  ../three-r187/package/examples/jsm/libs "$vessels"
+for file in "$vessels"/*
+do
+  cmp "$file" "src/assets/props/vellara/kogus/$(basename "$file")" || exit 1
+done
+```
+
+## Shelf and delivery contact lighting
+
+The [shelf baker](../tools/studio/shelves.cjs) uses the installed vessel meshes and the oak caps in rooms 4, 5, 12, 13, 20 and 21. The [delivery baker](../tools/studio/deliveries.cjs) builds six arrangements on each side of town. Both use the [Pier 07 near-field tracer](../tools/studio/nearfield.cpp) at 768 samples per vertex, up to five diffuse bounces and a 100 mm transfer radius. The tracer uses estimated material colours. The RGB8 output captures local contact shading. The [district lighting bake](studio-stack.md) supplies the wider environment.
+
+Check the installed layouts, colour data and support geometry without a compiler. The [shelf test](../tools/test_vellara_crockery.cjs) checks all nine vessels against their actual supports and neighbouring joinery across both playlists and four room plans.
+
+```sh
+node tools/studio/shelves.cjs --check
+node tools/studio/deliveries.cjs --check
+node tools/test_vellara_crockery.cjs
+node tools/test_vellara_plots.cjs
+node tools/test_vellara_deliveries.cjs
+```
+
+Rebuild both sets from the checkout into a temporary directory. The shelf tool reads the checked-in meshes even when a separate Kogus rebuild exists. Compare those meshes first.
+
+```sh
+contact=$(mktemp -d)
+c++ -std=c++17 -O2 -pthread -I. tools/studio/nearfield.cpp -o "$contact/nearfield"
+node tools/studio/shelves.cjs --bake "$contact/nearfield" "$contact/kogus"
+node tools/studio/deliveries.cjs --bake "$contact/nearfield" "$contact"
+for file in kogus/shelves.rgb kogus/shelves.json deliveries.rgb deliveries.json
+do
+  cmp "$contact/$file" "src/assets/props/vellara/$file" || exit 1
+done
+```
 
 ## Optional private backup
 
@@ -102,9 +179,9 @@ Keep a separate copy of the twelve original project PNGs. This command packs onl
 
 ## Square textures in the renderer
 
-Old Town keeps the original printed sheet, normal, roughness and packed channel coordinates. The [page builder](../src/environment/vellara-pages.js) splits rectangular designs into **1:1 WebGL 2 array layers**. It copies the native texels and adds 16 pixels of neighbouring artwork around each edge. At the outside border the copy follows the source texture's clamp, mirror or repeat setting. The shader takes derivatives before wrapping the UVs. Posters keep their printed proportions and the ceramic grooves still line up with their colour.
+Old Town keeps the original printed sheet, normal, roughness and packed channel coordinates. The [page builder](../src/environment/vellara-pages.js) splits rectangular designs into **square WebGL 2 array layers**. It copies the native texels and adds 16 pixels of neighbouring artwork around each edge. At the outside border the copy follows the source texture's clamp, mirror or repeat setting. The shader takes derivatives before wrapping the UVs. Posters keep their printed proportions and the ceramic grooves still line up with their colour.
 
-The normal pass, weather shaders and materials with packed channels use the same page layout as their matching colour maps. The tracer, original authoring files, shadow cutouts and non-art data retain their own layouts. The two 128 × 64 RGBE panoramas for Well Street and Little Square use spherical projections. A square layout would change how a pixel maps to a direction. Texture aspect ratio is separate from physical texel density, which still depends on the type and scale of each surface.
+The normal pass, weather shaders and materials with packed channels use the same page layout as their matching colour maps. The tracer, original authoring files, shadow cutouts and non-art data retain their own layouts. The ten 128 × 64 RGBE panoramas use spherical projections. A square layout would change how a pixel maps to a direction. Texture aspect ratio is separate from physical texel density, which still depends on the type and scale of each surface.
 
 Run the [offline page test](../tools/test_vellara_pages.cjs) with Node. It checks the packed dimensions of the three bookseller and wall textures. It compares 20,552,960 texels, including the clamped ledger spread, seams, both row orientations and the extra rows of uneven sheets. It also checks that one packed map serves all three material slots and that leaving the district restores the original program.
 
@@ -132,9 +209,74 @@ python3 tools/pier_materials.py --review "$work/rain" --dry "$work/clear"
 
 The browser harness requires [Playwright and Chromium](visual-targets/README.md). Install ImageMagick with WebP support for the checks against decoded artwork. On a short route, the browser may have skipped some off-screen materials. After the requested images are saved the test turns a separate camera from the last eye position. It records every extra turn and the names of the newly compiled materials under `surfaceCoverage`.
 
-Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The wet view has 161 square surface textures, including the two ten-layer Pier 07 arrays. Of these, 54 use 134 square layers for rectangular designs. The other 107 already have square dimensions. The 160 common bindings must agree between weather states. Only the damp tread mask is rain-specific.
+Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The [comparison](../tools/pier_materials.py) verifies each saved frame against its own report. Both weather runs must use the same build, check 70 openings and bind identical shared textures to the same material slots. The 173 shared textures include the label atlas, the three oak maps, three runtime newspaper maps and six Kogus maps. Only the damp tread mask is rain-specific.
+
+| Weather | Surface textures | Rectangular designs | Square layers for those designs | Already square, including two ten-layer Pier 07 arrays |
+| --- | ---: | ---: | ---: | ---: |
+| Clear | 173 | 53 | 130 | 120 |
+| Rain | 174 | 54 | 134 | 120 |
 
 The review excludes character textures, post-processing targets, simulation lookups and lighting atlases. Use the [tracer and probe instructions](studio-stack.md) to rebuild the lighting independently.
+
+## Shop reflections
+
+### Capture the ten panoramas
+
+Capture the intact shops after updating their geometry, finishes and daylight bake. Use [Playwright and Chromium](visual-targets/README.md) with WebGL 2 and `EXT_color_buffer_float`. Each command builds Classic from source in memory. Run on High in clear weather with no camera or surface audit options. Each destination gets its own `environments.json` so one capture cannot overwrite another report.
+
+```sh
+probes=$(mktemp -d)
+python3 tools/test_environments.py --source --map vellara --tier 3 \
+  --shop-probe --out "$probes/well-street"
+python3 tools/test_environments.py --source --map vellara --tier 3 \
+  --bookseller-probe --out "$probes/bookseller"
+for site in tanners-west tanners-east
+do
+  python3 tools/test_environments.py --source --map vellara --tier 3 \
+    --tailor-probe "$site" --out "$probes/$site"
+done
+python3 tools/test_environments.py --source --map vellara --tier 3 \
+  --delivery-probe all --out "$probes/deliveries"
+sha256sum "$probes"/*/*.rgbe src/assets/props/vellara/*.rgbe
+```
+
+| Files | Capture point | How the exporter prevents self-reflection |
+| --- | --- | --- |
+| `well-street.rgbe` | Room 12 counter | Hides the balance, ewer and fountain receivers |
+| `bookseller.rgbe` | Inside the Little Square lamp | Hides the shade, diffuser, brass and inkstand |
+| `tanners-west.rgbe`, `tanners-east.rgbe` | Above each workbench | Hides the enamel and polished trim in both workshops |
+| `wine-west.rgbe`, `wine-east.rgbe`, `fruit-west.rgbe`, `fruit-east.rgbe`, `well-west.rgbe`, `well-east.rgbe` | Six delivery positions in rooms 4, 5, 8, 9, 12 and 13 | Omits the whole delivery set before batching the room |
+
+The [bottle material](../src/environment/vellara-deliveries.js) projects the reflected and transmitted rays onto the room’s interior box. It then samples the panorama from the same eye used to capture it. This corrects parallax at the walls. The approximation cannot resolve an object moving in front of the bottle or the exact distance to small props inside the room. Broad specular lobes gradually return to the original unprojected lookup.
+
+Use a single site stem such as `--delivery-probe well-west` to repeat one delivery capture. Room 12 has separate views for the counter and the floor stock. The [exporter](../tools/export_shop_probe.js) reads six linear 112 × 112 faces before tone mapping and averages four directions per panorama texel. A raw RGBE file is 32,768 bytes. The harness rejects empty or non-finite faces, unexpected file sizes and encoded peaks at or below 1.0. Inspect the eye position, peak and SHA-256 in `maps[0].shopProbe` or `maps[0].deliveryProbes` for the six-site run.
+
+Compare the matching filenames and review differences before replacing a capture. Renderer changes can affect the bytes. The exporter leaves the checkout untouched. After installing any approved files in `src/assets/props/vellara/`, rebuild Classic and review the corresponding rooms. View-dependent highlights use the static capture even after a weather change or a wall collapse.
+
+### Verify PMREM recovery
+
+[Classic](../src/game.js) decodes each RGBE source to a linear half-float texture. Three.js r187 filters it into a prefiltered mipmapped radiance environment map (PMREM) for different roughness levels. Each shop keeps its own cubemap when the sky changes. On context loss, Classic releases the GPU bindings. On restoration it refills only previously requested targets, preserving the texture references held by materials.
+
+Run the two Node checks first. They verify packed HDR samples, exercise the shipped PMREM generator with a stub renderer, and check face and mip submissions across menu startup, weather switches and repeated context losses. They cannot verify GPU pixels.
+
+```sh
+node tools/test_vellara_skies.cjs
+node tools/test_reflection_precision.cjs
+```
+
+For GPU readback, use a test browser that supports `WEBGL_lose_context`. The [restore check](../tools/check_reflection_restore.js) runs after a normal camera capture. Run a separate browser session for each weather state.
+
+```sh
+recovery=$(mktemp -d)
+python3 tools/test_environments.py --source --map vellara --tier 3 \
+  --shelves --restore-check --out "$recovery/clear"
+python3 tools/test_environments.py --source --map vellara --tier 3 \
+  --shelves --rain --restore-check --out "$recovery/rain"
+```
+
+Inspect `maps[0].restored` in each `environments.json`. Expect all ten shop names and the startup sky `sky-0` after loading Old Town. Rain also loads `sky-2`. The check visits every cached half-float cubemap, binds each face at each mip level and reads floating-point RGBA with `gl.readPixels`. It checks the cache reference, WebGL errors, finite samples and a minimum of 25% lit texels. It then forces context loss, requests restoration after 100 ms and repeats the readback. Restoration must complete within 60 seconds and each SHA-256 must match its own pre-loss result in that session.
+
+The clear-weather Chromium 156 review covered 11 targets. Each had six faces, six mip levels starting at 256 × 256 and 524,160 lit texels across the chain. These hashes cover the filtered GPU data. They differ from the RGBE file hashes and exclude the separate planar reflections, shadow maps and final frame. Check the player views separately for visible seams, clipped highlights and reflections from the wrong room.
 
 ## Cabinet hardware
 

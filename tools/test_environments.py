@@ -20,6 +20,7 @@ from pathlib import Path
 import shutil
 
 from playwright.sync_api import sync_playwright
+from trade_views import ALLEYS, DELIVERIES, SHELVES, SHOP_STOCK, TRADE_ROUTE
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -128,8 +129,8 @@ LA_FONTE = [
     ('south-counter', [21.04, 23.41, 22.81, 1.07, 26.06], 55),
 ]
 
-# Tanners' Lane. All sixteen marks have the native standing eye. Inspect
-# the same cuts at an oblique angle and both rolled ends from above.
+# Tanners' Lane. Inspect the same cuts at an oblique angle and both
+# rolled ends from above.
 TANNERS_LANE = [
     ('shop', [-8.6, -27.82, -8.45, 1.43, -25.28], 64),
     ('prints', [-7.1, -26.41, -6.94, 1.756, -25.19], 42),
@@ -267,7 +268,7 @@ IDLE_MOVE = """()=>{
 
 # Walk up from the bottom pad using the real simulation. Do not synthesize
 # a camera elevation for the upper floors. This also catches missing slabs.
-SHOT = """([x,z,tx,ty,tz,fov,landing,freeze,idle])=>{
+SHOT = """([x,z,tx,ty,tz,fov,landing,freeze,idle,encoding='png'])=>{
   if(idle && !freeze){
     new Float32Array(X.memory.buffer,X.sim_move_buf(),33).set(idle);
     X.sim_set_move(0);
@@ -351,7 +352,7 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze,idle])=>{
     const mode=(local||MAPID===1)&&high?(WEATHER?-1:renderer.shadowMap.enabled&&sun.shadow.map?.depthTexture?2:1):0;
     if(air.airMode!==mode)throw Error('Unexpected atmosphere '+JSON.stringify(air));
   }
-  const png=canvas.toDataURL('image/png');
+  const frame=canvas.toDataURL('image/'+encoding,.95);
   const error=gl.getError();
   const hasMirror=typeof activeMapReflection!=='undefined' && !!activeMapReflection;
   const planar=hasMirror && activeMapReflection.ready.value ? activeMapReflection.texture.value.image.width : 0;
@@ -391,7 +392,7 @@ SHOT = """([x,z,tx,ty,tz,fov,landing,freeze,idle])=>{
   }
   if(max-min<6)throw Error('Blank or flat frame');
   return {feet,eye:camera.position.toArray(),exposure:renderer.toneMappingExposure,target:[tx,ty,tz],fov,width:canvas.width,height:canvas.height,
-     planar,hdr,planarHDR,depthBits,vehicles,airMode:air.airMode,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),blackSquare,png};
+     planar,hdr,planarHDR,depthBits,vehicles,airMode:air.airMode,drawCalls:info.render.calls,renderedTriangles:info.render.triangles,post:POST.on(),blackSquare,[encoding]:frame};
 }"""
 
 
@@ -510,29 +511,45 @@ def main():
     parser.add_argument('entry', nargs='?', type=Path, default=ROOT / 'index.html')
     parser.add_argument('--source', action='store_true')
     parser.add_argument('--out', '--output', type=Path, default=Path('environment-review'))
+    parser.add_argument('--webp', action='store_true', help='Save the camera frames as WebP at quality 95 (default lossless PNG)')
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
     parser.add_argument('--texture-hashes', action='store_true',
                         help='Include a surface audit with SHA-256 of each decoded or generated texture')
+    parser.add_argument('--shader-review', action='store_true',
+                        help='Recompile and archive linked WebGL programs after the camera review')
     parser.add_argument('--surface-audit', action='store_true',
                         help='Review room density and texture bindings. Turn in place after capture for undrawn Old Town materials')
     parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
+    parser.add_argument('--restore-check', action='store_true',
+                        help='Force WebGL context loss and check restored HDR reflection atlases on the GPU')
     parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances for Vellara and Ferro')
     parser.add_argument('--collapse',action='store_true',help='Record a local support failure, impact, cover and reset in Ferro or Vellara')
     parser.add_argument('--last-side', action='store_true',
                         help='Keep one wall standing during the Old Town collapse check')
     parser.add_argument('--breakables', action='store_true', help='Audit damage stages and reset')
+    parser.add_argument('--pane-cycle', action='store_true',
+                        help='Measure daylight in East Well Street before and after a broken window and a restart')
     probes = parser.add_mutually_exclusive_group()
     probes.add_argument('--shop-probe', action='store_const', const='well-street', help='Capture the Well Street counter in linear RGBE')
     probes.add_argument('--bookseller-probe', action='store_const', dest='shop_probe', const='bookseller',
                         help='Capture the Little Square glass reflection in linear RGBE')
     probes.add_argument('--tailor-probe', dest='shop_probe', choices=('tanners-west','tanners-east'),
-                        help='Capture the reflection at one of the Tanners’ Lane workbenches')
+                        help='Capture one Tanners’ Lane workbench')
+    deliveries = tuple(f'{name}-{side}' for name in ('wine','fruit','well') for side in ('west','east'))
+    probes.add_argument('--delivery-probe', dest='shop_probe', choices=deliveries+('all',),
+                        help='Capture the six shop deliveries together, or select a location')
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
     parser.add_argument('--joinery', action='store_true', help='Check Old Town shop fronts and the light at the threshold')
     parser.add_argument('--la-fonte', action='store_true', help='Review both La Fonte ceramic displays from twelve floor marks')
     parser.add_argument('--bakers-row', action='store_true', help='Review the bakery and both worktops from sixteen floor marks')
     parser.add_argument('--tanners-lane', action='store_true', help='Review the two tailors from sixteen standing positions')
+    parser.add_argument('--shelves', action='store_true', help='Review the ceramic vessels from six floor marks')
+    parser.add_argument('--alleys', action='store_true', help='Review all four outlets, citrus and two flowering beds in both directions')
+    parser.add_argument('--trade-route', action='store_true', help='Deliveries, shelves, alleys, vehicles, stall and square in one review')
+    parser.add_argument('--highlights', action='store_true', help='Selected cameras from the Old Town trade route for paired 4K reviews')
+    parser.add_argument('--deliveries', action='store_true', help='Review the ten Old Town shops with deliveries')
+    parser.add_argument('--shop-stock', action='store_true', help='Compare the two merchants of each trade and inspect both label prints')
     parser.add_argument('--bookseller', action='store_true', help='Visit the Little Square bookshop at twelve fixed camera marks')
     parser.add_argument('--inscriptions', action='store_true', help='Walk the Old Town graffiti and loan bills')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
@@ -558,10 +575,14 @@ def main():
     upstairs = args.landing or args.room
     if args.surface_audit and (args.shop_probe or args.export_light):
         parser.error('--surface-audit requires a camera capture, which exports skip')
-    routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte, args.bakers_row, args.tanners_lane]
+    if args.restore_check and (args.maps!=['vellara'] or args.shop_probe or args.export_light or args.tier!=3):
+        parser.error('--restore-check requires a High Old Town camera capture')
+    routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte, args.bakers_row,
+              args.tanners_lane, args.deliveries, args.shop_stock, args.shelves, args.alleys, args.trade_route,
+              args.highlights, args.pane_cycle]
     if any(routes) and (sum(routes)>1 or args.maps!=['vellara'] or args.view or upstairs or args.targets
                         or args.coverage or args.export_light or args.collapse or args.shop_probe):
-        parser.error('Choose one of --bookseller, --joinery, --la-fonte, --bakers-row, --tanners-lane or --inscriptions with --map vellara and no other camera or export options')
+        parser.error('Choose a single Old Town route with --map vellara and no other camera or export options')
     if args.portals and any(key not in ('vellara', 'ferro') for key in args.maps):
         parser.error('--portals requires --map vellara, ferro or both. Use tools/test_layouts.cjs for the other districts.')
     if upstairs and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
@@ -581,6 +602,8 @@ def main():
         parser.error('Use a reflection probe option with --map vellara --tier 3 and no camera options')
     if args.export_light and (args.rain or args.tier!=3):
         parser.error('Export the static clear-sky geometry with --tier 3 and no --rain')
+    if args.shader_review and (args.export_light or args.shop_probe):
+        parser.error('--shader-review needs camera views')
     if args.source:
         from bundle import build
         html = build(str(ROOT / 'src'))
@@ -621,6 +644,10 @@ def main():
         page.on('pageerror', failure)
         page.on('console',lambda msg:failure(msg.text) if msg.type=='error' else None)
         page.add_init_script('('+SETUP+')('+str(args.tier)+')')
+        if args.shop_probe in deliveries+('all',):
+            # Omit deliveries before static batches combine their parts
+            # with the surrounding shop. No other export changes the scene.
+            page.add_init_script('globalThis.SALVO_HIDE_DELIVERIES=true;')
         try:
             print('Loading',len(html),'bytes',flush=True)
             page.goto(url, wait_until='domcontentloaded')
@@ -651,17 +678,27 @@ def main():
                     record['views'] = []
                     if args.shop_probe:
                         script = (ROOT/'tools/export_shop_probe.js').read_text()
-                        capture = page.evaluate('('+script+')',args.shop_probe)
-                        raw = base64.b64decode(capture.pop('data'), validate=True)
-                        if len(raw)!=128*64*4:
-                            raise ValueError('Unexpected shop probe resolution')
-                        # Measure the shipped RGBE samples before display tone mapping.
-                        peak = max((max(raw[i:i+3]) / 255 * 2**(raw[i+3] - 128)
-                                    for i in range(0, len(raw), 4) if raw[i+3]), default=0)
-                        if peak <= 1:
-                            raise ValueError('Room capture lacks any above-white HDR samples')
-                        record['shopProbe'] = dict(**capture, peak=peak, sha256=sha256(raw).hexdigest())
-                        (args.out/(args.shop_probe+'.rgbe')).write_bytes(raw)
+                        sites = deliveries if args.shop_probe=='all' else (args.shop_probe,)
+                        for site in sites:
+                            capture = page.evaluate('('+script+')',site)
+                            raw = base64.b64decode(capture.pop('data'), validate=True)
+                            if len(raw)!=128*64*4:
+                                raise ValueError('Unexpected shop probe resolution')
+                            # Measure the shipped RGBE samples before display tone mapping.
+                            peak = max((max(raw[i:i+3]) / 255 * 2**(raw[i+3] - 128)
+                                        for i in range(0, len(raw), 4) if raw[i+3]), default=0)
+                            if peak <= 1:
+                                raise ValueError(f'{site} lacks an above-white HDR sample (peak {peak})')
+                            probe = dict(**capture, peak=peak, sha256=sha256(raw).hexdigest())
+                            print(site, probe, flush=True)
+                            if args.shop_probe == 'all':
+                                record.setdefault('deliveryProbes', {})[site] = probe
+                            else:
+                                record['shopProbe'] = probe
+                            file = args.out/(site+'.rgbe')
+                            file.write_bytes(raw)
+                            if file.read_bytes()!=raw:
+                                raise IOError(f'RGBE readback failed for {site}')
                         output.write_text(json.dumps(report, indent=2)+'\n')
                         continue
                     if args.export_light:
@@ -691,6 +728,23 @@ def main():
                         plan = BAKERS_ROW
                     if args.tanners_lane:
                         plan = TANNERS_LANE
+                    if args.deliveries:
+                        plan = DELIVERIES
+                    if args.shop_stock:
+                        plan = SHOP_STOCK
+                    if args.shelves:
+                        plan = SHELVES
+                    if args.alleys:
+                        plan = ALLEYS
+                    if args.trade_route:
+                        plan = TRADE_ROUTE
+                    if args.highlights:
+                        marks = {'west-trim', 'demijohn', 'bornholm', 'returns', 'belgrade',
+                                 'gazette', 'madia', 'well-ware-east', 'downpipe-west', 'copper-east',
+                                 'sage-west', 'yard', 'fruit-stall', 'canopy', 'fountain'}
+                        plan = [shot for shot in TRADE_ROUTE if shot[0] in marks]
+                        if len(plan) != len(marks):
+                            raise ValueError('Missing a camera for the Old Town highlights')
                     if args.coverage:
                         angle,x,z,tx,ty,tz=TARGETS[key]
                         yaw = math.atan2(tx-x,tz-z)
@@ -705,6 +759,14 @@ def main():
                         plan.append((f'landing-{building:g}-{level:g}-{n}',[building,level,tx,ty,tz],lens))
                     for n,coords in enumerate(args.room or [],1):
                         plan.append((f'room-{coords[0]:g}-{coords[1]:g}-{n}',coords,lens))
+                    if args.pane_cycle:
+                        pane = (ROOT / 'tools/check_opening_flux.js').read_text()
+                        marks = {}
+                        phases = ['intact', 'break']
+                        if args.restore_check:
+                            phases.append('recovered')
+                        plan = [(label,[21.96,25.1,23.03,1.42,22.38],64)
+                                for label in [*phases,'reset']]
                     if args.collapse:
                         scenario = (ROOT / 'tools/check_collapse.js').read_text()
                         marks = {}
@@ -719,18 +781,28 @@ def main():
                                 coords = [*coords[4:6],*coords[-3:]]
                             if args.collapse and '-' not in label:
                                 record.setdefault('collapse',{})[label] = page.evaluate('('+scenario+')',[label,args.last_side])
-                            data = page.evaluate(SHOT,[*coords,lens,landing,args.collapse,idle])
-                            image = args.out / f'{i}-{key}-{label}{suffix}.png'
-                            pixels = base64.b64decode(data.pop('png').split(',')[1],validate=True)
+                            if args.pane_cycle and label!='intact':
+                                if label=='recovered':
+                                    script = (ROOT / 'tools/check_reflection_restore.js').read_text()
+                                    record['restored'] = page.evaluate('(' + script + ')()')
+                                record.setdefault('opening',{})[label] = page.evaluate('('+pane+')', label)
+                            encoding = 'webp' if args.webp else 'png'
+                            freeze = args.collapse or args.pane_cycle
+                            data = page.evaluate(SHOT,[*coords,lens,landing,freeze,idle,encoding])
+                            image = args.out / f'{i}-{key}-{label}{suffix}.{encoding}'
+                            mime, payload = data.pop(encoding).split(',', 1)
+                            if mime != f'data:image/{encoding};base64':
+                                raise ValueError(f'Unexpected camera encoding {mime}')
+                            pixels = base64.b64decode(payload, validate=True)
                             image.write_bytes(pixels)
                             record['views'].append(dict(path=image.name,sha256=sha256(pixels).hexdigest(),**data))
-                            if args.collapse:
+                            if freeze:
                                 angle = label.rpartition('-')[0]
                                 mark = (data['feet'], data['eye'], data['target'], data['fov'])
                                 if mark != marks.setdefault(angle, mark):
-                                    failure(f'{image.name} camera moved during collapse')
+                                    failure(f'{image.name} camera moved during damage review')
                             # Calibrated for the eight outdoor Old Town cameras only.
-                            # Keep the PNG and stats on a failure for diagnosis.
+                            # Keep the frame and stats on a failure for diagnosis.
                             if key=='vellara' and not args.view and not args.rain and data['blackSquare']>=5:
                                 failure(f"{image.name} contains a {data['blackSquare']}-cell blackout on a 64x36 grid")
                             print(image,data['drawCalls'],'calls',flush=True)
@@ -772,6 +844,17 @@ def main():
                     if args.bloom_check:
                         script = (ROOT / 'tools/check_bloom.js').read_text()
                         record['bloom'] = page.evaluate('(' + script + ')')
+                    if args.shader_review:
+                        from glsl_review import REVIEW, archive
+                        linked = page.evaluate('(' + REVIEW + ')(renderer)')
+                        record['shaders'] = archive(args.out/f'{key}-glsl.zip', linked,
+                                                    entrySha256=report['sha256'], map=key,
+                                                    tier=args.tier, rain=args.rain)
+                        print(key, record['shaders']['programs'], 'programs relinked', flush=True)
+                    if args.restore_check and not args.pane_cycle:
+                        script = (ROOT / 'tools/check_reflection_restore.js').read_text()
+                        record['restored'] = page.evaluate('(' + script + ')()')
+                        print('Checked',len(record['restored']),'restored reflection atlases',flush=True)
                 except Exception as exc:
                     failure(f'{key}: {exc}')
                 output.write_text(json.dumps(report,indent=2)+'\n')

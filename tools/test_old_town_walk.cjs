@@ -34,9 +34,13 @@ const square = new Map([[3,'Fountain Square'],[8,'Opposite arcade'],[9,'Stone tr
 const streetAndBakery = new Map([
   [12,{label:'West Gate',view:[-27.57421,23.54055],target:[-25.9,1.84,1.65]}],
   [13,{label:'East Bakers’ Row',view:[22.94,13.49],target:[18.7,1.22,8.51]}],
+  [14,{label:'Wine Street',view:[-21.84,25.8],target:[-23.72,1.02,27.54]}],
+  [15,{label:'Fruit crates',view:[-21.12,11.05],target:[-19.615,.35,12.1]}],
+  [16,{label:'Bread trough',view:[20.55,11.47],target:[18.61,.68,11.2]}],
 ]);
 const landings = [[1.295,0,18.69],[-.99,3.2,19.75],[-.99,6.4,20.06],[-1.25,0,-7.51],[-20.36,2.72,-25.89],[-1.15,6.4,20.99],
-  [-8.64,0,-27.56],[-21.7,0,10.9],[1.25,0,7.51],[-5.75,0,-4.71],[9.65,0,-22.53],[20.01,0,25.45],[-27.57421,0,23.54055],[22.94,0,13.49]];
+  [-8.64,0,-27.56],[-21.7,0,10.9],[1.25,0,7.51],[-5.75,0,-4.71],[9.65,0,-22.53],[20.01,0,25.45],[-27.57421,0,23.54055],[22.94,0,13.49],
+  [-21.84,0,25.8],[-21.12,0,11.05],[20.55,0,11.47]];
 for (const [i,[x,y,z]] of landings.entries()) {
   w.visit(i);
   assert.ok(m[26] && m[6] && !m[7] && Math.abs(m[8]-1.8)<.001,'grounded and standing');
@@ -110,14 +114,14 @@ for(const fast of [true,false]) {
 assert.equal(sim.sim_tick_count(),0);
 assert.equal(sim.sim_ent_count(),1);
 assert.equal(sim.sim_event_count(),0);
-console.log('Old Town walk passed all fourteen destinations, movement, collision and camera tests.');
+console.log('Old Town walk passed all '+landings.length+' destinations, movement, collision and camera tests.');
 
 if (process.argv[3]) {
   const html=fs.readFileSync(process.argv[3],'utf8');
   const nav=html.match(/<nav id="walkPlaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  const keys=Array.from(nav.matchAll(/<button type="button"><b>([0-9BFGH])<\/b>/g),m=>m[1]);
+  const keys=Array.from(nav.matchAll(/<button type="button"><b>([0-9A-Z])<\/b>/g),m=>m[1]);
   assert.equal(keys.length,landings.length);
-  assert.equal(keys.join(''),'1234567890BFGH');
+  assert.equal(keys.join(''),'1234567890BFGHJKL');
   assert.ok(html.includes('data-old-town-walk') && html.includes('connect-src data: blob:'));
   assert.ok(html.includes("STATE='walk'") && html.includes('id="walkGate"'));
   assert.ok(!html.includes('localStorage.') && !html.includes('fetch(shell,'));

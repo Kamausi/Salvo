@@ -83,13 +83,15 @@ function vellaraCitrus(f,u,height,fruit,key,base,sidePot){
   const bark=lin("#785037"),twig=lin(fruit?"#7c782f":"#995731");
   const palette=(fruit?["#44622b","#536f2c","#658433","#849636"]:
     ["#385231","#466534","#537239","#778f47"]).map(lin);
-  const amber=lin("#b49844");
+  const amber=lin("#b49844"),flatten=.39;
+  function depth(v){
+    return .17-.039*min(1,3*max(0,(v.y-soil)/reach))+flatten*v.z;
+  }
   function vertex(v,tint,gain,light=0,flex=0){
     // Fan out above the skirting and keep the new shoots inside the
     // native radius even at the peak of a gust.
     const t=max(0,(v.y-soil)/reach);
-    const depth=.17-.039*min(1,t*3)+.39*v.z;
-    verts.push(v.x,v.y,depth);
+    verts.push(v.x,v.y,depth(v));
     shade.push(tint.r*gain,tint.g*gain,tint.b*gain);
     uv.push(light,.004*t*t+flex);
     return verts.length/3-1;
@@ -101,12 +103,56 @@ function vellaraCitrus(f,u,height,fruit,key,base,sidePot){
       const angle=2*PI*i/5;
       const offset=right.clone().multiplyScalar(cos(angle)).addScaledVector(side,sin(angle));
       // Keep a round cross section after training the shoots.
-      offset.z/=.39;
+      offset.z/=flatten;
       vertex(a.clone().addScaledVector(offset,r1),tint,.6+.18*sin(angle));
       vertex(b.clone().addScaledVector(offset,r2),tint,1+.11*cos(angle));
       const j=base+i*2,k=base+((i+1)%5)*2;
       index.push(j,k,j+1,k,k+1,j+1);
     }
+  }
+  // Train each petiole on the actual twig, including where the depth ramp
+  // bends past the skirting. Interpolate both rings after the wall projection
+  // so even a soft stem and its leaves move together in the verge shader.
+  function sprig(a,b,r1,r2){
+    const start=verts.length/3;
+    stem(a,b,r1,r2,twig);
+    const z=[0,0],sway=[0,0];
+    for(let j=0;j<10;j++){
+      z[j%2]+=verts[3*(start+j)+2]/5;
+      sway[j%2]+=uv[2*(start+j)+1]/5;
+    }
+    return (t,angle,lift,len,young)=>{
+      const root=a.clone().lerp(b,t),first=verts.length/3;
+      root.z+=(z[0]+(z[1]-z[0])*t-depth(root))/flatten;
+      leaf(root,angle,lift,len,young);
+      uv[2*first+1]=sway[0]+(sway[1]-sway[0])*t;
+    };
+  }
+
+  // A single dry-season sample per leaf, at build time. Use the same late
+  // morning axis in the renderer and in isolated cooks without a sky. Rain
+  // and a wall breaking during play shouldn't reverse months of weathering.
+  const sun=new V(...(typeof THEMES==="undefined"?[.46,.71,.54]:THEMES[0].sun)).normalize();
+  const facing=sun.x*f.nx+sun.z*f.nz,along=sun.x*f.tx+sun.z*f.tz;
+  const ray=new THREE.Ray(new V(),sun),block=new THREE.Box3(),probe=new V();
+  function exposure(root,dir,up,len){
+    if(facing<=0)return 0;
+    probe.copy(root).addScaledVector(dir,len*.7);
+    // Inverse transpose for the depth compression and the lower ramp.
+    const nz=up.z/flatten;
+    const slope=probe.y>soil&&probe.y<soil+reach/3 ? .039*3/reach : 0;
+    const ny=up.y+slope*nz;
+    const incidence=(up.x*along+ny*sun.y+nz*facing)/Math.hypot(up.x,ny,nz);
+    if(incidence<=0)return 0;
+    const [x,z]=fpoint(f,u+probe.x,depth(probe));
+    ray.origin.set(x,base+probe.y,z);
+    for(const b of SOLIDS){
+      if(ray.origin.y>=b.h)continue;
+      block.min.set(b.x0,b.y0||0,b.z0);
+      block.max.set(b.x1,b.h,b.z1);
+      if(ray.intersectsBox(block))return 0;
+    }
+    return incidence;
   }
   // One narrow blade with a raised, lighter midrib. Older leaves curl
   // downward. Turn each blade about its petiole to vary the glint.
@@ -116,16 +162,20 @@ function vellaraCitrus(f,u,height,fruit,key,base,sidePot){
     const up=dir.clone().cross(cross);
     const tint=young?palette[3]:palette[Math.floor(3*random())];
     const gain=(.72+.43*random())*(.63+.51*(root.y-soil)/reach);
-    const brown=random()<.064,curve=len*(.11+.23*random()),bend=len*(random()-.5)*.27;
+    const age=1-random(),dry=exposure(root,dir,up,len)*(young?.18:.45+.55*age);
+    const curve=len*(.11+.23*random()+.18*dry),bend=len*(random()-.5)*.27;
+    const scorch=(young?.14:1)*min(1,max(0,(age-.84+.18*dry)/.2));
+    const col=new THREE.Color();
     const width=len*(fruit?.232:.175);
     const base=vertex(root,tint,gain*.51,.14);
     for(const t of [.235,.52,.78,1]){
       const center=root.clone().addScaledVector(dir,t*len).addScaledVector(cross,bend*t*t);
       center.y+=.1*len*sin(PI*t)-curve*t*t;
-      const col=brown&&t>=.78?amber:tint;
+      const tip=max(0,(t-.52)/.48),flex=.0034*t*(1+.22*dry*t);
+      col.lerpColors(tint,amber,tip*(.09*dry+.83*scorch));
       const j=verts.length/3;
       if(t===1){
-        vertex(center,col,gain*.87,.86,.0034);
+        vertex(center,col,gain*.87,.86,flex);
         index.push(j-3,j,j-2,j-2,j,j-1);
         break;
       }
@@ -133,7 +183,7 @@ function vellaraCitrus(f,u,height,fruit,key,base,sidePot){
       for(const sign of [-1,0,1]){
         const pt=center.clone().addScaledVector(cross,w*sign);
         pt.addScaledVector(up,sign?w*(.13*sin(17*t+sign)-.16):w*.13);
-        vertex(pt,col,gain*(sign?.87:1.37),sign?.77:.42,t*.0034);
+        vertex(pt,col,gain*(sign?.87:1.37),sign?.77:.42,flex);
       }
       if(j===base+1)index.push(base,j,j+1,base,j+1,j+2);
       else for(const k of [j,j+1])index.push(k-3,k,k-2,k-2,k,k+1);
@@ -152,7 +202,7 @@ function vellaraCitrus(f,u,height,fruit,key,base,sidePot){
       const base=verts.length/3;
       for(let j=0;j<9;j++){
         const a=2*PI*j/9,w=r*width;
-        const v=neck.clone().add(new V(w*cos(a)+tilt*r*drop*.42,-r*drop,w*sin(a)/.39));
+        const v=neck.clone().add(new V(w*cos(a)+tilt*r*drop*.42,-r*drop,w*sin(a)/flatten));
         vertex(v,row===0?twig:rind,(.8+.2*sin(drop*2))*(.91+.13*random()));
         const n=base+j,k=base+(j+1)%9;
         if(row)index.push(n-9,k-9,n,n,k-9,k);
@@ -188,12 +238,10 @@ function vellaraCitrus(f,u,height,fruit,key,base,sidePot){
         tip.z-=.059*cos(a)+.057*sin(a);
         tip.y+=.044*reach;
       }
-      stem(fork,tip,.003,.0013,twig);
+      const shoot=sprig(fork,tip,.003,.0013);
       for(let i=0;i<8;i++){
-        const b=(i+.4)/8;
-        const node=fork.clone().lerp(tip,b);
         const angle=a+side*.44+(i%2?1:-1)*(.84+random()*.58);
-        leaf(node,angle,.05+.83*random(),.051+.041*random(),i===7&&random()<.79);
+        shoot((i+.4)/8,angle,.05+.83*random(),.051+.041*random(),i===7&&random()<.79);
       }
       if(ripe&&side>0)lemon(fork.clone().lerp(tip,.85));
     }
@@ -206,10 +254,9 @@ function vellaraCitrus(f,u,height,fruit,key,base,sidePot){
       const a=phase+j*2.39996,spread=.009+.021*random();
       const root=new V(x+.02*cos(a),h-.006,.036*sin(a));
       const tip=root.clone().add(new V(spread*cos(a),.032+.061*random(),spread*sin(a)));
-      stem(root,tip,.0016,.0008,twig);
+      const shoot=sprig(root,tip,.0016,.0008);
       for(let i=0;i<5;i++){
-        const node=root.clone().lerp(tip,.31+.17*i);
-        leaf(node,a+(i%2?.52:-.52),.46+random(),.028+.013*random(),i>2);
+        shoot(.31+.17*i,a+(i%2?.52:-.52),.46+random(),.028+.013*random(),i>2);
       }
     }
   }

@@ -1,5 +1,7 @@
 # SALVO • Environment review
 
+For the current Old Town pass, start with [the shop and tree bed studies](../old-town-deliveries.md#visual-targets). Use [the matching camera routes](../old-town-deliveries.md#capture-the-same-walk-twice) to inspect 64 views at the player’s standing height, or select 15 highlights for a shorter 4K weather comparison. The three narrowest lenses are for inspecting bottle labels. For a moving view, follow [the five walk stops](../old-town-guide.md#morning-deliveries).
+
 The nine locations cover all eight Classic maps and Sublevel Five in Zombies. Use the [map review register](../map-reviews.md) for district coverage and sign-off. Open [the comparison viewer](index.html) from a local checkout, or run the capture protocol to embed all nine comparisons into a single HTML file. Use the arrow keys to step through locations. Click a capture for a full-width inspection. The left image in each pair is generated concept art. The right image is an earlier engine capture at player eye height with the HUD hidden. The Pier 07 still comes from the waterfront reference scene.
 
 | Location | Match the reference through | Render |
@@ -17,6 +19,8 @@ The nine locations cover all eight Classic maps and Sublevel Five in Zombies. Us
 [East Little Square](../old-town-bookseller.md) compares the [two-view bookshop reference](vellara-bookseller.webp) against the finished room from both directions. Use `--bookseller` for the twelve native camera positions.
 
 [Coast board](coast.webp) covers Vellara old town, Ferro, Kessa and Harra in reading order. [Inland board](inland.webp) covers Kestrel, Qarat, Varn and Sublevel Five. [Pier 07](../../modes/pier-07/references/target.png) has its own full frame. These boards and the Old Town and Ferro studies below are original image-generation outputs. They remain in the documentation and are excluded from the game bundles.
+
+For a closer comparison, [follow the morning deliveries](../old-town-deliveries.md) and [turn back toward the stairs](../vertical-access.md#the-view-back-to-the-stairs). Both viewers keep art targets separate from live captures. Compare the smallest details against the original frame at full size before assessing the whole room.
 
 ## Capture protocol
 
@@ -112,7 +116,7 @@ The sampler occupies 104 KiB, including 8 KiB reserved for both towers. The [man
 
 See [La Fonte](../old-town-la-fonte.md) for the **F** shortcut, twelve fixed views and the pitcher and display checks.
 
-Use the [illustrated walk guide](../old-town-guide.md#walk-old-town-with-a-body-camera) for movement controls, all fourteen shortcuts and a route through the rooms. Use a new local Classic match for rain and structural damage.
+Use the [illustrated walk guide](../old-town-guide.md#walk-old-town-with-a-body-camera) for movement controls, all seventeen shortcuts and a route through the rooms. Use a new local Classic match for rain and structural damage.
 
 **Reference study.** The [interior of Giotto’s tower](https://commons.wikimedia.org/wiki/File:Florence,_Italy,_Inside_Giotto%27s_Bell_Tower.jpg) gives the scale of a narrow landing. Compare the [worn treads and cool window light](https://commons.wikimedia.org/wiki/File:Campanile_di_giotto,_scalini_inetrni.JPG) with the [warm stair fixtures](https://commons.wikimedia.org/wiki/File:Campanile_di_santa_maria_del_fiore,_interno.JPG). The [bronze at the opening](https://commons.wikimedia.org/wiki/File:Interior_of_Giotto%27s_Bell_Tower-3.jpg) has a dusty body and a much brighter lip. Use those differences to judge metal, stone and the transition outdoors. These photographs informed the design. The walk draws its own geometry and materials.
 

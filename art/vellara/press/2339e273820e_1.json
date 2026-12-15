@@ -1,0 +1,41 @@
+{
+  "title": "Berliner Börsenzeitung",
+  "date": "1925-06-21",
+  "data_provider": "Berlin State Library",
+  "language": "de",
+  "confidence": 0.9150000214576721,
+  "nearby_ocr_caption": "Bornholm — Ruinen von Hammershus",
+  "year": 1925,
+  "decade": 1920,
+  "page": 18,
+  "photo_id": "2339e273820e_1",
+  "collection": "9200355",
+  "issue_uri": "https://www.europeana.eu/item/9200355/BibliographicResource_3000117724289",
+  "page_id": "https://www.europeana.eu/item/9200355/BibliographicResource_3000117724289/$18",
+  "manifest_url": "https://iiif.europeana.eu/presentation/9200355/BibliographicResource_3000117724289/manifest",
+  "page_iiif_url": "https://iiif.europeana.eu/image/3KG52IMXDDEXJQWROPIQ3SUTEWBLK67YBOGQPEGRFKS257TCOPLA/presentation_images/ef086860-0200-11e6-8e10-fa163e091926/node-3/image/SBB/Berliner_Börsenzeitung/1925/06/21/F_070_285_0/F_SBB_00007_19250621_070_285_0_018/full/full/0/default.jpg",
+  "rights_code": "PDM-1.0",
+  "rights": "http://creativecommons.org/publicdomain/mark/1.0/",
+  "source": "biglam_europeana_newspapers_images",
+  "bbox_xyxy": [
+    3209.89990234375,
+    3339.699951171875,
+    4155.2001953125,
+    3973.39990234375
+  ],
+  "bbox_norm": [
+    0.7526000142097473,
+    0.5299999713897705,
+    0.9742000102996826,
+    0.6305999755859375
+  ],
+  "crop_width": 945,
+  "crop_height": 633,
+  "page_width": 4265,
+  "page_height": 6301,
+  "area_frac": 0.022260000929236412,
+  "hf_row": 31,
+  "sha256": "45f4cc7e10ec77d51211c510e08b8065d6acbfef7f7368888b1a1250c066c0cf",
+  "dataset_revision": "d7940d4419f68ee6704d0bef040bacdba608340e",
+  "viewer_url": "https://huggingface.co/datasets/biglam/europeana-newspaper-photographs/viewer/default/train?row=31"
+}

@@ -1,0 +1,65 @@
+{
+  "source": {
+    "repository": "https://github.com/wrong-nebula/rootcause",
+    "commit": "3c993c50bb1ac86576d937660b1fc7a65131b9a1",
+    "version": "0.1.0",
+    "license": "MIT",
+    "notice": "licenses/Rootcause.txt",
+    "hashes": {
+      "LICENSE": "d00215658cde5d6c81af811453424f93cf04c60c7233cb82440c522cf1f04337",
+      "pkg/rootcause.mjs": "c0c61d15e34dba4d691767b4d2e5dda43207c18878f6753b8004d6ee0de42465",
+      "pkg/rootcause_wasm.wasm": "950d462633d94ab20f87ba3c9536c6b20a0cebec3601320586e768587b4923cd"
+    }
+  },
+  "models": [
+    {
+      "script": "units(\"m\"); target(\"threejs\");\nplant = understory(species=\"fern\", age=0.81, height=0.237, season=\"summer\", seed=8731)",
+      "geometryHash": "c0a18a74459a595a",
+      "glbSha256": "5e89b152e58f61c2a9b3634ffee89ad61445f5d77ca32a45c93c506c58755fe8",
+      "vertices": 6356,
+      "triangles": 8260,
+      "sha256": "000ba4a3b9f1463dc8ddcf00e889bca6642102dc83140e8346540b610d5838b7"
+    },
+    {
+      "script": "units(\"m\"); target(\"threejs\");\nplant = understory(species=\"fern\", age=0.81, height=0.248, season=\"summer\", seed=21953)",
+      "geometryHash": "e684e0f4001285b8",
+      "glbSha256": "10dbb0ea0265033063822dece694384cd7899312cd54299e0bf1b1469a024901",
+      "vertices": 6356,
+      "triangles": 8260,
+      "sha256": "f356bd9361d111ac3100a5c9cfa53361dc417b78813d47b41060f15b5d39a90e"
+    },
+    {
+      "script": "units(\"m\"); target(\"threejs\");\nplant = understory(species=\"fern\", age=0.81, height=0.213, season=\"summer\", seed=7327)",
+      "geometryHash": "0efead98f9b439ba",
+      "glbSha256": "e81f738b0e45700a7ada0a5e5b5192eadb2e35de870a5b8be62ac43761c8e6e1",
+      "vertices": 6356,
+      "triangles": 8260,
+      "sha256": "06ce7d8a0cb9fdc54f549256448c4912dd6c493e7b485b9248e5ebfee3a68ddc"
+    },
+    {
+      "script": "units(\"m\"); target(\"threejs\");\nplant = understory(species=\"tussock_grass\", age=0.81, height=0.231, season=\"summer\", seed=461)",
+      "geometryHash": "1c319a9493ac66c0",
+      "glbSha256": "16736e02f9435b358833b99624ccb3970f605a99a74178688fd32ebd54f8c28c",
+      "vertices": 1575,
+      "triangles": 1680,
+      "sha256": "7b321e4e1db7cd13a49ddfc470ee4c1ce4063674fdbb2c8c47ca9429e27bdb72"
+    },
+    {
+      "script": "units(\"m\"); target(\"threejs\");\nplant = understory(species=\"tussock_grass\", age=0.81, height=0.237, season=\"summer\", seed=1579)",
+      "geometryHash": "379dbc89129c043c",
+      "glbSha256": "3e2fce1c71f0b815b4a86704a178775a3b0b0a2456384628204b6c4de1cafaa7",
+      "vertices": 1575,
+      "triangles": 1680,
+      "sha256": "c075ee034d130a53d32832751f9e4e7d06063781444e4a43df0d91658c82624b"
+    },
+    {
+      "script": "units(\"m\"); target(\"threejs\");\nplant = understory(species=\"tussock_grass\", age=0.81, height=0.198, season=\"summer\", seed=4271)",
+      "geometryHash": "f7d0f82ccdad5d24",
+      "glbSha256": "ff5107e8fd7face754c84b2a3e63d1d968d88ad7e54fba3e30b12277ae49bfd0",
+      "vertices": 1575,
+      "triangles": 1680,
+      "sha256": "36d255624dba923549e1147bdb91331ceb2de512b2f06b7f5e63dc7148d69b8a"
+    }
+  ],
+  "sha256": "188d4c506d45c19c90dfd5f68b08c28d72c8fdbfe4be42311ba25a7d65dfc005"
+}

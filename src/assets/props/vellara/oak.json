@@ -1,0 +1,35 @@
+{
+  "origin": "Original image-generated worn oak for SALVO Old Town",
+  "source": "oak.png",
+  "sourceSHA256": "aed6012ca32ad4ccf271ddccddf5e71af10c066386879006182a0c5afb88906f",
+  "sourceSize": 1254,
+  "size": 1024,
+  "overlap": 128,
+  "cook": "node tools/studio/oak.cjs oak.png OUTPUT",
+  "textures": {
+    "oak.webp": {
+      "colorSpace": "sRGB",
+      "quality": 95,
+      "sha256": "283c8c011ee509c2b9e6ee751eb563b31c060fa094c23f5a9c3c10f5bd62eec7"
+    },
+    "oak-nor.webp": {
+      "colorSpace": "data",
+      "quality": 100,
+      "lossless": true,
+      "channels": [
+        "X",
+        "Y (OpenGL)",
+        "Z"
+      ],
+      "sha256": "0529163989aebd6d4b48b7cb941440d916fb071cf463faf970732afa15370afc"
+    },
+    "oak-rough.webp": {
+      "colorSpace": "data",
+      "quality": 100,
+      "lossless": true,
+      "channel": "G",
+      "greyscale": true,
+      "sha256": "9e4686f3f8657e8498e943287b98926367168abcd19777110098816c39b87360"
+    }
+  }
+}

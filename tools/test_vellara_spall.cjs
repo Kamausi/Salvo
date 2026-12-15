@@ -15,7 +15,7 @@ function section(code,start,end){
 }
 const build=vm.runInNewContext([
   section(game,'const COLC =','const SUN ='),section(game,'const DUMMY =','const FLOWERS ='),
-  ...['floorplan','owners','room-finish','facades'].map(env),
+  ...['floorplan','owners','room-finish','facades','vellara-receivers'].map(env),
   // Keep both structural bands. Skip unrelated aperture hardware and plants.
   section(env('stairs'),'function roomFront(','  for(const d of openings){')+'}',
   `const MAPID=0,LAMPS=[],MAT={valeStone:{}},townVerge={joint(){}};

@@ -28,6 +28,32 @@ The [furnishings](../src/environment/vellara-furnishings.js) use spare wall runs
 
 The [floor lighting](../src/environment/vellara-light.js) combines daylight from authored openings, warm lamp pools and contact shade on tiles, boards and landings. Losing a lamp or nearby support changes the affected floor colors. The baked irradiance and probes stay fixed. Repeat the walk in rain. The [shelter mask](../src/environment/shelter.js) uses the highest intact roof, floor or landing to stop falling rain and limit the surface film. After roof loss, compare the exposed upper level with the shop below a surviving floor.
 
+### The view back to the stairs
+
+Walk upstairs on West Wine Street. The long-case wall clock is stopped at 10:08. In the East Well Street house, look for a wash shelf above the boots. Folded linen, a soap dish and a brown bottle sit above two striped hand towels. Both fixtures use the wall's destruction ID. Neither changes the route around the bed.
+
+| Art direction | Standing cameras in Classic |
+| --- | --- |
+| [![Clock and wash shelf study](visual-targets/vellara-rail.webp)](visual-targets/vellara-rail.webp) | [![The stair return and nearby details](visual-targets/frames/vellara-rail.webp)](visual-targets/frames/vellara-rail.webp) |
+
+The [upstairs viewer](../tools/upstairs_gallery.py) groups **74 views** by building and floor. Start at each of the 22 landings, turn toward the beds, then look back from beside them. At the four bell tower galleries, inspect the rear wall, window and mechanism. **P** switches the reference between a study and a captured view of comparable materials in Pier 07. **G** enlarges the game and **Esc** restores the pair.
+
+From the project root with the [capture prerequisites](visual-targets/README.md), run
+
+```sh
+work=$(mktemp -d)
+python3 tools/upper_review.py capture "$work/landings"
+for route in bedrooms reverse towers
+do
+  python3 tools/upper_review.py capture "$work/$route" --"$route"
+done
+python3 tools/upstairs_gallery.py --entry index.html --landings "$work/landings" \
+  --bedrooms "$work/bedrooms" --reverse "$work/reverse" --towers "$work/towers" \
+  --out "$work/Upstairs.html"
+```
+
+The gallery checks the HTML build, browser, cameras and PNG hashes before packing the WebP copies. Keep the four capture directories to inspect original pixels. The [fixture test](../tools/test_vellara_rail.cjs) checks the geometry separately.
+
 ## Ferro Yard on foot
 
 | Building pair | Entry and ascent | What to check |

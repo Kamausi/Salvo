@@ -1,0 +1,39 @@
+# SALVO Old Town, local drain shoe. Metres, Y up, +Z away from masonry.
+# First and last contours seat on the open shaft. Never cap either ring.
+sides = 20
+steps = 8
+angle = 1.10
+bend = 0.150
+height = 0.360
+stand = 0.115
+outer = 0.055
+inner = 0.051
+
+# A circular section perpendicular to the centreline at turn t (radians).
+# Advance straight along the tangent for the rolled copper return.
+fn section(t, advance, radius) {
+  y = height - bend * sin(t) - advance * cos(t)
+  z = stand + bend * (1 - cos(t)) + advance * sin(t)
+  points = []
+  for i = 0..sides {
+    a = 2 * PI * i / sides
+    k = radius * sin(a)
+    points += [[radius * cos(a), y + k * sin(t), z + k * cos(t)]]
+  }
+  return points
+}
+
+rows = []
+for i = 0..(steps+1) {
+  rows += [section(angle * i / steps, 0, outer)]
+}
+# Stations in the straight segment, from the outside back into the bore.
+for p in [[0.081, outer], [0.091, 0.057], [0.104, 0.057], [0.106, 0.061], [0.113, 0.061], [0.116, 0.059], [0.116, 0.054], [0.113, 0.052], [0.090, inner]] {
+  rows += [section(angle, p[0], p[1])]
+}
+for i = 0..(steps+1) {
+  rows += [section(angle * (steps - i) / steps, 0, inner)]
+}
+
+shoe = grid(rows, closed_u=1, smooth=36).mat("weathered_copper", "#596453", metal=0.58, rough=0.56)
+shoe.export("outlet.obj")

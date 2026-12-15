@@ -127,6 +127,36 @@ const vmScene = new THREE.Scene();
 const vmCam = new THREE.PerspectiveCamera(58, 1, 0.01, 10);
 const menuScene = new THREE.Scene(); // the operator / weapon stage drawn over the arena while the menu is up
 
+// r187 recreates its GL caches on restore. During loss, detach the old
+// geometry, instance and texture callbacks while they still belong to the
+// lost context. Otherwise the next match teardown deletes stale GL handles.
+// Keep the CPU scene, application-owned materials and morph data intact.
+function releaseSceneBindings(roots,properties) {
+  const objects=new Set(),geometries=new Set(),textures=new Set(),materials=new Set();
+  function collect(tex) {
+    if(tex?.isTexture&&!tex.isRenderTargetTexture&&properties.has(tex))textures.add(tex);
+  }
+  function inspect(mat) {
+    if(!mat||materials.has(mat))return;
+    materials.add(mat);
+    for(const value of Object.values(mat))collect(value);
+    // onBeforeCompile installs page arrays and damage masks in the linked
+    // program. They can differ from the source material's texture slots.
+    const linked=properties.has(mat)&&properties.get(mat).uniforms;
+    for(const table of [mat.uniforms,linked])if(table)for(const u of Object.values(table))collect(u?.value);
+  }
+  for(const root of roots)root.traverse(o=>{
+    if(o.isInstancedMesh){objects.add(o);collect(o.morphTexture);}
+    if(o.geometry?.isBufferGeometry)geometries.add(o.geometry);
+    collect(o.skeleton?.boneTexture);
+    if(Array.isArray(o.material))o.material.forEach(inspect);
+    else inspect(o.material);
+  });
+  for(const mesh of objects)mesh.dispatchEvent({type:'dispose'});
+  for(const geometry of geometries)geometry.dispose();
+  for(const texture of textures)texture.dispose();
+}
+
 // ---------- light: warm noon sun, cool sky fill, warm bounce off the stone ----------
 // Convert the authored legacy diffuse intensities to the current physical light scale.
 const hemi = new THREE.HemisphereLight(lin("#c3d6ea"), lin("#9c8462"), Math.PI * 0.62);
@@ -566,7 +596,9 @@ function box(mat, w, h, d, x, y, z, col, o = {}) {
 function put(mat, geo, x, y, z, col, o = {}) {
   DUMMY.position.set(x, y, z); DUMMY.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0, "YXZ");
   DUMMY.scale.set(o.sx || 1, o.sy || 1, o.sz || 1); DUMMY.updateMatrix();
-  BK[mat].add(geo, DUMMY.matrix, col, o.ao);
+  const batch=BK[mat],start=batch.count,index=batch.used;
+  batch.add(geo, DUMMY.matrix, col, o.ao);
+  if(o.lightRoom)vellaraReceivers.tag(batch,o.lightRoom,o.lightItems,start,index);
 }
 function seg(mat, a, b, th, col) {
   DUMMY.position.copy(a).add(b).multiplyScalar(0.5); DUMMY.scale.set(1, 1, 1); DUMMY.lookAt(b); DUMMY.updateMatrix();
@@ -650,8 +682,17 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-bookseller.js@@
 @@SALVO_INCLUDE:environment/vellara-windfall.js@@
 @@SALVO_INCLUDE:environment/vellara-returns.js@@
+@@SALVO_INCLUDE:environment/vellara-plots.js@@
+@@SALVO_INCLUDE:environment/vellara-openings.js@@
+@@SALVO_INCLUDE:environment/vellara-receivers.js@@
+@@SALVO_INCLUDE:environment/vellara-trough.js@@
+@@SALVO_INCLUDE:environment/vellara-pears.js@@
+
+@@SALVO_INCLUDE:environment/vellara-cooper.js@@
+@@SALVO_INCLUDE:environment/vellara-deliveries.js@@
 @@SALVO_INCLUDE:environment/vellara-washstand.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
+@@SALVO_INCLUDE:environment/vellara-crockery.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
 @@SALVO_INCLUDE:environment/vellara-baggage.js@@
 @@SALVO_INCLUDE:environment/vellara-supper.js@@
@@ -671,6 +712,8 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-fern.js@@
 @@SALVO_INCLUDE:environment/vellara-keys.js@@
 @@SALVO_INCLUDE:environment/vellara-landing.js@@
+@@SALVO_INCLUDE:environment/vellara-regulator.js@@
+@@SALVO_INCLUDE:environment/vellara-washshelf.js@@
 @@SALVO_INCLUDE:environment/vellara-bellboard.js@@
 @@SALVO_INCLUDE:environment/vellara-tides.js@@
 @@SALVO_INCLUDE:environment/vellara-coil.js@@
@@ -797,7 +840,7 @@ function buildHouse(b,S,onlyFace,ridgeX,room) {
     }
     if (RND() < 0.5) {
       const ue = (RND() < 0.5 ? -1 : 1) * (fa.W / 2 - 0.2), [qx, qz] = fpoint(fa, ue, 0.7);
-      if (MAPID===0 && exposed(qx,qz)) vellaraDrain(fa,ue,h);
+      if (MAPID===0 && exposed(qx,qz)) vellaraDrain(fa,ue,h,room);
       else if (exposed(qx, qz)) fput("metal", new THREE.CylinderGeometry(0.055, 0.055, h - 0.1, 6), fa, ue, (h - 0.1) / 2, 0.09, "#8b8a82");
     }
     // First reserve the displays that survived the door and window cuts.
@@ -947,7 +990,11 @@ function yardLamp(fa, u, y) {
 @@SALVO_INCLUDE:environment/cloth.js@@
 @@SALVO_INCLUDE:environment/props.js@@
 @@SALVO_INCLUDE:environment/vellara-citrus.js@@
+@@SALVO_INCLUDE:environment/vellara-herbarium.js@@
 @@SALVO_INCLUDE:environment/verge.js@@
+@@SALVO_INCLUDE:environment/vellara-fronds.js@@
+@@SALVO_INCLUDE:environment/vellara-rills.js@@
+@@SALVO_INCLUDE:environment/vellara-white.js@@
 @@SALVO_INCLUDE:environment/yard-perimeter.js@@
 @@SALVO_INCLUDE:environment/dispatch.js@@
 @@SALVO_INCLUDE:environment/ferro-rooms.js@@
@@ -1463,6 +1510,7 @@ function ambientLife(gr, smokeCol) {
 }
 function updateAmbient(dt) {
   GRASS_T.value += dt;
+  if(MAPID===0)vellaraWhite.update(GRASS_T.value,camera.position,WEATHER===1,CFG.calm,BOX_STATE.d);
   for (const b of AMBIENT.birds) { b.a += b.w * dt; b.f += dt * 9; b.m.position.set(b.cx + Math.cos(b.a) * b.r, b.y + Math.sin(b.a * 2) * 1.5, b.cz + Math.sin(b.a) * b.r); b.m.rotation.set(0, -b.a + (b.w > 0 ? 0 : Math.PI), Math.sin(b.a) * 0.2); b.m.scale.set(1, 0.6 + 0.6 * Math.sin(b.f), 1); }
   for (const p of AMBIENT.plumes) { p.t -= dt; if (p.t <= 0 && STATE === "play") { p.t = 0.35 + Math.random() * 0.3; addPuff(new THREE.Vector3(p.x + (Math.random() - 0.5) * 6, 4, p.z + (Math.random() - 0.5) * 6), p.col, 8 + Math.random() * 6, 14 + Math.random() * 6, 3.5 + Math.random() * 2, 0); } }
 }
@@ -1656,6 +1704,8 @@ function crossingContent(boxes) {
 function buildWorld() {
   views();
   vellaraBench.begin();
+  vellaraRills.begin();
+  townVerge.blooms.clear();
   HALF = X.sim_half();
   indirectField.load(MAPID,HALF,WEATHER);
   RND = rng32(7 + MAPID * 31);
@@ -1686,8 +1736,9 @@ function buildWorld() {
   // the outer skin too. These materials are reused across map switches.
   if(MAT.valeLime)MAT.valeLime.shadowSide=MAPID===0&&floorplan.rooms.size?THREE.DoubleSide:null;
   for (const k of Object.keys(BK)) {
-    const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement" && k !== "saucerShade");
+    const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement" && k !== "saucerShade" && k !== "vellaraTrickle");
     if(m && k==="vellaraShutter") vellaraShutters.bind(BK[k],m.geometry);
+    if(m && BK[k].openings) vellaraReceivers.bind(worldGroup,BK[k],m);
     if (m) { const dm = { foliage: FOLIAGE_DEPTH, townHerb: townVerge.depth, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
     if (m && m.geometry.attributes.bid) { makeCollapsible(m.material); m.customDepthMaterial = m.customDepthMaterial ? makeCollapsible(m.customDepthMaterial) : COLLAPSE_DEPTH; }
     if (m) worldGroup.add(m);
@@ -1701,6 +1752,7 @@ function buildWorld() {
   if(MAPID===0)vellaraPaste.finish(worldGroup,floorplan.rooms);
   SalvoCloth.batch();
   for (const m of WORLD_EXTRA) worldGroup.add(m);
+  vellaraWhite.install(worldGroup,townVerge.blooms);
   if (MAPID === 1 || MAPID === 2) for (const L of LAMPS) { // Only the dusk and snow palettes have halos
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexL, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: [0, .29, .32, 0, 0, 0, 0][MAPID] }));
     if(L[4]!==undefined)sp.userData.partId=L[4];
@@ -1932,6 +1984,7 @@ const RAIN = (() => {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xb9c6d2, transparent: true, opacity: 0.32, depthWrite: false }));
   const standardRain=lines.material;
+  const wind={value:new THREE.Vector2(1.6,0)},drift={value:new THREE.Vector2()};
   let townRain;
   function fineRain(){
     if(townRain)return townRain;
@@ -1945,13 +1998,20 @@ const RAIN = (() => {
     g.setAttribute('rainEnd',new THREE.BufferAttribute(ends,1));
     townRain=new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,
+      uniforms:{rainField:{value:atmosphereTile},rainDrift:drift},
       vertexShader:`
         attribute float rainEnd;
+        uniform sampler2D rainField;
+        uniform vec2 rainDrift;
         varying float weight;
         void main(){
           vec4 p=modelViewMatrix*vec4(position,1.);
           float d=-p.z;
-          weight=rainEnd*smoothstep(.85,3.1,d)*(1.-.66*smoothstep(8.,23.,d));
+          // Let broad banks pass over the roofs. Sampling world XZ keeps
+          // their movement independent of head turns and player speed.
+          float bank=texture2D(rainField,position.xz*.026-rainDrift).r;
+          weight=rainEnd*smoothstep(.85,3.1,d)*(1.-.66*smoothstep(8.,23.,d))
+                *mix(.53,1.42,smoothstep(.29,.68,bank));
           gl_Position=projectionMatrix*p;
         }`,
       fragmentShader:`
@@ -1987,6 +2047,7 @@ const RAIN = (() => {
   return {
     clearAudio,
     setDensity(fraction){const count=Math.max(0,Math.min(N,Math.floor(N*(Number.isFinite(fraction)?fraction:1))));for(let i=activeDrops;i<count;i++){const x=camera.position.x+rr(-22,22),y=camera.position.y+rr(-4,18),z=camera.position.z+rr(-22,22);pos.set([x,y,z,x,y+.7,z],i*6);}activeDrops=count;g.setDrawRange(0,count*2);g.attributes.position.needsUpdate=true;},
+    wind,
     stats:()=>({active:WEATHER===1?activeDrops:0,capacity:N}),
     audioStats:()=>({rain:snd?1:0,thunder:thunderVoices.size,total:(snd?1:0)+thunderVoices.size}),
     update(dt) {
@@ -1994,15 +2055,23 @@ const RAIN = (() => {
       const town=MAPID===0;
       if(on)lines.material=town?fineRain():standardRain;
       sound(on && (STATE === "play" || STATE === "theater")); if(snd)snd.nodes[2].gain.setTargetAtTime(.09*(1-.7*(AUDIO_SCENE?AUDIO_SCENE.envelope.state.interior:0)),AC.currentTime,.3); if (!on) return;
-      t += dt; const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, wx = 1.6 + Math.sin(t * 0.4) * 0.8;
-      for (let i = 0; i < activeDrops; i++) { const o = i * 6; let y = pos[o + 1] - sp[i] * dt, x = pos[o] + wx * dt, z = pos[o + 2];
+      t += dt; const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+      const wx=1.6+.8*Math.sin(.4*t)+(town?.37*Math.sin(1.47*t):0);
+      const wz=town?-.71+.56*Math.sin(.73*t)+.19*Math.sin(2.08*t):0;
+      if(town){
+        wind.value.set(wx,wz);
+        drift.value.addScaledVector(wind.value,.026*dt);
+        drift.value.x-=Math.floor(drift.value.x);
+        drift.value.y-=Math.floor(drift.value.y);
+      }
+      for (let i = 0; i < activeDrops; i++) { const o = i * 6; let y = pos[o + 1] - sp[i] * dt, x = pos[o] + wx * dt, z = pos[o + 2]+wz*dt;
         if (y < cy - 5) { y += 23; x = cx + rr(-22, 22); z = cz + rr(-22, 22); }
         if (x - cx > 22) x -= 44; else if (x - cx < -22) x += 44; if (z - cz > 22) z -= 44; else if (z - cz < -22) z += 44;
         const roof=SalvoShelter.at(x,z);
         if(roof>0&&y<roof)y=Math.max(cy+12,roof)+((i*37)%79)/12;
         const exposure=town?1/62:.035;
         pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; pos[o + 3] = x - wx * exposure;
-        pos[o + 4] = y + (town?sp[i]*exposure:.75); pos[o + 5] = z; }
+        pos[o + 4] = y + (town?sp[i]*exposure:.75); pos[o + 5] = z-wz*exposure; }
       g.attributes.position.needsUpdate = true;
       // now and then lightning: a white flash across the sky, thunder a moment later
       nextFlash -= dt; if (nextFlash <= 0 && STATE === "play") { nextFlash = 18 + Math.random() * 26; flashT = 0.18; thunder(0.8 + Math.random() * 2.2); }
@@ -3047,7 +3116,10 @@ function poseDeath(s, dt) {
 // Reflections come from real skies: CC0 HDRIs from Poly Haven (San Giuseppe Bridge for the town, Venice Sunset for the docks, Quarry 01 for the desert,
 // Blouberg Sunrise for the snow), shrunk to 128x64, turned so their sun matches each map's, and exposure-matched offline.
 const SKY = {"w":128,"h":64,"maps":["@@SALVO_ASSET:assets/sky/maps.0.bin@@","@@SALVO_ASSET:assets/sky/maps.1.bin@@","@@SALVO_ASSET:assets/sky/maps.2.bin@@","@@SALVO_ASSET:assets/sky/maps.3.bin@@"]};
-function filterRGBE(source) {
+// Keep only the targets already requested by skyEnv and shopFinish. Their
+// source tokens live in the build and can recreate the lost GPU contents.
+const pmremSources = new Map();
+function filterRGBE(source, target = null) {
   const u = new Uint8Array(assetBytes(source));
   if(u.length!==SKY.w*SKY.h*4)throw Error("Unexpected RGBE dimensions");
   // The packed sky and shop captures share the same RGBE byte layout.
@@ -3061,12 +3133,25 @@ function filterRGBE(source) {
   const t = new THREE.DataTexture(hdr, SKY.w, SKY.h, THREE.RGBAFormat, THREE.HalfFloatType);
   t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.flipY = false;
   t.mapping = THREE.EquirectangularReflectionMapping; t.needsUpdate = true;
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromEquirectangular(t).texture; pm.dispose(); t.dispose();
-  return env;
+  const pm = new THREE.PMREMGenerator(renderer);
+  try {
+    const filtered = pm.fromEquirectangular(t, target);
+    if (!target) pmremSources.set(filtered, source);
+    return filtered.texture;
+  } finally {
+    pm.dispose();
+    t.dispose();
+  }
 }
 function skyEnv(i) { return filterRGBE(SKY.maps[i]); }
 // Indoor probes are independent of setSkyEnv and filtered once per shop.
 const shopMaps={
+  "wine-west":"@@SALVO_ASSET:assets/props/vellara/wine-west.rgbe@@",
+  "wine-east":"@@SALVO_ASSET:assets/props/vellara/wine-east.rgbe@@",
+  "fruit-west":"@@SALVO_ASSET:assets/props/vellara/fruit-west.rgbe@@",
+  "fruit-east":"@@SALVO_ASSET:assets/props/vellara/fruit-east.rgbe@@",
+  "well-west":"@@SALVO_ASSET:assets/props/vellara/well-west.rgbe@@",
+  "well-east":"@@SALVO_ASSET:assets/props/vellara/well-east.rgbe@@",
   "well-street":"@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@",
   "bookseller":"@@SALVO_ASSET:assets/props/vellara/bookseller.rgbe@@",
   "tanners-east":"@@SALVO_ASSET:assets/props/vellara/tanners-east.rgbe@@",
@@ -3080,6 +3165,15 @@ function shopFinish(m,gain,site="well-street") {
 }
 const ENV_T = [];
 let ENV = (ENV_T[0] = skyEnv(0));
+// Three restores the renderer before these listeners run. Release old GL
+// bindings on loss and refill the same cube targets, preserving references
+// held by cached materials, detached models and custom shader uniforms.
+renderer.domElement.addEventListener('webglcontextlost', () => {
+  for (const target of pmremSources.keys()) target.dispose();
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  for (const [target, source] of pmremSources) filterRGBE(source, target);
+});
 // on a map change, every material reflecting the old sky picks up the new one
 function setSkyEnv(i) {
   const source = WEATHER ? 2 : [0,1,2,3,0,3,0,0][i];
@@ -4114,6 +4208,8 @@ function waitForBoot() {
     envMap: ENV, envMapIntensity: .35 });
 }
 
+@@SALVO_INCLUDE:environment/vellara-coachwork.js@@
+
 {
   const parts = {};
   const buildTanks = () => {
@@ -4126,7 +4222,7 @@ function waitForBoot() {
         const ms = Array.isArray(o.material) ? o.material : [o.material];
         o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone(); // each tank its own, so a wreck can be blackened
         for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { if (m.color) m.color.setRGB(0.72, 0.74, 0.66); m.roughness = 0.82; m.metalness = 0.25; if (typeof ENV !== "undefined") { m.envMap = ENV; m.envMapIntensity = 0.35; } m.needsUpdate = true; } });
-      scene.add(root); TANK.groups.push({ root, tur });
+      scene.add(root); TANK.groups.push({ root, tur, townFinish: vellaraCoachwork(root) });
     }
     for (let v = 4; v < 8; v++) { const j = makeJeep(v & 1); j.root.visible = false; scene.add(j.root); TANK.groups.push(j); } // slots 4-7: jeeps on the large maps
     TANK.ready = true;
@@ -4203,10 +4299,11 @@ function makeJeep(team) {
 function vehicleView() { return new Float32Array(X.memory.buffer, X.sim_vehicles(), X.sim_vehicle_count() * 8); }
 // called every frame: place both hulls and turrets from the sim, find the seat of the local soldier, and show the prompt
 function updateTanks() {
-  if (!TANK.ready || !X) return;
+  if (!TANK.ready || !X) { vellaraPavingContacts(null); return; }
   const V = vehicleView(), nv = X.sim_vehicle_count(); TANK.seat = -1;
   for (let v = 0; v < TANK.groups.length; v++) {
     const o = v * 8, g = TANK.groups[v];
+    if (g.townFinish) g.townFinish.setTown(MAPID === 0 && v < nv);
     if (v >= nv) { g.root.visible = false; continue; }
     g.root.position.set(V[o], g.jeep ? 0 : TANK.HULL_Y * TANK.S, V[o + 2]);
     g.root.rotation.y = V[o + 3];
@@ -4226,6 +4323,7 @@ function updateTanks() {
     if (V[o + 6] === 0) { TANK.seat = v; TANK.yaw = V[o + 3]; TANK.jeep = !!g.jeep; }
     if (!dead) MARKS.track(v, V[o], V[o + 2], V[o + 3], g.jeep ? 0.75 : 1.15, g.jeep ? 0.25 : 0.5);
   }
+  vellaraPavingContacts(MAPID === 0 ? TANK.groups : null);
   let msg = "";const vehicleUse=PAD.active&&!TOUCH?controllerButtonLabel("reloadUse"):"F";
   const E0 = new Float32Array(X.memory.buffer, X.sim_ents(), 24);
   if (TANK.seat >= 0) { const hp = Math.max(0, Math.round(V[TANK.seat * 8 + 1])), rl = V[TANK.seat * 8 + 7]; msg = TANK.jeep ? `JEEP  ·  HULL ${hp}%  ·  ${vehicleUse} leave` : `HULL ${hp}%  ·  ${rl > 0.05 ? "RELOADING " + rl.toFixed(1) + "s" : "GUN READY"}  ·  ${vehicleUse} leave`; }
@@ -6062,6 +6160,7 @@ function nameOf(i) {
 // everything that decides a match, so a replay can rebuild it exactly
 function mountDestruction(h){
   SalvoLanding.reset();
+  const updateOpenings=MAPID===0?vellaraReceivers.mount(worldGroup):null;
   if(!floorplan.destructible){
     if(MAPID===0&&floorplan.rooms.size)vellaraDeckLighting(worldGroup);
     return;
@@ -6094,9 +6193,11 @@ function mountDestruction(h){
         if(extras.has(id))for(const m of extras.get(id))m.visible=false;
       }
     },
+    openings:updateOpenings,
     layout(removed,piles){
       updateDeckLights(removed);
       updateShopLights?.(removed);
+      if(MAPID===0)vellaraRills.changed(removed);
       SalvoShelter.changed(removed);
       skyReach?.changed(removed);
       drawMapBase(WORLD_BOXES,removed,piles);
@@ -6180,7 +6281,6 @@ function startSim(spectate, hdr) {
   destruction=null;
   floorplan=MAPID===7 ? SalvoPierLayout.install(X,h,SalvoPier.colliders()) : SalvoRooms.install(X,h);
   acousticFooting=MAPID===0&&floorplan.rooms.size?vellaraFooting(floorplan):null;
-  SalvoShelter.reset(floorplan,X.sim_half(),WEATHER===1);
   MATCH = h; AppearanceUI.start(h);tickReset();
   scriptHud([]); SZ.data.clear(); scriptZones([]); scriptProps([]); NETBOX.clear();
   resetModeVisuals();
@@ -6194,6 +6294,7 @@ function startSim(spectate, hdr) {
   if (!rebuild) {
     pierView?.reset();
     SalvoCloth.rewind();
+    if(MAPID===0)vellaraRills.changed(new Set());
     BOX_STATE.d.fill(0);BOX_STATE.t.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
     RUBBLE.reset();refreshAcoustics();
     if(floorplan.destructible)drawMapBase(WORLD_BOXES);
@@ -6212,7 +6313,12 @@ function startSim(spectate, hdr) {
       buildWorld();
     } else indirectField.load(MAPID,HALF,WEATHER);
     pavement(MAPID,WEATHER);
+    if(MAT.vellaraTrickle)MAT.vellaraTrickle.visible=MAPID===0 && WEATHER===1;
   }
+  // Use the installed boxes on both fresh builds and cached weather changes.
+  // Vellara's kind-6 stalls have canvas roofs. Its kind-8 carts stay open.
+  const awnings=MAPID===0&&WEATHER===1?WORLD_BOXES.filter(b=>b.kind===6).map(vellaraMarketRoof):[];
+  SalvoShelter.reset(floorplan,X.sim_half(),WEATHER===1,awnings);
   if(MAPID===0)skyReach=vellaraDaylight.attach(floorplan,HALF,indirectField);
   destruction=mountDestruction(h);
   buildSoldiers();
@@ -14157,8 +14263,17 @@ function sampleWindow(capacity = 600) {
   };
 }
 const DIAG = {capture:false,gpu:SalvoGpuProfiler.create(renderer.getContext()),trace:[],traceIndex:0,started:performance.now(), corrections:sampleWindow(), intervals:sampleWindow(), render:sampleWindow(), lastSnapshot:0, pendingMax:0, bufferedMax:0};
-renderer.domElement.addEventListener('webglcontextlost',()=>{DIAG.gpu.dispose();POST.dispose();DEPTH_FX.reset();});
-renderer.domElement.addEventListener('webglcontextrestored',()=>{DIAG.gpu=SalvoGpuProfiler.create(renderer.getContext());RENDER_BUDGET.reset(renderScale);renderGpuWindow=null;renderAutoActive=false;});
+renderer.domElement.addEventListener('webglcontextlost',()=>{
+  DIAG.gpu.dispose();POST.dispose();DEPTH_FX.reset();
+  activeMapReflection?.release();
+  sun.shadow.map?.dispose();sun.shadow.map=null;
+  releaseSceneBindings([scene,vmScene,menuScene],renderer.properties);
+});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  renderer.shadowMap.needsUpdate=true;
+  DIAG.gpu=SalvoGpuProfiler.create(renderer.getContext());RENDER_BUDGET.reset(renderScale);
+  renderGpuWindow=null;renderAutoActive=false;
+});
 function diagnosticReport() {
   return {schema:2, build:BUILD_ID, durationSeconds:(performance.now()-DIAG.started)/1000,
     frameMilliseconds:{...perfStats(), samples:PERF.n}, captureActive:DIAG.capture, renderCpuMilliseconds:DIAG.render.stats(), renderGpuMilliseconds:DIAG.gpu.stats(),

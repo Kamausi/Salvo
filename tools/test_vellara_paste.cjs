@@ -16,7 +16,7 @@ const build=vm.runInNewContext([
   env('stores').split('function freightSurfaces')[0],env('desert').split('function oasisSurfaces')[0],
   env('surfaces').split('const surfaceTextures')[0],
   env('vellara-furnishings').split('function vellaraFornoMaterial')[0],
-  ...['floorplan','owners','room-finish','facades','vellara-notices','vellara-keepsakes','vellara-paste'].map(env),
+  ...['floorplan','owners','room-finish','facades','vellara-receivers','vellara-notices','vellara-keepsakes','vellara-paste'].map(env),
   `const MAPID=0,LAMPS=[],MAT={valeBloom:true},SHARED_MATS=new Set(),SHARED_TEX=new Set();
    const SalvoShelter={uniforms:{}},indirectField={uniforms:{}},GI_GLSL='',SUN={},hemi={},
      atmosphereTile=new THREE.Texture();

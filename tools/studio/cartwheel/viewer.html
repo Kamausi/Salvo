@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src blob: data:">
+<title>Wheelwright · Vellara</title>
+<style>
+:root{color-scheme:light;--paper:#f3f0e7;--ink:#282922;--line:#c8c4b8;--red:#9e3f24}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1550px;margin:auto;padding:0 clamp(16px,5vw,78px)}
+header,footer,.row,.tools,.downloads{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{padding:25px 0 21px;border-bottom:2px solid}
+.mono,footer,button,.download{font:600 12px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.085em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:14px;font:800 23px/1.1 system-ui;letter-spacing:.16em}
+.brand svg{color:var(--red);width:36px;height:36px}
+.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(312px,1fr);align-items:center;gap:clamp(24px,6vw,110px);padding:clamp(24px,5.5vh,68px) 0}
+figure{margin:0;min-width:0}
+.stage{height:clamp(460px,61vh,830px);position:relative;isolation:isolate;
+background:linear-gradient(90deg,#817c6512 1px,transparent 1px) center/32px 32px,
+linear-gradient(#817c6512 1px,transparent 1px) center/32px 32px,radial-gradient(#f7f3e8,#e7e4d9)}
+.stage::before,.stage::after{position:absolute;left:12px;right:12px;display:flex;justify-content:space-between;font:18px monospace;color:#91897b;pointer-events:none;z-index:2}
+.stage::before{content:"+                     ";top:6px}
+.stage::after{content:"+";right:12px;left:auto;bottom:6px}
+canvas{display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#state{position:absolute;inset:44% 6% auto;text-align:center;padding:.8em;background:var(--paper);z-index:5}
+.tools{padding-top:16px;font-size:14px;color:#59584c}
+#reset,#wire{background:transparent;color:var(--ink);border:none;border-bottom:1px solid #958e81;padding:5px 0;cursor:pointer}
+#wire[aria-pressed=true],#wire:hover,#reset:hover{color:var(--red)}
+h1{font:400 clamp(46px,5.2vw,86px)/1 Georgia,serif;letter-spacing:-.05em;margin:14px 0}
+.accent{color:var(--red)}
+p{color:#4f5044;max-width:40ch;margin:16px 0 26px}
+fieldset{border:none;margin:0;padding:0;min-width:0}
+legend{margin-bottom:9px;padding:0}
+.choice{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.choice label{text-align:center;position:relative;cursor:pointer}
+.choice input{position:absolute;opacity:0}
+.choice span{border:1px solid #999487;display:block;padding:10px 0;font-size:18px;font-weight:550}
+.choice input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.choice input:focus-visible+span,button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #c06621;outline-offset:4px}
+.choice label:hover span{border-color:var(--red)}
+#stock{font-size:13px;color:var(--red);margin-top:8px;min-height:24px}
+dl{margin:13px 0 27px}
+dl .row{border-bottom:1px solid var(--line);padding:9px 0;font-size:14px}
+dd{font-variant-numeric:tabular-nums;margin:0;font-weight:600}
+.downloads{flex-wrap:wrap;gap:12px}
+.download{display:block;text-align:center;padding:14px 10px;flex:auto;color:#fff;background:var(--red);border:1px solid var(--red);text-decoration:none}
+.download.secondary{background:transparent;color:var(--red)}
+.download:hover{background:#743019;color:#fff}
+footer{color:#5d5c4f;border-top:1px solid var(--line);padding:17px 0;flex-wrap:wrap;font-size:11px}
+@media(max-width:800px){.main{grid-template-columns:100%;padding-top:20px}.stage{height:min(72vw,54vh)}header{padding:14px 0}.tools{font-size:12px}.brand{font-size:17px;gap:6px}.mono,button,footer{font-size:10px}.brand svg{width:25px}.tools{gap:.5em}p{max-width:58ch;margin:10px 0 17px}h1{margin:6px 0}}
+</style></head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="24" cy="24" r="21"/><circle cx="24" cy="24" r="5"/><path id="spokes"/></svg>SALVO</div>
+  <span class="mono">Vellara &nbsp; / &nbsp; Old Town</span>
+</header>
+<div class="main">
+<figure>
+<div class="stage" id="stage"><div id="state" role="status">Preparing the wheel…</div></div>
+<figcaption class="tools"><span>Drag to turn · Scroll to zoom</span>
+  <button id="wire" aria-pressed="false">Wireframe</button>
+  <button id="reset">Reset view</button>
+</figcaption>
+</figure>
+<section>
+<div class="mono accent">01 &nbsp; / &nbsp; Wheelwright</div>
+<h1>Market cart</h1>
+<p>Old Town’s four carts share this wheel. Change the spoke count to see how the oak fits between the hub and the iron tyre.</p>
+<fieldset><legend class="mono">Spokes</legend><div class="choice">
+  <label><input type="radio" name="spokes" value="4"><span>4</span></label>
+  <label><input type="radio" name="spokes" value="8"><span>8</span></label>
+  <label><input type="radio" name="spokes" value="12" checked><span>12</span></label>
+  <label><input type="radio" name="spokes" value="16"><span>16</span></label>
+</div></fieldset>
+<div id="stock" aria-live="polite"></div>
+<dl>
+  <div class="row"><dt>Outside diameter</dt><dd>800 mm</dd></div>
+  <div class="row"><dt>Spoke section</dt><dd>32 × 32 mm</dd></div>
+  <div class="row"><dt>Angular spacing</dt><dd id="pitch"></dd></div>
+  <div class="row"><dt>Triangles</dt><dd id="tris"></dd></div>
+</dl>
+<div class="downloads">
+  <a class="download" id="glb" download>↓ &nbsp; Model .glb</a>
+  <a class="download secondary" id="source" download>↓ &nbsp; Source .py</a>
+</div>
+</section></div>
+<footer><span>Old Town &nbsp; / &nbsp; Object study</span><span>Studio lighting &nbsp; · &nbsp; Oak &amp; iron</span></footer>
+</main>
+<script>/*$THREE*/</script>
+<script>
+'use strict';
+const encoded=/*$GLBS*/,program=/*$SOURCE*/;
+const el=id=>document.getElementById(id),stage=el('stage'),state=el('state');
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(29,1,.1,15);
+let renderer,wheel,current=0,wire=false,yaw=.39,pitch=.17,zoom=1,drag;
+function pose(){
+  if(!renderer)return;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  camera.aspect=w/h;
+  const range=1.9/Math.min(1,camera.aspect)/zoom;
+  camera.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(range);
+  camera.lookAt(0,0,0);camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+}
+function resize(){
+  if(renderer)renderer.setSize(stage.clientWidth,stage.clientHeight);
+  pose();
+}
+function controls(canvas){
+  canvas.tabIndex=0;
+  canvas.setAttribute('aria-label','Turn the model with arrow keys, zoom with plus and minus');
+  function adjust(dx,dy,scale){
+    yaw+=dx;pitch=Math.max(-1.2,Math.min(1.2,pitch+dy));
+    zoom=Math.max(.72,Math.min(2.55,zoom*scale));
+    pose();
+  }
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+  };
+  canvas.onlostpointercapture=()=>{drag=null};
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    adjust((drag.x-e.clientX)*.009,(e.clientY-drag.y)*.009,1);drag.x=e.clientX;drag.y=e.clientY;
+  };
+  canvas.addEventListener('wheel',e=>{e.preventDefault();adjust(0,0,Math.exp(-e.deltaY*.001));},{passive:false});
+  canvas.onkeydown=e=>{
+    const keys={ArrowLeft:[-.1,0,1],ArrowRight:[.1,0,1],ArrowUp:[0,.08,1],ArrowDown:[0,-.08,1],
+      '+':[0,0,1.1],'=':[0,0,1.1],'-':[0,0,.9]};
+    if(Object.hasOwn(keys,e.key)){e.preventDefault();adjust(...keys[e.key]);}
+  };
+}
+function studio(){
+  const T=THREE;
+  renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.07;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFShadowMap;
+  stage.prepend(renderer.domElement);
+  controls(renderer.domElement);
+  const key=new T.DirectionalLight(0xfff2dc,2.5);
+  key.position.set(-1.2,1.8,1.8);key.castShadow=true;
+  Object.assign(key.shadow.camera,{left:-.78,right:.78,top:.78,bottom:-.78,near:.3,far:6});
+  key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.0014;key.shadow.radius=3;
+  const back=new T.DirectionalLight(0xfff4db,3.3);back.position.set(1,.95,-1.6);
+  const bounce=new T.HemisphereLight(0xf1f7ff,0xfcd4ac,1.65);
+  scene.add(key,back,bounce);
+  const floor=new T.Mesh(new T.PlaneGeometry(4,4),new T.ShadowMaterial({opacity:.22,color:0x27190d}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-.4;floor.receiveShadow=true;scene.add(floor);
+  // A studio strip reflected along the narrow iron tyre. The sky remains transparent.
+  const size=256,pixels=new Float32Array(size*size/2*4);
+  for(let y=0;y<size/2;y++)for(let x=0;x<size;x++){
+    const i=(x+y*size)*4;
+    const value=y>64?.47:.16;
+    const softbox=(y>42&&y<111&&(x>67&&x<83||x>153&&x<168||x>212&&x<220))?3.4:0;
+    pixels.set([value+softbox,value+softbox,value*.94+softbox,1],i);
+  }
+  const env=new T.DataTexture(pixels,256,128,T.RGBAFormat,T.FloatType);
+  env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true;
+  scene.environment=env;
+  new ResizeObserver(resize).observe(stage);resize();
+}
+function link(id,n,data,ext,type){
+  const anchor=el(id);
+  if(anchor.href)URL.revokeObjectURL(anchor.href);
+  anchor.href=URL.createObjectURL(new Blob([data],{type}));
+  anchor.download='Vellara-'+n+'.'+ext;
+}
+function release(root){
+  if(!root)return;
+  scene.remove(root);
+  const resources=new Set();
+  root.traverse(child=>{
+    if(child.isMesh){
+      resources.add(child.geometry);resources.add(child.material);
+      for(const value of Object.values(child.material))if(value?.isTexture)resources.add(value);
+    }
+  });
+  for(const r of resources){r.source?.data?.close?.();r.dispose();}
+}
+function surface(){
+  if(wheel)wheel.traverse(m=>{if(m.isMesh){m.material.wireframe=wire;m.castShadow=m.receiveShadow=!wire;}});
+  pose();
+}
+async function change(n){
+  current=n;
+  const bytes=Uint8Array.from(atob(encoded[n]),c=>c.charCodeAt(0));
+  link('glb',n,bytes,'glb','model/gltf-binary');
+  link('source',n,program.replace('return wheel(12)','return wheel('+n+')'),'py','text/plain');
+  el('stock').textContent=n===12?'12 spokes · In-game pattern':n+' spokes · Study variant';
+  el('pitch').textContent=(360/n)+'°';
+  el('tris').textContent=(1032+12*n).toLocaleString('en-US');
+  let spokes='';
+  for(let i=0;i<n;i++){
+    const a=i*2*Math.PI/n,c=Math.cos(a),s=Math.sin(a);
+    spokes+='M'+(24+5*c)+' '+(24+5*s)+' L'+(24+21*c)+' '+(24+21*s);
+  }
+  el('spokes').setAttribute('d',spokes);
+  if(!renderer)return;
+  try{
+    const model=(await new THREE.GLTFLoader().parseAsync(bytes.buffer,'')).scene;
+    if(n!==current){release(model);return;}
+    release(wheel);wheel=model;scene.add(model);surface();state.hidden=true;
+  }catch(error){state.hidden=false;state.textContent='Model preview unavailable. You can still save both files.';console.error(error);}
+}
+el('reset').onclick=()=>{yaw=.39;pitch=.17;zoom=1;pose();};
+el('wire').onclick=()=>{wire=!wire;el('wire').setAttribute('aria-pressed',String(wire));surface();};
+for(const radio of document.querySelectorAll('input'))radio.onchange=()=>change(Number(radio.value));
+try{studio();}catch(error){renderer=null;state.textContent='Enable WebGL 2 to inspect the model. Both downloads are available.';console.warn(error);}
+change(Number(document.querySelector('input:checked').value));
+</script></body></html>

@@ -75,6 +75,20 @@ python3 "$work/source/tools/build_old_town_walk.py" --out "$entry"
 printf '%s  %s\n' 4ec0f77be3c58c479bff83cfbdfd06575c528818d4fba59f6f1c394152e75963 "$entry" | sha256sum -c -
 ```
 
+## Morning deliveries
+
+For the [current route](old-town-deliveries.md), build the current walk, then set `film="$work/deliveries"`. The five four-second takes follow **0** from the tree bed, **K** at the market, **L** beside the bread trough, **J** in the wine shop and **9** looking back into the square. Each starts at an in-game visit point and uses [recorded controls](../tools/walk_moves.py).
+
+```sh
+for i in 0 1 2 3 4
+do
+  python3 tools/film_old_town.py "$entry" --route deliveries --out "$film" \
+    --start "$i" --end "$((i+1))" --width 3840 --low-memory --cuts-only || break
+done
+```
+
+Use the same HTML and route for each take. The fifth command verifies all five files, checks the stills and writes `cuts.txt`. With `--cuts-only`, use that playlist as the picture source for [the final mux](#deliver-and-verify). The [audio pass](#reproduce-the-synthetic-mix) reads the route from the logs and checks the player path before mixing. The low-memory encoder trades compression efficiency for a smaller frame queue. It retains the full camera resolution.
+
 ## Optional daylight route
 
 The default recording follows the original five cuts. A second 20-second route uses **G** West Gate, **F** La Fonte, **B** Bookshop, **H** East Bakers’ Row and **4** Fountain. In the fourth cut (12–16 seconds), the camera passes the staircase and turns toward the cooling rack. Check frames 0, 48, 72 and 95 of `shot-3` for the approach, the turn and the bread on the tray.
@@ -105,7 +119,11 @@ PIER_MESA=1 LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=4 \
 
 For a short check, use a separate output directory with `--width 960 --end 1`. Omitting `PIER_MESA` selects headless Chromium and enables SwiftShader. The recording requires pointer lock. If the browser declines it, use the dedicated desktop configuration above.
 
+On a constrained machine, add `--low-memory`. FFmpeg converts and encodes each frame immediately with a single reference picture. This can increase the file size. The framebuffer dimensions, eye position, frame clock and capture quality stay the same. Record one cut per process if necessary so the operating system can reclaim the browser’s graphics allocations between shots.
+
 Cuts are numbered 0 through 4. To resume after completing cuts 0 and 1, add `--start 2` to the capture command. The requested end is exclusive. Finishing cut 4 also checks and joins all five clips. Rejoin a complete set without recording again with `python3 tools/film_old_town.py "$entry" --out "$film" --join-only`.
+
+To save disk space, add `--cuts-only` when finishing the last cut or running `--join-only`. Both workflows validate the five cuts and write `cuts.txt`. The disk-saving option leaves any existing `Vellara.mp4` untouched, so use the cut list for the final encode below. Keep the five shot files alongside that list. For [morning deliveries](old-town-guide.md#morning-deliveries), include `--route deliveries` on every recorder invocation, even when rejoining.
 
 Each cut includes the MP4, a frame log and JPEG samples at frames 0, 24, 48, 72 and 95. Inspect these for continuity, clipped geometry and changes in exposure. The join checks the build digest, dimensions, timing, frame count and sample hashes. New logs also include the encoded clip digest and exact walk timestamps. Frame hashes refer to the quality-0.99 JPEGs read from the canvas before video encoding. Browser, GPU, encoder and clock differences can change individual pixels between runs.
 
@@ -118,6 +136,8 @@ python3 tools/film_sound.py "$entry" "$film" --trace-only
 python3 tools/film_sound.py "$entry" "$film"
 ```
 
+The sound pass reads the route from the logs, checks the recorded controls for labeled cuts and verifies each MP4 with a logged digest. Keep these files together. Early logs without a route label use the original walk. After replacing any cut, repeat the join check and render the full mix again. A partial render such as `--shots 1` writes `walk-preview-1.wav` and `walk-preview-1-audio.json`, leaving the full mix intact.
+
 [The replay](../tools/film_sound.js) runs the build's 60 Hz WebAssembly movement prediction and requires all 480 eye positions and rotations to agree within a combined tolerance of 0.000001. The first recording lacks per-frame timestamps. For these logs only, the replay tries both tick-rounding cases and accepts a match only across the entire cut. A mismatched build or camera path stops the export.
 
 The soundtrack comes from SALVO's own wind and room loops, enclosure probes, convolution reverb and material-specific footstep synthesis. The game's step tracker decides when contacts occur. Short movements may produce no steps. The mix uses a seeded choice of step variation, an eight-millisecond fade at each cut boundary and one gain adjustment across the reel to a sample peak of −3 dBFS. The recorder adds no music or field recordings.
@@ -128,7 +148,7 @@ Check `walk-audio.json` for five cuts, 96 matched frames per cut, material names
 
 ```sh
 target="$film/SALVO-Old-Town-4K.mp4"
-ffmpeg -nostdin -hide_banner -i "$film/Vellara.mp4" -i "$film/walk.wav" \
+ffmpeg -nostdin -hide_banner -f concat -i "$film/cuts.txt" -i "$film/walk.wav" \
   -map 0:v:0 -map 1:a:0 -c:v libx264 -preset slow -crf 18 \
   -maxrate 32M -bufsize 48M -threads 3 -pix_fmt yuv420p \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
@@ -140,3 +160,11 @@ ffmpeg -v error -xerror -i "$target" -f null -
 ```
 
 Expect a 3840 × 2160 H.264 stream, 480 frames, 24/1 fps, 20 seconds and a stereo 48 kHz AAC stream lasting 20 seconds. The last command decodes both tracks and should finish without errors. Review the final file with headphones and check all four edits for visible jumps within a shot, clicks or displaced footfalls.
+
+The [timeline check](../tools/film_old_town.py) decodes the frames and inspects every presentation timestamp. If a resumed run mixes the normal and low-memory encoders, the join preserves frame times and compensates for the two different decode delays. To verify a final file that already includes audio, set `target` to its path and run the following command from the repository root.
+
+```sh
+PYTHONPATH=tools python3 -c 'import sys
+from film_old_town import verify_video
+verify_video(sys.argv[1],3840,480,audio=True)' "$target"
+```

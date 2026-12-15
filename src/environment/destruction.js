@@ -26,6 +26,10 @@ const SalvoDestruction = (() => {
     const buildings=[], spawns=[], deaths=new Set(), removed=new Set();
     const chips=SalvoFragments.create(R,world,scene,heavy);
     const map=X.sim_map_id();
+    // The light mask includes query-only panes. Keep their IDs out of the
+    // native removal set and avoid a layout rebuild when only glass changes.
+    const openings=map===0&&hooks.openings?new Set():null;
+    let reported=0;
     const wreckage=SalvoWreckage.create(scene,map);
     const crush=SalvoCrush.create(X,i=>deaths.add(i));
     const count=X.sim_ent_count();
@@ -161,6 +165,7 @@ const SalvoDestruction = (() => {
     function glass(b,point){
       if(!fixed.has(b.i))return;
       unbind(b.i);panes++;
+      openings?.add(b.i);
       hooks.stage?.(b.i,3);
       fracture(b,point,hash(b.i),"glass");
       if(map===0&&hooks.scatter){
@@ -186,6 +191,7 @@ const SalvoDestruction = (() => {
     function release(rows){
       for(const {p} of rows){
         waiting.delete(p.i);unbind(p.i);
+        openings?.add(p.i);
         removed.add(p.i);hooks.stage?.(p.i,3);
       }
       if(heavy)for(const {room} of buildings)roomFixtures(room,i=>removed.has(i));
@@ -392,6 +398,11 @@ const SalvoDestruction = (() => {
       for(const {point,r} of shocks){
         rubble.shock(point,r);
         hooks.impulse?.(point,r);
+      }
+      // One monotonic set per controller. A replay rewind mounts a new one.
+      if(openings&&openings.size!==reported){
+        reported=openings.size;
+        hooks.openings(openings);
       }
       if(changed){hooks.layout?.(removed,piles);changed=false;}
     }

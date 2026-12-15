@@ -97,7 +97,7 @@ assert.equal(SHARED_TEX.size,1);
 // Exercise the real rain pool across a roof, open ground, low density and
 // a map switch. The mock roof covers the negative half of the X axis.
 const scene=new THREE.Scene();
-const env={scene,THREE,TOUCH:false,MAPID:0,WEATHER:1,AC:null,STATE:'play',
+const env={scene,THREE,atmosphereTile,TOUCH:false,MAPID:0,WEATHER:1,AC:null,STATE:'play',
   WET:{value:0},camera:{position:new THREE.Vector3(0,1.62,0)},
   SalvoShelter:{at:x=>x<0?6:0}};
 const rain=vm.runInNewContext([
@@ -113,17 +113,22 @@ const fine=streaks.material,geo=streaks.geometry,pos=geo.attributes.position;
 assert.equal(geo.drawRange.count,2*rain.stats().active);
 assert.equal(geo.attributes.rainEnd.count,pos.count);
 assert.equal(fine.depthWrite,false);
+assert.equal(fine.uniforms.rainField.value,atmosphereTile);
+assert(fine.uniforms.rainDrift.value.toArray().every(k=>k>0&&k<1));
 assert.notEqual(fine,plain);
 let sheltered=0;
 for(let i=0;i<geo.drawRange.count;i+=2){
   const y=pos.getY(i),len=pos.getY(i+1)-y;
   if(pos.getX(i)<0){assert(y>=6);sheltered++;}
   assert(len>.27 && len<.38);
+  assert(Math.abs(pos.getX(i)-pos.getX(i+1)-rain.wind.value.x/62)<.000005);
+  assert(Math.abs(pos.getZ(i)-pos.getZ(i+1)-rain.wind.value.y/62)<.000005);
   assert(geo.attributes.rainEnd.getX(i)>geo.attributes.rainEnd.getX(i+1));
 }
 assert(sheltered>0&&sheltered<rain.stats().active);
 env.MAPID=1;rain.update(1/60);
 assert.equal(streaks.material,plain);
+assert.equal(pos.getZ(0),pos.getZ(1));
 assert(Math.abs(pos.getY(1)-pos.getY(0)-.75)<1e-5);
 env.MAPID=0;rain.update(1/60);
 assert.equal(streaks.material,fine);
@@ -183,7 +188,10 @@ const capture=vm.runInNewContext([
 });
 const {SKY,filterRGBE,shopMaps,shopFinish}=capture;
 assert.throws(()=>filterRGBE('AAAA'),/RGBE dimensions/);
-assert.deepEqual(Object.keys(shopMaps).sort(),['bookseller','tanners-east','tanners-west','well-street']);
+assert.deepEqual(Object.keys(shopMaps).sort(),[
+  'bookseller','fruit-east','fruit-west','tanners-east','tanners-west',
+  'well-east','well-street','well-west','wine-east','wine-west'
+]);
 const photos=new Set(),probes=new Set(),shopTokens=Object.values(shopMaps);
 for(const [site,token] of Object.entries(shopMaps)){
   assert.equal(token,'@@SALVO_ASSET:assets/props/vellara/'+site+'.rgbe@@');
@@ -194,7 +202,7 @@ for(const [site,token] of Object.entries(shopMaps)){
   assert.equal(a.envMapIntensity,.74);
   probes.add(a.envMap);
 }
-assert.equal(probes.size,4,'a shop used another room’s reflection');
+assert.equal(probes.size,shopTokens.length,'a shop used another room’s reflection');
 for(const token of [...SKY.maps,...shopTokens]){
   const filename=token.match(/^@@SALVO_ASSET:(.+)@@$/)[1];
   const raw=fs.readFileSync(path.join(__dirname,'../src',filename));

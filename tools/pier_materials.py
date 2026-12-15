@@ -9,7 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 PIER = ROOT / 'modes/pier-07'
 SRC = ROOT / 'src'
-DRY_SURFACES = 160
+DRY_SURFACES = 173
 
 
 def mirrors():
@@ -132,11 +132,30 @@ def prop_uploads(surfaces, by_name):
         ('vellaraCrust', 'map', 1024, 'crust.webp'),
         ('vellaraCrust', 'normalMap', 1024, 'crust-nor.webp'),
         ('vellaraCrust', 'roughnessMap', 1024, 'crust-rough.webp'),
+        ('vellaraOak', 'map', 1024, 'oak.webp'),
+        ('vellaraOak', 'normalMap', 1024, 'oak-nor.webp'),
+        ('vellaraOak', 'roughnessMap', 1024, 'oak-rough.webp'),
+        ('vellaraEtichette', 'map', 1254, 'labels.webp'),
+        ('vellaraGazette', 'map', 1024, None),
+        ('vellaraGazette', 'normalMap', 1024, None),
+        ('vellaraGazette', 'roughnessMap', 1024, None),
         ('vellaraBuoni', 'map', 1024, None),  # Bread coupons are painted on a canvas.
         ('vellaraModelli', 'map', 1536, 'modelli.webp'),
         ('vellaraWeave', 'map', 2560, 'weave.webp'),
         ('vellaraWeave', 'normalMap', 512, None),
     ]
+    for part, rooms in [('Jug', {4, 5, 12, 13}), ('Bowl', {4, 13, 20, 21})]:
+        name = 'vellara'+part
+        base = 'kogus/'+part.lower()
+        bindings.extend([(name, 'map', 1024, base+'_diff.webp'),
+                         (name, 'normalMap', 512, base+'_nor_gl.webp'),
+                         (name, 'roughnessMap', 512, base+'_arm.webp')])
+        material = by_name.get(name, {})
+        slots = material.get('slots', {})
+        packed = {slots.get(key) for key in ('aoMap', 'roughnessMap', 'metalnessMap')}
+        if (len(packed) != 1 or None in packed or material.get('normalScale') != [1, -1]
+                or set(material.get('rooms', [])) != rooms):
+            raise ValueError('Check installed vessel rooms, normal orientation and ORM on '+name)
     sources, handles = set(), set()
     hashed = any('sha256' in t for t in surfaces.values())
     for name, key, size, file in bindings:
@@ -148,8 +167,13 @@ def prop_uploads(surfaces, by_name):
         if name == 'vellaraModelli' and set(material['rooms']) != {22, 23}:
             raise ValueError('The pattern charts belong in the two Tanners’ Lane shops')
         t = surfaces[material['slots'][key]]
+        if file and file.startswith('kogus/'):
+            # The authored cylinder repeats horizontally but clamps at
+            # the lip. Use Three.js RepeatWrapping and ClampToEdgeWrapping.
+            if t.get('flipY') is not False or (t.get('wrapS'), t.get('wrapT')) != (1000, 1001):
+                raise ValueError(f'Check glTF coordinates on {name} {key}')
         space = 'srgb' if key == 'map' else 'raw'
-        kind = 'decoded image' if file else {'vellaraBuoni': 'canvas', 'vellaraWeave': 'data'}[name]
+        kind = 'decoded image' if file else ('data' if name == 'vellaraWeave' else 'canvas')
         channel = 2 if kind == 'data' else 0
         if (not material['compiled'] or not material['triangles'] or not t['uploaded']
                 or (t['width'], t['height'], t['depth']) != (size, size, 1)
@@ -182,6 +206,12 @@ def room_finishes(s):
     if actual != expected or s['counts']['surfaceTextures'] != expected:
         raise ValueError(f'Expected {expected} Old Town material textures')
     prop_uploads(surfaces, by_name)
+    for label, aisle in [('', 'wine'), ('Well', 'well'), ('Fruit', 'fruit')]:
+        for side in ('West', 'East'):
+            receiver = by_name.get('vellaraFlask'+label+side, {})
+            site = aisle+'-'+side.lower()
+            if not receiver.get('triangles') or not receiver.get('compiled') or receiver.get('shopProbe') != site:
+                raise ValueError(f'Missing or mismatched indoor reflection for {site}')
     # Silvery trim uses no diffuse map. The gilt arm shares the yardage
     # atlas but both batches must reflect their own room on the live map.
     for side, room in [('West', 22), ('East', 23)]:

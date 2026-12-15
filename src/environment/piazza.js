@@ -189,24 +189,8 @@ function vellaraFountainTiles(){
   }
 }
 
-// The pool sits above the pavement mirror. Trace the nearby limestone rim
-// and the pillar analytically in the disturbed surface to avoid projecting
-// the street's reflection through the basin or allocating a second capture.
-function vellaraRipples(material,reach,level){
-  if(material.userData.fountain)return;
-  material.userData.fountain=true;
-  material.customProgramCacheKey=()=>'vellara-water-optics-v2';
-  material.onBeforeCompile=sh=>{
-    Object.assign(sh.uniforms,{
-      clockWater:GRASS_T,flowField:{value:atmosphereTile},fountainRain:WET,
-      waterSky:{value:hemi.color},jetRadius:{value:reach},waterLine:{value:level}
-    });
-    sh.fragmentShader=`
-      uniform float clockWater,jetRadius,waterLine,fountainRain;
-      uniform vec3 waterSky;
-      uniform sampler2D flowField;
-      @@SALVO_INCLUDE:vendor/water.glsl@@
-
+// The pool and the street film share one footprint-filtered drop.
+const vellaraRainPacketGLSL=`
       // Slopes in metres. Each drop dies inside its cell. A second rotated
       // lattice breaks the spacing without a neighbourhood loop or history.
       // Reference: GLSL Studies, liquids 02 and 14. Independent cell model.
@@ -230,6 +214,27 @@ function vellaraRipples(material,reach,level){
         float crown=exp(-2400.*r*r-12.*age);
         return vec3(delta/max(.006,r)*mask*(.070*packet/(1.+2.4*age)+.17*crown),mask*crown);
       }
+`;
+
+// The pool sits above the pavement mirror. Trace the nearby limestone rim
+// and the pillar analytically in the disturbed surface to avoid projecting
+// the street's reflection through the basin or allocating a second capture.
+function vellaraRipples(material,reach,level){
+  if(material.userData.fountain)return;
+  material.userData.fountain=true;
+  material.customProgramCacheKey=()=>'vellara-water-optics-v2';
+  material.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,{
+      clockWater:GRASS_T,flowField:{value:atmosphereTile},fountainRain:WET,
+      waterSky:{value:hemi.color},jetRadius:{value:reach},waterLine:{value:level}
+    });
+    sh.fragmentShader=`
+      uniform float clockWater,jetRadius,waterLine,fountainRain;
+      uniform vec3 waterSky;
+      uniform sampler2D flowField;
+      @@SALVO_INCLUDE:vendor/water.glsl@@
+
+      ${vellaraRainPacketGLSL}
     `+sh.fragmentShader.replace('#include <map_fragment>',`
       vec3 poolWorld=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
       vec2 p=poolWorld.xz;
@@ -556,10 +561,17 @@ const MarketProduce = (() => {
           R=146+84*blush; G=15+87*blush**2; B=27+11*blush;
           if(fleck){R+=39;G+=105;B+=44;}
         }else if(tile===3){
-          const blush=clamp(1.18*cos(u+1.71)+patch-.91-1.1*Math.abs(v-.61));
-          const russet=clamp(1.06*pole**3+patch*.83+.24*m-.58);
-          R=169+blush*57-43*russet; G=176-73*blush-80*russet; B=58-22*blush-40*russet;
-          if(spot<.017){R*=.64;G*=.49;B*=.51;}
+          // Warm, freckled skin. The ripe patch wraps a single cheek.
+          // Longitude is periodic, so the blush survives the seam cut.
+          const cloud=noise(2.1*cos(u),2.1*sin(u)+v*3);
+          const blush=smooth(clamp(.54*cos(u+1.71)+.24*cloud+.4*patch-.23-.95*Math.abs(v-.58)));
+          const russet=clamp(.89*pole**3+patch*.75+.28*m-.5);
+          const ripe=clamp(.25*patch+.89*cloud-.11);
+          R=156+ripe*52+blush*31-36*russet;
+          G=169+ripe*8-52*blush-69*russet;
+          B=70-ripe*11-20*blush-32*russet;
+          if(spot<.032){R*=.61;G*=.45;B*=.44;}
+          if(spot>.984){R+=28;G+=25;B+=16;}
         }else{
           const lemon=tile===2, ripe=patch-.5, green=clamp((.61-v)*1.35-ripe-.27);
           R=(lemon?205:193)-56*green; G=(lemon?141:78)+35*ripe+12*green;
@@ -1078,16 +1090,30 @@ function vellaraMarket(){
     }
   },.79,0);
 }
-// The pitched awning and its four valances meet on one curved seam. Keep the
-// hem above the original clearance and the folds within the old overhang.
-function vellaraAwning(frame,yaw,style,seed){
-  const {L,D,pt,solid}=frame, span=L+.42,depth=D+.522;
+// The rain map samples the very same pitched canvas as the mesh. The native
+// box ends at the tabletop and has no information about this overhang.
+function vellaraMarketRoof(b){
+  const along=b.w>=b.d, span=Math.max(b.w,b.d)+.42,depth=Math.min(b.w,b.d)+.522;
+  const dx=(along?span:depth)/2,dz=(along?depth:span)/2,seed=9401+b.i*289;
   const phase=rng32(seed)()*6.28, sin=Math.sin;
   function roof(u,v){
     const slope=Math.abs(2*v-1);
     const fold=.009*sin(16*Math.PI*u+.46*sin(5*v+phase))+.004*sin(39*u+phase);
     return 2.562-.146*slope-.019*sin(Math.PI*slope)+fold*(.32+.68*slope);
   }
+  // Inverse of marketFrame.pt, including the quarter-turn on long Z stalls.
+  function heightAt(x,z){
+    const u=along?x-b.cx:z-b.cz,v=along?z-b.cz:b.cx-x;
+    return roof(.5+u/span,.5+v/depth);
+  }
+  return {i:b.i,x0:b.cx-dx,x1:b.cx+dx,z0:b.cz-dz,z1:b.cz+dz,
+    span,depth,seed,phase,roof,heightAt};
+}
+
+// The pitched awning and its four valances meet on one curved seam. Keep the
+// hem above the original clearance and the folds within the old overhang.
+function vellaraAwning(frame,yaw,style,{span,depth,phase,roof}){
+  const {L,D,pt,solid}=frame,sin=Math.sin;
   function cloth(stripes,rows,point){
     const geo=new THREE.PlaneGeometry(1,1,stripes*6,rows);
     const {position:P,uv}=geo.attributes,shade=geo.userData.hearthLight=new Float32Array(P.count);
@@ -1131,7 +1157,7 @@ function stall(b){
   vellaraMarket();
   const frame=marketFrame(b),{L,D,pt,solid}=frame,n=Math.floor((L-.1)/.5),yaw=b.w>=b.d?0:-Math.PI/2;
   const style=(b.cx>0?1:0)+(b.cz>0?2:0);
-  const awning=pick(AWNINGS), seed=9401+b.i*289, random=rng32(seed);
+  const awning=pick(AWNINGS), canopy=vellaraMarketRoof(b),seed=canopy.seed, random=rng32(seed);
   const spacing=(L-.1)/n;
   // The actual oak grain runs the length of each board. Darken the table
   // directly under the basket feet, including when the canopy blocks the sun.
@@ -1173,7 +1199,7 @@ function stall(b){
       }
     }
   }
-  vellaraAwning(frame,yaw,style,seed);
+  vellaraAwning(frame,yaw,style,canopy);
   for(const s of [-1,1]){
     const sign=new THREE.PlaneGeometry(.724,.362),uv=sign.attributes.uv;
     for(let i=0;i<4;i++)uv.setXY(i,(style%2+uv.getX(i))*.5,1-((style>>1)+1-uv.getY(i))*.5);
@@ -1533,21 +1559,70 @@ function vellaraStreetPlate(f){
   fput("vellaraStreets",plate,f,u,2.863,.079,"#ffffff");
 }
 
-function vellaraDrain(f,u,h) {
+function vellaraDrain(f,u,h,room) {
   // Copper scupper, pipe and wrought clamps are keyed to the existing
   // authored drain position. The stand-off clears the carved base course.
   const patina="#596453",iron="#453b31";
   // The wall socket owns the entire downpipe, including the collector at
   // the eaves. Its tall bounds alone can resolve to the overhead slab.
   const [x,z]=fpoint(f,u,-.045);
-  FerroOwners.withId(FerroOwners.at(x,1.23,z),()=>{
-    fput("metal",new THREE.CylinderGeometry(.051,.055,h-.29,9),f,u,(h-.035)*.5,.115,patina);
-    fput("metal",new THREE.CylinderGeometry(.115,.055,.176,9),f,u,h-.128,.115,"#735140");
-    fput("metal",new THREE.CylinderGeometry(.059,.072,.188,9),f,u,.124,.153,patina,{rx:-.54});
-    for(const y of [.255,1.23,2.996,h-.38]){
+  const support=FerroOwners.at(x,1.23,z);
+  FerroOwners.withId(support,()=>{
+    const top=h-.18;
+    fput("metal",new THREE.CylinderGeometry(.051,.055,top-.36,16,1,true),f,u,(top+.36)*.5,.115,patina);
+    fput("metal",new THREE.CylinderGeometry(.115,.055,.176,16),f,u,h-.128,.115,"#735140");
+    const mouth=vellaraOutlet(f,u);
+    for(const y of [.448,1.23,2.996,h-.38]){
       if(y>h-.24)continue;
       fbox("metal",f,u,y,.033,.152,.052,.084,iron);
-      fput("metal",new THREE.CylinderGeometry(.061,.062,.057,9),f,u,y,.115,iron);
+      fput("metal",new THREE.CylinderGeometry(.061,.062,.043,16),f,u,y,.115,iron);
+      if(y<2)for(const side of [-1,1]){
+        fbox("metal",f,u+side*.06,y,.115,.038,.027,.011,"#705341");
+        fput("metal",new THREE.CylinderGeometry(.008,.008,.017,6),f,u+side*.07,y,.12,"#9a7a54",{rx:Math.PI/2});
+      }
     }
+    if(room)vellaraRills.place(room.id,f,u,support,mouth);
   });
+}
+
+// A turned lip with a second, darker inner wall. Sweep both skins on the
+// same bend so even a view from the side sees an open, continuous pipe.
+function vellaraOutlet(f,u) {
+  const g=new THREE.BufferGeometry(),p=[],colors=[],uv=[],indices=[];
+  const n=20,r=.15,a=1.10,s=Math.sin(a),c=Math.cos(a);
+  const phase=1.3*f.cx+.21*f.cz+u;
+  function ring(y,z,t,radius,shade){
+    const base=p.length/3;
+    for(let i=0;i<n;i++){
+      const q=i*Math.PI*2/n,k=radius*Math.sin(q);
+      p.push(radius*Math.cos(q),y+Math.sin(t)*k,z+Math.cos(t)*k);
+      const streak=Math.sin(6*q+phase)+.5*Math.cos(11*q+31*y)+Math.sin(q-4*z+phase);
+      const copper=Math.max(0,Math.min(1,.32+.39*streak));
+      colors.push(shade*(.077+.108*copper),shade*(.143-.067*copper),shade*(.117-.079*copper));
+      uv.push(i/n,y);
+      if(base){
+        const b=base+i,d=base+(i+1)%n;
+        indices.push(b-n,d-n,b,d-n,d,b);
+      }
+    }
+  }
+  function bend(i,inside){
+    const t=a*i/8;
+    ring(.36-r*Math.sin(t),.115+r*(1-Math.cos(t)),t,.055+(inside?-.004:0),inside?.065:1);
+  }
+  function tip(offset,radius,shade){
+    ring(.36-r*s-offset*c,.115+r*(1-c)+offset*s,a,radius,shade);
+  }
+  for(let i=0;i<=8;i++)bend(i,false);
+  tip(.081,.055,1);tip(.091,.057,.7);tip(.104,.057,.97);
+  tip(.106,.061,.84);tip(.113,.061,1.14);tip(.116,.059,1.6);
+  tip(.116,.054,1.15);tip(.113,.052,.46);tip(.090,.051,.17);
+  for(let i=8;i>=0;i--)bend(i,true);
+  g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(indices);g.computeVertexNormals();
+  g.userData.roomRadiance=new Float32Array(colors);
+  fput("metal",g,f,u,0,0,"#ffffff",{ao:false});
+  // The bed of the channel is one wall thickness inside the rolled lip.
+  return {height:.36-r*s-.116*c-.049*s,out:.115+r*(1-c)+.116*s-.049*c};
 }

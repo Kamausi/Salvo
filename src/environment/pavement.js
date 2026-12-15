@@ -7,9 +7,78 @@ const pavingUniforms = {
 };
 let streetMirror=null;
 
+// Moving contact shadows cannot be baked into the static paving. Pack
+// the visible Old Town poses in metres, with sine and cosine per object.
+const townContactUniforms={
+  uTownContactCount:{value:0},
+  uTownContactPoses:{value:new Float32Array(4*4)}
+};
+function vellaraPavingContacts(groups) {
+  const {uTownContactCount:count,uTownContactPoses:poses}=townContactUniforms;
+  const a=poses.value,moving=streetMirror?.moving;
+  let p=0,n=0;
+  if(groups&&pavingUniforms.uFountain.value){
+    for(let i=0;i<groups.length&&p<a.length;i++){
+      const {root,townFinish}=groups[i];
+      if(!townFinish||!root.visible)continue;
+      if(moving){
+        const start=n;
+        for(const panel of townFinish.panels){
+          const {mesh,material}=panel;
+          if(!mesh.visible||mesh.material!==material||!material.visible||material.transparent||
+             !mesh.layers.test(camera.layers))continue;
+          if(moving.panels[n]!==panel){
+            moving.panels[n]=panel;
+            streetMirror.ready.value=0;
+          }
+          n++;
+        }
+        if(n===start)continue;
+      }
+      const c=Math.fround(Math.cos(root.rotation.y)),s=Math.fround(Math.sin(root.rotation.y));
+      if(moving&&(a[p]!==root.position.x||a[p+1]!==root.position.z||a[p+2]!==c||a[p+3]!==s))
+        moving.revision++;
+      a[p++]=root.position.x;
+      a[p++]=root.position.z;
+      a[p++]=c;
+      a[p++]=s;
+    }
+  }
+  if(p<count.value*4)a.fill(0,p,count.value*4);
+  count.value=p/4;
+  if(moving&&n<moving.panels.length){
+    moving.panels.length=n;
+    streetMirror.ready.value=0;
+  }
+}
+
+const townContactGLSL=`
+  uniform int uTownContactCount;
+  uniform vec4 uTownContactPoses[4];
+  float townPavingContact(vec2 xz){
+    float shade=0.;
+    for(int i=0;i<uTownContactCount;i++){
+      vec4 pose=uTownContactPoses[i];
+      vec2 d=xz-pose.xy;
+      if(dot(d,d)>12.25)continue;
+      // Inverse Y rotation, then centre on the low vertices of the
+      // scaled mesh. The contact strips span Z = -2.15 through +0.86.
+      vec2 p=abs(mat2(pose.z,pose.w,-pose.w,pose.z)*d+vec2(.025,.645));
+      vec2 strip=vec2(abs(p.x-.986),p.y);
+      float tight=length(max(strip-vec2(.157,1.38),vec2(0.)));
+      float soft=length(max(p-vec2(.64,1.27),vec2(0.)));
+      float contact=1.-smoothstep(0.,.19,tight);
+      float ambient=1.-smoothstep(0.,.92,soft);
+      shade=max(shade,.54*contact+.29*ambient);
+    }
+    return 1.-shade;
+  }
+`;
+
 function pavement(map,weather) {
   streetMirror?.dispose();
   streetMirror=null;
+  vellaraPavingContacts(null);
   pavingUniforms.uPavingValid.value=0;
   pavingUniforms.uPavingReflection.value=null;
   pavingUniforms.uFountain.value=map===0 ? 1 : 0;
@@ -30,7 +99,7 @@ function pavement(map,weather) {
     for(const {box:b} of floorplan.rooms.values())
       if(x>b.x0-2.5&&x<b.x1+2.5&&z>b.z0-2.5&&z<b.z1+2.5)return true;
     return false;
-  });
+  },map===0?{panels:[],revision:0,dispose:()=>vellaraPavingContacts(null)}:null);
 }
 
 function captureSurface(now) {
@@ -54,6 +123,11 @@ function markPaving(material) {
   material.customProgramCacheKey=()=>key()+(apron?'|apron':town?'|piazza':'|paving');
   material.onBeforeCompile=function(sh,r){
     compile.call(this,sh,r);
+    if(town)Object.assign(sh.uniforms,townContactUniforms,SalvoShelter.uniforms,{
+      uSpouts:vellaraRills.impact,uRunning:vellaraRills.live,uOutletSlope:vellaraRills.waves(),
+      // Changing quality mid-match reuses the same compiled material.
+      uStreetRain:{get value(){return MAPID===0&&qLevel===3&&WEATHER===1?WET.value:0;}}
+    });
     Object.assign(sh.uniforms,pavingUniforms,{
       uStandingWater:WET,uOvercast:WET_SKY,uRunoff:{value:atmosphereTile},uSeconds:GRASS_T
     });
@@ -63,6 +137,13 @@ function markPaving(material) {
       uniform vec3 uOvercast;
       uniform float uFountain,uStandingWater,uPavingValid,uSeconds,uGateDrain;
       ${apron?ferroDrainageGLSL:''}
+      ${town?`
+        ${townContactGLSL}
+        ${vellaraRainPacketGLSL}
+        uniform vec4 uSpouts[4],uRunning;
+        uniform sampler2D uOutletSlope,uShelter;
+        uniform float uShelterScale,uStreetRain;
+      `:''}
     `+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       vec3 groundPos = (-vViewPosition - viewMatrix[3].xyz)*mat3(viewMatrix);
       vec2 xz = groundPos.xz;
@@ -91,6 +172,34 @@ function markPaving(material) {
       float stains=1.-smoothstep(.23,1.41+.83*flow.b,trace);
       run=max(run,uFountain*stream*(.23+.77*depth));
       diffuseColor.rgb*=1.-.19*uFountain*stains;
+      // Long-lived mineral stains under surveyed service drains. Use
+      // the actual drop's landing XZ, stopping at the base of the wall.
+      vec2 wake=vec2(0.);
+      float rainSpace=1.;
+      if(uFountain>.5&&abs(groundPos.y)<.04){
+        for(int j=0;j<4;j++){
+          vec2 p=xz-uSpouts[j].xy,n=uSpouts[j].zw;
+          if(dot(p,p)>1.||dot(n,n)<.5)continue;
+          vec2 q=vec2(dot(p,n.yx*vec2(1.,-1.)),dot(p,n));
+          float edge=smoothstep(-.29,-.20,q.y);
+          float patina=edge*(1.-smoothstep(.15,.44,length(vec2(q.x,.55*(q.y-.06)))+
+            .18*(edges.b-.47)+.11*(flow.r-.46)));
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.46,.53,.36),patina*(.8+.17*edges.r));
+          float d=length(p);
+          float drench=uRunning[j]*uStandingWater;
+          if(d<.32&&drench>0.){
+            // Three unequal impacts, propagated through a shallow film
+            // by the offline solver. Stagger the four gutter clocks.
+            vec2 sampleAt=vec2(d/.32,uSeconds+.273*float(j)+.5/96.);
+            float slope=(texture2D(uOutletSlope,sampleAt).r*255.-128.)/127.;
+            float fade=smoothstep(.23,.32,d);
+            wake+=slope*(1.-fade)*drench*edge*p/max(.012,d);
+            rainSpace=min(rainSpace,fade);
+          }
+          pockets+=patina*(.07+.25*drench);
+          run=max(run,patina*(.22+.78*drench));
+        }
+      }
       float mortarPocket=${material.userData.civic?'texture2D(normalMap,vNormalMapUv).a':'0.'};
       damp=max(damp,run*.94);
       pockets+=run*.096+mortarPocket*.073;
@@ -101,6 +210,21 @@ function markPaving(material) {
       // A deep film bridges the grout, suppressing sharp normal-map
       // highlights while preserving the ripples in the reflected view.
       normal=normalize(mix(normal,viewMatrix[1].xyz,mirror*(.52+.23*mortarPocket)));
+      normal=normalize(normal+mat3(viewMatrix)*vec3(wake.x,0.,wake.y)*.23);
+      if(uStreetRain>.001){
+        // Evaluate the footprint before branching on the film or roof.
+        // Leave the gutter wakes intact, even where a canopy stops rain.
+        float pixel=max(length(dFdx(xz)),length(dFdy(xz)));
+        float nearby=1.-smoothstep(3.,6.,length(vViewPosition));
+        float strength=nearby*rainSpace*smoothstep(.08,.74,mirror)*uStreetRain;
+        if(strength>0.&&pixel<.016&&textureLod(uShelter,xz*uShelterScale+.5,0.).r==0.){
+          // Rotate away from the paving courses. One slope bends both the
+          // direct highlight and the projected reflection below.
+          mat2 spin=mat2(.8,.6,-.6,.8);
+          vec2 slope=vellaraRainPacket(spin*xz,uSeconds*.91,.458,pixel).xy*spin;
+          normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y)*strength);
+        }
+      }
       diffuseColor.rgb*=mix(vec3(1.),vec3(.53,.69,.72),run*(.72+.28*edges.r));
       `:''}
       diffuseColor.rgb*=1.-.40*wet-.19*mirror;
@@ -112,6 +236,7 @@ function markPaving(material) {
         vec2 surface=(normal*mat3(viewMatrix)).xz;
         vec2 ripple=texture2D(uRunoff,xz*.68+uSeconds*vec2(.029,-.014)).gb-.5;
         st += surface*.032 + (edges.gb-.5)*.029 + .015*damp*ripple;
+        ${town?'st+=.009*wake;':''}
         float rim=min(min(st.x,st.y),min(1.-st.x,1.-st.y));
         float valid=uPavingValid*step(.001,projected.w)*smoothstep(0.,.055,rim);
         vec3 reflected=uOvercast;
@@ -122,6 +247,7 @@ function markPaving(material) {
         weight+=valid*mirror*(.245+.15*fresnel);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,reflected,weight);
       }
+      ${town?'gl_FragColor.rgb*=townPavingContact(xz);':''}
       #include <tonemapping_fragment>`);
   };
   material.needsUpdate=true;
