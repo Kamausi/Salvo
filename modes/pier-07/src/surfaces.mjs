@@ -10,7 +10,6 @@ import {weatherField,pavementBounds} from './exposure.mjs';
 import {atlasSize,materials} from './world.mjs';
 const fetchAsset=url=>fetch(resource(url)).then(r=>{if(!r.ok)throw Error('Missing '+url);return r.arrayBuffer()});
 const image=src=>new Promise((ok,fail)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=fail;i.src=resource(src);});
-const uniform=value=>({value});
 export async function surfaceData(){
   const [sheet,stones,lm,sh]=await Promise.all([image('harbor.png'),image('paving.png'),fetchAsset('lightmap.bin'),fetchAsset('probes.bin')]);
   const n=512,area=n*n,rgba=new Uint8Array(4*area*10),detail=new Uint8Array(rgba.length);
@@ -47,6 +46,13 @@ export async function surfaceData(){
     map.magFilter=T.LinearFilter;map.generateMipmaps=true;map.needsUpdate=true;map.anisotropy=2;
     return map;
   };
+  // Half-float radiance textures share the same packing in Classic.
+  const light=radiance(lm,sh);
+  return {pictures:uniform(array(rgba)),profiles:uniform(array(detail)),baked:light.baked,grid:light.grid};
+}
+
+const uniform=value=>({value});
+export function radiance(lm,sh){
   // Half-float radiance textures remain in linear space. Pack L1 coefficients
   // next to each other on Z; sample the four slabs independently.
   function half(values,vol){
@@ -61,7 +67,7 @@ export async function surfaceData(){
     return tex;
   }
   if(sh.byteLength!==816*48||lm.byteLength!==atlasSize**2*12)throw Error('Lighting atlas size mismatch');
-  return {pictures:uniform(array(rgba)),profiles:uniform(array(detail)),baked:uniform(half(lm,false)),grid:uniform(half(sh,true))};
+  return {baked:uniform(half(lm,false)),grid:uniform(half(sh,true))};
 }
 
 const vert=`

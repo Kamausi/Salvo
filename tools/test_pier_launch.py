@@ -1,150 +1,124 @@
-"""Navigate between the actual SALVO shell and Pier 07. Needs local Chromium."""
+"""Exercise Classic's actual map picker, match, gameplay camera and Theater offline."""
 import argparse
-from contextlib import contextmanager
-from urllib.parse import quote
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
 import shutil
-from subprocess import run
-import sys
-import tempfile
-from threading import Thread
-
 from playwright.sync_api import sync_playwright
+from test_environments import SETUP, serve
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class Static(SimpleHTTPRequestHandler):
-    def log_message(self, *_):
-        pass
-
-
-@contextmanager
-def serve():
-    handler = partial(Static, directory=str(ROOT.parent))
-    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        try:
-            yield f'http://127.0.0.1:{server.server_port}/{quote(ROOT.name)}/index.html'
-        finally:
-            server.shutdown()
-            thread.join()
-
-
-def check(browser, start, offline, standalone=False, folder=None):
-    ctx = browser.new_context(viewport={'width': 960, 'height': 540}, offline=offline)
-    page = ctx.new_page()
-    # Classic normally probes an optional local game service. Keep the
-    # integration fixture independent of any account or running service.
-    page.route('http://localhost:8080/v1/leaderboard',lambda r:r.fulfill(
-        json={'players':[]},headers={'Access-Control-Allow-Origin':'*'}))
-    # Managed browsers may block file navigation. Offline routing supplies
-    # the real exported documents, with every other request still blocked.
-    if folder:
-        base='http://127.0.0.1/pack/'
-        start=base+'index.html'
-        page.route(start,lambda r:r.fulfill(path=folder/'index.html',content_type='text/html'))
-        if standalone:
-            # An SPA host can return a generic app shell instead of a 404.
-            page.route(base+'modes/pier-07/index.html',lambda r:r.fulfill(body='<!doctype html><title>Other</title>'))
-        else:
-            page.route(base+'SALVO-Pier-07.html',lambda r:r.fulfill(
-                path=folder/'SALVO-Pier-07.html',content_type='text/html'))
-    page.set_default_timeout(60000)
-    page.on('requestfailed',lambda r:print('Request failed',r.url[:120],r.failure,flush=True))
-    page.on('response',lambda r:print('Bad response',r.status,r.url[:120],flush=True) if r.status>=400 else None)
+def test(browser, url, out):
+    page = browser.new_page(viewport={"width": 960, "height": 540}, service_workers="block")
     errors = []
-    page.on('pageerror', lambda message: errors.append(str(message)[:300]))
-    page.on('console', lambda message: errors.append(message.text[:300]) if message.type=='error' else None)
+    page.on("pageerror", lambda e: errors.append(str(e)[:550]))
+    page.on("console", lambda msg: errors.append(msg.text[:700]) if msg.type == "error" else None)
+    page.set_default_timeout(120000)
+
+    def isolated(route):
+        if route.request.url == url:
+            return route.continue_()
+        if route.request.url == "http://localhost:8080/v1/leaderboard":
+            return route.fulfill(json={"players": []}, headers={"Access-Control-Allow-Origin": "*"})
+        if route.request.url.endswith("/favicon.ico"):
+            return route.fulfill(status=204)
+        errors.append("Unexpected request " + route.request.url[:100])
+        route.abort()
+
+    def snapshot(name):
+        print(name, flush=True)
+        if out:
+            page.screenshot(path=str(out / (name + ".png")), timeout=30000)
+        assert not errors, errors
+
+    # The test advances fixed ticks manually. UI handlers, game state and
+    # the unmodified drawing code still belong to the actual packed page.
+    page.add_init_script("(" + SETUP + ")(3)")
+    page.route("**/*", isolated)
     try:
-        print('Loading', start, flush=True)
-        page.goto(start)
-        page.locator('#frontStart:enabled').click()
-        page.locator('#frontHub').wait_for()
-        assert page.evaluate("THREE.REVISION === '187' && renderer.getContext() instanceof WebGL2RenderingContext")
-        assert page.locator('#frontChoices button').count() == 4
-        if standalone:
-            assert page.locator('#frontPier').is_hidden()
-            assert not errors,errors
-            print('Classic-only file stays standalone')
-            return
-        page.locator('#frontPier').wait_for()
-        assert 'VELLARA' in page.locator('#frontPier').inner_text()
-        assert page.locator('#frontPier').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
-        print('Optional deployment available',flush=True)
-        page.locator('#frontChoices button').last.focus()
-        page.keyboard.press('ArrowRight')
-        assert page.evaluate("document.activeElement.id === 'frontPier'")
-        page.keyboard.press('Enter')
-        page.wait_for_url('**.html#from-salvo')
-        page.locator('#home').wait_for()
-        page.wait_for_function("window.salvo?.stats.three==='187'")
-        print('Pier ready',flush=True)
-        page.locator('#go').click()
-        page.wait_for_function("salvo.mode==='play' && salvo.state.elapsed>0")
-        page.keyboard.press('p')
-        page.wait_for_function("salvo.mode==='pause'")
-        page.locator('#home').click()
-        page.locator('#frontHub').wait_for()
-        page.locator('#frontPier').wait_for()
-        assert page.evaluate("!window.salvo && THREE.REVISION==='187' && SalvoFront.route()==='home'")
-        page.locator('[data-route="survival"]').click()
-        page.locator('[data-route="zombies"]').wait_for()
-        assert page.locator('#frontPier').is_hidden()
-        page.locator('#frontHubBack').click()
-        page.locator('[data-route="multiplayer"]').click()
-        page.locator('[data-route="standard"]').click()
-        page.locator('#deploy:enabled').wait_for()
-        assert page.evaluate("SalvoFront.route()==='standard'")
-        page.locator('#customBox summary').click()
-        page.locator('#optMap .m0').wait_for()
-        # The district thumbnails must decode with the network disabled too.
-        cards = page.locator('#optMap .map').evaluate_all("""async buttons=>{
-          const sources=buttons.map(b=>getComputedStyle(b,'::before').backgroundImage);
-          if(new Set(sources).size!==7 || sources.some(s=>!s.includes('data:image/webp;base64,')))
-            throw Error('Missing map imagery');
-          return Promise.all(sources.map(async url=>{
-            const image=new Image();
-            image.src=url.slice(5,-2);
-            await image.decode();
-            return [image.naturalWidth,image.naturalHeight];
-          }));
+        page.goto(url, wait_until="domcontentloaded")
+        page.locator("#frontStart:enabled").click()
+        page.locator("#frontChoices [data-route=multiplayer]").click()
+        page.locator("#frontChoices [data-route=standard]").click()
+        if not page.locator("#customBox").evaluate("d=>d.open"):
+            page.locator("#customBox summary").click()
+        assert page.locator("#optMap .map").count() == 8
+        page.locator("#optMap .m7").click()
+        page.wait_for_function("builtMap===7 && environmentTexturesReady()", polling=100)
+        assert page.evaluate("""() => {
+          const keys=[...document.querySelectorAll('#optMode .mode:not([hidden])')].map(b=>+b.dataset.v);
+          return keys.length===SalvoPierLayout.modes.length && keys.every(SalvoPierLayout.supports) &&
+            !document.getElementById('pierScope').hidden && CFG.team===4 && CFG.weather===0;
         }""")
-        assert cards==[[480,270]]*7, cards
-        page.locator('#optMap .m4').click()
-        assert page.locator('#optMap .m4').get_attribute('aria-pressed') == 'true'
-        page.locator('#optMap .m0').click()
-        assert page.locator('#optMap .m0').get_attribute('aria-pressed') == 'true'
-        print('Main menu → Pier 07 → pause → main menu → Survival → Standard OK')
-        assert not errors,errors
+        snapshot("selection")
+        page.locator("#deploy").click()
+        page.wait_for_function("STATE==='play' && MAPID===7 && REC.on", polling=100)
+        assert page.evaluate("""THREE.REVISION==='187' && MATCH.pier===SalvoPierLayout.revision &&
+          MATCH.team===4 && X.sim_ent_count()===8 && floorplan.solids===92 &&
+          pierView.stats.triangles===307610 && zoneName(-6.5,3.5)==='Boat Workshop'""")
+        assert page.url == url
+        for step in range(2):
+            assert page.evaluate("""() => {
+              const commands=new Int16Array(RECW);
+              commands[2]=32767;
+              for(let i=0;i<60;i++){
+                X.sim_clear_events();
+                simTick(commands);
+                recPush(commands);
+              }
+              writeInterp(1); frameRest(1/60,performance.now());
+              return renderer.getContext().getError()===0;
+            }""")
+        snapshot("deployed")
+        assert page.evaluate("""() => {
+          recStop();
+          const data=packReplay(LAST_REPLAY), replay=unpackReplay(data);
+          if(replay.hdr.map!==7 || replay.n!==120)return false;
+          openTheater(replay);
+          for(let i=0;i<replay.n;i++){X.sim_clear_events();theaterTick();}
+          return !TH.bad && TH.i===120 && X.sim_checksum()>>>0===replay.end;
+        }""")
+        assert page.evaluate("""() => {
+          const old=pierView;
+          Object.assign(CFG,{map:0,mode:0});
+          startSim(true);
+          return !old.ready() && !pierView && skyGroup.visible && builtMap===0 && floorplan.rooms.size===22;
+        }""")
+        assert not errors, errors
+        print("Pier 07, 4v4, 120 ticks, replay and 22-building return passed", flush=True)
+    except Exception:
+        print(errors, flush=True)
+        if out and not page.is_closed():
+            page.screenshot(path=str(out / "failed.png"), timeout=10000)
+        raise
     finally:
-        if errors:
-            print('Browser messages',errors[:6],file=sys.stderr)
-        ctx.close()
+        page.close()
 
 
-if __name__=='__main__':
-    cli = argparse.ArgumentParser()
-    cli.add_argument('--hosted-only',action='store_true')
-    cli.add_argument('--offline-only',action='store_true')
-    cli.add_argument('--file',action='store_true',help='Use direct file navigation on unmanaged desktops')
-    opts = cli.parse_args()
-    mesa = bool(os.environ.get('PIER_MESA'))
-    args=['--ignore-gpu-blocklist']
-    args+=['--use-gl=angle','--use-angle=gl','--disable-software-rasterizer'] if mesa else ['--enable-unsafe-swiftshader']
-    with sync_playwright() as pw:
-        b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'),
-                             headless=not mesa,args=args)
-        if not opts.offline_only:
-            with serve() as url:
-                check(b,url,False)
-        if not opts.hosted_only:
-            with tempfile.TemporaryDirectory() as out:
-                run([sys.executable,'tools/bundle.py','src',out,'--pier'],cwd=ROOT,check=True)
-                check(b,(Path(out)/'index.html').as_uri(),True,folder=None if opts.file else Path(out))
-            check(b,(ROOT/'index.html').as_uri(),True,True,folder=None if opts.file else ROOT)
-        b.close()
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--file", action="store_true", help="open a local file URL")
+    cli.add_argument("--entry", type=Path, default=ROOT / "index.html")
+    cli.add_argument("--out", type=Path)
+    args = cli.parse_args()
+    if args.out:
+        args.out.mkdir(parents=True, exist_ok=True)
+    mesa = os.getenv("PIER_MESA") == "1"
+    flags = ["--ignore-gpu-blocklist", "--disable-dev-shm-usage"]
+    flags += ["--use-gl=angle", "--use-angle=gl", "--disable-software-rasterizer"] if mesa else ["--enable-unsafe-swiftshader"]
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),
+                                             headless=not mesa, args=flags)
+        try:
+            if args.file:
+                test(browser, args.entry.resolve().as_uri(), args.out)
+            else:
+                with serve(args.entry.read_bytes()) as url:
+                    test(browser, url, args.out)
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,5 +1,8 @@
 // node --experimental-wasm-type-reflection tools/review_v52.mjs
-// Compare the two shipped builds without loading a profile or contacting a host.
+// Compare the preserved baseline and the active game, without profiles or networking.
+// make check-source passes the compiled source reader as an additional input.
+import { execFileSync } from 'node:child_process';
+const sourceReader = process.argv[2];
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -72,7 +75,8 @@ const v52 = roster(legacy('game.template.html').toString());
 const current = roster(page);
 assert.equal(v52.maps.length, 7);
 assert.equal(v52.modes.length, 16);
-assert.deepEqual(v52.maps, current.maps);
+assert.deepEqual(v52.maps, current.maps.slice(0,v52.maps.length));
+assert.deepEqual(current.maps.slice(v52.maps.length),['Pier 07']);
 assert.deepEqual(v52.modes, current.modes.slice(0, v52.modes.length));
 
 function start(release, map, mode, seed, team) {
@@ -104,6 +108,22 @@ const layouts = v52.maps.map((name, map) => {
     const args = [map, mode, 12345, mode === 13 ? 2 : mode === 15 ? 4 : 6];
     const a = start(old, ...args), b = start(classic, ...args);
     const boxes = x => bytes(x, x.sim_boxes(), x.sim_box_count() * 7);
+    if (sourceReader) {
+      const snapshot = execFileSync(sourceReader, [map, mode, args[3]].map(String));
+      const label = name + ' mode ' + mode;
+      const counts = [a.sim_ent_count(), a.sim_box_count(), a.sim_flag_count()];
+      assert.deepEqual([0, 4, 8].map(i => snapshot.readInt32LE(i)), counts, label + ' native counts');
+      const original = snapshot.subarray(12, 12 + boxes(a).length);
+      assert(original.equals(boxes(a)), label + ' native geometry');
+      assert(snapshot.subarray(12 + original.length).equals(bytes(a, a.sim_flags(), counts[2]*4)),
+        label + ' native objectives');
+    }
+    assert.equal(b.sim_ent_count(), a.sim_ent_count(), name + ' initial roster');
+    assert.equal(b.sim_box_count(), a.sim_box_count() + (mode === 15 ? 4 : 0), name + ' box count');
+    assert(boxes(b).subarray(0, boxes(a).length).equals(boxes(a)), name + ' collision prefix');
+    assert.equal(b.sim_flag_count(), a.sim_flag_count(), name + ' objective count');
+    assert(bytes(a, a.sim_flags(), a.sim_flag_count()*4).equals(bytes(b, b.sim_flags(), b.sim_flag_count()*4)),
+      name + ' objective coordinates');
     if (!boxes(a).equals(boxes(b))) {
       row.changedBoxes.push({
         mode, delta: b.sim_box_count() - a.sim_box_count(),
@@ -155,6 +175,7 @@ const replay = {
 };
 
 console.log(JSON.stringify({
+  nativeSourceLayouts: sourceReader ? layouts.reduce((sum, row) => sum + row.tested, 0) : null,
   v52: old.info, classic: classic.info, newExports,
   calledByClassic: newExports.filter(n => calls.has(n)),
   assets, modes: [v52.modes.length, current.modes.length], layouts, replay

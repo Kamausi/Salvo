@@ -1,6 +1,6 @@
 # SALVO • Environment review
 
-Use the [map review register](../map-reviews.md) for district coverage and sign-off. Open [the comparison viewer](index.html) from a local checkout, or run the capture protocol to embed all nine comparisons into a single HTML file. Use the arrow keys to step through locations. Click a capture for a full-width inspection. The left image in each pair is generated concept art. The right image comes from the game at player eye height, with the HUD hidden for a clear view.
+The nine locations cover all eight Classic maps and Sublevel Five in Zombies. Use the [map review register](../map-reviews.md) for district coverage and sign-off. Open [the comparison viewer](index.html) from a local checkout, or run the capture protocol to embed all nine comparisons into a single HTML file. Use the arrow keys to step through locations. Click a capture for a full-width inspection. The left image in each pair is generated concept art. The right image is an earlier engine capture at player eye height with the HUD hidden. The Pier 07 still comes from the waterfront reference scene.
 
 | Location | Match the reference through | Render |
 |---|---|---|
@@ -18,7 +18,7 @@ Use the [map review register](../map-reviews.md) for district coverage and sign-
 
 ## Capture protocol
 
-The Classic harness places the local simulated player at each camera mark. It checks the accepted feet position, gets the eye height from simulation state and executes the regular world, lighting and post-processing passes. Player models and overlays are suppressed. The capture uses a fixed layout seed. The transfer hall harness temporarily exposes the local camera inside the browser test. Pier uses the separate [waterfront review](../../modes/pier-07/docs/review.html) and scene tools.
+For Classic maps 0–6, the district harness places the local simulated player at each camera mark. It checks the accepted feet position, gets the eye height from simulation state and executes the regular world, lighting and post-processing passes. Player models and overlays are suppressed. The capture uses a fixed layout seed. The transfer hall harness temporarily exposes the local camera inside the browser test. For Pier 07, use the [Classic browser check](../environment-checks.md#check-the-waterfront-in-classic) for the current match and Theater. Use the [waterfront reference cameras](../../modes/pier-07/docs/review.html) to compare the source scene at fixed headings. The [Old Town body camera](#old-town-body-camera) is a separate inspection walk.
 
 **Recreate** from the repository root with Python 3, Playwright, Chromium and ImageMagick. Set CHROMIUM for a nonstandard browser path. On a Linux desktop with GL, set PIER_MESA=1 and DISPLAY. No network access is required for the tests themselves.
 
@@ -35,7 +35,7 @@ python3 tools/bundle.py --check
 python3 tools/visual_review.py --out /tmp/SALVO-Visual-Targets.html
 ```
 
-The collection step writes eight WebPs and [capture metadata](captures.json). Only the seven smaller map card images go in the Classic bundle. The source digest identifies the capture build before repacking those thumbnails. Browser version, GPU and texture filtering can affect rasterization. The hashes check the recorded files. Cross-device raster output may vary.
+The collection step writes eight WebPs for the seven original districts and the transfer hall. With `--tiles`, the seven district views and the [waterfront entry still](../../modes/pier-07/docs/stills/entry.jpg) supply the eight Classic map thumbnails. The [capture ledger](captures.json) stores the waterfront source and tile hashes under `pierTile`. Full-size review images and concept boards stay outside the game. The source digest identifies the capture build before repacking those thumbnails. Browser version, GPU and texture filtering can affect rasterization. The hashes check the recorded files. Cross-device raster output may vary.
 
 For a second-build review, run the default three cameras per map against both HTML files with the same viewport and quality. Then run `python3 tools/compare_environments.py BASELINE CURRENT --out /tmp/compare.html`. The viewer checks native camera alignment, filenames and image hashes before producing the wipe comparison.
 
@@ -60,7 +60,7 @@ The viewer follows the baseline order. Each original camera must have a matching
 
 The primary art is procedural geometry and shader work in [src/environment](../../src/environment). The stone, timber, ground and wall scans come from Poly Haven, licensed CC0. See [common](../../src/assets/environment/common/CREDITS.txt), [coastal](../../src/assets/environment/riviera/CREDITS.txt) and [desert](../../src/assets/environment/oasis/CREDITS.txt) credits. Their manifests contain the source URLs and hashes. To verify the cook, save each original JPEG under its URL basename and run `python3 tools/environment_assets.py --originals /path/to/originals`.
 
-The two Vellara areas have separate loading boundaries. Classic runs the bundled WASM simulation. New local Old Town and Ferro Yard matches open the surveyed buildings, while older replays keep their recorded collision layout. Pier 07 uses its own traversable workshops, skirmish and baked lighting. The Classic wet streets and Varn river use one scene reflection at a time on supported quality tiers. The transfer hall has a separate local material response. Captures validate the camera, geometry and render path. Frame pacing requires separate measurements on target hardware.
+Vellara Old Town and Pier 07 are two maps in one game. Both use the bundled Classic WASM simulation. New local Old Town and Ferro Yard matches open the surveyed buildings, while older replays keep their recorded collision layout. Pier 07 uses the [shared waterfront scene](../../modes/pier-07/src/world.mjs) and its own baked lighting. The workshop and warehouse have fixed geometry. The original timed patrol remains a developer reference. The Classic wet streets and Varn river use one scene reflection at a time on supported quality tiers. The transfer hall has a separate local material response. Captures validate the camera, geometry and render path. Frame pacing requires separate measurements on target hardware.
 
 ## One-location lighting and camera review
 
@@ -92,7 +92,7 @@ python3 tools/bundle.py
 python3 tools/bundle.py --check
 ```
 
-Use the level key in place of `vellara` for another Classic location. For Sublevel Five, the same `--update` command takes the output of the desktop transfer test instead. Each replacement saves its own capture hash. The original collection hash identifies the initial review, before later per-location replacements.
+Use the level key in place of `vellara` for another map in the seven-district harness. For Sublevel Five, the same `--update` command takes the output of the desktop transfer test instead. Each replacement saves its own capture hash. The original collection hash identifies the initial review, before later per-location replacements.
 
 ### Light transport
 
@@ -107,6 +107,8 @@ Rows 192–199 hold two 8 × 8 × 8 fields of RGB irradiance for the upper bell 
 The sampler occupies 104 KiB, including 8 KiB reserved for both towers. The [manifest](../../src/assets/environment/lighting/manifest.json) records which levels have a bake, the mesh and output hashes, solar parameters and receiver counts. A level without a bake uses the existing ambient term. These are coarse probes. Expect less precise darkness near narrow openings than in the dedicated waterfront scene, which has per-face charts. Canvas texture rasterization and compiler floating-point differences may affect data hashes across machines.
 
 ### Old Town body camera
+
+Use the [illustrated walk guide](../old-town-guide.md#walk-old-town-with-a-body-camera) for movement controls, all ten shortcuts and a route through the rooms. Use a new local Classic match for rain and structural damage.
 
 **Reference study.** The [interior of Giotto’s tower](https://commons.wikimedia.org/wiki/File:Florence,_Italy,_Inside_Giotto%27s_Bell_Tower.jpg) gives the scale of a narrow landing. Compare the [worn treads and cool window light](https://commons.wikimedia.org/wiki/File:Campanile_di_giotto,_scalini_inetrni.JPG) with the [warm stair fixtures](https://commons.wikimedia.org/wiki/File:Campanile_di_santa_maria_del_fiore,_interno.JPG). The [bronze at the opening](https://commons.wikimedia.org/wiki/File:Interior_of_Giotto%27s_Bell_Tower-3.jpg) has a dusty body and a much brighter lip. Use those differences to judge metal, stone and the transition outdoors. These photographs informed the design. The walk draws its own geometry and materials.
 

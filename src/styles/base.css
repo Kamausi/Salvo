@@ -105,6 +105,7 @@ button { font: inherit; color: inherit; }
 .fl.lock { opacity: 0.32; }
 .map.m5::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/qarat.webp@@); }
 .map.m6::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/varn.webp@@); }
+.map.m7::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/pier-07.webp@@); }
 .map.m4::before { background-image: url(data:image/webp;base64,@@SALVO_ASSET:assets/map-views/kestrel.webp@@); }
 .map::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #060a0ff7, #090e1685 47%, transparent 87%), linear-gradient(90deg, #080a0e73, transparent 85%); }
 .map .sky { position: absolute; left: 0; right: 0; top: 18%; height: 40%; z-index: -1; opacity: 0.7; }

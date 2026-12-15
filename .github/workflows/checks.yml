@@ -63,6 +63,10 @@ jobs:
       - run: node tools/test_vellara_surfaces.cjs
       - run: node tools/test_vellara_pages.cjs
       - run: node tools/test_vellara_water.cjs
+      - run: node tools/test_sim_identity.cjs
+      - run: node tools/test_pier_layout.cjs
+      - run: node tools/studio/pier_classic_test.cjs
+      - run: node --experimental-wasm-type-reflection tools/review_v52.mjs
       - run: python3 tools/bake_vellara_daylight.py
       - run: node tools/test_vellara_daylight_kernel.cjs
       - run: node tools/test_vellara_daylight.cjs
@@ -140,6 +144,25 @@ jobs:
           for f in src/cloud-save.js src/supabase-config.js tools/test_cloud_save.mjs; do
             node --check "$f"
           done
+
+  guest:
+    name: Recovered C++ sources, Classic replay and Rust guest service
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the matching compiler and runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wabt build-essential patch
+      - name: Verify original maps, all hosted modes, full-round rotation and room capacity
+        env:
+          SALVO_ALL_MODES: "1"
+          SALVO_FULL_MATCH: "1"
+        run: make check-native
 
   supabase:
     name: Supabase migrations and security rules

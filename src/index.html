@@ -91,7 +91,7 @@
 <section id="frontHub" aria-labelledby="frontHubTitle" hidden>
   <header class="front-heading"><div><span class="front-kicker" id="frontHubEyebrow">SALVO / OPERATIONS</span><h1 id="frontHubTitle">Choose your fight</h1><p id="frontHubDesc">Four fronts. One operator.</p></div><button class="btn2" id="frontHubBack" hidden>← Back</button></header>
   <div id="frontChoices"></div>
-  <footer class="front-footer"><span>SEASON 01 <b>KESTREL LINE</b></span><span><kbd>↵</kbd> Select <kbd>Esc</kbd> Back</span><button class="btn2" id="frontPier" aria-label="Vellara waterfront, Pier 07 solo skirmish" hidden>VELLARA / PIER 07 <span>Solo skirmish</span></button><button class="btn2" id="frontSettings">Settings</button></footer>
+  <footer class="front-footer"><span>SEASON 01 <b>KESTREL LINE</b></span><span><kbd>↵</kbd> Select <kbd>Esc</kbd> Back</span><button class="btn2" id="frontSettings">Settings</button></footer>
 </section>
 
   <header class="mtop">
@@ -116,6 +116,7 @@
       <div class="card squad" id="squadCard"></div>
       <div class="card plist" id="plCard"></div>
       <details class="custom" id="customBox"><summary>Custom match</summary>
+      <p id="pierScope" role="status" hidden>Pier 07 · Local matches only. Choose another map for the full mode list.</p>
       <div class="modes" role="group" aria-label="Mode" id="optMode"></div>
       <div class="mdesc" id="mdesc"></div>
       <div class="lbl">Map</div>
@@ -127,6 +128,7 @@
         <button class="map m4" data-v="4"><b>Kestrel Valley</b><span>Large · farmland · tanks</span></button>
         <button class="map m5" data-v="5"><b>Qarat Basin</b><span>Large · desert town · tanks</span></button>
         <button class="map m6" data-v="6"><b>Varn Crossing</b><span>Large · river · bridges</span></button>
+        <button class="map m7" data-v="7"><b>Pier 07</b><span>Vellara · local only</span></button>
       </div>
       <div class="card opts">
         <div class="opt"><span class="lbl" id="lTeam">Team size</span>

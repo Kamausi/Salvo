@@ -16,6 +16,7 @@ if (typeof THREE === "undefined") fatal("The 3D library didn't load.");
 const SIM_SHA256 = "/*@@SALVO_SIM_SHA256@@*/";
 const WASM_B64 = "@@SALVO_ASSET:assets/sim.wasm@@";
 const WASM_BYTES = 425331;
+@@SALVO_INCLUDE:environment/pier-layout.js@@
 
 const $ = (id) => document.getElementById(id);
 // touch and mouse can both exist on one device: the last one used decides the controls on screen
@@ -47,8 +48,8 @@ const num = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) && v >= lo &
 });
 
 const CFG = {
-  gfx: oneOf(store.get("gfx", 0), [0, 1, 2, 3], 0), mode: num(store.get("mode", 0), 0, 23, 0) | 0, map: oneOf(store.get("map", 0), [0, 1, 2, 3, 4, 5, 6], 0), wpn: oneOf(store.get("wpn", 0), [0, 1, 2, 3, 5, 6, 7, 8, 10], 0),
-  team: oneOf(store.get("team", 4), [1, 2, 3, 4, 8, 16], 4), diff: oneOf(store.get("diff", 1), [0, 1, 2], 1), lim: oneOf(store.get("lim", 30), [20, 30, 50], 30), time: oneOf(store.get("time", 10), [5, 10, 15], 10), rules: num(store.get("rules", 0), 0, 63, 0) | 0, weather: oneOf(store.get("weather", 0), [0, 1], 0),
+  gfx: oneOf(store.get("gfx", 0), [0, 1, 2, 3], 0), mode: num(store.get("mode", 0), 0, 23, 0) | 0, map: oneOf(store.get("map", 0), [0, 1, 2, 3, 4, 5, 6, 7], 0), wpn: oneOf(store.get("wpn", 0), [0, 1, 2, 3, 5, 6, 7, 8, 10], 0),
+  team: oneOf(store.get("team", 4), [1, 2, 3, 4, 6, 8, 16], 4), diff: oneOf(store.get("diff", 1), [0, 1, 2], 1), lim: oneOf(store.get("lim", 30), [20, 30, 50], 30), time: oneOf(store.get("time", 10), [5, 10, 15], 10), rules: num(store.get("rules", 0), 0, 63, 0) | 0, weather: oneOf(store.get("weather", 0), [0, 1], 0),
   sens: num(store.get("sens", 1), 0.3, 2.5, 1), telemetry: oneOf(store.get("telemetry", 1), [0, 1], 1), adsSens: num(store.get("adsSens", 1), 0.3, 1.5, 1), fov: num(store.get("fov", 74), 60, 100, 74),
   cvd: oneOf(store.get("cvd", 0), [0, 1, 2, 3], 0), calm: oneOf(store.get("calm", 0), [0, 1], 0), hud: num(store.get("hud", 1), 0.7, 1.3, 1), tsize: num(store.get("tsize", 1), 0.8, 1.4, 1),
   damageScreenEffect: SalvoDamageFeedback.normalize(store.get("damageScreenEffect", "standard")),
@@ -1244,6 +1245,8 @@ function updateChimneys(dt) {
   for (const c of CHIMNEYS) addPuff(new THREE.Vector3(c[0] + rr(-0.1, 0.1), c[1], c[2] + rr(-0.1, 0.1)), 0xcfd3d8, 0.6, 3.0, 1.0, 0);
 }
 
+@@SALVO_INCLUDE:environment/quay/classic.js@@
+let pierView=null;
 let worldGroup = null, mapCanvas = null, HALF = 30, MAPID = 0, builtMap = -1, LAMPS = [];
 const glowTexL = canvasTex(64, 64, (gc, w, h) => { const r = gc.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,236,190,1)"); r.addColorStop(0.3, "rgba(255,200,120,0.5)"); r.addColorStop(1, "rgba(255,180,90,0)"); gc.fillStyle = r; gc.fillRect(0, 0, w, h); }, false);
 
@@ -1660,7 +1663,9 @@ function buildWorld() {
   const renderBoxes=boxes.filter(b=>b.kind!==29 && !floorplan.shellIds.has(b.i))
     .map(b=>floorplan.rooms.get(b.i)?.box ?? b);
   COVER_AVOID = renderBoxes.filter(b=>b.kind!==0);
-  const W = MAPID === 1 ? yardContent(renderBoxes) : MAPID === 2 ? ridgeContent(renderBoxes) : MAPID === 3 ? wellsContent(renderBoxes) : MAPID === 4 ? valleyContent(renderBoxes) : MAPID === 5 ? basinContent(renderBoxes) : MAPID === 6 ? crossingContent(renderBoxes) : townContent(renderBoxes);
+  pierView?.dispose();
+  pierView=null;
+  const W = MAPID === 7 ? null : MAPID === 1 ? yardContent(renderBoxes) : MAPID === 2 ? ridgeContent(renderBoxes) : MAPID === 3 ? wellsContent(renderBoxes) : MAPID === 4 ? valleyContent(renderBoxes) : MAPID === 5 ? basinContent(renderBoxes) : MAPID === 6 ? crossingContent(renderBoxes) : townContent(renderBoxes);
   if(MAPID===0)vellaraNotices(floorplan.rooms);
   if(MAPID===0)vellaraLoanBills(floorplan.rooms);
   vellaraSurfaces.bind(MAPID);
@@ -1692,7 +1697,13 @@ function buildWorld() {
   for(const material of [MAT.rivieraCobble,MAT.rivieraFlag,MAT.rivieraDirt,MAT.workingApron]){
     if(material)markPaving(material);
   }
-  W.ground(worldGroup, bakeAO(W.foot));
+  if (MAPID===7) {
+    // Keep the waterfront's linear lighting path on the Classic canvas.
+    // No companion document, input handlers or second game loop.
+    skyGroup.visible=false;
+    pierView=SalvoPier.mount({THREE,renderer,scene,camera,group:worldGroup,
+      layers:vellaraSurfaces.layers(),low:qLevel<2});
+  } else W.ground(worldGroup, bakeAO(W.foot));
   if (MAPID === 1) ferroDetail(worldGroup);
   if (MAPID === 0 || MAPID === 4 || MAPID === 6) rivieraHills(worldGroup);
   vellaraPages.bind(worldGroup,MAPID);
@@ -1706,12 +1717,17 @@ function drawMapBase(boxes,removed,piles){
   // minimap base, 4 px per metre
   mapCanvas = document.createElement("canvas"); mapCanvas.width = mapCanvas.height = 2 * HALF * 4;
   const g = mapCanvas.getContext("2d");
-  g.fillStyle = ["rgba(150,138,116,0.45)", "rgba(90,90,92,0.55)", "rgba(200,208,218,0.42)", "rgba(196,164,120,0.45)", "rgba(112,136,80,0.45)", "rgba(200,166,118,0.45)", "rgba(108,132,82,0.45)"][MAPID]; g.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
+  g.fillStyle = ["rgba(150,138,116,0.45)", "rgba(90,90,92,0.55)", "rgba(200,208,218,0.42)", "rgba(196,164,120,0.45)", "rgba(112,136,80,0.45)", "rgba(200,166,118,0.45)", "rgba(108,132,82,0.45)", "rgba(52,96,114,0.62)"][MAPID]; g.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
   if (MAPID === 0) { g.fillStyle = "rgba(190,178,150,0.35)"; g.fillRect((HALF - 6) * 4, 0, 48, mapCanvas.height); }
   else if (MAPID === 1) { g.fillStyle = "rgba(120,110,95,0.6)"; g.fillRect(0, (HALF - 1.6) * 4, mapCanvas.width, 12.8); }
   else if (MAPID === 3) { g.fillStyle = "rgba(170,140,105,0.4)"; g.fillRect(0, (HALF - 2.1) * 4, mapCanvas.width, 16.8); g.fillRect((HALF - 2.1) * 4, 0, 16.8, mapCanvas.height); }
+  if (MAPID===7) {
+    g.fillStyle="rgba(184,164,128,.63)";
+    g.fillRect((HALF-12)*4,(HALF-18.8)*4,24*4,31.5*4);
+  }
   for (const b of boxes) {
     if (removed?.has(b.i)) continue;
+    if (MAPID===7 && (b.i>=floorplan.solids || b.y0>1.8)) continue;
     if (b.kind === 0 || b.kind === 5 || floorplan.rooms.has(b.i) || (floorplan.shellIds.has(b.i) && b.y0 > 1.8)) continue;
     if (MAPID === 3 && (b.kind === 19 || b.kind === 21)) continue;
     if (b.kind === 27) { g.fillStyle = "rgba(70,120,150,0.75)"; g.fillRect((b.x0 + HALF) * 4, (b.z0 + HALF) * 4, b.w * 4, b.d * 4); continue; }
@@ -1844,6 +1860,12 @@ const THEMES = [
     sun: [.49, .458, .74], sunCol: "#fff3e2", sunI: 2.06, hemiSky: "#adc2db", hemiGround: "#748362", hemiI: .78, bounceCol: "#aebebd", bounceI: .305,
     fog: "#acbcc8", fogNear: 42, fogFar: 335, exposure: .93, top: "#496f91", mid: "#9fb6c9", hz: "#ced7db", glow: "#fff4e0", glowPow: 5, glowAmt: 0.5,
     sunSize: 130, cloud: "#ffffff", cloudOp: 0.85, vmSun: "#fff1dc", vmHemi: "#d3dde6",
+  },
+  { // Pier 07. Classic actors follow the waterfront sun and grade.
+    sun:[.58,.62,-.53],sunCol:"#fff0d8",sunI:3.1/Math.PI,hemiSky:"#c1d9f1",hemiGround:"#bca087",
+    hemiI:1.55/Math.PI,bounceCol:"#e5c7a3",bounceI:0,exposure:1,fog:"#a9bed2",fogNear:50,fogFar:360,
+    top:"#528ac6",mid:"#92bde6",hz:"#eae4d7",glow:"#fff1cd",glowPow:6,glowAmt:.4,sunSize:150,
+    cloud:"#fff",cloudOp:0,vmSun:"#fff0db",vmHemi:"#ccdff4"
   },
 ];
 let skyGroup = null;
@@ -2771,6 +2793,9 @@ function buildSoldiers() {
   views();
   const ne = X.sim_ent_count(), p = X.sim_ents() >> 2;
   for (let i = 0; i < ne; i++) soldiers.push(makeSoldier(F[p + i * ES + 8] | 0, F[p + i * ES + 16] | 0, kitFor(i),AppearanceUI.profile(i)));
+  if (pierView) for(const soldier of soldiers) soldier.mesh.traverse(obj=>{
+    if(obj.isMesh && obj.castShadow)obj.layers.enable(2);
+  });
   // your own body only shows in the killcam and in theater
   soldiers[0].mesh.visible = false; if (soldiers[0].marker) soldiers[0].marker.visible = false; soldiers[0].self = true;
 }
@@ -3040,7 +3065,7 @@ const ENV_T = [];
 let ENV = (ENV_T[0] = skyEnv(0));
 // on a map change, every material reflecting the old sky picks up the new one
 function setSkyEnv(i) {
-  const source = WEATHER ? 2 : [0,1,2,3,0,3,0][i];
+  const source = WEATHER ? 2 : [0,1,2,3,0,3,0,0][i];
   const next = ENV_T[source] || (ENV_T[source] = skyEnv(source));
   if (next === ENV) return;
   const old = ENV, swap = (m) => { if (m && m.envMap === old) m.envMap = next; };
@@ -6083,12 +6108,12 @@ function mountDestruction(h){
 }
 
 function matchHeader(spectate) {
-  if (([10,11,19,20,26].includes(CFG.mode)) && CFG.map < 4) CFG.map = 4; // never a large-scale mode on a small arena
-  if (CFG.mode === 13 && CFG.map >= 4) CFG.map = 0; // and never a two-on-two on a 200 m map
+  if (!mapFitsMode(CFG.map,CFG.mode)) CFG.map=LARGE_ONLY.includes(CFG.mode)?4:0;
   // The town in the menu is the same district seen after deployment.
   // Recorded and remote headers bypass this local match factory.
   const fracture = spectate && CFG.map !== 0 ? undefined : SalvoRooms.fractureVersion(CFG.map);
-  return { v: REPLAY_V, build: BUILD_ID, simSha256:SIM_SHA256, bedrooms: CFG.map===0 && fracture===3 ? 1 : undefined,
+  return { v: REPLAY_V, build: BUILD_ID, simSha256:SIM_SHA256,
+    pier:CFG.map===7?SalvoPierLayout.revision:undefined, bedrooms: CFG.map===0 && fracture===3 ? 1 : undefined,
     cascade: SalvoRooms.cascadeVersion(CFG.map,fracture), fracture, floorplan: SalvoRooms.supports(CFG.map) ? SalvoRooms.revision : undefined, appearanceVersion:1, appearance:AppearanceUI.local(), seed: (Math.random() * 4294967295) >>> 0, team: CFG.team, diff: CFG.diff, lim: CFG.lim, map: CFG.map, mode: CFG.mode, wpn: CFG.wpn, cls: simClass(), spect: spectate ? 1 : 0, time: spectate ? 0 : ([5, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26].includes(CFG.mode) ? 0 : CFG.time * 60), rules: spectate ? 0 : CFG.rules, weather: CFG.weather,  name: PROG.name || "You", at: Date.now() };
 }
 /* Display-only mission assessment; never grants score, currency or progression. */
@@ -6116,7 +6141,10 @@ function startSim(spectate, hdr) {
   if(!spectate)relayRetries=!NET.on&&h.mode===26&&STATE==='end'&&SIM_MODE===26&&MATCH?.map===h.map&&mOut()(10)===2?relayRetries+1:0;
   X.sim_set_loadout(h.wpn);
   X.sim_set_class(c.primary, c.secondary, c.att0, c.att1, c.perks, c.lethal, c.stims); X.sim_set_gear(c.lethalType, c.tactType, c.fu);
-  MAPID = h.map; X.sim_set_map(MAPID);
+  MAPID = h.map;
+  // The native allocator knows seven base layouts. Pier installs its
+  // independent collision grid and deployment cells before the first tick.
+  X.sim_set_map(MAPID===7 ? 0 : MAPID);
   SIM_MODE = h.mode; X.sim_set_mode(SIM_MODE);
   X.sim_spectate(h.spect); // before init: round setup reads it
   if (X.sim_set_rules) X.sim_set_rules(h.rules | 0); // Hardcore, Cranked, Headshots only
@@ -6130,7 +6158,7 @@ function startSim(spectate, hdr) {
   skyReach=null;
   destruction?.dispose();
   destruction=null;
-  floorplan=SalvoRooms.install(X,h);
+  floorplan=MAPID===7 ? SalvoPierLayout.install(X,h,SalvoPier.colliders()) : SalvoRooms.install(X,h);
   acousticFooting=MAPID===0&&floorplan.rooms.size?vellaraFooting(floorplan):null;
   SalvoShelter.reset(floorplan,X.sim_half(),WEATHER===1);
   MATCH = h; AppearanceUI.start(h);tickReset();
@@ -6144,6 +6172,7 @@ function startSim(spectate, hdr) {
     // Only destructible rooms install the live deck-light update.
     (MAPID===0 && !floorplan.destructible && floorplan.rooms.size>0 && builtWeather!==WEATHER);
   if (!rebuild) {
+    pierView?.reset();
     SalvoCloth.rewind();
     BOX_STATE.d.fill(0);BOX_STATE.t.needsUpdate=true;renderer.shadowMap.needsUpdate=true;
     RUBBLE.reset();refreshAcoustics();
@@ -6866,6 +6895,14 @@ let lastZone = "";
 const BIG_SITES = { 4: ["Ashford Hamlet", "Millbrook Farm", "Kestrel Crossroads", "Hollow Farm", "Eastfield Hamlet"], 5: ["Caravan Stop", "West Oasis", "Old Town", "East Oasis", "Salt Gate"], 6: ["Varn Farm", "Boathouse", "Stone Bridge", "Mill Landing", "Ferry Farm"] };
 const BIG_AT = [[-60, 0], [-25, -45], [0, 4], [25, 45], [60, 0]];
 function zoneName(x, z) {
+  if (MAPID===7) {
+    // Match the two acoustic room thresholds in Pier's original scene.
+    if (x>=-10.82 && x<=-3.78 && z>=-3.82 && z<=12.82) return "Boat Workshop";
+    if (x>=4.68 && x<=10.82 && z>=-8.82 && z<=12.82) return "Warehouse";
+    if (z<-13) return "Quay Edge";
+    if (z< -5) return x< -3 ? "West Mooring" : "Loading Apron";
+    return z>8 ? "Inland Gate" : "Pier Lane";
+  }
   if (BIG_SITES[MAPID]) {
     let best = -1, bd = 30 * 30;
     for (let k = 0; k < 5; k++) { const dx = x - BIG_AT[k][0], dz = z - BIG_AT[k][1], d = dx * dx + dz * dz; if (d < bd) { bd = d; best = k; } }
@@ -7015,7 +7052,7 @@ const SalvoCareer = (() => {
   const stats=v=>Array.isArray(v)&&v.length===8&&v.every(n=>Number.isSafeInteger(n)&&n>=0)?v.slice():null;
   const blank=mode=>Object.assign({mode,stats:Array(8).fill(0)},Object.fromEntries(fields.map(k=>[k,0])));
   function row(r){
-    if(!r||!Number.isInteger(r.mode)||r.mode<0||r.mode>26||!Number.isInteger(r.map)||r.map<0||r.map>6||!outcomes.includes(r.outcome))return null;
+    if(!r||!Number.isInteger(r.mode)||r.mode<0||r.mode>26||!Number.isInteger(r.map)||r.map<0||r.map>7||(r.map===7&&r.ranked===true)||!outcomes.includes(r.outcome))return null;
     return {id:count(r.id),at:count(r.at),mode:r.mode,map:r.map,duration:count(r.duration),ranked:r.ranked===true,rules:count(r.rules)&63,modified:r.modified===true,contextKnown:r.contextKnown===true,outcome:r.outcome,
       kills:count(r.kills),deaths:count(r.deaths),score:count(r.score),xp:count(r.xp),seconds:r.seconds==null?null:count(r.seconds),heads:r.heads==null?null:count(r.heads),stats:stats(r.stats)};
   }
@@ -7323,7 +7360,19 @@ const WINFO = [
   { cls: "Crossbow", role: "Silent", s: [92, 8, 96, 38, 62] },
 ];
 const STAT_N = ["Damage", "Fire rate", "Range", "Mobility", "Control"];
-const MAPS = ["Vellara", "Ferro Yard", "Kessa Ridge", "Harra Wells", "Kestrel Valley", "Qarat Basin", "Varn Crossing"], DIFFS = ["Recruit", "Regular", "Veteran"];
+const MAPS = ["Vellara", "Ferro Yard", "Kessa Ridge", "Harra Wells", "Kestrel Valley", "Qarat Basin", "Varn Crossing", "Pier 07"], DIFFS = ["Recruit", "Regular", "Veteran"];
+// The local waterfront is outside the seven-map online protocol.
+const PIER_TILE = 7, REMOTE_MAPS = MAPS.slice(0, PIER_TILE);
+const LARGE_ONLY = [10,11,19,20,26];
+function mapFitsMode(map, mode) {
+  if (map === PIER_TILE) return SalvoPierLayout.supports(mode);
+  if (LARGE_ONLY.includes(mode)) return map >= 4;
+  return mode !== 13 || map < 4;
+}
+function teamSizes(map, mode) {
+  if (map === PIER_TILE) return mode === 13 ? [2] : [2,4,6];
+  return [15,20,26].includes(mode) ? [1,2,3,4] : mode === 19 ? [4,8,16] : [2,4,8,16];
+}
 
 /* SALVO daily challenge model. Device-local progress; no account authority. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SalvoDaily=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
@@ -8447,7 +8496,7 @@ function renderWeaponInfo(w = CFG.wpn, att = []) {
   $("wSpec").innerHTML = `<span>Mag <b>${W.mag}</b></span><span>Reload <b>${W.reload}s</b></span><span>Kills <b>${PROG.wk[w]}</b></span>`;
 }
 function renderSummary() {
-  const s = `${MODE_INFO[CFG.mode].n} · ${MAPS[CFG.map]} · ${(CFG.mode===15||CFG.mode===20||CFG.mode===26)?CFG.team+" defender"+(CFG.team===1?"":"s"):CFG.mode===19?CFG.team*2+" solo":CFG.team+"v"+CFG.team} · ${DIFFS[CFG.diff]} bots${CFG.weather && [0, 1, 4, 6].includes(CFG.map) ? " · Rain" : ""}${CFG.rules ? " · " + rulesText(CFG.rules) : ""}`;
+  const s = `${MODE_INFO[CFG.mode].n} · ${MAPS[CFG.map]}${CFG.map===PIER_TILE?" · Local only":""} · ${(CFG.mode===15||CFG.mode===20||CFG.mode===26)?CFG.team+" defender"+(CFG.team===1?"":"s"):CFG.mode===19?CFG.team*2+" solo":CFG.team+"v"+CFG.team} · ${DIFFS[CFG.diff]} bots${CFG.weather && [0, 1, 4, 6].includes(CFG.map) ? " · Rain" : ""}${CFG.rules ? " · " + rulesText(CFG.rules) : ""}`;
   $("dsum").textContent = s;
   const l = levelOf(PROG.xp);
   $("kitName").textContent = `${KITS[PROG.kit | 0]} kit`;
@@ -10344,17 +10393,56 @@ function setSeg(id, key) {
   const el = $(id);
   el.querySelectorAll("button").forEach((b) => {
     b.setAttribute("aria-pressed", String(+b.dataset.v === CFG[key]));
-    b.onclick = () => { CFG[key] = +b.dataset.v; store.set(key, CFG[key]); setSeg(id, key); if (key === "mode") relabelLimits();
-      if (key === "map" && ([10,11,19,20,26].includes(CFG.mode)) && CFG.map < 4) { CFG.mode = 0; store.set("mode", 0); setSeg("optMode", "mode"); $("mdesc").textContent = MODE_INFO[0].d; relabelLimits(); } /* a small arena drops back to TDM */ if (key === "map" && CFG.mode === 13 && CFG.map >= 4) { CFG.mode = 0; store.set("mode", 0); setSeg("optMode", "mode"); $("mdesc").textContent = MODE_INFO[0].d; relabelLimits(); } if (key === "mode" && CFG.mode === 13 && CFG.map >= 4) { CFG.map = 0; store.set("map", 0); setSeg("optMap", "map"); } if (key === "mode" && ([10,11,19,20,26].includes(CFG.mode)) && CFG.map < 4) { CFG.map = 4; CFG.team = 16; store.set("map", 4); store.set("team", 16); setSeg("optMap", "map"); setSeg("optTeam", "team"); } /* Conquest belongs on the big map */ if (key === "gfx") applyQuality(); if ((key === "team" || key === "map" || key === "mode" || key === "weather") && STATE === "menu") startSim(true); onCfg(key); };
+    b.onclick = () => {
+      if (b.hidden || b.disabled) return;
+      const before = CFG.map;
+      CFG[key] = +b.dataset.v;
+      store.set(key, CFG[key]);
+      setSeg(id, key);
+      if (key === "map" || key === "mode") {
+        // Keep the option the player just chose and repair the other half.
+        if (!mapFitsMode(CFG.map, CFG.mode)) {
+          if (key === "map") {
+            CFG.mode = 0;
+            store.set("mode", 0);
+            setSeg("optMode", "mode");
+            $("mdesc").textContent = MODE_INFO[0].d;
+          } else {
+            CFG.map = LARGE_ONLY.includes(CFG.mode) ? 4 : 0;
+            store.set("map", CFG.map);
+            setSeg("optMap", "map");
+            if (CFG.map === 4) { CFG.team = 16; store.set("team", 16); }
+          }
+        }
+        if (before !== CFG.map) switchWaterfront(before);
+        relabelLimits();
+        store.set("playlist", -1);
+        renderPlaylists();
+      }
+      if (key === "gfx") applyQuality();
+      if (["team","map","mode","weather"].includes(key) && STATE === "menu") startSim(true);
+      onCfg(key);
+    };
   });
+}
+function switchWaterfront(before) {
+  if (CFG.map === PIER_TILE) {
+    CFG.team = CFG.mode === 13 ? 2 : 4;
+    CFG.weather = 0;
+  } else if (before === PIER_TILE) {
+    if (CFG.team === 6) CFG.team = 8;
+    CFG.weather = store.get("weather", 0) === 1 ? 1 : 0;
+  } else return;
+  store.set("team", CFG.team);
+  setSeg("optWeather", "weather");
 }
 function relabelLimits() {
   const m = CFG.mode, lab = (v) => m===25?"2 rounds":m===24?(v<=20?2:v<=30?3:4)+" rounds":m===23?(v<=20?6:v<=30?10:13)+" pts":m===21||m===22?(v<=20?3:v<=30?4:6)+" rounds":m === 18 ? (v<=20?90:v<=30?120:150)+"s / leg" : m === 10 ? v * 12 + " tickets" : m === 11 ? v * (CFG.map === 4 ? 7 : CFG.map === 5 ? 5 : 6) + " tickets" : m === 17 ? v * 5 + " pts" : m === 16 ? v * 5 + " sec" : m === 1 || m === 4 ? v * 5 : m === 5 ? (v <= 20 ? 3 : v <= 30 ? 4 : 6) + " rds" : m === 6 ? (v <= 20 ? 1 : v <= 30 ? 2 : 3) + " caps" : m === 13 ? (v <= 20 ? 4 : v <= 30 ? 6 : 8) + " rds" : m === 14 ? (v <= 20 ? 2 : v <= 30 ? 3 : 4) + " rds" : m === 15 ? (v<=20?"10 waves":v<=30?"20 waves":"Endless") : m === 7 || m === 8 ? "—" : v;
   $("optLim").querySelectorAll("button").forEach((b,k) => {b.textContent=lab(+b.dataset.v);b.hidden=m===25&&k>0;b.disabled=m===25;b.classList.toggle("on",m===25?k===0:+b.dataset.v===CFG.lim);});
   $("lLim").textContent=m===15?"Wave target":m>=21&&m!==23&&m<=25?"Rounds to win":"Score limit";
   $("lTeam").textContent=m===15||m===20||m===26?"Defending squad":m===19?"Contestants":"Team size";
-  const sizes=m===15||m===20||m===26?[1,2,3,4]:m===19?[4,8,16]:[2,4,8,16];
-  if(!sizes.includes(CFG.team)){CFG.team=m===15||m===20||m===26?4:m===19?8:2;store.set("team",CFG.team);}
+  const sizes=teamSizes(CFG.map,m);
+  if(!sizes.includes(CFG.team)){CFG.team=(CFG.map===PIER_TILE&&m!==13)||[15,20,26].includes(m)?4:m===19?8:2;store.set("team",CFG.team);}
   $("optTeam").querySelectorAll("button").forEach((b,k)=>{b.hidden=k>=sizes.length;if(b.hidden)return;b.dataset.v=sizes[k];b.textContent=m===19?sizes[k]*2+" solo":m===15||m===20||m===26?["Solo","Duo","Trio","Squad"][k]:sizes[k]+"v"+sizes[k];});
   setSeg("optTeam","team");
   const fixedRound=m>=21&&m<=25;$("lTime").textContent=fixedRound?"Round time":"Time limit";
@@ -10362,6 +10450,10 @@ function relabelLimits() {
 }
 { let cat = "", h = ""; MODE_INFO.forEach((m, i) => { if (m.cat !== cat) { cat = m.cat; h += `<div class="cat">${cat}</div>`; } h += `<button class="mode" data-v="${i}"><b>${m.n}</b><span>${m.d}</span><em>${m.s}</em></button>`; }); $("optMode").innerHTML = h; }
 if (CFG.mode >= MODE_INFO.length) CFG.mode = 0;
+if (CFG.map === PIER_TILE) {
+  if (!mapFitsMode(CFG.map, CFG.mode)) CFG.map = LARGE_ONLY.includes(CFG.mode) ? 4 : 0;
+  else CFG.weather = 0;
+}
 setSeg("optMap", "map"); setSeg("optMode", "mode"); relabelLimits(); $("mdesc").textContent = MODE_INFO[CFG.mode].d;
 renderRank(); renderFinishes(); renderWeaponInfo(); renderChallenges(); renderNote(); renderSummary(); setTab("play");
 dressCharms(); applyCrosshair();
@@ -10777,6 +10869,10 @@ function unpackReplay(txt) {
   if (!o || !o.hdr || o.hdr.v !== REPLAY_V || typeof o.d !== "string" || !(o.n > 0)) throw new Error("not a Salvo replay");
   if (o.hdr.simSha256!==undefined && o.hdr.simSha256!==SIM_SHA256)
     throw new Error("Recording uses another simulation.");
+  if(!Number.isInteger(o.hdr.map)||o.hdr.map<0||o.hdr.map>7)throw new Error("Unknown replay map");
+  if(o.hdr.map===7 ? o.hdr.pier!==SalvoPierLayout.revision || !SalvoPierLayout.supports(o.hdr.mode) ||
+      o.hdr.remoteAppearance || o.capture : o.hdr.pier!==undefined)
+    throw new Error("Unknown waterfront layout");
   if(o.hdr.cascade!==undefined&&!SalvoRooms.hasCascade(o.hdr.map,o.hdr.fracture,o.hdr.cascade))throw new Error("Unknown collapse dynamics");
   if(o.hdr.bedrooms!==undefined&&(o.hdr.map!==0||o.hdr.bedrooms!==1||o.hdr.fracture!==3))
     throw new Error("Unknown bedroom layout");
@@ -10843,6 +10939,7 @@ function simTick(t) {
   destruction?.beforeTick();
   X.sim_tick();
   views();
+  floorplan.afterTick?.();
   destruction?.afterTick(e0);
   const p = X.sim_ents() >> 2; RT.cur.set(F.subarray(p, p + RT.cur.length));
   if (RT.fresh) { RT.prev.set(RT.cur); RT.fresh = false; }
@@ -11623,8 +11720,8 @@ function netText(txt) {
   else if (j.t === "pong") { const r = performance.now() - j.c; if (r >= 0 && r < 5000) NET.rtt += (r - NET.rtt) * (NET.rtt === 80 ? 1 : 0.2); }
   else if (j.t === "kick") { NET.kicked = String(j.why || "Removed from the server").slice(0, 200); }
   else if (j.t === "end") { /* the end screen comes from the match state itself */ }
-  else if (j.t === "vote" && Array.isArray(j.maps)) { VOTE.maps = j.maps.slice(0, 3).map((m) => (Number.isInteger(m) && m >= 0 && m < MAPS.length ? m : -1)); VOTE.mode = j.mode | 0; VOTE.n = [0, 0, 0]; VOTE.mine = -1; renderVote(); }
-  else if (j.t === "veto" && Array.isArray(j.maps)) { VOTE.veto = true; VOTE.maps = j.maps.slice(0, 3).map((m) => (Number.isInteger(m) && m >= 0 && m < MAPS.length ? m : -1)); VOTE.mode = j.mode | 0; VOTE.banned = Array.isArray(j.banned) ? j.banned.slice(0, 2).map((x) => x | 0) : [-1, -1]; renderVote(); }
+  else if (j.t === "vote" && Array.isArray(j.maps)) { VOTE.maps = j.maps.slice(0, 3).map((m) => (Number.isInteger(m) && m >= 0 && m < REMOTE_MAPS.length ? m : -1)); VOTE.mode = j.mode | 0; VOTE.n = [0, 0, 0]; VOTE.mine = -1; renderVote(); }
+  else if (j.t === "veto" && Array.isArray(j.maps)) { VOTE.veto = true; VOTE.maps = j.maps.slice(0, 3).map((m) => (Number.isInteger(m) && m >= 0 && m < REMOTE_MAPS.length ? m : -1)); VOTE.mode = j.mode | 0; VOTE.banned = Array.isArray(j.banned) ? j.banned.slice(0, 2).map((x) => x | 0) : [-1, -1]; renderVote(); }
   else if (j.t === "votes" && Array.isArray(j.n)) { VOTE.n = j.n.slice(0, 3).map((x) => x | 0); renderVote(); }
   else if (j.t === "chat") chatReceive(j);
   else if (j.t === "chatError") $("chatStatus").textContent=String(j.s||"Message rejected");
@@ -12077,6 +12174,7 @@ async function svcAuth(kind) {
 }
 async function svcProgress() { try { SVC.prog = await svc("/v1/progression"); } catch (e) { SVC.prog = null; if (/401|expired|invalid|revoked/i.test(e.message)) { SVC.token = ""; store.set("token", ""); } } }
 async function svcFind(priv) {
+  if(CFG.map===PIER_TILE&&priv!=="join"){netStatus("Select another map to host or find a match.",true);return;}
   if(CFG.mode===26&&priv!=="host"&&priv!=="join"){netStatus("Relay Assault uses private lobbies. Host a private match or join a code.",true);return;}
   try {
     // a private match carries your Modifier: the server runs that rule set for everyone in it
@@ -12092,9 +12190,11 @@ function svcTelemetry(kind, extra) {
   svc("/v1/telemetry", body).catch(() => {});
 }
 function syncOnlineMode() {
-  const relay=CFG.mode===26,find=$("netFind"),host=$("netHost");
-  if(find){find.hidden=relay;find.disabled=relay;find.classList.toggle("primary",!relay);}
-  if(host)host.classList.toggle("primary",relay);
+  const relay=CFG.mode===26,local=CFG.map===PIER_TILE;
+  const find=$("netFind"),host=$("netHost");
+  if(find){find.hidden=relay;find.disabled=relay||local;find.classList.toggle("primary",!relay&&!local);}
+  if(host){host.disabled=local;host.classList.toggle("primary",relay);}
+  for(const b of [find,host])if(b)b.title=local?"Select another map to host or find a match.":"";
 }
 function renderOnline() {
   const signed = !!SVC.token;
@@ -12321,6 +12421,7 @@ const GI_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 4h2.
 // online party: polled from the services while signed in; the leader launches one match for everyone
 const PARTY = { epoch:0, polling:false, p: null, gen: 0, busy: false, t: 0, priv: true };
 async function partyCall(path, body) {
+  if(path==="/v1/party/launch"&&body?.map===PIER_TILE){toast("Select another map for a party match.");return;}
   if(path==="/v1/party/launch"&&body?.mode===26){
     if(PARTY.p?.members?.length>4){toast("Relay Assault supports up to 4 operators. Reduce the party or choose another mode.");return;}
     body={...body,private:true};
@@ -12351,14 +12452,14 @@ function renderSquad() {
   const l = levelOf(PROG.xp), esc = (t) => String(t).replace(/[<>&"]/g, "");
   const P = SVC.token ? PARTY.p : null;
   if (P) {
-    const me = P.members.find((m) => m.me) || {}, allReady = P.members.every((m) => m.ready),relay=CFG.mode===26,oversized=relay&&P.members.length>4;
+    const me = P.members.find((m) => m.me) || {}, allReady = P.members.every((m) => m.ready),local=CFG.map===PIER_TILE,relay=CFG.mode===26,oversized=relay&&P.members.length>4;
     el.innerHTML = `<div class="chh"><b>Party</b><span>Code <b style="color:var(--amber);font-size:12px;letter-spacing:.1em">${esc(P.code)}</b> · ${P.members.length}/${relay?4:6}</span></div>
       ${P.members.map((m) => `<div class="sqrow${m.lead ? " lead" : ""}">${m.lead ? GI_LEAD : GI_PERSON}<span>${esc(m.name)}${m.me ? ' <span class="r">· you</span>' : ""}</span><span class="r" style="color:${m.ready ? "var(--ally)" : "var(--muted)"}">${m.lead ? "Leader" : m.ready ? "Ready" : "Not ready"}</span></div>`).join("")}
       <div class="netgrid">${P.leader
-        ? `<button class="btn2 primary" id="ptGo" ${allReady&&!oversized ? "" : "disabled"}>${oversized ? "Maximum 4 operators" : allReady ? "Launch party match" : "Waiting for ready"}</button><button class="btn2" id="ptPriv" ${relay?"disabled":""}>${relay||PARTY.priv ? "Private lobby" : "Public lobby"}</button>`
+        ? `<button class="btn2 primary" id="ptGo" ${allReady&&!oversized&&!local ? "" : "disabled"}>${local ? "Local match only" : oversized ? "Maximum 4 operators" : allReady ? "Launch party match" : "Waiting for ready"}</button><button class="btn2" id="ptPriv" ${relay||local?"disabled":""}>${relay||PARTY.priv ? "Private lobby" : "Public lobby"}</button>`
         : `<button class="btn2${me.ready ? "" : " primary"}" id="ptReady">${me.ready ? "Not ready" : "Ready up"}</button><button class="btn2" id="ptCopy">Copy code</button>`}
         <button class="btn2" id="ptChat">Party chat</button><button class="btn2" id="ptLeave">Leave party</button></div>
-      <div class="lbl">${oversized ? "Relay Assault supports up to 4 operators. Reduce the party or choose another mode." : P.leader ? `Launches ${MODE_INFO[CFG.mode].n} on ${MAPS[CFG.map]} for the whole party.` : "The leader picks the mode and starts the match."}</div>`;
+      <div class="lbl">${P.leader&&local ? "Select another map for a party match." : oversized ? "Relay Assault supports up to 4 operators. Reduce the party or choose another mode." : P.leader ? `Launches ${MODE_INFO[CFG.mode].n} on ${MAPS[CFG.map]} for the whole party.` : "The leader picks the mode and starts the match."}</div>`;
     const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
     on("ptGo", () => partyCall("/v1/party/launch", { mode: CFG.mode, map: CFG.map, private: PARTY.priv }));
     on("ptPriv", () => { if(CFG.mode===26)return;PARTY.priv = !PARTY.priv; PARTY.key = ""; renderSquad(); });
@@ -12389,15 +12490,19 @@ const PLAYLISTS = [
   { n: "Squad elimination", d: "4v4 · Guardian leaders and Dodgeball returns", modes: [21,22], maps: [0,1,2,3], team:4, lim:30 },
   { n: "Gridiron", d: "4v4 · relay touchdowns and elimination rounds", modes:[23], maps:[0,1,2,3], team:4, lim:30 },
   { n:"Control & Demolition", d:"4v4 · shared lives and two-site bomb rounds", modes:[24,25], maps:[0,1,2,3], team:4, lim:30 },
+  { n:"Pier 07", d:"4v4 · Vellara waterfront · local only", modes:[0], maps:[PIER_TILE], team:4 },
 ];
 function pickPlaylist(k) {
   const P = PLAYLISTS[k]; if (!P) return;
   const mode = P.modes[(Math.random() * P.modes.length) | 0];
-  let maps = P.maps; if (mode === 13) maps = maps.filter((m) => m < 4); if (mode === 10 || mode === 11) maps = maps.filter((m) => m >= 4);
+  const before = CFG.map, maps = P.maps.filter(map => mapFitsMode(map, mode));
+  if(!maps.length)return;
   CFG.mode = mode; CFG.map = maps[(Math.random() * maps.length) | 0]; CFG.team = P.team; CFG.rules = P.rules || 0;if(P.lim){CFG.lim=P.lim;store.set("lim",CFG.lim);setSeg("optLim","lim");}
+  switchWaterfront(before);
   for (const key of ["mode", "map", "team", "rules"]) store.set(key, CFG[key]);
   store.set("playlist", k);
   setSeg("optMap", "map"); setSeg("optMode", "mode"); setSeg("optTeam", "team"); setRules(); relabelLimits(); $("mdesc").textContent = MODE_INFO[CFG.mode].d;
+  if (STATE==="menu" && (before===PIER_TILE || CFG.map===PIER_TILE)) startSim(true);
   renderSummary(); renderPlaylists(); window.SalvoFront?.changed();
 }
 function renderPlaylists() {
@@ -13356,11 +13461,11 @@ try{const saved=store.get('favoriteServers',[]);if(Array.isArray(saved))DIRECTOR
 function serverUrl(value){try{const u=new URL(value);return /^wss?:$/.test(u.protocol)&&!u.username&&!u.password&&!u.hash&&value.length<=220?u.href:null;}catch{return null;}}
 function serverDirectoryRows(data){
  if(!data||data.v!==1||!Array.isArray(data.servers))throw Error('The services returned an invalid server list.');
- const seen=new Set();return data.servers.slice(0,1000).filter(s=>s&&typeof s.id==='string'&&s.id.length<=120&&typeof s.url==='string'&&serverUrl(s.url)&&Number.isInteger(s.mode)&&MODE_INFO[s.mode]&&Number.isInteger(s.map)&&MAPS[s.map]&&Number.isInteger(s.players)&&s.players>=0&&Number.isInteger(s.max)&&s.max>0&&s.max<=256&&s.players<=s.max&&!s.private).map(s=>({...s,url:serverUrl(s.url)})).filter(s=>{if(seen.has(s.url))return false;seen.add(s.url);return true;});
+ const seen=new Set();return data.servers.slice(0,1000).filter(s=>s&&typeof s.id==='string'&&s.id.length<=120&&typeof s.url==='string'&&serverUrl(s.url)&&Number.isInteger(s.mode)&&MODE_INFO[s.mode]&&Number.isInteger(s.map)&&REMOTE_MAPS[s.map]&&Number.isInteger(s.players)&&s.players>=0&&Number.isInteger(s.max)&&s.max>0&&s.max<=256&&s.players<=s.max&&!s.private).map(s=>({...s,url:serverUrl(s.url)})).filter(s=>{if(seen.has(s.url))return false;seen.add(s.url);return true;});
 }
 function serverBrowserOpen(){
  if(STATE!=='menu')return;DIRECTORY.opener=document.activeElement;DIRECTORY.page=0;DIRECTORY.rows=[];
- for(const [id,items] of [['serverMode',MODE_INFO],['serverMap',MAPS]]){const el=$(id);el.replaceChildren(new Option(id==='serverMode'?'All modes':'All maps',''));Object.entries(items).forEach(([k,v])=>{if(/^\d+$/.test(k))el.add(new Option(v.n||v,k));});}
+ for(const [id,items] of [['serverMode',MODE_INFO],['serverMap',REMOTE_MAPS]]){const el=$(id);el.replaceChildren(new Option(id==='serverMode'?'All modes':'All maps',''));Object.entries(items).forEach(([k,v])=>{if(/^\d+$/.test(k))el.add(new Option(v.n||v,k));});}
  $('serverSearch').value='';$('serverSlots').checked=false;$('serverFavorites').checked=false;$('serverBrowser').showModal();serverBrowserRefresh();
 }
 function serverBrowserClose(){++DIRECTORY.serial;DIRECTORY.controller?.abort();DIRECTORY.busy=false;$('serverBrowser').close();if(DIRECTORY.opener?.isConnected)DIRECTORY.opener.focus();}
@@ -14421,17 +14526,21 @@ function frameRest(dt, now) {
     p.addScaledVector(shadowUp, Math.round(y / dy) * dy - y);
   } else sun.target.position.set(0, 0, 0);
   sun.position.copy(SUN).multiplyScalar(100).add(sun.target.position); sun.target.updateMatrixWorld();
-  const usePost = POST.on();
+  const usePost = !pierView && POST.on();
   if (usePost) POST.begin();
   const renderStart = performance.now();
   if(DIAG.capture||(CFG.gfx===0&&STATE==="play")){if(!document.hidden&&(STATE==="play"||STATE==="theater"))DIAG.gpu.begin();else DIAG.gpu.poll();}
   try{
   DEPTH_FX.setEnabled(CFG.gfx===3&&qLevel===3&&usePost);
-  captureSurface(now);
-  DEPTH_FX.capture(scene,camera);
-  renderer.clear();
-  renderer.render(scene, camera);
-  DEPTH_FX.composeWorld(renderer.getRenderTarget(),MAPID===1||MAPID===0?SUN:null,sun.shadow,WEATHER===1,MAPID===0);
+  if (pierView) {
+    pierView.render(dt);
+  } else {
+    captureSurface(now);
+    DEPTH_FX.capture(scene,camera);
+    renderer.clear();
+    renderer.render(scene, camera);
+    DEPTH_FX.composeWorld(renderer.getRenderTarget(),MAPID===1||MAPID===0?SUN:null,sun.shadow,WEATHER===1,MAPID===0);
+  }
   if (STATE === "play" && vm.visible) { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
   if (usePost) POST.end(dt);
   }finally{if(usePost)POST.restore();DIAG.gpu.end();}
@@ -14496,30 +14605,6 @@ const SalvoFront=window.SalvoFront=(()=>{
   warmRoute('home');
   const trail=document.createElement('nav');trail.id='frontTrail';trail.setAttribute('aria-label','Game navigation');trail.innerHTML='<button id="frontHome" aria-label="Main menu">⌂</button><button id="frontBack">← Back</button><span id="frontCrumb"></span>';menu.prepend(trail);
   $('frontHome').onclick=()=>open('home');$('frontBack').onclick=back;$('frontHubBack').onclick=back;
-  // This is a separate WebGL 2 document. Never assign a fictitious WASM
-  // playlist ID or start another renderer while the current match is alive.
-  const pier=$('frontPier'),returning=location.hash==='#pier-return';
-  let pierPage=null;
-  function enablePier(path){
-    pierPage=path;
-    pier.hidden=route!=='home';
-    if(returning&&view==='hub'&&route==='home'&&document.activeElement===document.body)
-      pier.focus({preventScroll:true});
-  }
-  pier.onclick=()=>{
-    if(pierPage&&view==='hub'&&route==='home'&&STATE==='menu')location.assign(pierPage+'#from-salvo');
-  };
-  if(document.documentElement.hasAttribute('data-pier-package'))enablePier('./SALVO-Pier-07.html');
-  else if(/^https?:$/.test(location.protocol)){
-    // Hosted source trees include the small shell. Reject absent modules
-    // and servers that answer unknown paths with the main application.
-    const shell='./modes/pier-07/index.html';
-    fetch(shell,{mode:'same-origin',redirect:'error'}).then(async response=>{
-      if(!response.ok||+response.headers.get('content-length')>32768)return;
-      const text=await response.text();
-      if(text.includes('<meta name="salvo-mode" content="pier-07">'))enablePier(shell);
-    }).catch(()=>{});
-  }
   $('frontSettings').onclick=()=>{returnHub=route;view='lobby';menu.dataset.front='lobby';hub.hidden=true;setTab('settings');};
   $('frontStart').onclick=start;
   const brief=document.createElement('div');brief.id='frontBrief';brief.className='front-brief';$('plCard').before(brief);
@@ -14548,7 +14633,6 @@ const SalvoFront=window.SalvoFront=(()=>{
     warmRoute(route,true);
     if(!routes[route]){
       view='hub';menu.dataset.front='hub';hub.hidden=false;gate.hidden=true;hub.dataset.family=route;
-      pier.hidden=route!=='home'||!pierPage;
       $('frontHubBack').hidden=route==='home';$('frontHubEyebrow').textContent='SALVO / '+(route==='home'?'OPERATIONS':route.toUpperCase());
       $('frontHubTitle').textContent=route==='home'?'Choose your fight':route==='multiplayer'?'Multiplayer':'Survival';
       $('frontHubDesc').textContent=route==='home'?'Four fronts. One operator.':route==='multiplayer'?'Choose your rules of engagement.':'Two threats. Two ways to survive.';
@@ -14571,13 +14655,14 @@ const SalvoFront=window.SalvoFront=(()=>{
     if(route==='zombies')return;
     const r=routes[route],p=presets[route]||{};
     CFG.mode=r.modes.includes(p.mode)?p.mode:r.mode;
-    CFG.map=Number.isInteger(p.map)&&p.map>=0&&p.map<=6?p.map:r.map;
-    if(CFG.mode===13&&CFG.map>3)CFG.map=0;
-    if([10,11,19,20,26].includes(CFG.mode)&&CFG.map<4)CFG.map=r.map>=4?r.map:4;
-    const teams=route==='holdout'||route==='extraction'?[1,2,3,4]:route==='royale'?[4,8,16]:[2,4,8,16];
-    CFG.team=teams.includes(p.team)?p.team:r.team;CFG.lim=[20,30,50].includes(p.lim)?p.lim:30;
+    const maps=route==='standard'?MAPS:REMOTE_MAPS;
+    CFG.map=Number.isInteger(p.map)&&maps[p.map]?p.map:r.map;
+    if(!mapFitsMode(CFG.map,CFG.mode))CFG.map=LARGE_ONLY.includes(CFG.mode)?Math.max(r.map,4):0;
+    const teams=teamSizes(CFG.map,CFG.mode);
+    CFG.team=teams.includes(p.team)?p.team:CFG.map===PIER_TILE?(CFG.mode===13?2:4):r.team;
+    CFG.lim=[20,30,50].includes(p.lim)?p.lim:30;
     CFG.time=[5,10,15].includes(p.time)?p.time:5;CFG.diff=[0,1,2].includes(p.diff)?p.diff:1;
-    CFG.weather=p.weather===1?1:0;CFG.rules=(Number(p.rules)||0)&(route==='standard'?63:route==='holdout'||route==='extraction'?32:0);CFG.mod=0;
+    CFG.weather=CFG.map!==PIER_TILE&&p.weather===1?1:0;CFG.rules=(Number(p.rules)||0)&(route==='standard'?63:route==='holdout'||route==='extraction'?32:0);CFG.mod=0;
     if(route==='competitive'){CFG.mode=4;CFG.team=4;CFG.rules=0;CFG.map=0;}
     for(const [id,key] of [['optMode','mode'],['optMap','map'],['optDiff','diff'],['optLim','lim'],['optTime','time'],['optWeather','weather']])setSeg(id,key);
     relabelLimits();setRules();$('mdesc').textContent=MODE_INFO[CFG.mode].d;renderSummary();
@@ -14594,10 +14679,16 @@ const SalvoFront=window.SalvoFront=(()=>{
     menu.querySelector('.mfoot>span:last-child').innerHTML='<kbd>Q</kbd> <kbd>E</kbd> switch tabs · <kbd>Esc</kbd> back'+(route==='competitive'?'':' · <kbd>Enter</kbd> deploy');
     $('deploy').textContent=route==='royale'?'Deploy solo':route==='extraction'?'Begin raid':route==='holdout'?'Start Holdout':route==='zombies'?'Start Zombies':'Deploy locally';
     $('customBox').querySelector('summary').textContent=route==='standard'?'Custom match':'Deployment options';
-    document.querySelectorAll('#optMode .mode').forEach(b=>b.hidden=!r.modes.includes(+b.dataset.v));
+    const pier=route==='standard'&&CFG.map===PIER_TILE;
+    $('pierScope').hidden=!pier;
+    $('optWeather').closest('.opt').hidden=pier;
+    document.querySelectorAll('#optMode .mode').forEach(b=>b.hidden=!r.modes.includes(+b.dataset.v)||(pier&&!SalvoPierLayout.supports(+b.dataset.v)));
     document.querySelectorAll('#optMode .cat').forEach(b=>b.hidden=true);
-    document.querySelectorAll('#optMap [data-v]').forEach(b=>b.hidden=(route==='royale'||route==='extraction')&&+b.dataset.v<4);
-    const rules=$('optRules').closest('.opt'),mods=$('optMod').closest('.opt');rules.hidden=!['standard','holdout','extraction'].includes(route);mods.hidden=route!=='standard';$('optRules').querySelectorAll('[data-b]').forEach(b=>b.hidden=route!=='standard'&&+b.dataset.b!==32);
+    document.querySelectorAll('#optMap [data-v]').forEach(b=>{
+      const map=+b.dataset.v;
+      b.hidden=map===PIER_TILE ? route!=='standard' : (route==='royale'||route==='extraction')&&map<4;
+    });
+    const rules=$('optRules').closest('.opt'),mods=$('optMod').closest('.opt');rules.hidden=!['standard','holdout','extraction'].includes(route);mods.hidden=route!=='standard'||pier;$('optRules').querySelectorAll('[data-b]').forEach(b=>b.hidden=route!=='standard'&&+b.dataset.b!==32);
     const rk=$('rankedCard');if(route==='competitive'){brief.after(rk);renderRankedCard();rk.hidden=false;if(!SVC.url)rk.innerHTML='<div class="chh"><b>Ranked play</b><span>4v4</span></div><p>Connect to your online services and sign in to enter placements.</p><button class="btn2 primary" id="rankConnect">Online setup</button>';const setup=$('rankConnect');if(setup)setup.onclick=()=>{if(compactViewport.matches)compactOnline.open=true;$('onlineCard').scrollIntoView({block:'center'});$('svcUser')?.focus();};}
     else{rankedParent.append(rk);rk.hidden=true;}
     const descriptions=route==='royale'?rows([['Find a cache','Hold Use near marked supplies to collect a weapon and armor.'],['Move with the perimeter','The boundary closes after 25 seconds. Outside it, damage increases.'],['Be the last survivor','One life. Ground insertion. Solo contestants only.']]):route==='extraction'&&CFG.mode===26?rows([['Disable three uplinks','Face each relay within 2.2 metres and hold Use for 2.4 seconds. Releasing loses progress.'],['Expect reinforcements','Each disabled relay triggers a stronger response. Keep moving and cover your squad.'],['Extract together','Disable all three, rally every survivor, then hold Use for eight clear seconds.']]):route==='extraction'?rows([['Recover intel','Open at least one of the three intel caches. Extra intel earns more score.'],['Rally the squad','Every surviving defender must gather at the exit.'],['Secure extraction','Hold Use for eight seconds. Enemy contest or damage interrupts.']]):'';
@@ -14629,7 +14720,6 @@ const SalvoFront=window.SalvoFront=(()=>{
     if(view==='hub'){
       if(['KeyQ','KeyE'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();return;}
       const buttons=[...$('frontChoices').querySelectorAll('button')];
-      if(!pier.hidden)buttons.push(pier);
       const index=buttons.indexOf(document.activeElement),delta=['ArrowRight','ArrowDown'].includes(e.key)?1:['ArrowLeft','ArrowUp'].includes(e.key)?-1:0;
       if(delta){e.preventDefault();e.stopImmediatePropagation();buttons[(Math.max(0,index)+delta+buttons.length)%buttons.length].focus();}
       if(e.code==='Enter'&&!e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation();buttons[0].focus();}return;
@@ -14781,12 +14871,6 @@ const SalvoFront=window.SalvoFront=(()=>{
     $('storeUnlock').onclick=()=>{if(!unlocked(CFG.wpn,chosen)){if((PROG.cr||0)<f.cost)return;PROG.cr-=f.cost;PROG.own=PROG.own||{};PROG.own.camo=PROG.own.camo||[];PROG.own.camo.push(chosen);}PROG.fin[CFG.wpn]=chosen;saveProg();applyFinish(CFG.wpn);renderRank();renderFinishes();renderStore();toast(f.name+' equipped');};
   }
   function boot(){if(failed||BOOT_FAILED)return;ready=true;
-    if(returning){
-      open('home',false);
-      if(!pier.hidden)pier.focus({preventScroll:true});
-      try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-      return;
-    }
     $('frontStart').disabled=false;$('frontStart').firstChild.textContent='Press any button to start';$('frontBootStatus').textContent='';$('frontStart').focus({preventScroll:true});}
   function failure(message){failed=true;ready=false;$('frontBootStatus').textContent=message;$('frontStart').disabled=false;$('frontStart').firstChild.textContent='Reload game';$('frontStart').focus({preventScroll:true});}
   if(BOOT_FAILED)failure($('frontBootStatus').textContent||'Loading stopped. Select Reload game to try again.');

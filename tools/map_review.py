@@ -136,9 +136,9 @@ def data(standalone):
         if key in STRUCTURAL_DISTRICTS or (key in KEYS and (DOCS/(key+'-collapse.json')).is_file()):
             maps[key].update(collapse_evidence(key, ledger['views'][key]['source'], asset))
     if set(maps) != set(LOCATIONS):
-        raise ValueError('The review register must cover every district and standalone scene')
+        raise ValueError('The review register must cover all eight Classic maps and Sublevel Five')
     return dict(maps=maps, gates=gates, categories=catalog['categories'], images=images,
-                repo='https://github.com/Kamausi/Salvo/blob/codex/pier-07/' if standalone else '../../')
+                repo='https://github.com/Kamausi/Salvo/blob/main/' if standalone else '../../')
 
 
 def main():

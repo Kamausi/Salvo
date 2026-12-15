@@ -7,7 +7,6 @@
 import argparse
 from pathlib import Path
 import sys
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 HERE = Path(__file__).resolve().parent
@@ -40,12 +39,6 @@ def build_walk(root):
     # including when the standalone file is served from an existing origin.
     page = page.replace('localStorage.', 'walkMemory.')
     page = once(page, 'window.__lobby = 1; renderLobby(); partyRefresh(); setTimeout(() => rankedRefresh(true), 0);', '')
-    companion = "  if(document.documentElement.hasAttribute('data-pier-package'))"
-    settings = "  $('frontSettings').onclick="
-    if page.count(companion) != 1 or page.count(settings) != 1:
-        raise ValueError("Classic companion discovery changed")
-    page = page[:page.index(companion)] + page[page.index(settings):]
-
     # Reuse the map's acoustic scene and material-based local footsteps.
     page = once(page, 'if(STATE!=="play"&&STATE!=="theater"||document.hidden||!combatAudioFocused',
                 'if(STATE!=="walk"||document.hidden||!combatAudioFocused')
@@ -53,25 +46,6 @@ def build_walk(root):
                 'const own=i===0&&STATE==="walk"&&F[p+7]>0;')
     page += (HERE / "walk-feet.js").read_text("utf-8") + "\n"
     return page + (HERE / "old-town-walk.js").read_text("utf-8") + "\n</script>\n</body>\n</html>\n"
-
-
-def archive_walk(root, out, page):
-    """Keep the offline page, original notices and scan credits together."""
-    with ZipFile(out, "w") as archive:
-        def add(name, data):
-            # ZipInfo's fixed epoch plus sorted entries keep local rebuilds
-            # independent of checkout times, permissions and file order.
-            info = ZipInfo(name)
-            info.create_system = 3
-            info.external_attr = 0o100644 << 16
-            archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
-
-        add("SALVO-Old-Town-Walk.html", page)
-        for source in sorted((root / "licenses").rglob("*")):
-            if source.is_file():
-                add(source.relative_to(root).as_posix(), source.read_bytes())
-        for source in sorted((root / "src/assets/environment").glob("*/CREDITS.txt")):
-            add(f"licenses/environment/{source.parent.name}.txt", source.read_bytes())
 
 
 def main():
@@ -85,7 +59,8 @@ def main():
     page = build_walk(root).encode("utf-8")
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.suffix.lower() == ".zip":
-        archive_walk(root, out, page)
+        from offline import archive
+        archive(root, out, "SALVO-Old-Town-Walk.html", page)
     else:
         out.write_bytes(page)
     print(f"{out} ({out.stat().st_size:,} bytes)")

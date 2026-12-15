@@ -1,10 +1,18 @@
 # SALVO · Pier 07
 
-A short, local infantry skirmish on the Vellara waterfront. Clear a six-person patrol within 90 seconds. The workshop and warehouse both connect to the open quay. Cover breaks sight lines and gives health time to recover.
+Pier 07 is the eighth Classic map in [SALVO](../../README.md), an unreleased browser FPS. The workshop and warehouse both connect to the open quay. For a local match, open the top-level [index.html](../../index.html) and choose **Multiplayer → Standard → Custom match → Pier 07 → Deploy locally**. The [map guide](../../README.md#vellara-waterfront--pier-07) lists the supported modes.
 
-![First frame of the recorded match](docs/stills/gameplay.jpg)
+## Classic integration
 
-## Play
+Classic uses the [scene definition](src/world.mjs), baked lighting and materials in this directory. The [bundler](../../tools/studio/pier_classic.py) includes the scene in the game. The [renderer adapter](../../src/environment/quay/classic.js) uses Classic’s camera and Three.js instance. The [layout adapter](../../src/environment/pier-layout.js) puts the matching collision geometry into the 60 Hz Classic simulation. Classic supplies controls, actors, HUD, sound and Theater. Run the [integration checks](../../docs/environment-checks.md#check-the-waterfront-in-classic) from the repository root.
+
+## Developer reference
+
+The original six-person patrol is retained here for scene work, capture and renderer comparisons. The goal is to clear the patrol within 90 seconds. Cover breaks sight lines and gives health time to recover. All instructions and measurements below concern this developer reference. Keep its results separate from Classic matches.
+
+![First frame of the original patrol recording](docs/stills/gameplay.jpg)
+
+### Run the patrol
 
 Run the following commands **from this directory** with Python 3.
 
@@ -12,7 +20,7 @@ Run the following commands **from this directory** with Python 3.
 python3 -m http.server 8931 --bind 127.0.0.1
 ```
 
-Open [Pier 07](http://127.0.0.1:8931/) in a current desktop browser supporting WebGL 2 and choose **Deploy**. For a portable copy, run `python3 tools/standalone.py` and open `SALVO-Pier-07.html`. The bundle includes the renderer, models, textures, lighting, sound generation and worker. If a managed browser blocks local HTML, use the loopback server.
+Open the [patrol reference](http://127.0.0.1:8931/) in a current desktop browser supporting WebGL 2 and choose **Deploy**. For a portable copy, run `python3 tools/standalone.py` and open `SALVO-Pier-07.html`. The bundle includes the renderer, models, textures, lighting, sound generation and worker. If a managed browser blocks local HTML, use the loopback server.
 
 | Action | Desktop | Gamepad during play |
 | --- | --- | --- |
@@ -27,13 +35,13 @@ Open [Pier 07](http://127.0.0.1:8931/) in a current desktop browser supporting W
 
 The first connected standard-mapped controller is used. Sticks and triggers held across pause or restart must return to neutral before the next action.
 
-Without pointer lock, drag to look and click to fire. F also fires. The browser's reduced-motion preference reduces camera movement. The live match is local and uses a 120 Hz movement loop. SALVO Classic runs its 60 Hz WebAssembly simulation in a separate document. There is no multiplayer, cloud save or progression in this slice.
+Without pointer lock, drag to look and click to fire. F also fires. The browser's reduced-motion preference reduces camera movement. The local patrol uses a 120 Hz movement loop. It has no multiplayer, cloud save or progression.
 
 The ambient mix follows the listener. Seawater, wind, branches and rigging are strongest outdoors. The workshop and boathouse have separate early reflections. Pausing suspends the audio context and restarting clears the previous effects and resets the shoreline loop. No microphone or network access is used.
 
 ## Graphics and measurement
 
-Pier 07 runs Three.js r187 on WebGL 2. The served game and portable HTML use the same two local modules. See [the renderer recipe](docs/ASSETS.md#renderer) for the pinned inputs. Confirm the loaded revision in the browser console with `salvo.stats.three`.
+The patrol runs Three.js r187 on WebGL 2. Its served and portable versions use the same two local modules. See [the renderer recipe](docs/ASSETS.md#renderer) for the pinned inputs. Confirm the loaded revision in the browser console with `salvo.stats.three`.
 
 The default uses the window's physical drawing-buffer dimensions. Append a query string to the game URL for a controlled run.
 
@@ -59,7 +67,7 @@ python3 tools/standalone.py
 python3 tools/review.py SALVO-Pier-07-Review.html
 ```
 
-Use Node 22 or later, Python 3.11 or later, Bash and a C++17 compiler. The checks require no network access. Rebuild the shipped lighting with `bash tools/lighting.sh 768 4`. This writes new lighting binaries and fresh timing metadata. Inspect changes before refreshing `assets.sha256`. No runtime path tracing is required.
+Use Node 22 or later, Python 3.11 or later, Bash and a C++17 compiler. The checks require no network access. Rebuild the checked-in lighting with `bash tools/lighting.sh 768 4`. This writes new lighting binaries and fresh timing metadata. Inspect changes before refreshing `assets.sha256`. No runtime path tracing is required.
 
 For optional browser tests and capture, install Python Playwright and a compatible local Chromium browser. Set `CHROMIUM` to the executable path if it is outside PATH. The browser test loads the bundled HTML with networking disabled using a local test response. It checks deployment, movement, firing, pause, resume, restart and viewport resize. Use `PIER_BENCH=1` to include the 20-second foreground test. Set `PIER_REPORT` to a JSON file path to retain the callback intervals, GPU description and percentiles.
 
@@ -78,7 +86,7 @@ The movie commands also need FFmpeg with libx264, AAC, the SSIM, alimiter and eb
 
 ## What the trailer shows
 
-The [recorded match](docs/measurements/README.md) used r185 and predates the additional canopy and interior lighting and the latest hillside changes. Use `--archived-r185` with the verifier for those original recordings. The verifier expects r187 for new captures.
+The [original patrol recording](docs/measurements/README.md) used r185 and predates the additional canopy and interior lighting and the latest hillside changes. Use `--archived-r185` with the verifier for those original recordings. The verifier expects r187 for new captures.
 
 The input sequence in `tools/take.mjs` sends movement, look and action values at 60 Hz through the interactive game. It never assigns the player's position, score, health or outcomes. The recording clock samples 480 native 3840×2160 frames at 24 fps over 20 seconds. The camera follows the player at a nominal 1.65 metres. The capture harness leaves the gameplay view in place during the final half-second instead of opening the replay menu.
 

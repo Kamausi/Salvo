@@ -1,0 +1,86 @@
+# Recording the Old Town walk
+
+The reel follows five four-second routes in the [playable walk](../README.md#walk-old-town-with-a-body-camera). Each cut starts at a normal destination. The [input script](../tools/walk_moves.py) operates the keyboard and locked mouse. The [recorder](../tools/film_old_town.py) advances the walk loop one frame at a time and reads the WebGL canvas at its native dimensions. The game still computes movement, eye position, inertia, lighting and exposure. The walk has one actor and no combat.
+
+| Time | Key | What to check |
+| --- | --- | --- |
+| 0–4 s | 4 | Walk across Fountain Square and lift the view from the compass to the clock. |
+| 4–8 s | 8 | Approach the market counter and turn toward the scales. |
+| 8–12 s | 5 | Look down at the bedroom runner and back up at the bed. |
+| 12–16 s | 3 | Turn 180° at the chart shelf and step toward the gears. |
+| 16–20 s | 9 | Cross the opposite arcade and face the square. |
+
+The 4K setting captures 3840 × 2160 pixels at 24 frames per second of **film time**. Offline stepping allows a software renderer to take several seconds per frame. These timings cannot establish real-time performance. The MP4 contains the game's tone-mapped SDR output, even when the intermediate framebuffer supports HDR.
+
+## Choose a build
+
+Run from the repository root with Python 3.12, Playwright, Chromium, Node 22 or newer, FFmpeg with libx264 and AAC, and ffprobe. Use a fresh output directory with room for the intermediate video, JPEGs, WAV and final encode. Use only trusted walk files. The audio pass runs code embedded in the supplied HTML.
+
+For a new recording, build the current walk.
+
+```sh
+work=$(mktemp -d)
+entry="$work/Old-Town.html"
+film="$work/film"
+python3 tools/build_old_town_walk.py --out "$entry"
+```
+
+The original recording used [23997f4](https://github.com/Kamausi/Salvo/commit/23997f4d0fff383022b288e76bbc86df6f9f70a6), before later lighting, material and prop changes. To reproduce that input, use the following block instead. Keep the capture tools from the current checkout. The original run used Chromium 156.0.8078.79, Playwright 1.62.0 and FFmpeg 7.1.5 on Linux with Mesa software rendering.
+
+```sh
+work=$(mktemp -d)
+entry="$work/Old-Town.html"
+film="$work/film"
+mkdir "$work/source"
+git archive 23997f4d0fff383022b288e76bbc86df6f9f70a6 src tools | tar -x -C "$work/source"
+python3 "$work/source/tools/build_old_town_walk.py" --out "$entry"
+printf '%s  %s\n' 4ec0f77be3c58c479bff83cfbdfd06575c528818d4fba59f6f1c394152e75963 "$entry" | sha256sum -c -
+```
+
+## Capture and inspect
+
+Set `CHROMIUM` to the executable path if Chromium is outside the shell search path. The original desktop GL configuration used a dedicated display. Keep it focused for the entire capture. The walk pauses on focus loss. On Linux with Xvfb and Mesa installed, run
+
+```sh
+PIER_MESA=1 LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=4 \
+  xvfb-run -a -s '-screen 0 3840x2160x24 +extension GLX -nolisten tcp' \
+  python3 tools/film_old_town.py "$entry" --out "$film" --width 3840
+```
+
+For a short check, use a separate output directory with `--width 960 --end 1`. Omitting `PIER_MESA` selects headless Chromium and enables SwiftShader. The recording requires pointer lock. If the browser declines it, use the dedicated desktop configuration above.
+
+Cuts are numbered 0 through 4. To resume after completing cuts 0 and 1, add `--start 2` to the capture command. The requested end is exclusive. Finishing cut 4 also checks and joins all five clips. Rejoin a complete set without recording again with `python3 tools/film_old_town.py "$entry" --out "$film" --join-only`.
+
+Each cut includes the MP4, a frame log and JPEG samples at frames 0, 24, 48, 72 and 95. Inspect these for continuity, clipped geometry and changes in exposure. The join checks the build digest, dimensions, timing, frame count and sample hashes. New logs also include the encoded clip digest and exact walk timestamps. Frame hashes refer to the quality-0.99 JPEGs read from the canvas before video encoding. Browser, GPU, encoder and clock differences can change individual pixels between runs.
+
+## Reproduce the synthetic mix
+
+[The sound pass](../tools/film_sound.py) uses the same HTML and all five shot logs. First check the camera path with Node, then render audio offline in Chromium.
+
+```sh
+python3 tools/film_sound.py "$entry" "$film" --trace-only
+python3 tools/film_sound.py "$entry" "$film"
+```
+
+[The replay](../tools/film_sound.js) runs the build's 60 Hz WebAssembly movement prediction and requires all 480 eye positions and rotations to agree within a combined tolerance of 0.000001. The first recording lacks per-frame timestamps. For these logs only, the replay tries both tick-rounding cases and accepts a match only across the entire cut. A mismatched build or camera path stops the export.
+
+The soundtrack comes from SALVO's own wind and room loops, enclosure probes, convolution reverb and material-specific footstep synthesis. The game's step tracker decides when contacts occur. Short movements may produce no steps. The mix uses a seeded choice of step variation, an eight-millisecond fade at each cut boundary and one gain adjustment across the reel to a sample peak of −3 dBFS. The recorder adds no music or field recordings.
+
+Check `walk-audio.json` for all five cuts, 96 matched frames per cut, surface names, cue times and the PCM digest. The WAV contains 960,000 stereo sample frames at 48 kHz and 16 bits. The first shot of the original recording produced two contacts at 1.125 and 2.25 seconds. Use `--shots 1 --trace-only` to inspect just the first completed log.
+
+## Deliver and verify
+
+```sh
+target="$film/SALVO-Old-Town-4K.mp4"
+ffmpeg -nostdin -hide_banner -i "$film/Vellara.mp4" -i "$film/walk.wav" \
+  -map 0:v:0 -map 1:a:0 -c:v libx264 -preset slow -crf 18 \
+  -maxrate 32M -bufsize 48M -threads 3 -pix_fmt yuv420p \
+  -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  -c:a aac -b:a 192k -movflags +faststart "$target"
+ffprobe -v error -show_entries \
+  stream=codec_name,width,height,avg_frame_rate,nb_frames,duration,sample_rate,channels \
+  -of json "$target"
+ffmpeg -v error -xerror -i "$target" -f null -
+```
+
+Expect a 3840 × 2160 H.264 stream, 480 frames, 24/1 fps, 20 seconds and a stereo 48 kHz AAC stream lasting 20 seconds. The last command decodes both tracks and should finish without errors. Review the final file with headphones and check all four edits for visible jumps within a shot, clicks or displaced footfalls.

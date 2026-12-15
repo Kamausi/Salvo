@@ -305,3 +305,48 @@ function vellaraEwer(f,u,y,out){
   }
   fput(key,propSources.get(key),f,u,y,out,"#ffffff",{ry:-.29});
 }
+
+// The six streams share the felt pad's origin. Their hinge pose is baked
+// from the Construct animation before quantizing, so all pieces enter the
+// cabinet's existing owner batch and travel together on collapse.
+const ledgerLampParts=[
+  ["fabric","#2a241b","@@SALVO_ASSET:assets/props/vellara/ledger-felt.bin@@"],
+  ["vellaraLedgerBrass","#b48e50","@@SALVO_ASSET:assets/props/vellara/ledger-brass.bin@@"],
+  ["vellaraLedgerBrass","#714a29","@@SALVO_ASSET:assets/props/vellara/ledger-bronze.bin@@"],
+  ["vellaraLedgerBrass","#e6bc71","@@SALVO_ASSET:assets/props/vellara/ledger-gilt.bin@@"],
+  ["vellaraLedgerShade","#167f59","@@SALVO_ASSET:assets/props/vellara/ledger-emerald.bin@@"],
+  ["vellaraLedgerOpal","#fff3da","@@SALVO_ASSET:assets/props/vellara/ledger-opal.bin@@"],
+];
+
+function vellaraLedgerLamp(f,u,y,out){
+  if(!MAT.vellaraLedgerShade){
+    const alloy=MAT[vellaraAlloySurface("vellaraLedgerBrass")];
+    alloy.normalScale.setScalar(.34);
+    alloy.metalness=.79;
+    shopFinish(alloy,1.28);
+    const shade=MAT.vellaraLedgerShade=std({roughness:.18,emissive:lin("#10b679")});
+    shopFinish(shade,.92);
+    // Backlit cased glass. The optical path grows toward grazing angles.
+    // Keep the core in shade coordinates, independent of room orientation.
+    shade.defines.USE_UV="";
+    const prior=shade.onBeforeCompile,cache=shade.customProgramCacheKey;
+    shade.customProgramCacheKey=()=>cache.call(shade)+"|ledger-glass";
+    shade.onBeforeCompile=function(sh,renderer){
+      prior.call(this,sh,renderer);
+      sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
+        vec2 lampOffset=(vUv-vec2(.5,.48))*vec2(3.8,3.2);
+        float lampFacing=abs(dot(normal,normalize(vViewPosition)));
+        totalEmissiveRadiance*=(.04+exp(-dot(lampOffset,lampOffset)))*smoothstep(.05,.91,lampFacing);
+      `);
+    };
+    const opal=MAT.vellaraLedgerOpal=std({roughness:.32,emissive:lin("#ffca7d")});
+    SHARED_MATS.add(shade);
+    SHARED_MATS.add(opal);
+  }
+  for(const [key,color,mesh] of ledgerLampParts){
+    if(!BK[key])BK[key]=new Batch();
+    const id="ledger"+color;
+    if(!propSources.has(id))propSources.set(id,readPropGeometry(mesh));
+    fput(key,propSources.get(id),f,u,y,out,color);
+  }
+}

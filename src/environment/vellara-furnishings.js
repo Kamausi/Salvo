@@ -657,12 +657,7 @@ const vellaraFurnishings=(()=>{
       }
       post(.302,.028,.211,.047,.055,ink);
       diagonal(.302,.043,.36,.225,.211,.008,bronze);
-      post(-.311,.022,.176,.079,.044,bronze);
-      post(-.311,.209,.176,.011,.371,brass);
-      diagonal(-.311,.374,-.136,.412,.176,.013,brass);
-      post(-.136,.393,.176,.014,.048,brass);
-      ball(-.136,.358,.176,.119,.073,.084,"#426252","metal");
-      ball(-.136,.323,.176,.101,.046,.074,"#efce93");
+      vellaraLedgerLamp(f,u-.311,base,.176);
     }
 
     // West bakery. A pocket transistor set stands in the narrow clear

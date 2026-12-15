@@ -74,7 +74,7 @@ const api=vm.runInNewContext([
      floorplan=SalvoRooms.install(X,{map,fracture:version??SalvoRooms.fractureVersion(map),
        floorplan:SalvoRooms.supports(map)?SalvoRooms.revision:undefined});
      const F=new Float32Array(X.memory.buffer),state=X.sim_checksum();
-     let worldGroup,COVER_AVOID;vellaraBench.begin();`,
+     let worldGroup,COVER_AVOID,pierView=null;vellaraBench.begin();`,
   part('BK = {}; for (const k of Object.keys(MAT))','BOX_STATE.d.fill(0);'),
   part('const renderBoxes=boxes.filter','if (worldGroup)'),
   part('worldGroup = new THREE.Group();','SalvoCloth.batch();'),

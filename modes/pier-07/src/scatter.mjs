@@ -27,7 +27,10 @@ async function distribute(colliders){
 // The renderer consumes the same triangle record as the static world. The
 // worker sends only one transferable buffer. No scatter enters the light bake.
 export async function scatter(colliders) {
-  const packed=await distribute(colliders);
+  return scatterFaces(await distribute(colliders));
+}
+
+export function scatterFaces(packed) {
   if(!(packed instanceof Float32Array)||packed.length%faceStride)throw Error('Invalid pier debris records');
   const stone=materials.indexOf('plain'),leaf=materials.indexOf('leaf');
   // Share the canopy petiole frame. Ground-level leaves inherit the blade's

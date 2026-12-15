@@ -6,7 +6,7 @@
 
 ### Old Town at standing height
 
-Start the [free walk](../README.md#walk-old-town-with-a-body-camera) in the west clock room. Look for a seam in the brass highlights while turning past the window. Check the stone at arm’s length and the contact between the shoes and the runner. Walk down both flights and back. At the tide chart turn 180° without moving your feet. Check that the trim stays readable and the passage stays clear in the reverse shot.
+Start the [free walk](old-town-guide.md#walk-old-town-with-a-body-camera) in the west clock room. Look for a seam in the brass highlights while turning past the window. Check the stone at arm’s length and the contact between the shoes and the runner. Walk down both flights and back. At the tide chart turn 180° without moving your feet. Check that the trim stays readable and the passage stays clear in the reverse shot.
 
 The [eight fixed cameras](../tools/tower_walk.py) cover both towers in Classic. The separate walk measures exposure over time. Compare the five-bounce bake with the zero-bounce control before judging the grade. Recheck the rooftops through both windows and the illuminated floor patch by the eastern stair. Keep the visual review open for changes in daylight after destruction, distant scenery and performance on target hardware.
 
@@ -80,9 +80,9 @@ The dry district walk, collapse sequence, window comparison and four scripted lo
 
 Use the [standalone review viewer](visual-targets/review.html) and [17-category technique catalog](visual-targets/techniques.json) to log evidence, gaps and exclusions for each pass.
 
-Each technique has a source assessment for Classic, Pier 07 and Sublevel Five, with map-specific exceptions. **In source** records implementation evidence. **Partial** marks limited coverage. **Open** needs work or evidence. **Unsupported** identifies a platform constraint. **N/A** needs an artistic or gameplay reason. Do not total the techniques into a quality score. Compare shadows, surface response and readability in the same views before approving any work.
+The catalog keeps separate source assessments for the original seven Classic maps, the Pier 07 waterfront reference and Sublevel Five, with map-specific exceptions. For the eighth Classic map, verify the shared scene in a local match. Check the HUD, simulation, audio and controls there even when the reference scene already has an assessment. **In source** records implementation evidence. **Partial** marks limited coverage. **Open** needs work or evidence. **Unsupported** identifies a platform constraint. **N/A** needs an artistic or gameplay reason. Do not total the techniques into a quality score. Compare shadows, surface response and readability in the same views before approving any work.
 
-Use the viewer’s **Behind Pier 07** filter to find missing or incomplete capabilities. Export the nine checks and findings for each location with its image hash. An export records the reviewer's decisions. Keep the build revision and hardware measurements with the evidence.
+Use the viewer’s **Behind Pier 07** filter to find missing or incomplete capabilities. Export the twelve checks and findings for each location with its image hash. An export records the reviewer's decisions. Keep the build revision and hardware measurements with the evidence.
 
 ## Evidence and next checks
 
@@ -99,12 +99,12 @@ Counts refer to permanent in-bounds buildings and street doors. **Survey** means
 | [Kestrel Valley](visual-targets/frames/kestrel.webp) | Survey of 23 buildings and 46 doors | Inland 1. Chapel, vine-covered street, farm track, barn and field edge. Preserve limewash detail in sunlight. | Barn bay. Check panel thickness and attached vines. |
 | [Qarat Basin](visual-targets/frames/qarat.webp) | Survey of 24 buildings and 48 doors | Inland 2. Cross from caravan through the bright palm grove into the shaded compound. Read gravel, scrub and tower silhouettes. | Arcade pier. Check remaining lintels and courtyard routes. |
 | [Varn Crossing](visual-targets/frames/varn.webp) | Survey of 18 buildings and 36 doors, parapet damage check | Inland 3. Signal, village, town, both banks, mill and arch. Check dappled light, boat and moving reflections. | Mill deck. Check parapet growth, waterline and reflected debris. |
-| [Vellara · Pier 07](../modes/pier-07/docs/stills/entry.jpg) | Separate waterfront build, walkable workshop and warehouse | [Quay target](../modes/pier-07/references/target.png). Walk both interiors, entry and apron in both directions. Check wet patches, glazing and doorway contrast. | Workshop opening. Review the header, door fittings and reflected silhouette along the [walk routes](../modes/pier-07/docs/SCENE.md). |
-| [Sublevel Five](visual-targets/frames/transfer.webp) | Separate local mode, four sectors, purchasable gates and repairable barricades | Inland 4. Intake through laboratory and generator hall to crypt. Repeat with power off and on. Check wet tile, corroded doors and practical lights. | Test board loss, repair and retry first. Structural tests must preserve gate purchases and wave progression. |
+| [Vellara · Pier 07](../modes/pier-07/docs/stills/entry.jpg) | Local Classic map, walkable workshop and warehouse, 92 fixed solids. The entry still uses the developer reference scene. | [Quay target](../modes/pier-07/references/target.png). Walk both interiors, entry and apron in both directions. Check wet patches, glazing and doorway contrast. | Workshop opening. Review the header, door fittings and reflected silhouette along the [walk routes](../modes/pier-07/docs/SCENE.md). |
+| [Sublevel Five](visual-targets/frames/transfer.webp) | Zombies in SALVO, four sectors, purchasable gates and repairable barricades | Inland 4. Intake through laboratory and generator hall to crypt. Repeat with power off and on. Check wet tile, corroded doors and practical lights. | Test board loss, repair and retry first. Structural tests must preserve gate purchases and wave progression. |
 
 ## Repeatable sign-off
 
-All active districts use Three.js r187 and WebGL 2. Classic uses the 60 Hz WebAssembly simulation. Pier and Sublevel have separate browser loops. Record the build hash, active renderer and settings for each run. Historical frames retain the renderer and lighting of their original builds.
+All active districts use Three.js r187 and WebGL 2. All eight Classic maps use the 60 Hz WebAssembly simulation. Sublevel Five has its own loop in Zombies. Keep measurements from the developer patrol separate from Classic gameplay. Record the build hash, active renderer and settings for each run. Historical frames retain the renderer and lighting of their original builds.
 
 - [ ] **Room dressing on every map.** Inspect each floor from its entrance and from the opposite corner. Trace fixtures back to a plausible source. Check the furniture and personal items against the room's purpose and era. Check wear paths, contact shadows, moisture and debris below the damaged surface. Repeat after breakage and reset. Verify that footstep sounds follow the remaining surface and that landings and windows stay clear.
 
@@ -139,10 +139,14 @@ The [scripted scenarios](../tools/check_collapse.js) remove ground-level wall su
 
 Use the repository root and a freshly bundled `index.html`. See [capture prerequisites](visual-targets/README.md) and the [waterfront pipeline](../modes/pier-07/README.md). Keep each run in a new directory.
 
+For Pier 07, run the Classic layout and browser checks first. Visually review a local match in **Multiplayer → Standard → Custom match → Pier 07**. The final group of commands below uses the original patrol and scene tools to capture the reference headings.
+
 ```sh
 python3 tools/map_review.py --check
 python3 tools/map_review.py --standalone /tmp/map-review.html
 python3 tools/test_map_review.py
+node tools/test_pier_layout.cjs
+python3 tools/test_pier_launch.py --entry index.html --out /tmp/pier-classic
 node tools/test_layouts.cjs /tmp/layouts.json
 node tools/test_storeys.cjs /tmp/routes.json
 node tools/test_windows.cjs /tmp/windows.json

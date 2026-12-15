@@ -237,5 +237,10 @@
       "sha256": "65f17dad0cbea152f6d04fd8843960aa6dd23881c5524a553e1ea2d7fbe5a521",
       "webp": "fff6b7e1321e914cc64278d81be0c4634c8c0745da79a779de76d8e8f306b36a"
     }
+  },
+  "pierTile": {
+    "path": "modes/pier-07/docs/stills/entry.jpg",
+    "sha256": "419129cc03adc44bef5fb9b2f78ad4db4a5037f3d93ef828f88e973adeee45da",
+    "tile": "da62aab1a01ef58cb6c9e0e27fd5453fa62b143e3f4b894f9b68c15199ec7ebc"
   }
 }

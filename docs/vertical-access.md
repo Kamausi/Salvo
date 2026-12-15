@@ -1,6 +1,6 @@
 # Classic building access
 
-Choose a local match and look for the paired gold chevrons on the minimap. They start at the foot of a staircase and point uphill. Walk or sprint up and down at standing height. A turn on the half landing leads to the next flight in the narrow houses and clock towers.
+For the two multi-storey districts below, choose a local match and look for the paired gold chevrons on the minimap. They start at the foot of a staircase and point uphill. Walk or sprint up and down at standing height. A turn on the half landing leads to the next flight in the narrow houses and clock towers.
 
 | District | Playable buildings | Street entrances | Upper levels | Glazed openings | Native rows in local mode 0 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -38,6 +38,12 @@ The [floor lighting](../src/environment/vellara-light.js) combines daylight from
 
 The mirrored clock-office entries shift 1.397 m along the original facades to meet the steel frames and keep the loading apron connected. The remaining 56 entrances across the two districts follow the original survey. Record a reason and rerun traversal tests whenever an entrance changes.
 
+## Pier 07 on foot
+
+In **Multiplayer → Standard → Custom match**, choose **Pier 07**. Leave the workshop through its open door, cross the loading lane and follow the apron to the quay. Look back toward the warehouse, walk through it and retrace the route. The two buildings use the waterfront scene’s fixed geometry. Stair and collapse checks below apply to Old Town and Ferro Yard.
+
+The [Classic layout adapter](../src/environment/pier-layout.js) installs 92 solids from the [shared scene](../modes/pier-07/src/world.mjs) and six boundary boxes. This gives 98 native rows. The [layout test](../tools/test_pier_layout.cjs) checks 543 connected navigation cells, walks the controller from the workshop to the quay and verifies respawns and replay across the supported modes.
+
 ## What can change during a local player match
 
 - **Windows.** Both districts allow sight and hits through the listed openings from either side. The adjacent intact wall blocks the line. A crossing shot, a nearby blast or loss of every supporting wall segment can shatter the glass. Vellara has one sheet per opening. Ferro’s narrow mullions share one break state per opening. Separate glass sensors sit outside the native row count.
@@ -48,7 +54,7 @@ The mirrored clock-office entries shift 1.397 m along the original facades to me
 
 ## District coverage
 
-| Location | Evidence in this branch | Remaining review |
+| Location | Current evidence | Remaining review |
 | --- | --- | --- |
 | Vellara Old Town | Native routes, two tower ascents, furnished rooms, breakable upper glazing, cloth physics, local collapse, floor lighting and rain shelter | Compare both approaches to each shop, room corners, rainy landings and damaged tower routes with the art targets |
 | Ferro Yard | Stair routes, mirrored crossings, furnished bays, curtain motion, baked lighting and local structural damage | Live pacing, damaged upper routes, visual comparisons and hardware measurements |
@@ -57,8 +63,8 @@ The mirrored clock-office entries shift 1.397 m along the original facades to me
 | Kestrel Valley | 23 buildings and 46 doors surveyed | Farmhouses, barns, tree line and field routes |
 | Qarat Basin | 24 buildings and 48 doors surveyed | Towers, arcades, market and outlying compounds |
 | Varn Crossing | 18 buildings and 36 doors surveyed | Mill floors, riverbanks, crossings and warehouses |
-| Pier 07 | Separate waterfront build, two traversable buildings and lighting reference | Repeat the multi-angle prop, glazing and cloth review |
-| Sublevel Five | Separate transfer hall build and camera harness | Underground room and route review |
+| [Pier 07](#pier-07-on-foot) | Local Classic map, two traversable buildings and lighting reference | Repeat the multi-angle prop, glazing and cloth review |
+| Sublevel Five | Zombies in SALVO with a dedicated camera harness | Underground room and route review |
 
 For every district, start with the existing landmarks, spawn paths and objective locations. Review both approaches to a major intersection, entrances, upper floors, perimeter paths, long views and nearby surfaces. Dress work areas, thresholds and blank edges with objects that explain the location. Keep the central routes legible. Review a close crop of a real material next to the lighting target. Check foliage and wind-driven textiles where those elements occur. Record gameplay and art comparisons separately. A passed survey alone indicates no new accessible rooms.
 
@@ -134,9 +140,9 @@ Use views 1, 5, 3 and 7 in reading order. In views 2, 4 and 6 inspect the mirror
 
 ## Scope and compatibility
 
-A structure is an in-bounds permanent building in Classic's collision table. Rows of scenery beyond the map boundary have no walkable footprint. Pier 07 and Sublevel Five have separate worlds. This table covers local Classic matches and their Theater recordings. It describes player traversal. The supplied simulation's bot navigation has no authored multi-floor routes.
+A structure is an in-bounds permanent building in Classic's collision table. Rows of scenery beyond the map boundary have no walkable footprint. The seven original maps use the native layout survey. Pier 07 is the eighth Classic map and has its own local layout and boundary checks. Sublevel Five uses the Zombies simulation. The table below covers local Classic matches and their Theater recordings. It describes player traversal. The supplied simulation's bot navigation has no authored multi-floor routes.
 
-Local player matches record `floorplan=storeys-1`. The other fields describe the geometry and how it fails.
+New local Pier 07 recordings identify map 7 and `pier=pier-07-v1`. The dedicated host still uses maps 0–6. Local player matches in Old Town and Ferro Yard record `floorplan=storeys-1`. The other fields describe their geometry and how it fails.
 
 | Recording | Fracture | Cascade | Floor and roof release |
 | --- | --- | --- | --- |
@@ -169,6 +175,7 @@ Run from the repository root.
 
 ```sh
 node tools/test_layouts.cjs /tmp/salvo-layouts.json
+node tools/test_pier_layout.cjs
 node tools/test_storeys.cjs /tmp/salvo-routes.json
 node tools/test_windows.cjs /tmp/salvo-openings.json
 node tools/test_cloth.cjs
@@ -198,7 +205,7 @@ python3 tools/test_environments.py --source --map vellara --tier 3 --portals \
 python3 tools/angle_review.py /tmp/staircases /tmp/staircases.html
 ```
 
-The layout test pins the imported simulation and checks the initial collision rows, ladders, player positions, sides and objective data across 166 supported Classic map and mode pairs. New parts must stay in the surveyed building footprints. The window test checks the native simulation through the openings and at solid controls beside them. The cloth test covers contacts, sag, fixed anchors, frame cadence and resets.
+The layout test pins the imported simulation and checks the initial collision rows, ladders, player positions, sides and objective data across 166 map and mode pairs on the seven original Classic maps. The Pier test covers the nine local waterfront modes separately. New parts must stay in the surveyed building footprints. The window test checks the native simulation through the openings and at solid controls beside them. The cloth test covers contacts, sag, fixed anchors, frame cadence and resets.
 
 The storey test checks spawn connectivity, then walks the actual controller in from each entrance, up the flights and back outside. It repeats the stairs at a sprint, rejects jumps, mantles, crouching, damage and missed landings, and checks determinism after restart. It compares paired Ferro crossing times within one tick, exercises current and earlier layouts in both districts and installs the plan in each eligible mode. The optional JSON contains actual per-route checkpoints and the collision digest.
 

@@ -1,0 +1,567 @@
+{
+  "format": "construct-scene",
+  "version": 2,
+  "id": "vellara-ledger-lamp",
+  "title": "Little Square ledger lamp",
+  "subject": {
+    "category": "object",
+    "accuracy": "generic",
+    "synthetic": true,
+    "summary": "A brass counter lamp adapted to Old Town's ledger and shelf. The lamp has a fluted pillar, side pivot and green cased shade. Dimensions in metres. The origin is the foot contact centre. Y is vertical. The reader faces the +Z side."
+  },
+  "units": "m",
+  "seed": 39110,
+  "sources": [
+    {
+      "id": "harp",
+      "kind": "document",
+      "title": "Harp Gallery, Emeralite office or library lamp #39110",
+      "rights": "reference_only",
+      "ref": "dossier/harp.txt",
+      "note": "https://www.harpgallery.com/p/emeralite-office-or-library-antique-banker-lamp-green-glass-shade/39110"
+    },
+    {
+      "id": "oldgood",
+      "kind": "document",
+      "title": "Olde Good Things, antique Emeralite fluted brass banker's desk lamp",
+      "rights": "reference_only",
+      "ref": "https://ogtstore.com/antique-lamps/antique-emeralite-fluted-brass-bankers-desk-lamp/"
+    },
+    {
+      "id": "collector",
+      "kind": "document",
+      "title": "The history of Emeralite lamps",
+      "rights": "reference_only",
+      "ref": "https://emeralite.com/history"
+    }
+  ],
+  "facts": [
+    {
+      "key": "shade.width",
+      "value": 0.2286,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "harp",
+      "note": "9 inches in the listing.",
+      "quote": "Shade is 9\" wide, base is 8\" across and overall height is 15\"."
+    },
+    {
+      "key": "height",
+      "value": 0.381,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "harp",
+      "note": "15 inches in the listing.",
+      "quote": "Shade is 9\" wide, base is 8\" across and overall height is 15\"."
+    },
+    {
+      "key": "foot.reference",
+      "value": 0.2032,
+      "unit": "m",
+      "certainty": "verified",
+      "source": "harp",
+      "note": "8 inch diameter of the reference, too large for this position.",
+      "quote": "Shade is 9\" wide, base is 8\" across and overall height is 15\"."
+    },
+    {
+      "key": "foot.game",
+      "value": 0.145,
+      "unit": "m",
+      "certainty": "inferred",
+      "note": "Preserves a gap to the book row on the left."
+    },
+    {
+      "key": "axis.game",
+      "value": 0.337,
+      "unit": "m",
+      "certainty": "inferred",
+      "note": "Tilt axis 44 mm below the crown, with the shade centre 175 mm right of the column to reach the ledger."
+    }
+  ],
+  "parts": [
+    {
+      "id": "felt",
+      "role": "structure",
+      "stage": 0,
+      "certainty": "inferred",
+      "at": [0.0, 0.0, 0.0],
+      "shape": {
+        "type": "cylinder",
+        "radius": 0.068,
+        "height": 0.0025,
+        "segments": 32
+      },
+      "basis": [
+        "foot.game"
+      ]
+    },
+    {
+      "id": "foot",
+      "role": "mass",
+      "stage": 0,
+      "certainty": "inferred",
+      "at": [0.0, 0.002, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 32,
+        "profile": [
+          [0.0, 0.0],
+          [0.07, 0.0],
+          [0.0725, 0.0018],
+          [0.0725, 0.004],
+          [0.07, 0.005],
+          [0.069, 0.007],
+          [0.069, 0.009],
+          [0.067, 0.0105],
+          [0.066, 0.013],
+          [0.062, 0.015],
+          [0.046, 0.017],
+          [0.036, 0.019],
+          [0.03, 0.023],
+          [0.026, 0.029],
+          [0.02, 0.033],
+          [0.013, 0.035],
+          [0.0, 0.035]
+        ]
+      },
+      "basis": [
+        "foot.game"
+      ],
+      "note": "Weighted foot adapted for the counter, narrower than the catalogue example."
+    },
+    {
+      "id": "bead",
+      "role": "ornament",
+      "stage": 0,
+      "certainty": "decorative",
+      "at": [0.0, 0.009, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 32,
+        "profile": [
+          [0.068, -0.00065],
+          [0.0698, -0.00065],
+          [0.07, 0.0],
+          [0.0698, 0.00065],
+          [0.068, 0.00065],
+          [0.068, -0.00065]
+        ]
+      }
+    },
+    {
+      "id": "socle",
+      "role": "structure",
+      "stage": 1,
+      "certainty": "inferred",
+      "at": [0.0, 0.036, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 20,
+        "profile": [
+          [0.0, 0.0],
+          [0.017, 0.0],
+          [0.018, 0.001],
+          [0.017, 0.003],
+          [0.013, 0.005],
+          [0.012, 0.009],
+          [0.012, 0.014],
+          [0.015, 0.016],
+          [0.015, 0.019],
+          [0.012, 0.02],
+          [0.0, 0.02]
+        ]
+      }
+    },
+    {
+      "id": "column",
+      "role": "structure",
+      "stage": 1,
+      "certainty": "inferred",
+      "at": [0.0, 0.055, 0.0],
+      "shape": {
+        "type": "extrude",
+        "axis": "y",
+        "profile": [
+          [0.0095, 0.0],
+          [0.009383, 0.0014861],
+          [0.0077987, 0.0025339],
+          [0.0073063, 0.0037227],
+          [0.0076857, 0.005584],
+          [0.0067175, 0.0067175],
+          [0.0048198, 0.0066339],
+          [0.0037227, 0.0073063],
+          [0.0029357, 0.009035],
+          [0.0014861, 0.009383],
+          [0.0, 0.0082],
+          [-0.0012828, 0.008099],
+          [-0.0029357, 0.009035],
+          [-0.0043129, 0.0084646],
+          [-0.0048198, 0.0066339],
+          [-0.0057983, 0.0057983],
+          [-0.0076857, 0.005584],
+          [-0.0084646, 0.0043129],
+          [-0.0077987, 0.0025339],
+          [-0.008099, 0.0012828],
+          [-0.0095, 0.0],
+          [-0.009383, -0.0014861],
+          [-0.0077987, -0.0025339],
+          [-0.0073063, -0.0037227],
+          [-0.0076857, -0.005584],
+          [-0.0067175, -0.0067175],
+          [-0.0048198, -0.0066339],
+          [-0.0037227, -0.0073063],
+          [-0.0029357, -0.009035],
+          [-0.0014861, -0.009383],
+          [-0.0, -0.0082],
+          [0.0012828, -0.008099],
+          [0.0029357, -0.009035],
+          [0.0043129, -0.0084646],
+          [0.0048198, -0.0066339],
+          [0.0057983, -0.0057983],
+          [0.0076857, -0.005584],
+          [0.0084646, -0.0043129],
+          [0.0077987, -0.0025339],
+          [0.008099, -0.0012828]
+        ],
+        "height": 0.237
+      },
+      "source": "oldgood",
+      "note": "Ten flutes cast along the stem. The count and diameter are inferred."
+    },
+    {
+      "id": "neck",
+      "role": "detail",
+      "stage": 1,
+      "certainty": "inferred",
+      "at": [0.0, 0.29, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 20,
+        "profile": [
+          [0.0, 0.0],
+          [0.011, 0.0],
+          [0.012, 0.001],
+          [0.012, 0.004],
+          [0.01, 0.005],
+          [0.009, 0.009],
+          [0.008, 0.01],
+          [0.0, 0.01]
+        ]
+      }
+    },
+    {
+      "id": "elbow",
+      "role": "structure",
+      "stage": 2,
+      "certainty": "inferred",
+      "at": [0.0, 0.0, 0.0],
+      "shape": {
+        "type": "tube",
+        "path": [
+          [0.0, 0.299, 0.0],
+          [0.0, 0.309, 0.0],
+          [0.001, 0.316, 0.0],
+          [0.004, 0.323, 0.0],
+          [0.009, 0.329, 0.0],
+          [0.015, 0.3334, 0.0],
+          [0.021, 0.336, 0.0],
+          [0.028, 0.337, 0.0],
+          [0.036, 0.337, 0.0]
+        ],
+        "radius": 0.0078,
+        "sides": 8,
+        "smooth": false,
+        "caps": true
+      },
+      "basis": [
+        "axis.game"
+      ]
+    },
+    {
+      "id": "boss",
+      "role": "structure",
+      "stage": 2,
+      "certainty": "inferred",
+      "at": [0.035, 0.337, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 16,
+        "profile": [
+          [0.0, 0.0],
+          [0.01, 0.0],
+          [0.011, 0.001],
+          [0.011, 0.01],
+          [0.008, 0.012],
+          [0.008, 0.015],
+          [0.01, 0.016],
+          [0.01, 0.018],
+          [0.0, 0.018]
+        ]
+      },
+      "rotate": [0, 0, -90]
+    },
+    {
+      "id": "pivot",
+      "role": "structure",
+      "stage": 2,
+      "certainty": "inferred",
+      "at": [0.052, 0.337, 0.0],
+      "shape": {
+        "type": "cylinder",
+        "radius": 0.006,
+        "height": 0.01,
+        "segments": 12
+      },
+      "rotate": [0, 0, -90]
+    },
+    {
+      "id": "chain-eye",
+      "role": "detail",
+      "stage": 2,
+      "certainty": "inferred",
+      "at": [0.04, 0.321, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 10,
+        "profile": [
+          [0.0, 0.0],
+          [0.0035, 0.0],
+          [0.004, 0.002],
+          [0.004, 0.006],
+          [0.0, 0.006]
+        ]
+      }
+    },
+    {
+      "id": "chain",
+      "role": "detail",
+      "stage": 2,
+      "certainty": "inferred",
+      "at": [0.04, 0.232, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 6,
+        "profile": [
+          [0.0, 0.0],
+          [0.00075, 0.0],
+          [0.00075, 0.0032],
+          [0.0016, 0.0039],
+          [0.00195, 0.005],
+          [0.0016, 0.0061],
+          [0.00075, 0.0068],
+          [0.00075, 0.00795],
+          [0.0016, 0.00865],
+          [0.00195, 0.00975],
+          [0.0016, 0.01085],
+          [0.00075, 0.01155],
+          [0.00075, 0.0127],
+          [0.0016, 0.0134],
+          [0.00195, 0.0145],
+          [0.0016, 0.0156],
+          [0.00075, 0.0163],
+          [0.00075, 0.01745],
+          [0.0016, 0.01815],
+          [0.00195, 0.01925],
+          [0.0016, 0.02035],
+          [0.00075, 0.02105],
+          [0.00075, 0.0222],
+          [0.0016, 0.0229],
+          [0.00195, 0.024],
+          [0.0016, 0.0251],
+          [0.00075, 0.0258],
+          [0.00075, 0.02695],
+          [0.0016, 0.02765],
+          [0.00195, 0.02875],
+          [0.0016, 0.02985],
+          [0.00075, 0.03055],
+          [0.00075, 0.0317],
+          [0.0016, 0.0324],
+          [0.00195, 0.0335],
+          [0.0016, 0.0346],
+          [0.00075, 0.0353],
+          [0.00075, 0.03645],
+          [0.0016, 0.03715],
+          [0.00195, 0.03825],
+          [0.0016, 0.03935],
+          [0.00075, 0.04005],
+          [0.00075, 0.0412],
+          [0.0016, 0.0419],
+          [0.00195, 0.043],
+          [0.0016, 0.0441],
+          [0.00075, 0.0448],
+          [0.00075, 0.04595],
+          [0.0016, 0.04665],
+          [0.00195, 0.04775],
+          [0.0016, 0.04885],
+          [0.00075, 0.04955],
+          [0.00075, 0.0507],
+          [0.0016, 0.0514],
+          [0.00195, 0.0525],
+          [0.0016, 0.0536],
+          [0.00075, 0.0543],
+          [0.00075, 0.05545],
+          [0.0016, 0.05615],
+          [0.00195, 0.05725],
+          [0.0016, 0.05835],
+          [0.00075, 0.05905],
+          [0.00075, 0.0602],
+          [0.0016, 0.0609],
+          [0.00195, 0.062],
+          [0.0016, 0.0631],
+          [0.00075, 0.0638],
+          [0.00075, 0.06495],
+          [0.0016, 0.06565],
+          [0.00195, 0.06675],
+          [0.0016, 0.06785],
+          [0.00075, 0.06855],
+          [0.00075, 0.0697],
+          [0.0016, 0.0704],
+          [0.00195, 0.0715],
+          [0.0016, 0.0726],
+          [0.00075, 0.0733],
+          [0.00075, 0.07445],
+          [0.0016, 0.07515],
+          [0.00195, 0.07625],
+          [0.0016, 0.07735],
+          [0.00075, 0.07805],
+          [0.00075, 0.0792],
+          [0.0016, 0.0799],
+          [0.00195, 0.081],
+          [0.0016, 0.0821],
+          [0.00075, 0.0828],
+          [0.00075, 0.08395],
+          [0.0016, 0.08465],
+          [0.00195, 0.08575],
+          [0.0016, 0.08685],
+          [0.00075, 0.08755],
+          [0.00075, 0.09],
+          [0.0, 0.09]
+        ]
+      },
+      "source": "oldgood"
+    },
+    {
+      "id": "pull",
+      "role": "detail",
+      "stage": 2,
+      "certainty": "inferred",
+      "at": [0.04, 0.212, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 10,
+        "profile": [
+          [0.0, 0.0],
+          [0.004, 0.001],
+          [0.006, 0.004],
+          [0.006, 0.007],
+          [0.004, 0.012],
+          [0.002, 0.015],
+          [0.0025, 0.0205],
+          [0.0, 0.0205]
+        ]
+      },
+      "source": "oldgood"
+    },
+    {
+      "id": "socket",
+      "role": "structure",
+      "stage": 3,
+      "certainty": "inferred",
+      "at": [0.059, 0.337, 0.0],
+      "shape": {
+        "type": "lathe",
+        "segments": 20,
+        "profile": [
+          [0.0, 0.0],
+          [0.011, 0.0],
+          [0.013, 0.0015],
+          [0.013, 0.003],
+          [0.016, 0.004],
+          [0.016, 0.0085],
+          [0.0, 0.0085]
+        ]
+      },
+      "rotate": [0, 0, -90],
+      "basis": [
+        "axis.game"
+      ],
+      "source": "collector",
+      "note": "An end pivot inspired by the earlier drilled-glass lamps, paired with a side arm adapted to the ledger."
+    },
+    {
+      "id": "shade",
+      "role": "identity",
+      "stage": 3,
+      "certainty": "inferred",
+      "at": [0.175, 0.305, 0.0],
+      "shape": {
+        "type": "loft",
+        "round": 0.58,
+        "sections": [
+          [0.002, 0.1131, -0.069, 0.069],
+          [0.004, 0.1143, -0.07, 0.07],
+          [0.048, 0.105, -0.051, 0.063],
+          [0.065, 0.098, -0.042, 0.055],
+          [0.073, 0.089, -0.033, 0.047],
+          [0.076, 0.078, -0.022, 0.036]
+        ]
+      },
+      "rotate": [-90, 0, 0],
+      "basis": [
+        "shade.width",
+        "height",
+        "axis.game"
+      ],
+      "source": "harp",
+      "note": "Outer width and crown height match the record. Depth, rolled lip and taper are inferred."
+    },
+    {
+      "id": "opal",
+      "role": "identity",
+      "stage": 3,
+      "certainty": "inferred",
+      "at": [0.175, 0.305, 0.0],
+      "shape": {
+        "type": "loft",
+        "round": 0.58,
+        "sections": [
+          [0.0, 0.109, -0.065, 0.065],
+          [0.0024, 0.11, -0.066, 0.066]
+        ]
+      },
+      "rotate": [-90, 0, 0],
+      "source": "harp",
+      "note": "An opal diffuser closes the underside in this adaptation."
+    }
+  ],
+  "articulations": [
+    {
+      "id": "tilt",
+      "type": "hinge",
+      "axis": [1, 0, 0],
+      "pivot": [0.175, 0.337, 0],
+      "amount": -15,
+      "parts": [
+        "socket",
+        "shade",
+        "opal"
+      ],
+      "order": 0,
+      "note": "The front edge lifts towards the reader. The chain remains vertical."
+    }
+  ],
+  "presentation": {
+    "framing": {
+      "yaw": -32,
+      "pitch": 11
+    },
+    "views": [
+      {
+        "id": "open",
+        "label": "Diffuser and pivot",
+        "yaw": -49,
+        "pitch": -12
+      }
+    ]
+  }
+}

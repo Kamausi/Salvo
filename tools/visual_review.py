@@ -132,7 +132,17 @@ def check(tiles=False):
             meta.pop('tileSource', None)
         elif not thumb.is_file() or digest(thumb.read_bytes()) != meta.get('tile'):
             raise ValueError('Rebuild map thumbnails with --tiles')
+    # Pier has a source still independent of the seven-map capture run.
+    source = PIER / 'docs/stills/entry.jpg'
+    tile = TILES / 'pier-07.webp'
     if tiles:
+        tile.write_bytes(encode(source, 480, 82))
+    pier = dict(path=source.relative_to(ROOT).as_posix(),
+                sha256=digest(source.read_bytes()), tile=digest(tile.read_bytes()))
+    if not tiles and ledger.get('pierTile') != pier:
+        raise ValueError('Pier capture or menu tile changed. Review and run --tiles.')
+    if tiles:
+        ledger['pierTile'] = pier
         (DOCS/'captures.json').write_text(json.dumps(ledger,indent=2)+'\n')
 
 
@@ -159,7 +169,7 @@ if __name__ == '__main__':
     inputs.add_argument('--collect', nargs=2, type=Path, metavar=('CLASSIC','SUBLEVEL'))
     inputs.add_argument('--update', type=Path, help='One tier 3 target directory or transfer hall review')
     parser.add_argument('--keep-tile', action='store_true', help='Preserve the verified menu tile when recording one Classic review')
-    parser.add_argument('--tiles', action='store_true', help='Rebuild the seven in-game thumbnails')
+    parser.add_argument('--tiles', action='store_true', help='Rebuild the eight in-game thumbnails')
     parser.add_argument('--out', type=Path, help='Make one standalone offline review')
     args = parser.parse_args()
     if args.keep_tile and (not args.update or args.tiles):
@@ -171,4 +181,4 @@ if __name__ == '__main__':
     check(args.tiles)
     if args.out:
         pack(args.out)
-    print('Verified seven map previews and the transfer hall')
+    print('Verified eight map previews and the transfer hall')

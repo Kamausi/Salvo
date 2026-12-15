@@ -1,0 +1,13 @@
+[package]
+name = "salvo-services"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+axum = { version = "0.7", default-features = false, features = ["http1", "tokio", "json"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "net", "process", "time", "sync", "io-util", "signal", "macros"] }
+tracing = { version = "0.1", default-features = false }
+libc = "0.2"
+getrandom = "0.2"

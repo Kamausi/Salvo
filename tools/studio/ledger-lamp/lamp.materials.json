@@ -1,0 +1,62 @@
+{
+  "materials": [
+    {
+      "name": "emerald",
+      "parts": "shade",
+      "color": "#167f59",
+      "metallic": 0,
+      "roughness": 0.18
+    },
+    {
+      "name": "opal",
+      "parts": "opal",
+      "color": "#fff3da",
+      "metallic": 0,
+      "roughness": 0.32,
+      "emissive": "#d58a39"
+    },
+    {
+      "name": "gilt",
+      "parts": [
+        "bead",
+        "neck",
+        "pull",
+        "chain",
+        "socket"
+      ],
+      "color": "#e6bc71",
+      "metallic": 0.87,
+      "roughness": 0.29
+    },
+    {
+      "name": "brass",
+      "parts": [
+        "foot",
+        "column",
+        "boss",
+        "elbow"
+      ],
+      "color": "#b48e50",
+      "metallic": 0.78,
+      "roughness": 0.36
+    },
+    {
+      "name": "bronze",
+      "parts": [
+        "pivot",
+        "chain-eye",
+        "socle"
+      ],
+      "color": "#714a29",
+      "metallic": 0.76,
+      "roughness": 0.41
+    },
+    {
+      "name": "felt",
+      "parts": "felt",
+      "color": "#2a241b",
+      "metallic": 0,
+      "roughness": 0.96
+    }
+  ]
+}

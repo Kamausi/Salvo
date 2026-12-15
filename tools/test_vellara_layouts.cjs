@@ -89,9 +89,9 @@ assert.equal(plans.fractureVersion(0),3);
 // Exercise the browser header factory as well as direct simulation installs.
 // The idle tour used to load the original town with shut ground bays.
 const game=read('game.js').toString(),CFG={map:0,mode:0,team:1};
-const header=vm.runInNewContext(game.slice(game.indexOf('function matchHeader(spectate)'),
+const header=vm.runInNewContext(game.slice(game.indexOf('const MAPS = '),game.indexOf('function teamSizes('))+game.slice(game.indexOf('function matchHeader(spectate)'),
   game.indexOf('/* Display-only mission assessment'))+'\nmatchHeader',{
-  CFG,SalvoRooms:plans,REPLAY_V:1,BUILD_ID:1,AppearanceUI:{local:()=>({})},simClass:()=>({}),PROG:{}
+  CFG,SalvoRooms:plans,SIM_SHA256:require('node:crypto').createHash('sha256').update(read('assets/sim.wasm')).digest('hex'),REPLAY_V:1,BUILD_ID:1,AppearanceUI:{local:()=>({})},simClass:()=>({}),PROG:{}
 });
 for(const spectate of [true,false]){
   const h=header(spectate);

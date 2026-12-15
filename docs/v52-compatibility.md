@@ -1,10 +1,25 @@
 # SALVO compatibility review · v52 and Classic
 
-**Keep the two simulations and server stacks separate.** The [December 14 merge](https://github.com/Kamausi/Salvo/commit/2d720b52bddda82d38d1d0ae258fd33b07ae5629) restored useful source, tests and assets. Rebuilding that source reproduced the recorded v52 match. Replaying the same inputs in Classic failed at the first checkpoint. Keep Classic as the default game and use the [original v52 package](../versions/salvo-v52/) for legacy matches.
+## Current integration on main
 
-Reviewed Classic revision 111, build `m43ghh`, and the archived [v52 tree](https://github.com/Kamausi/Salvo/tree/96bd85c6e04b6261e2fe658028df63c0cb28b349), build `8w37p2`. Scope covers Classic and its older counterpart. Pier 07 and Sublevel Five have their own runtimes.
+Classic is the single game. The [December 14 source merge](https://github.com/Kamausi/Salvo/commit/2d720b52bddda82d38d1d0ae258fd33b07ae5629) preserved every file. The [top-level build](../Makefile) now compiles the original C++ match host with [Classic network changes](../server/classic.patch), embeds the original QuickJS and script sources and reuses the Rust [room process manager](../versions/salvo-v52/services/src/orchestrator.rs). The [server](../server/README.md) and [directory](../services/README.md) work locally with the Classic client. Pier 07 is Classic’s eighth map. It uses a local layout. Sublevel Five retains its own simulation.
 
-## Findings in priority order
+| Check | Result |
+| --- | --- |
+| `make check-source` | The compiled [C++ layout reader](../tools/source_layout.cpp) agrees with the original WASM on all 101 shared map and mode combinations. Classic preserves the roster counts, objectives and original collision rows. Each Holdout map adds four structures. |
+| `SALVO_ALL_MODES=1 SALVO_FULL_MATCH=1 make check-native` | All 16 guest modes, two connected WebSocket clients, 120 matching replay checkpoints and a matching final checksum over 3,600 ticks. After intermission the fixed-map playlist advances to Holdout. Five client connections also exercised public and private capacity and process cleanup. |
+| [Browser test](../services/test_browser.py) | From the Classic lobby, **Find match** starts a guest session, joins a live room and receives advancing snapshots. |
+| [Recording and handshake tests](../tools/test_sim_identity.cjs) | Classic and the guest host identify the simulation by SHA-256. Explicit mismatches fail before joining or playback. Older unmarked recordings carry a warning and playback pauses on a checksum error. |
+
+The original simulation source describes the earlier rules. Classic has additional exports, state and different outcomes. The host compiles the current [simulation](../src/assets/sim.wasm) to C with WABT so that the server and browser use the same code. Historic accounts, persistence and ranked services remain outside the guest integration.
+
+## Original audit before the port
+
+The evidence below describes the original inputs and their risks **before** the integration above. It remains useful for replay recovery and comparing future source imports.
+
+Reviewed Classic revision 111, build `m43ghh`, and the archived [v52 tree](https://github.com/Kamausi/Salvo/tree/96bd85c6e04b6261e2fe658028df63c0cb28b349), build `8w37p2`. Scope covers Classic and its older counterpart. At that point Pier 07 was a separate patrol demo.
+
+### Findings in priority order
 
 | Priority | Player impact and evidence | Release decision |
 | --- | --- | --- |
@@ -14,7 +29,7 @@ Reviewed Classic revision 111, build `m43ghh`, and the archived [v52 tree](https
 | P1 · Wrong playlist or missing services | The old [Rust service](../versions/salvo-v52/services/src/main.rs) filters public modes to 0–15 (lines 437, 478), clamps private and party modes (514, 693) and rejects results beyond 15 (257). Unsupported public requests can lose the mode filter or fall back to Team Deathmatch. The legacy router lacks newer recovery, presence, message, season and hosted replay routes. | Keep credentials, databases and queues isolated. Block unsupported modes before queueing. Require explicit capability tests for each route before connecting Classic. Rust conclusions come from source inspection. |
 | P1 · Profile downgrade | Both builds use `salvo.prog` v2 and `salvo.replay`. The old [profile reader](../versions/salvo-v52/game.template.html#L4772-L4801) has four kit choices. It resets Classic’s fifth selection to the first. | Use distinct browser origins. Share individual SV1 class codes. Preserve source saves before any selective import. Avoid wholesale store copies. |
 
-## What carries forward
+### What carries forward
 
 - **Maps.** The seven original map IDs and first 16 mode names remain in the same order. Classic has 27 modes. Initial player counts agreed across all 101 eligible pairs sampled. The native collision rows were identical for 94 pairs. In the seven Holdout cases, the original rows remained intact and Classic appended four per map. Flag buffers matched on all seven maps in Domination or Conquest.
 - **Buildings.** In the sampled objective modes, Classic’s [room installation](../src/environment/floorplan.js#L362-L379) changes Old Town from 84 to 674 native rows and Ferro Yard from 74 to 538. Remote sessions without that contract retain the original layout. The old [map audit](../versions/salvo-v52/tools/map_audit.mjs) found reachable objectives on all seven maps before and after enabling supported Classic rooms. Keep the current door, storey and collapse tests alongside it.
@@ -23,7 +38,7 @@ Reviewed Classic revision 111, build `m43ghh`, and the archived [v52 tree](https
 - **Scripts.** The old [bundler](../versions/salvo-v52/make.py) embeds the local script engine and ten modifiers. Classic uses the same modifier IDs for private servers and [rejects script-bearing sessions](https://github.com/Kamausi/Salvo/blob/2d720b52bddda82d38d1d0ae258fd33b07ae5629/src/game.js#L11517-L11524). Preserve the old tests as fixtures. Keep script execution behind the existing server boundary.
 - **Cloud saves.** [Supabase sync](../src/cloud-save.js#L9-L18) has a separate session. It excludes the replay, service addresses and account tokens, but other shared `salvo.*` keys can enter snapshots. Keep cloud sync off during migration experiments.
 
-## Verification
+### Verification
 
 | Check | Observed result |
 | --- | --- |
@@ -33,9 +48,9 @@ Reviewed Classic revision 111, build `m43ghh`, and the archived [v52 tree](https
 | Independent position check | Fresh 6v6 Vellara worlds, seed 1234567, 600 ticks without input or room overlays. Repeating each build gave identical results. Checksums differed at tick 1. Actor coordinates first differed at tick 470, and 9 of 12 positions differed at tick 600. |
 | Live browser | Classic connected to the legacy server using protocol 2 and received advancing input acknowledgements in Team Deathmatch. The rejected Holdout session still showed **Joining…** after six seconds. This local smoke test establishes a narrow working path. |
 
-### Candidate fix for the joining screen
+### Original experiment on the joining screen
 
-In an isolated HTML copy, all 12 welcome validation failures used one exit path. It set the reason, cleared the reconnection request, displayed the error and closed the WebSocket. Chromium then showed **Update this server to support Holdout fortifications** and the server recorded a disconnect. The same copy still joined Team Deathmatch and acknowledged inputs. A separate function test exercised 12 failures and three accepted combinations. This candidate remains separate from the game. It fixes the waiting screen while keeping the compatibility checks.
+In an isolated HTML copy, all 12 welcome validation failures used one exit path. It set the reason, cleared the reconnection request, displayed the error and closed the WebSocket. Chromium then showed **Update this server to support Holdout fortifications** and the server recorded a disconnect. The same copy still joined Team Deathmatch and acknowledged inputs. A separate function test exercised 12 failures and three accepted combinations. Classic now uses this rejection path in its active handshake.
 
 ### Repeat the offline comparison
 
@@ -47,6 +62,4 @@ node --experimental-wasm-type-reflection tools/review_v52.mjs
 
 The [comparison](../tools/review_v52.mjs) prints JSON with both hashes, function names added since v52, asset counts, per-map differences and replay measurements. It reads local files and instantiates fresh simulations. A successful exit means the measurements ran and the shared invariants held. Inspect the differences before making an integration decision.
 
-For native checks, work in a disposable copy of [v52](../versions/salvo-v52/). Save its packaged `sim.wasm` before running `sh build.sh`. Use `sh server/build.sh` and compile `server/det_native.cpp` against `server/sim_native.o` with `clang++ -O2 -ffp-contract=off`. For local server tests, bind the temporary listener to loopback and redirect the absolute replay output path in the archived test to a scratch file. Replay **that same file** against each module, preserving the original viewpoint and operation order. Live seeds and operation counts vary between runs.
-
-[Run the two clients on separate ports](../README.md#salvo-v52-source). This review used disposable browser profiles. No production accounts, cloud writes, ranked sessions, internet latency or target hardware were tested.
+Run `make check-source` from the root to add the native C++ comparison. [Source notes and local storage precautions](../README.md#salvo-v52-source) explain why the historical fixtures stay intact. All network tests above used loopback and temporary profiles. No public accounts, cloud writes or ranked matches were involved.

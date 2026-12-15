@@ -2,7 +2,7 @@ name: Old Town camera review
 
 on:
   push:
-    branches: [codex/pier-07]
+    branches: [main]
     paths:
       - .github/workflows/old-town-walk.yml
       - tools/old-town-walk.*

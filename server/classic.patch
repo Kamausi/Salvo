@@ -1,0 +1,358 @@
+--- a/match_server.cpp
++++ b/match_server.cpp
+@@ -45,6 +45,8 @@
+ #include <thread>
+ #include <vector>
+
++#include "fingerprint.h"
++#include <sys/random.h>
+ #include "crypto.h"
+ #include "vendor/quickjs/quickjs.h"
+ #include "script_bundle.h"
+@@ -107,6 +109,8 @@
+ float* sim_tags();
+ float* sim_nades();
+ float* sim_zones();
++float* sim_forts();
++float* sim_hold_roles();
+ int sim_tag_max();
+ int sim_nade_max();
+ int sim_zone_max();
+@@ -137,7 +141,7 @@
+ static double jnum(const std::string& j, const char* key, double d) {
+   std::string k = std::string("\"") + key + "\""; size_t p = j.find(k); if (p == std::string::npos) return d;
+   p = j.find(':', p + k.size()); if (p == std::string::npos) return d;
+-  char* end; double v = strtod(j.c_str() + p + 1, &end); if (end == j.c_str() + p + 1 || !std::isfinite(v)) return d; return v;
++  char* end; double v = strtod(j.c_str() + p + 1, &end); if (end == j.c_str() + p + 1 || !std::isfinite(v) || v < INT32_MIN || v > INT32_MAX) return d; return v;
+ }
+ static std::string esc(const std::string& s) {
+   std::string o; for (char c : s) { if (c == '"' || c == '\\') { o += '\\'; o += c; } else if ((unsigned char)c < 0x20) o += ' '; else o += c; } return o;
+@@ -219,12 +223,14 @@
+
+ // ---------- connections ----------
+ struct Client {
+-  int fd = -1; bool ws = false, closing = false;
++  int fd = -1; bool ws = false, closing = false, holdout = false, replay = false;
+   std::string in, out;
+   std::string ip;
+   // match
+   int slot = -1; std::string name = "Player", account, resume;
+-  std::deque<std::array<int16_t, RECW>> inputs; uint32_t lastSeq = 0, recvSeq = 0;
++  std::array<int16_t, 10> cls{};
++  struct Input { uint32_t seq; std::array<int16_t, RECW> data; };
++  std::deque<Input> inputs; uint32_t lastSeq = 0, recvSeq = 0;
+   std::array<int16_t, RECW> last{};
+   int starve = 0, rtt = 80, drops = 0;
+   float recP = 0, recY = 0;
+@@ -284,7 +290,8 @@
+   snprintf(b, sizeof b, "{\"v\":1,\"seed\":%u,\"team\":%d,\"diff\":%d,\"lim\":%d,\"map\":%d,\"mode\":%d,\"wpn\":0,\"spect\":0,\"time\":%d,\"rules\":%d,\"at\":%ld000}",
+            M.seed, C.team, C.diff, C.lim, M.map, M.mode, roundMode(M.mode) ? 0 : C.timeMin * 60, C.rules, wallSec());
+   std::string h = b;
+-  if (!C.script.empty()) h.insert(h.size() - 1, ",\"script\":\"" + escJson(C.script) + "\"" + (C.params == "{}" ? "" : ",\"params\":" + C.params));
++  h.insert(h.size() - 1, ",\"simSha256\":\"" SIM_SHA256 "\"");
++  if (!C.script.empty()) h.insert(h.size() - 1, ",\"scripted\":true");
+   return h;
+ }
+ static std::string rosterJson() {
+@@ -461,16 +468,21 @@
+   if (M.mode == 13 && M.map >= 4) M.map = 0;              // Standoff is two on two: arenas only
+   if (M.map > 6) M.map = 0;
+   if ((M.mode == 10 || M.mode == 11) && M.map < 4) M.map = 4 + (M.number - 1) % 3; // Conquest and Breakthrough: the large maps, in rotation
+-  M.seed = (unsigned)(nowSec() * 1000003.0) ^ (unsigned)rand();
++  M.seed = (uint32_t)(uint64_t)(nowSec() * 1000003.0) ^ (unsigned)rand();
+   sim_set_loadout(0); sim_set_class(0, 4, 0, 0, 0, 1, 0); sim_set_gear(0, 0, -1);
+   sim_set_map(M.map); sim_set_mode(M.mode);
+   sim_spectate(0); sim_set_rules(C.rules);
+   sim_init(M.seed, C.team - 1, C.team, C.diff, C.lim);
++  sim_set_view(0);
+   sim_spectate(0);
+   sim_set_time_limit(roundMode(M.mode) ? 0 : C.timeMin * 60.f);
+   recNames.clear(); recSaves.clear(); { std::lock_guard<std::mutex> g(loadMu); pendingLoads.clear(); }
+   sc::start();
+   M.ne = sim_ent_count(); M.started = wallSec(); M.overTicks = -1; M.left.clear();
++  if (M.ne < 1 || M.ne > MAXE || sim_tag_max() != 32 || sim_nade_max() != 24 || sim_zone_max() != 12) {
++    logf("Unsupported Classic simulation layout");
++    std::abort();
++  }
+   for (int i = 0; i < MAXE; i++) humanAt[i] = 0;
+   sim_set_human(0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0, -1); // slot 0 starts as a bot like the rest
+   reserved.clear();
+@@ -480,11 +492,24 @@
+
+ // pick a bot slot for a joining player: the team with fewer humans in team modes
+ static bool ffa() { return M.mode == 2 || M.mode == 7 || M.mode == 8 || M.mode == 9; }
++static int humanLimit() {
++  int slots = M.ne;
++  if (M.mode == 15) {
++    slots = 0;
++    for (int i = 0; i < M.ne; ++i) if (sim_team(i) == 0) ++slots;
++  }
++  return std::min(C.maxHumans, slots);
++}
+ static int pickSlot() {
+   int h[2] = { 0, 0 };
+   for (int i = 0; i < M.ne; i++) if (humanAt[i]) h[sim_team(i) & 1]++;
+   for (auto& r : reserved) h[sim_team(r.second.slot) & 1]++;
+   auto taken = [&](int i) { if (humanAt[i]) return true; for (auto& r : reserved) if (r.second.slot == i) return true; return false; };
++  // Holdout reserves every opposing slot for AI.
++  if (M.mode == 15) {
++    for (int i = 0; i < M.ne; ++i) if (!taken(i) && sim_team(i) == 0) return i;
++    return -1;
++  }
+   int want = ffa() ? -1 : (h[0] <= h[1] ? 0 : 1);
+   for (int pass = 0; pass < 2; pass++)
+     for (int i = 0; i < M.ne; i++) if (!taken(i) && (want < 0 || pass == 1 || sim_team(i) == want)) return i;
+@@ -495,14 +520,28 @@
+   char b[256];
+   snprintf(b, sizeof b, "{\"t\":\"welcome\",\"proto\":%d,\"slot\":%d,\"ne\":%d,\"tick\":%u,\"resume\":\"%s\",\"match\":%d,\"private\":%s,\"ranked\":%s,\"hdr\":",
+            PROTO, c.slot, M.ne, sim_tick_count(), c.resume.c_str(), M.number, C.code.empty() ? "false" : "true", C.ranked ? "true" : "false");
+-  sendText(c, std::string(b) + headerJson() + "}");
++  std::string welcome = b;
++  if (M.mode == 15)
++    welcome.insert(1, "\"fortificationStateVersion\":1,\"holdRoleStateVersion\":1,");
++  sendText(c, welcome + headerJson() + "}");
++  c.lastSeq = c.recvSeq = 0;
+   sc::welcome(c);
+   c.sentEnt.assign(M.ne * ES, 1e30f); for (auto& v : c.sentBlk) v.clear();
+   c.inputs.clear(); c.evq.clear(); c.recP = c.recY = 0; c.last = {};
+   (void)ci;
+ }
+
+-static void takeSlot(Client& c, int ci, int slot, const std::string& clsJson) {
++static std::array<int16_t, 10> readClass(const std::string& clsJson) {
++  // Feed the same signed 16-bit values to the live simulation and Theater.
++  auto field = [&](const char* name, int16_t fallback = 0) -> int16_t {
++    double n = jnum(clsJson, name, fallback);
++    return n < INT16_MIN || n > INT16_MAX ? fallback : (int16_t)n;
++  };
++  return { field("primary"), field("secondary", 4), field("att0"), field("att1"), field("perks"),
++                    field("lethal", 1), field("stims"), field("lethalType"), field("tactType"), field("fu", -1) };
++}
++
++static void takeSlot(Client& c, int ci, int slot) {
+   c.slot = slot; humanAt[slot] = ci + 1;
+   recNames.push_back({ sim_tick_count(), slot, c.name });
+   bool cached = false;
+@@ -518,13 +557,11 @@
+       std::lock_guard<std::mutex> g(loadMu); pendingLoads.push_back(pl);
+     }).detach();
+   }
+-  int primary = (int)jnum(clsJson, "primary", 0), secondary = (int)jnum(clsJson, "secondary", 4);
+-  sim_set_human(slot, 1, primary, secondary, (int)jnum(clsJson, "att0", 0), (int)jnum(clsJson, "att1", 0), (int)jnum(clsJson, "perks", 0),
+-                (int)jnum(clsJson, "lethal", 1), (int)jnum(clsJson, "stims", 0), (int)jnum(clsJson, "lethalType", 0), (int)jnum(clsJson, "tactType", 0), (int)jnum(clsJson, "fu", -1));
++  const auto& v = c.cls;
++  c.kills = c.deaths = c.headshots = 0;
++  sim_set_human(slot, 1, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9]);
+   sim_set_rewind(slot, 6);
+-  { int16_t v[10] = { (int16_t)primary, (int16_t)secondary, (int16_t)jnum(clsJson, "att0", 0), (int16_t)jnum(clsJson, "att1", 0), (int16_t)jnum(clsJson, "perks", 0),
+-                      (int16_t)jnum(clsJson, "lethal", 1), (int16_t)jnum(clsJson, "stims", 0), (int16_t)jnum(clsJson, "lethalType", 0), (int16_t)jnum(clsJson, "tactType", 0), (int16_t)jnum(clsJson, "fu", -1) };
+-    recOp(2, slot, v, 10); int16_t r = 6; recOp(4, slot, &r, 1); }
++  recOp(2, slot, v.data(), 10); int16_t r = 6; recOp(4, slot, &r, 1);
+   c.joined = nowSec();
+ }
+
+@@ -550,25 +587,33 @@
+ static std::string clsOf(const std::string& j) { size_t p = j.find("\"cls\""); return p == std::string::npos ? j : j.substr(p); }
+
+ static void onHello(Client& c, int ci, const std::string& j) {
+-  if ((int)jnum(j, "proto", 0) != PROTO) { kick(c, "This server runs a different game version. Reload the page."); return; }
+-  if (!C.code.empty() && jstr(j, "code", 32) != C.code) { kick(c, "That private match code is wrong."); return; }
++  const auto digest = jstr(j, "simSha256", 65);
++  if (!digest.empty() && digest != SIM_SHA256) { kick(c, "Different Classic simulation. Update your build."); return; }
++  c.holdout = jnum(j, "fortificationStateVersion", 0) == 1 && jnum(j, "holdRoleStateVersion", 0) == 1;
++  if (M.mode == 15 && !c.holdout) { kick(c, "Update this client for Holdout."); return; }
++  if (jnum(j, "proto", 0) != PROTO) { kick(c, "This server runs a different game version. Reload the page."); return; }
++  if (!C.code.empty() && jstr(j, "code", 33) != C.code) { kick(c, "That private match code is wrong."); return; }
+   Identity id = verifyToken(jstr(j, "token", 2048));
+   if (C.requireAuth && !id.ok) { kick(c, "Sign in to play on this server."); return; }
+   { std::lock_guard<std::mutex> g(banMu); for (auto& b : bannedAccounts) if (id.ok && b == id.sub) { kick(c, "This account is suspended."); return; } }
+   c.name = id.ok ? id.name : cleanName(jstr(j, "name", 32));
+   c.account = id.ok ? id.sub : "";
++  int humans = 0;
++  for (const auto& o : clients) if (o->slot >= 0) ++humans;
++  if (humans >= humanLimit()) { kick(c, "The server is full."); return; }
+   std::string rk = jstr(j, "resume", 40);
+   int slot = -1;
+   auto it = reserved.find(rk);
+   if (!rk.empty() && it != reserved.end()) { slot = it->second.slot; c.resume = rk; reserved.erase(it); logf("%s reconnected to slot %d", c.name.c_str(), slot); }
+   else {
+-    int humans = 0; for (auto& o : clients) if (o->slot >= 0) humans++;
+-    if (humans >= C.maxHumans) { kick(c, "The server is full."); return; }
+     slot = pickSlot();
+     if (slot < 0) { kick(c, "No free slot in this match."); return; }
+-    c.resume = crypto::hex(crypto::sha256(std::to_string(nowSec()) + std::to_string(rand()) + c.ip)).substr(0, 24);
++    char ticket[16];
++    if (getrandom(ticket, sizeof ticket, 0) != sizeof ticket) { kick(c, "Session unavailable."); return; }
++    c.resume = crypto::hex(std::string(ticket, sizeof ticket));
+   }
+-  takeSlot(c, ci, slot, clsOf(j));
++  c.cls = readClass(clsOf(j));
++  takeSlot(c, ci, slot);
+   sendWelcome(c, ci);
+   broadcastRoster();
+   logf("%s joined slot %d (team %d)%s", c.name.c_str(), slot, sim_team(slot), id.ok ? " signed in" : "");
+@@ -585,9 +630,10 @@
+   t[5] &= 1023;
+   int rk = t[6] & 7, ra = (t[6] >> 3) - 1;
+   if (rk == 6 || rk == 7) { if (ra < -1 || ra >= 63 * 63) t[6] = 0; } // squad orders from pings
++  else if (rk == 3 && M.mode == 15) { if (ra < 0 || ra > 4) t[6] = 0; }
+   else if (rk > 5 || ra < -1 || ra > 2) t[6] = 0;
+   if (c.inputs.size() >= 12) { c.inputs.pop_front(); c.drops++; } // a client running fast (or a speed hack) can't bank extra ticks
+-  c.inputs.push_back(t);
++  c.inputs.push_back({seq, t});
+ }
+
+ static void onText(Client& c, int ci, const std::string& j) {
+@@ -613,11 +659,33 @@
+ static void handshake(Client& c) {
+   size_t e = c.in.find("\r\n\r\n"); if (e == std::string::npos) { if (c.in.size() > 8192) c.closing = true; return; }
+   std::string req = c.in.substr(0, e); c.in.erase(0, e + 4);
+-  std::string lower = req; for (auto& ch : lower) ch = tolower(ch);
++  std::string lower = req; for (auto& ch : lower) ch = tolower((unsigned char)ch);
++  // A loopback listener can still receive cross-site WebSocket requests.
++  // Allow local HTTP pages, the offline file (null) and native clients.
++  auto origin = lower.find("\r\norigin:");
++  if (origin != std::string::npos) {
++    auto start = lower.find_first_not_of(" \t", origin + 9);
++    if (start == std::string::npos) { c.closing = true; return; }
++    const auto site = lower.substr(start, lower.find("\r\n", start) - start);
++    bool local = site == "null";
++    for (const std::string host : {"http://localhost","http://127.0.0.1","https://localhost","https://127.0.0.1"}) {
++      if (site == host || (site.rfind(host + ":", 0) == 0 && site.size() > host.size() + 1 &&
++          site.find_first_not_of("0123456789", host.size() + 1) == std::string::npos)) local = true;
++    }
++    if (!local) { c.closing = true; return; }
++  }
+   if (lower.rfind("get /replay/", 0) == 0) { // finished matches, for the browser's Theater
++    // Script state is private. A script-free replay could not reproduce it.
++    if (!C.script.empty() || !C.code.empty()) {
++      c.out = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
++      c.closing = true; return;
++    }
+     // /replay/<n> for a finished match, /replay/current for the match so far
+     bool cur = lower.rfind("get /replay/current", 0) == 0;
+     int n = atoi(req.c_str() + 12); auto it = replays.find(n);
++    // After the match ends return the frozen log throughout intermission.
++    c.replay = true;
++    if (cur && M.overTicks >= 0) { cur = false; it = replays.find(M.number); }
+     if (cur) { std::string body = replayJson(); c.out = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: " + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body; c.closing = true; return; }
+     std::string body = it == replays.end() ? "{\"error\":\"no replay for that match\"}" : it->second;
+     c.out = std::string(it == replays.end() ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK") + "\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: " + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
+@@ -625,7 +693,7 @@
+   }
+   if (lower.rfind("get /status", 0) == 0) { // plain HTTP health check for orchestration
+     int humans = 0; for (auto& o : clients) if (o->slot >= 0) humans++;
+-    char b[256]; int n = snprintf(b, sizeof b, "{\"v\":1,\"id\":\"%s\",\"proto\":%d,\"mode\":%d,\"map\":%d,\"players\":%d,\"max\":%d,\"tick\":%u,\"private\":%s}", esc(C.id).c_str(), PROTO, M.mode, M.map, humans, C.maxHumans, sim_tick_count(), C.code.empty() ? "false" : "true");
++    char b[512]; int n = snprintf(b, sizeof b, "{\"v\":1,\"simSha256\":\"" SIM_SHA256 "\",\"id\":\"%s\",\"proto\":%d,\"mode\":%d,\"map\":%d,\"players\":%d,\"max\":%d,\"tick\":%u,\"private\":%s}", esc(C.id).c_str(), PROTO, M.mode, M.map, humans, humanLimit(), sim_tick_count(), C.code.empty() ? "false" : "true");
+     c.out = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: " + std::to_string(n) + "\r\nConnection: close\r\n\r\n" + std::string(b, n);
+     c.closing = true; return;
+   }
+@@ -665,9 +733,12 @@
+   for (size_t ci = 0; ci < clients.size(); ci++) {
+     Client& c = *clients[ci]; if (c.slot < 0) continue;
+     std::array<int16_t, RECW> t;
+-    if (!c.inputs.empty()) { t = c.inputs.front(); c.inputs.pop_front(); c.starve = 0; c.lastSeq++; }
++    if (!c.inputs.empty()) {
++      // Acknowledge the sequence actually simulated, including gaps or evictions.
++      c.lastSeq = c.inputs.front().seq;
++      t = c.inputs.front().data; c.inputs.pop_front(); c.starve = 0;
++    }
+     else { t = c.last; t[5] &= ~(1 | 8 | 256 | 512); t[6] = 0; c.starve++; } // no input this tick: keep moving and aiming, drop one-shots
+-    // catch up if the client has banked more than a few ticks (network bunching): take two this tick
+     c.last = t;
+     const float Q = 32767.f; int b = t[5];
+     float dx = t[2] / Q, dy = t[3] / Q, dz = t[4] / Q; // division, not * (1/32767): matches the clients exactly
+@@ -732,6 +803,12 @@
+   memcpy(&o[emAt], &emask, 4);
+   int nev = (int)(c.evq.size() / 8); putU16(o, (uint16_t)nev);
+   o.append((const char*)c.evq.data(), c.evq.size() * 4); c.evq.clear();
++  if (M.mode == 15) {
++    o.append("F\1", 2);
++    o.append((const char*)sim_forts(), 48 * sizeof(float));
++    o.append("H\1", 2);
++    o.append((const char*)sim_hold_roles(), 16 * sizeof(float));
++  }
+   wsSend(c, 2, o.data(), o.size());
+   c.snapN++;
+ }
+@@ -813,7 +890,7 @@
+     else if (a == "--diff") C.diff = atoi(next().c_str());
+     else if (a == "--lim") C.lim = atoi(next().c_str());
+     else if (a == "--time") C.timeMin = atoi(next().c_str());
+-    else if (a == "--rules") C.rules = atoi(next().c_str()) & 7;
++    else if (a == "--rules") C.rules = atoi(next().c_str());
+     else if (a == "--max") C.maxHumans = atoi(next().c_str());
+     else if (a == "--code") C.code = next();
+     else if (a == "--services") C.services = next();
+@@ -843,9 +920,18 @@
+     else if (a == "--ranked") { C.ranked = true; C.playlist = { 4, 5, 1 }; C.team = 4; C.rules = 0; C.lim = 30; C.timeMin = 10; C.map = -1; C.requireAuth = true; }
+     else if (a == "--playlist") { std::string l = next(); size_t p = 0; while (p < l.size()) { C.playlist.push_back(atoi(l.c_str() + p)); size_t c = l.find(',', p); if (c == std::string::npos) break; p = c + 1; } }
+     else { fprintf(stderr, "usage: match_server [--port 7777] [--mode 0-15] [--map 0-6|-1 rotate] [--team 6] [--diff 0-2] [--lim 30] [--time 10] [--rules 0-7: 1 hardcore, 2 cranked, 4 headshots] [--max 12]\n"
+-                           "                    [--code PRIVATE] [--playlist 0,1,4] [--script rules.svs [--param Name=Value]] [--services http://host:8080 --secret KEY] [--id NAME] [--public-url ws://...] [--require-auth]\n"); return 2; }
++                           "                    [--code PRIVATE] [--playlist 0,1,4] [--script rules.svs [--param Name=Value]] [--id NAME] [--public-url ws://...] [--die-with-parent]\n"); return 2; }
++  }
++  if (C.ranked || !C.services.empty() || !C.secret.empty() || C.requireAuth) {
++    fprintf(stderr, "This build serves local unranked matches only.\n"); return 2;
++  }
++  if (C.port < 0 || C.port > 65535 || C.mode < 0 || C.mode > 15 || C.map < -1 || C.map > 6 ||
++      C.diff < 0 || C.diff > 2 || C.team < 1 || C.team > 16 || C.lim < 1 || C.lim > 1000 ||
++      C.maxHumans < 1 || C.maxHumans > MAXE || C.timeMin < 1 || C.timeMin > 120 ||
++      C.rules < 0 || C.rules > 7 || C.id.size() > 64 || C.code.size() > 32) {
++    fprintf(stderr, "Invalid Classic match settings.\n"); return 2;
+   }
+-  if (C.team < 1) C.team = 1; if (C.team > 16) C.team = 16; if (C.mode < 0 || C.mode > 15) C.mode = 0;
++  for (int mode : C.playlist) if (mode < 0 || mode > 15) return 2;
+   if (C.publicUrl.empty()) C.publicUrl = "ws://localhost:" + std::to_string(C.port);
+   if (!C.script.empty()) { // a script that doesn't compile is a host mistake: say where, and don't start
+     if (!sc::init()) return 1;
+@@ -857,8 +943,11 @@
+   srand((unsigned)time(nullptr) ^ getpid());
+
+   int ls = socket(AF_INET, SOCK_STREAM, 0); int one = 1; setsockopt(ls, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+-  sockaddr_in ad{}; ad.sin_family = AF_INET; ad.sin_port = htons(C.port); ad.sin_addr.s_addr = INADDR_ANY;
++  sockaddr_in ad{}; ad.sin_family = AF_INET; ad.sin_port = htons(C.port); ad.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+   if (bind(ls, (sockaddr*)&ad, sizeof ad) != 0 || listen(ls, 64) != 0) { perror("listen"); return 1; }
++  socklen_t len = sizeof ad;
++  if (getsockname(ls, (sockaddr*)&ad, &len)) { perror("getsockname"); return 1; }
++  C.port = ntohs(ad.sin_port);
+   fcntl(ls, F_SETFL, O_NONBLOCK);
+   logf("Salvo match server on port %d (protocol %d)%s%s", C.port, PROTO, C.code.empty() ? "" : ", private", C.services.empty() ? "" : ", services connected");
+
+@@ -881,13 +970,13 @@
+     }
+     for (size_t k = 0; k < clients.size(); k++) {
+       Client& c = *clients[k]; short re = pf.size() > k + 1 && pf[k + 1].fd == c.fd ? pf[k + 1].revents : 0;
+-      if (re & (POLLIN | POLLHUP | POLLERR)) {
++      if (!c.closing && (re & (POLLIN | POLLHUP | POLLERR))) {
+         char buf[16384]; ssize_t n = recv(c.fd, buf, sizeof buf, 0);
+         if (n <= 0) { if (n == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) c.closing = true; }
+         else { c.in.append(buf, n); if (!c.ws) handshake(c); if (c.ws) readFrames(c, (int)k); }
+       }
+-      if (!c.out.empty()) { ssize_t n = send(c.fd, c.out.data(), c.out.size(), MSG_NOSIGNAL); if (n > 0) c.out.erase(0, n); else if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) c.closing = true; }
+-      if (c.ws && nowSec() - c.lastHeard > 15) c.closing = true; // silent for 15 s: gone
++      if (!c.out.empty()) { ssize_t n = send(c.fd, c.out.data(), c.out.size(), MSG_NOSIGNAL); if (n > 0) c.out.erase(0, n); else if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) { c.out.clear(); c.closing = true; } }
++      if (nowSec() - c.lastHeard > 15) { c.out.clear(); c.closing = true; }
+       if (!c.account.empty() && !c.closing) { std::lock_guard<std::mutex> g(banMu); for (auto& b : bannedAccounts) if (b == c.account) { kick(c, "This account is suspended."); break; } }
+     }
+     // drop closed connections; a player who drops keeps their slot (as a bot) for 60 s to reconnect
+@@ -895,7 +984,8 @@
+     for (size_t k = 0; k < clients.size();) {
+       Client& c = *clients[k];
+       if (c.closing && c.out.empty()) { if (c.slot >= 0) { logf("%s left", c.name.c_str()); releaseSlot(c, true); rosterChanged = true; } close(c.fd); clients.erase(clients.begin() + k); for (int i = 0; i < MAXE; i++) if (humanAt[i] > (int)k) humanAt[i]--; continue; }
+-      if (c.closing && !c.out.empty()) { send(c.fd, c.out.data(), c.out.size(), MSG_NOSIGNAL); c.out.clear(); }
++      // Large recordings may require multiple nonblocking writes.
++      if (c.closing && !c.replay && !c.out.empty()) { send(c.fd, c.out.data(), c.out.size(), MSG_NOSIGNAL); c.out.clear(); }
+       k++;
+     }
+     for (auto it = reserved.begin(); it != reserved.end();) { if (it->second.until < nowSec()) { it = reserved.erase(it); rosterChanged = true; } else ++it; }
+@@ -914,7 +1004,9 @@
+       if (M.overTicks >= 0 && ++M.overTicks > 60 * 8) { // next match: everyone keeps their seat
+         std::vector<std::pair<Client*, int>> seat; for (size_t k = 0; k < clients.size(); k++) if (clients[k]->slot >= 0) seat.push_back({ clients[k].get(), (int)k });
+         startMatch();
+-        for (auto& s : seat) { s.first->slot = -1; int sl = pickSlot(); if (sl < 0) { kick(*s.first, "No free slot"); continue; } takeSlot(*s.first, s.second, sl, "{}"); sendWelcome(*s.first, s.second); }
++        for (auto& s : seat) { s.first->slot = -1;
++          if (M.mode == 15 && !s.first->holdout) { kick(*s.first, "Update this client for Holdout."); continue; }
++          int sl = pickSlot(); if (sl < 0) { kick(*s.first, "No free slot"); continue; } takeSlot(*s.first, s.second, sl); sendWelcome(*s.first, s.second); }
+         broadcastRoster();
+       }
+       // anti-cheat review signals: sustained instant flicks while firing

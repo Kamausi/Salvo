@@ -653,13 +653,7 @@ body.touch #dailyTracker{width:160px;padding:6px 8px;gap:3px}body.touch #dailyTr
   body.touch #hud #capBar { left: calc(22px + 196px * var(--touch-weapon-scale) + env(safe-area-inset-left, 0px)); }
 }
 
-/* Optional, document-isolated waterfront mode. */
-#frontPier[hidden]{display:none}
-#frontPier{color:var(--bone);display:flex;align-items:center;gap:10px;letter-spacing:.1em;white-space:nowrap;border-color:#b195604f}
-#frontPier:before{content:"";display:block;width:7px;height:7px;border:1px solid #f3c783;transform:rotate(45deg)}
-#frontPier span{font:10px var(--f-mono);letter-spacing:.04em;color:#efc588}
-#frontPier:hover,#frontPier:focus-visible{background:#403723;outline:1px solid #efc588}
-@media(max-width:540px){#frontPier span,.front-footer:has(#frontPier:not([hidden]))>span:first-child{display:none}}
+#pierScope{margin:10px 0;padding:8px 12px;border-left:2px solid var(--amber);color:var(--bone);background:#e3a8570d;font:13px/1.4 var(--f-body)}
 
 /* Settings has no 3D stage. Its backdrop stays readable with the live
    lobby suspended, including when the background image has yet to load. */

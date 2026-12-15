@@ -252,5 +252,11 @@ const vellaraSurfaces=(()=>{
     if(!BK.vellaraPavers)BK.vellaraPavers=new Batch();
     return 'vellaraPavers';
   }
-  return {bind,ready,floor,pavingMean,assignment:name=>assignments[name]};
+  async function sharedLayers(){
+    load();
+    await loading;
+    if(error)throw error;
+    return layers;
+  }
+  return {bind,ready,floor,pavingMean,layers:sharedLayers,assignment:name=>assignments[name]};
 })();
