@@ -8,21 +8,39 @@ const THREE=require('./three-classic.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../src',file));
 const game=read('game.js').toString();
 const section=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
-const {SalvoRooms,ferroAssembly,facesOf,draw}=new Function('THREE','assetBytes',[
+const {SalvoRooms,ferroAssembly,facesOf,draw,fixtures,goods}=new Function('THREE','assetBytes',[
   section('const COLC =','const SUN ='),section('const DUMMY =','const FLOWERS ='),
   ...['floorplan','owners','piazza','stairs','facades','vellara-furnishings','vellara-stock','vellara-tailor','vellara-shelves']
     .map(name=>read('environment/'+name+'.js')),
   `const MAPID=0,MAT={metal:{envMap:null},fabric:{},plain:{},valeTimber:{},wood:{},vellaraTailorPrint:{}},LAMPS=[];
    const SHARED_TEX=new Set(),SHARED_MATS=new Set(),canvasTex=()=>({}),reliefMaps=()=>({n:{},r:{}});
    const std=p=>new THREE.MeshStandardMaterial(p);
+   const fixtures=[],goods=[],add=Batch.prototype.add;
+   let trade;
+   Batch.prototype.add=function(g,m,c,ao){
+     const first=this.count,index=this.used;
+     add.call(this,g,m,c,ao);
+     if(first===this.count||![0,2,3].includes(trade))return;
+     if(g.type==='BoxGeometry'&&[BK.vellaraBoards,BK.valeTimber,BK.metal].includes(this)){
+       g.computeBoundingBox();
+       const box=g.boundingBox.clone(),bounds=box.clone().applyMatrix4(m);
+       fixtures.push({bounds,inverse:m.clone().invert(),solid:box.expandByScalar(-.00005),
+         deck:this===BK.vellaraBoards});
+     }else if(this===BK.vellaraCrust||[BK.shelfSkin,BK.shelfReed,BK.shelfLeaf].includes(this)||
+          trade===3&&(this===BK.plain||this===BK.fabric||
+            this===BK.metal&&g.parameters?.thetaLength===Math.PI)){
+       goods.push({batch:this,first,last:this.count,index,end:this.used});
+     }
+   };
    const draw=(f,u,sp,w,id)=>{
+     trade=id;fixtures.length=goods.length=0;
      for(const k of Object.keys(MAT)) BK[k]??=new Batch();
      for(const batch of Object.values(BK))batch.count=batch.used=0;
      RND=()=>{throw Error("shared layout RNG advanced")};
      dressBay(f,u,sp/2,0,()=>rivieraStock(f,u,w,id));
      return BK;
    };
-   return {SalvoRooms,ferroAssembly,facesOf,draw};`
+   return {SalvoRooms,ferroAssembly,facesOf,draw,fixtures,goods};`
 ].join('\n'))(THREE,require('./asset-bytes.cjs'));
 const X=new WebAssembly.Instance(new WebAssembly.Module(read('assets/sim.wasm'))).exports;
 X.sim_set_map(0);X.sim_set_mode(0);X.sim_init(1123,0,1,1,10000);
@@ -32,6 +50,40 @@ const visits=materials.map(()=>0);
 // Classify actual fixtures, independently of the seed and layout code.
 // A texture or crust-colour change alone cannot satisfy this variation test.
 const courses=new Set(),traySpans=new Set();
+// Test the final batched triangles in each piece of timber or iron's
+// own axes. In particular, a diagonal stay's world AABB includes empty air.
+// Allow 0.05 mm of float error at a contact and 2 mm of linen under bread.
+function clearance(bk,label){
+  assert(fixtures.length&&goods.length,'missing shelf or merchandise '+label);
+  const bounds=new THREE.Box3(),point=new THREE.Vector3(),foot=point.clone();
+  const tri=new THREE.Triangle();
+  for(const {batch,first,last,index,end} of goods){
+    const {position,normal}=batch.data;
+    bounds.makeEmpty();
+    for(let i=first;i<last;i++){
+      point.fromArray(position,i*3);
+      if(point.y<bounds.min.y)foot.copy(point);
+      bounds.expandByPoint(point);
+      if(batch===bk.shelfLeaf)
+        assert(Math.abs(point.fromArray(normal,i*3).length()-1)<.0001,'leaf normal '+label);
+    }
+    let seated=false;
+    for(const {bounds:b,inverse,solid,deck} of fixtures){
+      const gap=foot.y-b.max.y;
+      if(deck&&gap>=-.00005&&gap<=(batch===bk.vellaraCrust?.00225:.00005)&&
+         foot.x>=b.min.x&&foot.x<=b.max.x&&foot.z>=b.min.z&&foot.z<=b.max.z)seated=true;
+      if(!b.intersectsBox(bounds)||gap>=-.00005)continue;
+      for(let i=index;i<end;i+=3){
+        tri.a.fromArray(position,3*batch.indices[i]).applyMatrix4(inverse);
+        tri.b.fromArray(position,3*batch.indices[i+1]).applyMatrix4(inverse);
+        tri.c.fromArray(position,3*batch.indices[i+2]).applyMatrix4(inverse);
+        if(solid.intersectsTriangle(tri))assert.fail(label+' stock crosses fixture at '+foot.toArray());
+      }
+    }
+    if(batch===bk.shelfSkin||batch===bk.vellaraCrust)
+      assert(seated,label+' unsupported produce at '+foot.toArray());
+  }
+}
 function bakery(bk,f){
   const cloth=bk.fabric.data.position,glass=bk.vellaraBottle.data.position;
   let low=Infinity,left=Infinity,right=-Infinity,jar=Infinity;
@@ -68,6 +120,7 @@ for(const room of rooms.values())ferroAssembly(room,()=>{
         const label=room.id+f.id+' / '+u+' / trade '+id;
         assert(bk[materials[id]].count>0,'missing stock '+label);
         assert(bk.vellaraBoards.count>0,'missing shelf '+label);
+        if([0,2,3].includes(id))clearance(bk,label);
         if(id===0)bakery(bk,f);
         if(id===4){
           const {count,data:{uv}}=bk.vellaraPaper;

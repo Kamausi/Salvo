@@ -280,7 +280,7 @@ Each trial writes `review.json`. These results compare normalized UV coordinates
 | --- | ---: | ---: | ---: | ---: |
 | Weight | 0 → 0 | 2.86 → 1.45 | 90.3% → 52.3% | 0.17 → 1.40 m |
 | Pan | 0 → 0 | 8.80 → 1.35 | 90.3% → 26.1% | 0.29 → 2.47 m |
-| Pitcher | 4,160 → 0 | 5.35 → 1.33 | 96.0% → 38.3% | 0.88 → 3.59 m |
+| Pitcher | 4,160 → 0 | 5.37 → 1.36 | 96.0% → 38.3% | 0.87 → 3.46 m |
 
 The brass assets keep their existing UVs because they already have zero overlaps, shorter seams and higher tile use. The pitcher gets the additional atlas. For a changed pitcher, run `python3 tools/studio/occlusion.py build --foil "$foil"` before verification.
 

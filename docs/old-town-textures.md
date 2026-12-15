@@ -97,7 +97,7 @@ done
 python3 tools/pier_materials.py --review "$work/rain" --dry "$work/clear"
 ```
 
-The browser harness requires [Playwright and Chromium](visual-targets/README.md). Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The wet view has 156 square surface textures, including the two ten-layer Pier 07 arrays. Of these, 54 use 134 square layers for rectangular designs. The other 102 already have square dimensions. The 155 common bindings must agree between weather states. Only the damp tread mask is rain-specific.
+The browser harness requires [Playwright and Chromium](visual-targets/README.md). Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The wet view has 159 square surface textures, including the two ten-layer Pier 07 arrays. Of these, 54 use 134 square layers for rectangular designs. The other 105 already have square dimensions. The 158 common bindings must agree between weather states. Only the damp tread mask is rain-specific.
 
 The review excludes character textures, post-processing targets, simulation lookups and lighting atlases. Use the [tracer and probe instructions](studio-stack.md) to rebuild the lighting independently.
 

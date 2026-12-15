@@ -33,8 +33,37 @@ for(let t=0;t<mesh.index.count;t+=3){
   n.fromBufferAttribute(normal,i);
   assert.ok(Math.abs(n.length()-1)<.00004,'Unnormalized vertex '+i);
 }
-// Every painted corner must be identical after the lighting seams split.
-// Check the actual runtime loader, including how it handles a corrupt sidecar.
+// Cast through the decoded bowl from its wheel axis. The handle is on
+// its own paint chart. At both ends the entire cross-section must finish
+// INSIDE the clay, well clear of the inside glaze and the outside air.
+{
+  const wheel=[],point=i=>new THREE.Vector3().fromBufferAttribute(position,i);
+  const order=mesh.index.array;
+  for(let i=0;i<order.length;i+=3){
+    if(uv.getX(order[i])>.80)continue;
+    const face=[point(order[i]),point(order[i+1]),point(order[i+2])];
+    if(face.some(p=>p.x>0))wheel.push(face);
+  }
+  const ray=new THREE.Ray(),hit=new THREE.Vector3();
+  ray.direction.set(1,0,0);
+  const ends=[0,0];
+  for(let i=0;i<position.count;i++){
+    if(uv.getX(i)<.80)continue;
+    const p=point(i),end=uv.getY(i);
+    ray.origin.set(0,p.y,p.z);
+    let inside=Infinity,outside=-Infinity;
+    for(const [a,b,c] of wheel)if(ray.intersectTriangle(a,b,c,false,hit)){
+      inside=Math.min(inside,hit.x);outside=Math.max(outside,hit.x);
+    }
+    assert(p.x-inside>.002,'handle shows through the glazed liner');
+    if(end===0||end===1){
+      assert(outside-p.x>.002,'handle ends outside the clay');
+      ends[end]++;
+    }
+  }
+  assert.deepEqual(ends,[13,13]);
+}
+// Check the real split-UV loader, including a corrupt sidecar.
 const atlas=read('src/assets/props/vellara/ewer.uv2');
 const apply=bytes=>splitLightUV(mesh,bytes.toString('base64'));
 assert.throws(()=>apply(atlas.subarray(0,7)),/dimensions/);
@@ -122,7 +151,8 @@ for(const rain of [0,1,0]){
   assert.equal(code.split('vec3 ewerFissure(').length,2,'duplicated glaze');
   assert.equal(code.includes('uniform float uWet;'),!!rain);
   assert(code.indexOf('fwidth(wheel)')<code.indexOf('if(closeUp>0.)'));
-  assert(code.includes('wheel=vMapUv*')&&code.includes('read_roughnessMap('));
+  assert(code.includes('wheel=vec2(vMapUv.x,height)*')&&code.includes('float height=vMapUv.y;')&&
+    code.includes('read_roughnessMap('));
   assert(code.includes('vAoMapUv'),'lost baked occlusion');
 }
 const rapier=JSON.parse(read('licenses/Rapier-PROVENANCE.json'));

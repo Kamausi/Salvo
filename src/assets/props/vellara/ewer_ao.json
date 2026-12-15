@@ -4,9 +4,9 @@
   "marginPx": 4,
   "uvOrigin": "bottom-left",
   "sha256": {
-    "ewer.bin": "1db8c25c3c20ac61550f258fe93b5b9c158673057cf33f300342d4601cf7d452",
-    "ewer.uv2": "c2cdade7753c4f26e627010806c68f8ee0e8db4128993ab6c7c99d9004ed875b",
-    "ewer_ao.webp": "2b7142dcc926c86b89ff1cf4c3fead9e80d5fca50e06e931b01622d16ac655d8"
+    "ewer.bin": "fcfa3d3c31982b34f4e84fd1c19911b9dc5296c990f93df045ee5bfe5207b55c",
+    "ewer.uv2": "f510e118fbfa24410ab17d229b79def10707f0ecf246dd3cc758b589f53bd6a3",
+    "ewer_ao.webp": "5924be25fc78697adf31be7fa63a735b4daf355715d315d762a354697e987748"
   },
   "recipes": {
     "occlusion.py": "4315fb4073a7ffd9b0247971c768e295124597927eb6d37a34a0e37ac74219cb",
@@ -21,19 +21,19 @@
     "degenerateUVFaces": 0,
     "degenerate3DFaces": 0,
     "invertedFaces": 0,
-    "surfaceAreaM2": 0.284969,
-    "uvArea": 0.383396,
-    "stretchMean": 1.130388,
-    "stretchP95": 1.326953,
-    "stretchMax": 2.261426,
+    "surfaceAreaM2": 0.284533,
+    "uvArea": 0.383395,
+    "stretchMean": 1.133976,
+    "stretchP95": 1.359135,
+    "stretchMax": 2.823487,
     "overlapPairs": 0,
     "overlappingFaces": 0,
-    "utilization": 0.383396,
-    "seamLengthM": 3.589153,
-    "smoothSeamLengthM": 2.742623,
+    "utilization": 0.383395,
+    "seamLengthM": 3.464549,
+    "smoothSeamLengthM": 2.618019,
     "creasedSeamLengthM": 0.84653,
     "creaseAngleDegrees": 45,
-    "boundaryLengthM": 0.170833,
+    "boundaryLengthM": 0.167748,
     "nonManifoldEdges": 0
   }
 }

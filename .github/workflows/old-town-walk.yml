@@ -59,7 +59,7 @@ jobs:
           echo "CHROMIUM=$CHROMIUM" >> "$GITHUB_ENV"
       - name: Compare the projected ring and pin to their analytic silhouettes
         run: python3 tools/test_shutter_shadow.py
-      - name: Walk all eleven stops in WebGL 2
+      - name: Walk all twelve stops in WebGL 2
         env:
           WIDTH: ${{ inputs.width || '1920' }}
         run: |

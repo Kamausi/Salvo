@@ -648,6 +648,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-bookseller.js@@
 @@SALVO_INCLUDE:environment/vellara-windfall.js@@
 @@SALVO_INCLUDE:environment/vellara-returns.js@@
+@@SALVO_INCLUDE:environment/vellara-washstand.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
 @@SALVO_INCLUDE:environment/vellara-baggage.js@@

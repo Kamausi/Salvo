@@ -214,7 +214,7 @@ def matched_surfaces(clear, rain, entry):
                         or not (p['rows']-1)*p['tile'] < p['h'] <= p['rows']*p['tile']):
                     raise ValueError(f"Truncated texture {t['id']}")
             textures[t['id']] = (size, t['depth'], t['colorSpace'], t['channel'], t['sha256'])
-        expected = 155 + int(wet)
+        expected = 158 + int(wet)
         if len(textures) != expected:
             raise ValueError(f'Expected {expected} Old Town surface bindings, found {len(textures)}')
         # Keep material/slot identity. Equal hash totals can hide swapped sheets.
@@ -225,7 +225,7 @@ def matched_surfaces(clear, rain, entry):
     tread = [row for row in wet if row[:2] == ('entryTiles', 'uDampPrint')]
     if len(tread) != 1 or dry != [row for row in wet if row not in tread]:
         raise ValueError('Weather changed the Old Town surface pixels or material bindings')
-    print('155 shared surfaces verified across dry and rain, plus the wet tread mask')
+    print('158 shared surfaces verified across dry and rain, plus the wet tread mask')
 
 
 if __name__ == '__main__':

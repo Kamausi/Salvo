@@ -4,7 +4,7 @@
 
 **For a match**, open the top-level [index.html](../index.html) and choose **Multiplayer → Standard → Custom match → Vellara → Deploy locally**. Select rain in the weather options to see the wet streets. Use a new local match for [structural damage](environment-checks.md#structural-damage-in-old-town-and-ferro-yard).
 
-**For a close look**, use the separate body-camera walk below. It uses the same Classic district in clear weather. The ten number keys and **B** jump to locations in that walk.
+**For a close look**, use the separate body-camera walk below. It uses the same Classic district in clear weather. Use the ten number keys, **B** or **F** to jump between locations.
 
 ## Walk Old Town with a body camera
 
@@ -30,7 +30,7 @@ Walk from any starting point or switch locations from the pause menu. Upper-floo
 | --- | --- |
 | Bell tower | **1** Stairs · **2** Bell board · **3** Tide chart · **6** Clock |
 | Fountain Square | **4** Fountain · **9** Opposite arcade · **0** Stone tree bed |
-| Homes and shops | **5** Bedroom · **7** Tailor · **8** Fruit counter · **B** Bookshop |
+| Homes and shops | **5** Bedroom · **7** Tailor · **8** Fruit counter · **B** Bookshop · **F** La Fonte |
 
 Watch the [ripples in the basin](studio-stack.md#old-town-water-and-painted-glaze) from the fountain rim. In a rainy Classic match, watch how the ripples spread across the tiles. On Well Street, walk up to the painted pitcher to see fine cracks in the glaze.
 
@@ -70,9 +70,11 @@ Press **B** in the walk. Find the four illustrated covers beneath the finials on
 
 In **East Bakers’ Row**, look for two scored loaves cooling above the flour sacks. Across the market, garlic and herbs hang from the rafters. Climb upstairs to see the brass keyhole plates on the open walnut cabinets.
 
+**F** takes you to [La Fonte](old-town-la-fonte.md). Compare the three patterns beneath the window. Walk to the other side of the shelf and watch the reflection move around the turned lip.
+
 [Inspect the folded doors and sunlit threshold](old-town-joinery.md) from the square, the side street and the counter. The three panel widths follow the original openings.
 
-[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 155 shared surface textures between clear skies and rain, plus the wet footprint mask.
+[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 158 shared surface textures between clear skies and rain, plus the wet footprint mask.
 
 | Well Street scales | Upstairs key cabinet |
 | --- | --- |

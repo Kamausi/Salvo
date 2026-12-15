@@ -76,18 +76,46 @@
           mat.envMap!==jug.material.envMap||!mat.map.flipY)
         throw Error("Missing brass balance material, probe or owner");
     }
-    const {position:p,bid}=jug.geometry.attributes,visits=new Map();
+    const visits=new Map(),shelves=new Map();
     for(const id of [12,13]){
       const room=floorplan.rooms.get(id);
       const q=room.parts.find(p=>p.role==="cabinet"&&p.y0===room.box.y0);
       visits.set(q.i+1,{q,y0:Infinity,top:-Infinity,n:0});
+      for(const bay of room.windows){
+        if(bay.bottom>room.box.y0+1.2)continue;
+        const q=room.parts.find(p=>p.role==="wall"&&p.face===bay.face&&Math.abs(p.h-bay.bottom)<.001
+          &&p.x0<=bay.x0&&p.x1>=bay.x1&&p.z0<=bay.z0&&p.z1>=bay.z1);
+        const f=vellaraRoomLayout(room)[0].sides.find(v=>v.f.id===bay.face).f;
+        shelves.set(q.i+1,{f,bay,counts:[0,0,0],feet:[Infinity,Infinity,Infinity]});
+      }
     }
-    for(let i=0;i<p.count;i++){
-      const group=visits.get(bid.getX(i)),x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-      if(!group)throw Error("Pitcher assigned to the wrong surface");
-      const {q}=group;
-      if(x<q.x0||x>q.x1||z<q.z0||z>q.z1)throw Error("Pitcher overhang");
-      group.y0=Math.min(group.y0,y);group.top=Math.max(group.top,y);group.n++;
+    const extra=worldGroup.children.find(m=>m.material===MAT.vellaraFonte);
+    if(shelves.size&&(!extra?.geometry.attributes.uv2||extra.material.envMap!==jug.material.envMap||
+      extra.material.aoMap!==jug.material.aoMap||MAT.vellaraDrinkingCup?.envMap!==jug.material.envMap))
+      throw Error("Missing ceramic display or mismatched reflection probe");
+    for(const batch of shelves.size?[jug,extra]:[jug]){
+      const {position:p,bid}=batch.geometry.attributes;
+      for(let i=0;i<p.count;i++){
+        const owner=bid.getX(i),group=visits.get(owner),x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+        if(group&&batch===jug){
+          const {q}=group;
+          if(x<q.x0||x>q.x1||z<q.z0||z>q.z1)throw Error("Pitcher overhang");
+          group.y0=Math.min(group.y0,y);group.top=Math.max(group.top,y);group.n++;
+        }else{
+          const shelf=shelves.get(owner);
+          if(!shelf)throw Error("Pitcher assigned to the wrong surface");
+          const {f,bay,counts,feet}=shelf;
+          const dx=x-f.cx,dz=z-f.cz,depth=dx*f.nx+dz*f.nz;
+          const u=dx*f.tx+dz*f.tz+bay.u,slot=1+Math.round(u/.39);
+          if(Math.abs(u)>.60||depth<.035||depth>.23||y>bay.bottom-.074||(slot===1)!==(batch===jug))
+            throw Error("Pitcher touches wall, sill or wrong slot");
+          counts[slot]++;feet[slot]=Math.min(feet[slot],y);
+        }
+      }
+    }
+    for(const {counts,feet,bay} of shelves.values()){
+      if(!counts[0]||counts.some(n=>n!==counts[0])||feet.some(y=>Math.abs(y-bay.bottom+.365)>.0001))
+        throw Error("Missing or floating pitcher");
     }
     for(const {n,y0,top,q} of visits.values()){
       if(!n||Math.abs(y0-q.h-.018)>.0001||Math.abs(top-y0-.278)>.0001)

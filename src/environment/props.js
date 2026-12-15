@@ -182,6 +182,10 @@ function vellaraMaiolica(g,w,h){
   }
   g.restore();
   g.fillStyle=cobalt;g.fillRect(w*.806,0,w*.194,h);
+  // Keep a blue rolled rim. The original hollow chart overlaps painted
+  // shoulder bands, so reserve the last strip for its quiet glazed liner.
+  g.fillRect(0,249*scale,wrap,7*scale);
+  vellaraLiner(g,w,h);
   const im=g.getImageData(0,0,w,h);
   for(let y=0;y<h;y++){
     const band=2*Math.sin(y*.82/scale)+r()*2;
@@ -191,6 +195,46 @@ function vellaraMaiolica(g,w,h){
     }
   }
   g.putImageData(im,0,0);
+}
+
+function vellaraLiner(g,w,h){
+  const slip=g.createLinearGradient(0,0,0,h);
+  slip.addColorStop(0,"#af9176");slip.addColorStop(.58,"#e5ceab");slip.addColorStop(1,"#fff3da");
+  g.fillStyle=slip;g.fillRect(.889*w,0,.111*w,h);
+}
+
+// The inside and outside of the pottery share a rim on the Blender wheel.
+// Cut only the paint UVs there. Interpolating across the atlas to reach
+// the slip would put a fan of coloured streaks inside each spout.
+function vellaraSlipChart(g){
+  const {uv,position:p}=g.attributes,index=g.index.array;
+  // Match the hollow profile in tools/studio/ewer.py. The pulled spout
+  // rises as much as 8 mm above the nominal rim height.
+  const inner=new Uint8Array(p.count),seam=new Map();
+  for(let i=0;i<p.count;i++){
+    const x=uv.getX(i),v=uv.getY(i),h=p.getY(i)/.27;
+    if(x>.8)uv.setX(i,.825+.21*(x-.82));
+    else if(h+v<.956&&Math.abs(v+.19*h-.20)<.007)inner[i]=1;
+  }
+  for(let i=0;i<index.length;i+=3){
+    if(!inner[index[i]]&&!inner[index[i+1]]&&!inner[index[i+2]])continue;
+    for(let j=i;j<i+3;j++){
+      const edge=index[j];
+      if(inner[edge])continue;
+      if(!seam.has(edge))seam.set(edge,p.count+seam.size);
+      index[j]=seam.get(edge);
+    }
+  }
+  for(const [key,a] of Object.entries(g.attributes)){
+    const expanded=new THREE.BufferAttribute(new Float32Array((p.count+seam.size)*a.itemSize),a.itemSize);
+    expanded.array.set(a.array);
+    for(const [from,to] of seam)expanded.copyAt(to,a,from);
+    g.setAttribute(key,expanded);
+  }
+  const paint=g.attributes.uv;
+  for(let i=0;i<paint.count;i++)if(i>=p.count||inner[i])
+    paint.setXY(i,.907+.085*paint.getX(i),.941-.90*g.attributes.position.getY(i)/.27);
+  return g;
 }
 
 // Expand only the Foil chart seams. A face must still reference exactly
@@ -227,9 +271,9 @@ function splitLightUV(source,encoded){
 // Well Street only. Technique references (MIT), original implementation:
 // github.com/gokayfem/glsl-studies/blob/fbd8580/ceramics/lib/01_crazed_celadon_crackle_glaze.glsl
 // github.com/gokayfem/shader-skills/tree/6b5b79a/skills/shader-art-coding/glsl (noise, pattern)
-function vellaraEwerGlaze(m){
+function vellaraEwerGlaze(m,paired=false){
   const previous=m.onBeforeCompile,key=m.customProgramCacheKey;
-  m.customProgramCacheKey=()=>key.call(m)+"|maiolica";
+  m.customProgramCacheKey=()=>key.call(m)+(paired?"|maiolica-pair":"|maiolica");
   m.onBeforeCompile=function(sh,renderer){
     previous.call(this,sh,renderer);
     sh.fragmentShader=`
@@ -254,11 +298,14 @@ function vellaraEwerGlaze(m){
       }
     `+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       {
-        vec2 wheel=vMapUv*vec2(32./.79,17.);
+        // The two companion patterns occupy separate half-pages. Untile
+        // only for the glaze, so all three pitchers crack at the same scale.
+        float height=${paired?"(fract(vMapUv.y*2.)-.015625)/.96875":"vMapUv.y"};
+        vec2 wheel=vec2(vMapUv.x,height)*vec2(32./.79,17.);
         vec2 px=fwidth(wheel);
         // Leave the separate handle chart and the bare foot untouched.
-        float glaze=(1.-step(.805,vMapUv.x))*(1.-smoothstep(.908,.964,vMapUv.y));
-        float closeUp=glaze*smoothstep(.195,.265,vMapUv.y)*
+        float glaze=(1.-step(.805,vMapUv.x))*(1.-smoothstep(.908,.964,height));
+        float closeUp=glaze*smoothstep(.195,.265,height)*
           (1.-smoothstep(.13,.46,max(px.x,px.y)));
         // Smooth glass carries one continuous reflection across light
         // clay and dark cobalt pigment. Keep some wheel relief beneath it.
@@ -280,30 +327,41 @@ function vellaraEwerGlaze(m){
   };
 }
 
-function vellaraEwer(f,u,y,out){
-  const key="vellaraEwer";
+function vellaraEwer(f,u,y,out,{ry=-.29,size=1,pattern=0}={}){
+  const key=pattern?"vellaraFonte":"vellaraEwer";
   if(!MAT[key]){
-    const map=canvasTex(1024,512,vellaraMaiolica);
+    const map=pattern?canvasTex(1024,1024,vellaraFontePaint):canvasTex(1024,512,vellaraMaiolica);
     const relief=reliefMaps(map,.055,.25,.68);
     map.wrapT=relief.n.wrapT=relief.r.wrapT=THREE.ClampToEdgeWrapping;
     for(const t of [map,relief.n,relief.r])SHARED_TEX.add(t);
-    const aoMap=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/ewer_ao.webp@@",true);
+    const aoMap=(MAT.vellaraEwer||MAT.vellaraFonte)?.aoMap??
+      loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/ewer_ao.webp@@",true);
     // Only the separate light bake uses the split UV atlas. Packed
     // occlusion, roughness and metalness elsewhere share channel zero.
     aoMap.channel=2;
     aoMap.wrapS=aoMap.wrapT=THREE.ClampToEdgeWrapping;
     MAT[key]=std({map,normalMap:relief.n,roughnessMap:relief.r,roughness:.82,aoMap,aoMapIntensity:.72});
     shopFinish(MAT[key],.46);
-    vellaraEwerGlaze(MAT[key]);
+    vellaraEwerGlaze(MAT[key],!!pattern);
     SHARED_MATS.add(MAT[key]);
   }
   if(!BK[key])BK[key]=new Batch();
-  if(!propSources.has(key)){
+  if(!propSources.has("vellaraEwer")){
     const g=readPropGeometry("@@SALVO_ASSET:assets/props/vellara/ewer.bin@@");
-    propSources.set(key,splitLightUV(g,"@@SALVO_ASSET:assets/props/vellara/ewer.uv2@@"));
+    const painted=splitLightUV(g,"@@SALVO_ASSET:assets/props/vellara/ewer.uv2@@");
+    propSources.set("vellaraEwer",vellaraSlipChart(painted));
     g.dispose();
   }
-  fput(key,propSources.get(key),f,u,y,out,"#ffffff",{ry:-.29});
+  const source=propSources.get("vellaraEwer");
+  // Share the split occlusion chart and positions. Inset the paint eight
+  // texels from both edges of its tile to leave room for filtering.
+  const first=BK[key].count;
+  fput(key,source,f,u,y,out,"#ffffff",{ry,sx:size,sy:size,sz:size});
+  if(pattern){
+    const {uv}=BK[key].data;
+    for(let i=first;i<BK[key].count;i++)
+      uv[2*i+1]=(pattern-1)*.5+(8+496*uv[2*i+1])/1024;
+  }
 }
 
 // The six streams share the felt pad's origin. Their hinge pose is baked

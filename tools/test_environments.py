@@ -111,6 +111,23 @@ JOINERY = [
     ('square', [-1.25, -7.51, -.16, 2.18, 0], 58),
 ]
 
+# La Fonte from the back of the room, at hand distance, along the wall,
+# across Well Street and back to the counter. The second stop matches F.
+LA_FONTE = [
+    ('la-fonte', [21.96, 28.13, 17.97, .98, 23.22], 61),
+    ('east-approach', [20.01, 25.45, 22.11, .985, 22.43], 52),
+    ('east-near', [22.53, 23.42, 22.5, .644, 22.32], 50),
+    ('east-lip', [21.91, 23.27, 22.396, .79, 22.31], 34),
+    ('carafe', [22.335, 22.723, 22.47, .84, 22.31], 29),
+    ('profile', [21.02, 22.97, 22.38, .64, 22.31], 41),
+    ('return', [19.43, 22.67, 22.47, .93, 22.41], 45),
+    ('reflection', [-21.85, -26.61, -22.15, .94, -22.35], 47),
+    ('west-service', [-22.47, -23.91, -22.53, .644, -22.32], 45),
+    ('west-rim', [-22.59, -22.99, -22.29, .737, -22.32], 38),
+    ('behind', [-20.13, -24.58, -22.28, .964, -22.31], 50),
+    ('south-counter', [21.04, 23.41, 22.81, 1.07, 26.06], 55),
+]
+
 # One uninterrupted collapse per district. Reuse the same marks at every
 # phase, with simulation-derived eye heights. Each tuple ends in vertical FOV.
 COLLAPSE_VIEWS = {
@@ -469,6 +486,7 @@ def main():
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
     parser.add_argument('--joinery', action='store_true', help='Check Old Town shop fronts and the light at the threshold')
+    parser.add_argument('--la-fonte', action='store_true', help='Review both La Fonte ceramic displays from twelve floor marks')
     parser.add_argument('--bookseller', action='store_true', help='Visit the Little Square bookshop at twelve fixed camera marks')
     parser.add_argument('--inscriptions', action='store_true', help='Walk the Old Town graffiti and loan bills')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
@@ -494,10 +512,10 @@ def main():
     upstairs = args.landing or args.room
     if args.surface_audit and (args.shop_probe or args.export_light):
         parser.error('--surface-audit requires a camera capture, which exports skip')
-    routes = [args.bookseller, args.joinery, args.inscriptions]
+    routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte]
     if any(routes) and (sum(routes)>1 or args.maps!=['vellara'] or args.view or upstairs or args.targets
                         or args.coverage or args.export_light or args.collapse or args.shop_probe):
-        parser.error('Choose one of --bookseller, --joinery or --inscriptions with --map vellara and no other camera or export options')
+        parser.error('Choose one of --bookseller, --joinery, --la-fonte or --inscriptions with --map vellara and no other camera or export options')
     if args.portals and any(key not in ('vellara', 'ferro') for key in args.maps):
         parser.error('--portals requires --map vellara, ferro or both. Use tools/test_layouts.cjs for the other districts.')
     if upstairs and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
@@ -616,6 +634,8 @@ def main():
                         plan = BOOKSELLER
                     if args.joinery:
                         plan = JOINERY
+                    if args.la_fonte:
+                        plan = LA_FONTE
                     if args.coverage:
                         angle,x,z,tx,ty,tz=TARGETS[key]
                         yaw = math.atan2(tx-x,tz-z)

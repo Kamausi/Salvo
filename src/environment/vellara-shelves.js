@@ -7,12 +7,41 @@ const vellaraShopShelves=(()=>{
   const dough=[];
   let fastener,spine,parcel,tie,seal;
 
+  // The same fruit roll used by the open stalls can put a leaf through a
+  // slat. Curl just the flexible tips over the wood, in the shelf's frame.
+  // The last 6 mm bend smoothly toward the stop. Transform the normal by
+  // the inverse slope so the folded edge catches the light.
+  const back=.014,front=.218,stepDepth=.072,stepHalf=.031;
+  function tuckLeaves(batch,first,f,y,rear,centre,half){
+    const {position:p,normal:n}=batch.data;
+    const axis=f.nx?0:2,sign=f.nx||f.nz,wall=f.nx?f.cx:f.cz;
+    const low=wall+sign*(rear?back+.007:stepDepth+stepHalf);
+    const high=wall+sign*(front-.007);
+    function fold(i,dir,edge){
+      const gap=dir*(p[i]-edge);
+      if(gap>=.006)return;
+      const t=.006/(.012-gap);
+      p[i]=edge+dir*.006*t;
+      n[i]/=t*t;
+    }
+    for(let j=first*3;j<batch.count*3;j+=3){
+      fold(j+1,1,y);
+      fold(j+axis,sign,low);
+      fold(j+axis,-sign,high);
+      fold(j+2-axis,1,centre-half);
+      fold(j+2-axis,-1,centre+half);
+      const d=Math.hypot(n[j],n[j+1],n[j+2]);
+      for(let k=j;k<j+3;k++)n[k]/=d;
+    }
+  }
+
   // Stalls flush and cull their own market batches independently. Share
   // the maps but keep the wall-mounted fruit in the normal collapse pass.
-  function produce(f,u,y,rear,seed,kind){
+  function produce(f,u,y,rear,seed,kind,centre,half){
     for(const key of shelfKeys)BK[key]??=new Batch();
-    const [x,z]=fpoint(f,u,rear?.078:.15);
+    const [x,z]=fpoint(f,u,rear?stepDepth:.156),first=BK.shelfLeaf.count;
     MarketProduce.fruit(x,y,z,.036,seed,kind,[],{},true,shelfKeys);
+    if(BK.shelfLeaf.count>first)tuckLeaves(BK.shelfLeaf,first,f,y,rear,centre,half);
     if(MAT.shelfSkin)return;
     for(const k of shelfKeys){
       const {map,normalMap,roughnessMap,roughness,side}=MAT[k.replace("shelf","market")];
@@ -70,13 +99,13 @@ const vellaraShopShelves=(()=>{
     function crate(x,y,width,tall=false){
       const half=width*.5-.012,h=tall?.172:.098;
       for(const s of [-1,1]){
-        box("valeTimber",x+s*half,y+h*.5,.117,.018,h,.164,"#d6b08a");
-        bolt(x+s*half,y+.041,.213);
-        if(tall)bolt(x+s*half,y+.134,.213);
+        box("valeTimber",x+s*half,y+h*.5,(front+back)/2,.018,h,front-back-.01,"#d6b08a");
+        bolt(x+s*half,y+.041,front+.008);
+        if(tall)bolt(x+s*half,y+.134,front+.008);
       }
-      board(x,y+.041,.205,width,.026,.014);
-      if(tall)board(x,y+.134,.205,width,.043,.014,"#daa168");
-      board(x,y+.078,.041,width,.029,.014,"#c79a6e");
+      board(x,y+.041,front,width,.026,.014);
+      if(tall)board(x,y+.134,front,width,.043,.014,"#daa168");
+      board(x,y+.078,back,width,.029,.014,"#c79a6e");
     }
     // Tied wax-paper packets with a pleated, flared neck. The pressed
     // seal is set into the crease at the front of the knot.
@@ -171,6 +200,11 @@ const vellaraShopShelves=(()=>{
       }
     }
     function books(x,y,width,stack){
+      // Keep the edition count and seed sequence. The extra shelf in a
+      // bookcase brings the diagonal stays down to the last books' height.
+      const n=Math.max(1,Math.floor((width-.021)/.058));
+      const scale=(w-.328)/(w-.147);
+      x*=scale;width*=scale;
       if(stack){
         const n=4+(rand()*3|0);
         for(let k=0;k<n;k++){
@@ -186,7 +220,7 @@ const vellaraShopShelves=(()=>{
       // Half-round buckram spines and gilt raised bands in front of a
       // recessed page block. Each volume has its own head and tail.
       spine??=new THREE.CylinderGeometry(1,1,1,8,1,false,-Math.PI/2,Math.PI);
-      const n=Math.max(1,Math.floor((width-.021)/.058)),step=(width-.021)/n;
+      const step=(width-.021)/n;
       for(let k=0;k<n;k++){
         const dx=x+(k+.5-n*.5)*step,h=.183+.101*rand(),z=.174-.019*rand();
         const c=bookCloth[rand()*bookCloth.length|0],r=Math.min(.034,step*.46);
@@ -265,11 +299,12 @@ const vellaraShopShelves=(()=>{
         else{
           const kind=["apple","lemon","citrus"][(row+j)%3];
           const n=Math.floor((width-.055)/.091),step=(width-.055)/n;
+          const [cx,cz]=fpoint(f,u+x,0);
           // The staggered row rests on a wooden riser behind the rail.
-          board(x,y+.031,.078,width-.045,.062,.056,"#bb8e69");
+          board(x,y+.031,stepDepth,width-.045,.062,2*stepHalf,"#bb8e69");
           for(const rear of [0,1])for(let k=0;k<n-rear;k++){
             const dx=(k+.5-(n-rear)*.5)*step;
-            produce(f,u+x+dx,y+rear*.062,rear,rand()*4294967296>>>0,kind);
+            produce(f,u+x+dx,y+rear*.062,rear,rand()*4294967296>>>0,kind,f.nx?cz:cx,width*.5-.021);
           }
         }
       }

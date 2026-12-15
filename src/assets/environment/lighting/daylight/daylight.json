@@ -1,5 +1,5 @@
 {
-  "scene": "2a80995e5e5ea479919c67fbab876ac149f158d329ce60a6419e4c5dbf0c7244",
+  "scene": "fe2d52102d55dde5de8d5c3f2f5e5bc2c7fc4fb81cf9aad716e5628bcf906695",
   "environment": [
     [
       32.0,
@@ -37,21 +37,21 @@
       0.55997
     ]
   ],
-  "ownership": "b8bde2d9a2b34d30d75d41d9b3ebde3b952d62de8e1468632f2b5321b83c2b11",
+  "ownership": "e82e0d759b8cfcf9ef85da92064f2083cb39cf3e2079a58a2a736b32eedaf5d9",
   "roof": {
-    "triangles": 305599,
+    "triangles": 305335,
     "samples": 768,
     "bounces": 5,
     "paths": 16515072,
-    "scene": "afe397df8d3e958d99b0b8af9620d6e174853ad6a9513bc0c4e08bf7834665b1",
-    "sha256": "d61f8bf610f8eeb1f967235f682fb51a5713344d6f52d3bb95f3d47cf66164c3"
+    "scene": "0eae1b3baaa8b9f16edd720ce84fce2bd8f9687f9717d4207ffb719123e1d29c",
+    "sha256": "e3fb01937efa98a941684372cc57c18499dc76a351504236ea6bad2fde8218b4"
   },
   "open": {
-    "triangles": 167951,
+    "triangles": 167687,
     "samples": 768,
     "bounces": 5,
     "paths": 16515072,
-    "scene": "0a106f9568ae16bf1a673d1d7e06b9e53177f6aeeb16de4cd5824c81872e34a1",
-    "sha256": "4345cb8a6476ffff1c109be84916b2fc730aa220fea2ea7c5151358185e410ab"
+    "scene": "2f0ef3e3a15f6e211062c5f818fe9d13ee1772cc05db4c23067b083dc487c6c4",
+    "sha256": "463b68004ede993e3268459632e6de56a0670105b555e7ed8a456394ac2b6935"
   }
 }

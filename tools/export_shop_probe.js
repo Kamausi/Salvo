@@ -19,7 +19,7 @@
     eye.set(x,cabinet.h+.333,z);
   }
   const exclude=ledger?[MAT.vellaraLedgerBrass,MAT.vellaraLedgerShade,MAT.vellaraLedgerOpal,MAT.vellaraInk]
-    :[MAT.balance_weight,MAT.balance_pan,MAT.ewerBrass,MAT.vellaraEwer];
+    :[MAT.balance_weight,MAT.balance_pan,MAT.ewerBrass,MAT.vellaraEwer,MAT.vellaraFonte,MAT.vellaraDrinkingCup];
   const hidden=[];
   worldGroup.traverseVisible(m=>{
     if(m.isMesh&&exclude.includes(m.material))hidden.push(m);

@@ -60,6 +60,7 @@ jobs:
       - run: node tools/test_vellara_clock.cjs
       - run: node tools/test_vellara_alloy.cjs
       - run: node tools/test_vellara_counter.cjs
+      - run: node tools/test_vellara_washstand.cjs
       - run: node tools/test_vellara_surfaces.cjs
       - run: node tools/test_vellara_pages.cjs
       - run: node tools/test_vellara_water.cjs

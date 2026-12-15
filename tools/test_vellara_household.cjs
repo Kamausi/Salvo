@@ -29,8 +29,8 @@ const program=[
   `const MAPID=0,WEATHER=0,LAMPS=[],SUN=new THREE.Vector3(.46,.71,.54);
    const std=o=>new THREE.MeshStandardMaterial(o);
    function packingMaterials(){} function freightMaterial(){} function oasisWaterSkin(){} function vellaraCrust(){}
-   function vellaraBoards(){} function vellaraTileMaterial(){} function vellaraCabinet(){} function vellaraRoomFinish(){}
-   function vellaraFurnishings(){} function vellaraReturns(){}
+   function vellaraBoards(){} function vellaraTileMaterial(){} function vellaraCabinet(){} function vellaraRoomFinish(){return [];}
+   function vellaraFurnishings(){} function vellaraReturns(){} function vellaraWashstand(){}
    let entries,brick;
    const putProp=fput;
    fput=(material,g,...args)=>{
