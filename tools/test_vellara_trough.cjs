@@ -24,7 +24,7 @@ function build(east){
     mesh.updateMatrixWorld();
     hash.update(JSON.stringify([key,tint,mesh.matrixWorld.elements]));
     for(const attr of [g.index,g.attributes.position,g.attributes.normal,g.attributes.uv])hash.update(attr.array);
-    for(const gain of [g.userData.roomRadiance,g.userData.hearthLight])if(gain)hash.update(gain);
+    for(const gain of [g.userData.roomRadiance,g.userData.hearthLight,g.attributes.uv2?.array])if(gain)hash.update(gain);
     meshes.push(mesh);
   },east);
   hash.update(JSON.stringify(feet));
@@ -98,6 +98,16 @@ function audit({feet,meshes},east){
   assert(!folds.isEmpty());
   assert.equal(bread.length,3);
   for(const m of bread){
+    const {position:p,uv2:score}=m.geometry.attributes;
+    assert.equal(score.count,p.count);
+    assert(score.array.every(x=>x>=0&&x<=1));
+    let cut=0,dust=0;
+    for(let i=0;i<p.count;i++){
+      if(score.getX(i)>.65)cut++;
+      if(score.getX(i)<.03&&score.getY(i)>.6)dust++;
+      if(p.getY(i)<.001)assert.equal(score.getX(i)+score.getY(i),0,'flour or cut on flattened base');
+    }
+    assert(cut>100&&dust>100,'lost crumb or flour on crown');
     assert(m.bounds.max.y>.575,'crown hidden by the lip');
     assert(m.bounds.max.z<.095&&!folds.intersectsBox(m.bounds),'towel intersects crown');
     for(const other of bread)if(m!==other)assert(!m.bounds.intersectsBox(other.bounds),'loaves overlap');

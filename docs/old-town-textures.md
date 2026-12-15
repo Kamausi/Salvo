@@ -14,11 +14,11 @@ Seven WebPs keep rectangular layouts. These are the three pan maps, the poster a
 
 ## Inputs
 
-Put these 42 inputs for the main rebuild in one local directory. Keep the private originals outside Git. The verifier never downloads assets. The oak and label artwork ships in the repository. The [two Kogus originals](#kogus-crockery) have their own input folder.
+Put these 41 inputs for the main rebuild in one local directory. Keep the private originals outside Git. The verifier never downloads assets. The oak and label artwork ships in the repository. The [two Kogus originals](#kogus-crockery) have their own input folder.
 
 | Count | Files | Source |
 | ---: | --- | --- |
-| 5 | `album.png`, `prints.png`, `spall.png`, `travel.png`, `weave.png` | Original project PNGs, held separately from the game. Prints, spall and luggage retain the 1254 × 1254 layout at WebP quality 91, 92 and 87. The original weave is a dye plan for the larger yarn print below. The album keeps its 1536 × 1024 dimensions. |
+| 4 | `album.png`, `prints.png`, `spall.png`, `travel.png` | Original project PNGs, held separately from the game. Prints, spall and luggage retain the 1254 × 1254 layout at WebP quality 91, 92 and 87. The album keeps its 1536 × 1024 dimensions. |
 | 4 | `ledger-left.png`, `ledger-right.png`, `covers.png`, `distemper.png` | Four original 1254 × 1254 paintings for the bookseller and interior walls. The verifier checks each file against its pinned SHA-256. |
 | 1 | `modelli.png` | Original 1536 × 1024 double fashion plate. [Pattern sheet recipe](../src/assets/props/vellara/modelli.json) |
 | 1 | `crust.png` | Original 1254 × 1254 crust master. [Input and output checksums](../src/assets/props/vellara/crust.json) |
@@ -83,7 +83,18 @@ The [crust baker](../tools/studio/crust.cjs) uses the [same seam solver](../tool
 node tools/studio/crust.cjs --check src/assets/props/vellara
 ```
 
-The [runner baker](../tools/studio/wool.cjs) resamples the two motifs with a Mitchell filter. It computes thread crossings and dye variation on the 2560 × 2560 output grid before encoding at WebP quality 90. A separate 512 × 512 pile map repeats every half metre along the fabric. The new colour includes actual additional yarn detail. The ornament still has the information content of the 1254 × 1254 original. The larger colour map costs approximately 25.3 MiB extra at RGBA8 with full mip levels.
+The [runner baker](../tools/studio/wool.cjs) draws two designs in code at 1280 × 2560 each. On the madder runner, three stepped medallions lead to small pendants at either end. The sage runner alternates pale and dark stars. The baker draws both guard stripes, changes the dye in horizontal bands and offsets the stitches with the pull of the thread. Worn patches reveal undyed fibres. The atlas keeps its 2560 × 2560 dimensions and uses WebP quality 80.
+
+The old 1254 × 1254 master left 27 of 42 runners below 512 ornament texels per metre. The new motifs and yarn share the full output grid. The [household test](../tools/test_vellara_household.cjs) checks the width and length of each flat cut independently. The lowest density on either axis is 572.7 texels per metre. The [browser review](../tools/pier_materials.py) checks the folded surface by triangle area and measures the independent 512 × 512 pile map on its own half-metre repeat.
+
+Reproduce the atlas from the checkout with Node and ImageMagick 7.
+
+```sh
+runners=$(mktemp -d)
+node tools/studio/wool.cjs "$runners"
+cmp "$runners/weave.webp" src/assets/props/vellara/weave.webp
+node tools/test_vellara_household.cjs
+```
 
 ### Workroom patterns
 
@@ -169,11 +180,11 @@ done
 
 ## Optional private backup
 
-Keep a separate copy of the twelve original project PNGs. This command packs only those masters, without the third-party inputs or executables. Keep the archive private and outside the checkout.
+Keep a separate copy of the eleven project PNGs required by the current rebuild. Keep the former `weave.png` separately for older builds. This command packs only those masters, without the third-party inputs or executables. Keep the archive private and outside the checkout.
 
 ```sh
 (cd ../old-town-originals && python3 -m zipfile -c ../old-town-private-masters.zip \
-  album.png prints.png spall.png travel.png weave.png \
+  album.png prints.png spall.png travel.png \
   ledger-left.png ledger-right.png covers.png distemper.png shutter.png crust.png modelli.png)
 ```
 
@@ -209,12 +220,12 @@ python3 tools/pier_materials.py --review "$work/rain" --dry "$work/clear"
 
 The browser harness requires [Playwright and Chromium](visual-targets/README.md). Install ImageMagick with WebP support for the checks against decoded artwork. On a short route, the browser may have skipped some off-screen materials. After the requested images are saved the test turns a separate camera from the last eye position. It records every extra turn and the names of the newly compiled materials under `surfaceCoverage`.
 
-Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The [comparison](../tools/pier_materials.py) verifies each saved frame against its own report. Both weather runs must use the same build, check 70 openings and bind identical shared textures to the same material slots. The 173 shared textures include the label atlas, the three oak maps, three runtime newspaper maps and six Kogus maps. Only the damp tread mask is rain-specific.
+Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The [comparison](../tools/pier_materials.py) verifies each saved frame against its own report. Both weather runs must use the same build, check 70 openings and bind identical shared textures to the same material slots. The 174 shared textures include the slates and tile borders on one 1536 × 1536 sheet, the label atlas, the three oak maps, three runtime newspaper maps and six Kogus maps. Only the damp tread mask is rain-specific.
 
 | Weather | Surface textures | Rectangular designs | Square layers for those designs | Already square, including two ten-layer Pier 07 arrays |
 | --- | ---: | ---: | ---: | ---: |
-| Clear | 173 | 53 | 130 | 120 |
-| Rain | 174 | 54 | 134 | 120 |
+| Clear | 174 | 53 | 130 | 121 |
+| Rain | 175 | 54 | 134 | 121 |
 
 The review excludes character textures, post-processing targets, simulation lookups and lighting atlases. Use the [tracer and probe instructions](studio-stack.md) to rebuild the lighting independently.
 

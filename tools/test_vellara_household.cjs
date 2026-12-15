@@ -31,7 +31,7 @@ const program=[
    function packingMaterials(){} function freightMaterial(){} function oasisWaterSkin(){} function vellaraCrust(){}
    function vellaraBoards(){} function vellaraTileMaterial(){} function vellaraCabinet(){} function vellaraRoomFinish(){return [];}
    function vellaraFurnishings(){} function vellaraReturns(){} function vellaraWashstand(){} function vellaraCrockery(){}
-   function vellaraDeliveries(){}
+   function vellaraDeliveries(){} function vellaraFornoWall(){}
    function vellaraMerchant(){}
    const vellaraReceivers={furnish(){}};
    let entries,brick;
@@ -83,6 +83,14 @@ for(const m of clay.models){
   assert.equal(createHash('sha256').update(bytes).digest('hex'),m.sha256);
 }
 
+// Both motifs are drawn at full atlas resolution by studio/wool.cjs.
+// Measure each direction independently on the flat cut, before curling.
+// An area average can conceal stretching along the length of a runner.
+const weave=file('assets/props/vellara/weave.webp');
+assert.equal(weave.toString('ascii',12,16),'VP8 ');
+const weaveWidth=weave.readUInt16LE(26)&16383,weaveHeight=weave.readUInt16LE(28)&16383;
+assert.deepEqual([weaveWidth,weaveHeight],[2560,2560]);
+let minRunnerDensity=Infinity;
 const eps=.00001;
 function inside(a,b){
   return a.x0>=b.x0-eps&&a.z0>=b.z0-eps&&a.x1<=b.x1+eps&&a.z1<=b.z1+eps;
@@ -251,6 +259,7 @@ function inspect(room,hash,totals){
     assert(ranges.some(([key])=>key===required),label+' missing '+required);
     for(const [key,start,end] of ranges){
       const {position,uv,bid,color,normal}=batches[key].data;
+      const span=new THREE.Box2(),point=new THREE.Vector2();
       for(const a of [position,normal,color,uv,bid]){
         const n=a===bid?1:a===uv?2:3,values=a.subarray(n*start,n*end);
         assert(values.every(Number.isFinite),label+' invalid '+key);
@@ -275,11 +284,18 @@ function inspect(room,hash,totals){
         if(key==='vellaraWeave'){
           const u=uv[2*i]-.5*item.tile,t=uv[2*i+1];
           assert(u>0&&u<.5&&t>0&&t<1,label+' crossed weave atlas edge');
+          span.expandByPoint(point.set(u,t));
           const knots=batches[key].data.uv2;
           assert(Math.abs(knots[2*i]-2*(u-.25)/.488*(item.w-.04))<eps&&
                  Math.abs(knots[2*i+1]-2*(t-.5)/.99*(item.l-.12))<eps,
                  label+' pile stretched with the ornament');
         }
+      }
+      if(key==='vellaraWeave'){
+        const {x,y}=span.getSize(point);
+        const density=Math.min(x*weaveWidth/(item.w-.04),y*weaveHeight/(item.l-.12));
+        assert(density>=512,label+' ornament below 512 texels/m');
+        minRunnerDensity=Math.min(minRunnerDensity,density);
       }
     }
     const {min,max}=bounds;
@@ -324,4 +340,5 @@ assert(carpet.every(n=>n.gain>0&&n.attack>0&&n.duration>n.attack&&n.f0>0&&n.f1>0
 assert.notDeepEqual(carpet,recipes.step('concrete',1,()=>.4));
 const first=run();
 assert.deepEqual(run(),first,'Warm material cache changed the seeded room dressing');
+console.log('Lowest runner density along either axis',minRunnerDensity.toFixed(1),'texels/m');
 console.log('Old Town floor dressing passed',rooms.size,'rooms',first.totals);

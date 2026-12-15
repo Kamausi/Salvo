@@ -127,9 +127,10 @@ function vellaraLinenShelf(put){
   turned(.31,.103,"#ffeac5",[[.009,.086],[.007,.09],[.013,.097],[.012,.102],[.005,.106],[.001,.106]]);
 }
 
-// Only the two blank returns. The regulator is over the void and the shelf
-// projects less than the boots. Attach to the native wall panel.
+// Each fitting belongs to its wall. The regulator is over the void and the shelf
+// projects less than the boots. Bakers’ Row has two mounts in each bedroom.
 function vellaraLandingFixtures(room,storey,items){
+  if(room.id===10||room.id===11)return vellaraBakersRooms(room,storey);
   const clock=room.id===4;
   if(!(clock||room.id===13)||!storey)return;
   const boots=items.find(p=>p.level===1&&p.type==="boots");

@@ -171,6 +171,25 @@ BAKERS_ROW = [
     ('plaster', [20.08, 8.85, 19.12, .962, 7.37], 50),
 ]
 
+
+def bakers_interiors():
+    """Matched stills on the shop floor and the two rooms directly above it."""
+    from upper_review import REVERSE_VIEWS
+    marks = {k: (k, pos, fov) for k, pos, fov in BAKERS_ROW + DELIVERIES}
+    plan = [
+        ('shop', [19.25, 8.31, 21.53, 1.34, 15.55], 59),
+        ('hearth', [21.34, 11.19, 20.73, 1.34, 15.76], 55),
+        ('list', [20.16, 13.61, 19.16, 1.63, 15.82], 42),
+        ('breadlist', [-20.92, -12.57, -21.61, 1.43, -15.78], 46),
+        marks['loaves'], marks['madia'],
+        ('wool', [20.83, 9.82, 20.94, .024, 11.61], 48),
+    ]
+    for m in REVERSE_VIEWS.values():
+        if m.building in (10, 11):
+            plan.append((f'room-{m.building}', [m.building, m.level, *m.waypoints, *m.target], 64))
+    return plan
+
+
 # One uninterrupted collapse per district. Reuse the same marks at every
 # phase, with simulation-derived eye heights. Each tuple ends in vertical FOV.
 COLLAPSE_VIEWS = {
@@ -543,6 +562,7 @@ def main():
     parser.add_argument('--joinery', action='store_true', help='Check Old Town shop fronts and the light at the threshold')
     parser.add_argument('--la-fonte', action='store_true', help='Review both La Fonte ceramic displays from twelve floor marks')
     parser.add_argument('--bakers-row', action='store_true', help='Review the bakery and both worktops from sixteen floor marks')
+    parser.add_argument('--bakers-interiors', action='store_true', help='Compare the two bakery interiors and upstairs rooms')
     parser.add_argument('--tanners-lane', action='store_true', help='Review the two tailors from sixteen standing positions')
     parser.add_argument('--shelves', action='store_true', help='Review the ceramic vessels from six floor marks')
     parser.add_argument('--alleys', action='store_true', help='Review all four outlets, citrus and two flowering beds in both directions')
@@ -579,7 +599,7 @@ def main():
         parser.error('--restore-check requires a High Old Town camera capture')
     routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte, args.bakers_row,
               args.tanners_lane, args.deliveries, args.shop_stock, args.shelves, args.alleys, args.trade_route,
-              args.highlights, args.pane_cycle]
+              args.highlights, args.pane_cycle, args.bakers_interiors]
     if any(routes) and (sum(routes)>1 or args.maps!=['vellara'] or args.view or upstairs or args.targets
                         or args.coverage or args.export_light or args.collapse or args.shop_probe):
         parser.error('Choose a single Old Town route with --map vellara and no other camera or export options')
@@ -754,7 +774,9 @@ def main():
                             look = [x,z,x+10*math.sin(heading),1.62,z+10*math.cos(heading)]
                             plan.append(('turn-'+str(step*72),look,62))
                         plan.extend((label,coords,67) for label,*coords in VIEWS[key])
-                    idle = page.evaluate(IDLE_MOVE) if upstairs else None
+                    if args.bakers_interiors:
+                        plan = bakers_interiors()
+                    idle = page.evaluate(IDLE_MOVE) if upstairs or args.bakers_interiors else None
                     for n,(building,level,tx,ty,tz) in enumerate(args.landing or [],1):
                         plan.append((f'landing-{building:g}-{level:g}-{n}',[building,level,tx,ty,tz],lens))
                     for n,coords in enumerate(args.room or [],1):

@@ -1,6 +1,6 @@
 # SALVO • Environment review
 
-For the current Old Town pass, start with [the shop and tree bed studies](../old-town-deliveries.md#visual-targets). Use [the matching camera routes](../old-town-deliveries.md#capture-the-same-walk-twice) to inspect 64 views at the player’s standing height, or select 15 highlights for a shorter 4K weather comparison. The three narrowest lenses are for inspecting bottle labels. For a moving view, follow [the five walk stops](../old-town-guide.md#morning-deliveries).
+For the [current Bakers’ Row stills](../bakers-row-interiors.md), compare the two shop walls and both upstairs rooms. For the earlier Old Town deliveries, start with [the shop and tree bed studies](../old-town-deliveries.md#visual-targets). Use [the matching camera routes](../old-town-deliveries.md#capture-the-same-walk-twice) to inspect 64 views at the player’s standing height, or select 15 highlights for a shorter 4K weather comparison. The three narrowest lenses are for inspecting bottle labels. For a moving view, follow [the five walk stops](../old-town-guide.md#morning-deliveries).
 
 The nine locations cover all eight Classic maps and Sublevel Five in Zombies. Use the [map review register](../map-reviews.md) for district coverage and sign-off. Open [the comparison viewer](index.html) from a local checkout, or run the capture protocol to embed all nine comparisons into a single HTML file. Use the arrow keys to step through locations. Click a capture for a full-width inspection. The left image in each pair is generated concept art. The right image is an earlier engine capture at player eye height with the HUD hidden. The Pier 07 still comes from the waterfront reference scene.
 
@@ -80,7 +80,7 @@ python3 tools/bake_environments.py --source "$work/geometry" --maps vellara
 python3 tools/test_environments.py --source --map vellara --tier 3 --coverage --breakables --width 1280 --height 720 --out "$work/eyes"
 ```
 
-The bench check matches each of the eight downward-facing light strips in the bake to its fixture on the corresponding wall. The [counter walk](../vertical-access.md#old-town-counter-checks) shows their direct light and the shelf contact shadows.
+The bench check matches all ten downward-facing light strips in the bake to their fixtures on the corresponding walls. The two tool racks on Bakers’ Row share a wall with their respective lights. The [counter walk](../vertical-access.md#old-town-counter-checks) shows their direct light and the shelf contact shadows.
 
 For an offline, keyboard-navigable comparison, run `python3 tools/angle_review.py "$work/eyes" angles.html`.
 
@@ -245,7 +245,7 @@ python3 tools/pier_materials.py --round-trip "$work/return"
 | Base colour density | All 850 measured room groups meet 512 texels/m. This includes all 42 runners. |
 | Local wall shadows | 196 contact charts at 52 samples/m on both visits. These are lighting data and excluded from surface totals. |
 
-The [wool baker](../../tools/studio/wool.cjs) prints the original 1254 × 1254 carpet designs with individual yarns on a 2560 × 2560 atlas. The coarsest dyed cloth measures 573.5 texels/m. The original motifs on 27 runners still fall below 512 texels/m, down to 281 on the largest. The 512 × 512 pile detail repeats every half metre and follows the folds.
+In this review, the 2560 × 2560 atlas combined a 1254 × 1254 ornament with finer yarn. The coarsest dyed cloth measured 573.5 texels/m, but 27 runners fell below 512 ornament texels/m, down to 281 on the largest. The [current wool baker](../old-town-textures.md#cooling-rack-and-runners) draws both the pattern and the yarn at full resolution. The independent 512 × 512 pile detail still repeats every half metre and follows the folds.
 
 The single fountain view left nine materials outside the draw list. After saving the image, the [coverage check](../../tools/cover_surfaces.js) turned a copy of the camera twice from the same eye to compile them. See `surfaceCoverage` in each map record. The [bakery review](../old-town-bakery.md) uses a separate sixteen-view route to check the light at arm’s length.
 

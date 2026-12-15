@@ -1,4 +1,4 @@
-// Check the upper clock and linen shelf before and after Classic batching.
+// Check the upper clock, shelf and Bakers’ Row fixtures before and after Classic batching.
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {createHash}=require('node:crypto');
@@ -10,13 +10,16 @@ const sim=new WebAssembly.Module(read('assets/sim.wasm'));
 const kit=new Function('THREE',[
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   ...['floorplan','owners','room-finish','vellara-keepsakes','vellara-household','vellara-damage',
-    'vellara-baggage','vellara-washshelf','vellara-regulator'].map(n=>String(read('environment/'+n+'.js'))),
+    'vellara-baggage','vellara-washshelf','vellara-regulator','vellara-bakers-rooms'].map(n=>String(read('environment/'+n+'.js'))),
   `const MAPID=0,LAMPS=[];
   function freightMaterial(){} function vellaraBottleMaterial(){}
+  function vellaraCounterMaterials(){} function vellaraWashMaterial(){return "vellaraMajolica"}
+  function vellaraTidePrint(){}
   function batches(room){
     const {items}=vellaraHousehold(room),s=vellaraRoomLayout(room)[1];
-    BK=Object.fromEntries(['metal','wood','plain','vellaraDuck','vellaraBottle','valeTimber','vellaraBoards']
-      .map(m=>[m,new Batch()]));
+    const names=['metal','wood','plain','vellaraDuck','vellaraBottle','valeTimber','vellaraBoards',
+      'vellaraMajolica','vellaraTidePaper'];
+    BK=Object.fromEntries(names.map(name=>[name,Object.assign(new Batch(),{name})]));
     ferroAssembly(room,()=>vellaraLandingFixtures(room,s,items));
     return Object.values(BK).filter(b=>b.count);
   }
@@ -70,6 +73,78 @@ for(const [room,make] of [[4,kit.clock],[13,kit.shelf]]){
   counts.set(room,first.count);
 }
 
+// The opposite houses have the same open stair and mirror each other.
+// Measure each fitting from its own native wall and the tread beneath it.
+function bakers(room,batches){
+  const west=room.id===10,sign=west?1:-1;
+  const faces=west?['-z','+x']:['+z','-x'];
+  const panels=faces.map(face=>room.parts.find(p=>p.role==='wall'&&p.face===face));
+  const boxes=faces.map(()=>new THREE.Box3()),point=new THREE.Vector3();
+  const steps=room.parts.filter(p=>p.role==='step');
+  const landing=room.routes[0].at(-1);
+  const materials=new Set();
+  const digest=createHash('sha256');
+  let total=0;
+  for(const {name,count,indices,used,data:{position:p,bid,normal,uv,color}} of batches){
+    total+=count;
+    materials.add(name);
+    digest.update(name);
+    digest.update(indices.subarray(0,used));
+    for(const a of [p,bid,normal,uv,color])digest.update(a);
+    // The plates lean against the wood and rest on the same ledge.
+    // Find separate dishes by their gaps along the shelf.
+    if(name==='vellaraMajolica'){
+      const verts=Array.from({length:count},(_,i)=>new THREE.Vector3().fromArray(p,i*3));
+      const dishes=[];
+      for(const v of verts.sort((a,b)=>a.z-b.z)){
+        if(!dishes.length||v.z-dishes.at(-1).max.z>.018)dishes.push(new THREE.Box3());
+        dishes.at(-1).expandByPoint(v);
+      }
+      assert.equal(dishes.length,6);
+      const ledge=room.levels[1]+1.947-.173;
+      for(const {min,max} of dishes){
+        assert(Math.abs(min.y-ledge)<.00001,'floating dish');
+        assert(Math.abs(panels[1].x0-max.x-.022)<.00001,'dish off backing');
+        assert(panels[1].x0-min.x<.1,'dish intersects brass rail');
+      }
+    }
+    for(let i=0;i<count;i++){
+      const edge=bid[i]===panels[1].i+1;
+      const panel=panels[Number(edge)];
+      assert.equal(bid[i],panel.i+1,'lost supporting wall');
+      assert(Math.abs(point.fromArray(normal,i*3).length()-1)<1e-5,'invalid face normal');
+      assert(point.fromArray(color,i*3).toArray().every(x=>Number.isFinite(x)&&x>0));
+      assert(Number.isFinite(uv[i*2]+uv[i*2+1]));
+      if(name==='vellaraTidePaper'){
+        const u=uv[2*i]*2048,v=uv[2*i+1]*1024;
+        assert(u>=5&&u<=763&&v>=5&&v<=1019,'chart samples a neighbouring sheet');
+      }
+      const x=p[i*3],z=p[i*3+2],y=p[i*3+1];
+      const d=edge?sign*((west?panel.x0:panel.x1)-x):sign*(z-(west?panel.z1:panel.z0));
+      const u=sign*(edge?z-(panel.z0+panel.z1)/2:x-(panel.x0+panel.x1)/2);
+      boxes[Number(edge)].expandByPoint(point.set(u,y-room.levels[1],d));
+      assert(y>room.levels[1]+.78&&y<room.ceiling-.2);
+      assert(Math.hypot(landing.x-x,landing.z-z)>.73,'crowded stair exit');
+      if(edge){
+        assert(z>panel.z0&&z<panel.z1);
+        for(const step of steps)if(z>step.z0-.15&&z<step.z1+.15)
+          assert(y-step.h>2.12,'headroom above stairs');
+      }else assert(x>panel.x0&&x<panel.x1);
+    }
+  }
+  const [lamp,stairs]=boxes;
+  assert(lamp.min.x>-2.5&&lamp.max.x<-.24,'dresser or light obstructed');
+  assert(stairs.min.x>-1.25&&stairs.max.x<1.6,'sign or plaster damage obscured');
+  for(const {min,max} of boxes){
+    assert(Math.abs(min.z)<.00001&&max.z<.21,'wall fixing detached or protruding');
+    assert(max.x-min.x>1.1&&max.y-min.y>.79,'missing display');
+  }
+  assert(materials.has(west?'vellaraMajolica':'vellaraTidePaper'));
+  assert(total>10000&&total<32000);
+  counts.set(room.id,total);
+  return digest.digest('hex');
+}
+
 for(const bedrooms of [undefined,1]){
   const X=new WebAssembly.Instance(sim).exports;
   X.sim_set_map(0);X.sim_set_mode(0);X.sim_init(1123,0,1,1,30);
@@ -80,6 +155,10 @@ for(const bedrooms of [undefined,1]){
     const batches=kit.batches(room);
     if(!batches.length)continue;
     seen.push(room.id);
+    if(room.id===10||room.id===11){
+      assert.equal(bakers(room,batches),bakers(room,kit.batches(room)),'non-repeatable fittings');
+      continue;
+    }
     const panel=room.parts.find(p=>p.role==='wall'&&p.face==='+z'&&p.h>room.levels[1]);
     const landing=room.routes[0].at(-1);
     assert.equal(batches.reduce((n,b)=>n+b.count,0),counts.get(room.id));
@@ -91,7 +170,7 @@ for(const bedrooms of [undefined,1]){
       assert(Math.hypot(landing.x-x,landing.z-z)>.65,'crowded stair exit');
     }
   }
-  assert.deepEqual(seen,bedrooms?[4,13]:[]);
+  assert.deepEqual(seen,bedrooms?[4,10,11,13]:[]);
   assert.equal(X.sim_checksum(),before);
 }
-console.log('Old Town stair clock and linen shelf,',...counts.values(),'vertices, backed by two native wall panels.');
+console.log('Old Town upper returns,', ...counts.values(), 'vertices across six native wall panels.');

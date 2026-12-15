@@ -84,7 +84,7 @@ def cook(work, originals, foil):
     run('magick', 'art/vellara/labels.png', '-strip', '-define', 'webp:method=6',
         '-quality', '90', props/'labels.webp')
     run('node', 'tools/studio/modelli.cjs', originals/'modelli.png', props)
-    run('node', 'tools/studio/wool.cjs', originals/'weave.png', props)
+    run('node', 'tools/studio/wool.cjs', props)
     run('node', 'tools/studio/damp.cjs', originals, props)
     run(sys.executable, 'tools/studio/keepsakes.py', '--posters', originals,
         '--album', originals/'album.png', '--cook', props)

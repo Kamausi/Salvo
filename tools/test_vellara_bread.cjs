@@ -58,7 +58,9 @@ function checkPacket(g){
 let cabinet,pieces,trays,slabs,radio,holes,rail,wall;
 const plate='vellaraForno';
 const ctx={
-  THREE,MAPID:0,LAMPS:[],MAT:{vellaraCrust:{}},BK:{vellaraCrust:{}},mixHex:c=>c,
+  THREE,MAPID:0,LAMPS:[],MAT:{},BK:{vellaraCrust:{}},mixHex:c=>c,
+  SHARED_MATS:new Set(),WEATHER:0,window:{},SalvoShelter:{uniforms:{}},
+  loadSurfaceTexture:()=>new THREE.Texture(),atmosphereSurface(sh){sh.atmosphere=true;},
   vellaraBench:{underShelf(){}},
   vellaraStock(){},vellaraBobbin(){},vellaraCounter(){slabs++;},
   vellaraBalance(){assert.fail('a produce scale still occupies the dough board');},
@@ -80,6 +82,13 @@ const ctx={
     ctx.MAT[key]={};
   },
   mesh(id,m,g,f,x,y,z,c,o={}){
+    if(m==='vellaraCrust'){
+      const {position:p,uv2:score}=g.attributes;
+      assert.equal(score.count,p.count);
+      assert(score.array.every(v=>v>=0&&v<=1),'invalid crust masks');
+      assert(score.array.some((v,j)=>j%2===0&&v>.8),'lost cut in bread');
+      assert(g.userData.hearthLight.every(v=>v>0&&v<2),'overbright loaf');
+    }
     if(ctx.inRail){
       assert(['vellaraClockwork','valeTimber'].includes(m));
       assert.equal(id,wall.i+1,'loose peg or mould');
@@ -147,6 +156,7 @@ const ctx={
 };
 const {rooms,inspect,point}=vm.runInNewContext([
   line('function rng32('),line('const fpoint ='),line('function face(id,'),line('const hash3 ='),
+  game.slice(game.indexOf('const WET ='),game.indexOf('const MAT = {')),
   game.slice(game.indexOf('function facesOf('),game.indexOf('function fbox(')),
   ...['floorplan','owners','vellara-patterns','room-finish','vellara-bakeware','vellara-furnishings'].map(env),
   `let CUR_BID=0;
@@ -204,4 +214,16 @@ function visit(id){
 const ids=[10,11,20,21],first=ids.map(visit);
 assert.deepEqual(ids.map(visit),first,'cached placements changed');
 assert.equal(sim.sim_checksum(),sum);
+const crust=ctx.MAT.vellaraCrust;
+assert(ctx.SHARED_MATS.has(crust)&&crust.isMeshStandardMaterial);
+const dry=crust.customProgramCacheKey();
+for(ctx.WEATHER of [0,1,0]){
+  const sh={...THREE.ShaderLib.standard,uniforms:{}};
+  crust.onBeforeCompile(sh);
+  const frag=sh.fragmentShader,rough=frag.indexOf('roughnessFactor=mix(');
+  assert(sh.atmosphere&&sh.vertexShader.includes('vScore=uv2;')&&frag.includes('vScore.x'));
+  assert(rough>0&&frag.includes('material.specularColor*='));
+  assert.equal(crust.customProgramCacheKey()===dry,!ctx.WEATHER);
+  if(ctx.WEATHER)assert(frag.indexOf('float shelterHeight')>rough,'lost rain or roof shelter');
+}
 console.log('Four Bakers’ Row cabinets, eight lined trays, radio, slab contacts, folded flour packets, four hanging pans and fracture owners verified');

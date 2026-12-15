@@ -178,8 +178,24 @@ const vellaraBench=(()=>{
     }
   }
 
-  // Compute this once per map build, after any index expansion. Only
-  // retain vertices illuminated across a structural boundary. Resetting a
+  // Inside a tool cabinet the ledge, diffuser and receiving boards all
+  // belong to the same wall. The two side stiles cut off the strip.
+  function toolLight(f,u,y,bottom,wall){
+    if(!CUR_BID||Batch.omit)return;
+    const half=.417,out=.121;
+    mounts.push({f,u,y,out,half,support:wall.i,counter:wall.i,base:bottom,stile:.567});
+    fbox("metal",f,u,y+.026,out,.925,.028,.082,"#443025");
+    fbox("metal",f,u,y+.009,out+.036,.908,.012,.008,"#c8a564");
+    const tube=new THREE.CylinderGeometry(.017,.017,2*half,16);
+    fput("lamp",tube,f,u,y,out,"#ffe6b1",{rz:Math.PI/2});
+    for(const d of [-1,1]){
+      fbox("metal",f,u+d*(half+.02),y+.002,out,.04,.045,.061,"#624532");
+      fput("metal",new THREE.CylinderGeometry(.023,.023,.008,14),
+        f,u+d*(half+.004),y,out,"#d7a362",{rz:Math.PI/2});
+    }
+  }
+
+  // Compute this once per map build, after any index expansion. Resetting a
   // replay must restore the exact Float32 values, without repeated scaling.
   function finish(group){
     const runs=[],byId=[];
@@ -195,7 +211,9 @@ const vellaraBench=(()=>{
         if(y<l.base-.013||y>=l.y)continue;
         const f=l.f,dx=position.getX(i)-f.cx,dz=position.getZ(i)-f.cz;
         const nx=normal.getX(i),nz=normal.getZ(i);
-        const power=irradiance(l,dx*f.tx+dz*f.tz,y,dx*f.nx+dz*f.nz,
+        const u=dx*f.tx+dz*f.tz;
+        if(l.stile&&Math.abs(u-l.u)>l.stile)continue;
+        const power=irradiance(l,u,y,dx*f.nx+dz*f.nz,
           nx*f.tx+nz*f.tz,normal.getY(i),nx*f.nx+nz*f.nz);
         if(power<.01)continue;
         let r=records.get(l);
@@ -228,5 +246,5 @@ const vellaraBench=(()=>{
     update?.();
     return update;
   }
-  return {begin,door,underShelf,finish,lighting,emitters:group=>active.get(group)?.mounts||[]};
+  return {begin,door,underShelf,toolLight,finish,lighting,emitters:group=>active.get(group)?.mounts||[]};
 })();

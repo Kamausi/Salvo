@@ -175,14 +175,16 @@ console.log('Jar and bottle shade follows occupied slots on both faces. Cabinet 
 if(process.argv[2]){
   const rows=fs.readFileSync(process.argv[2],'utf8').split('\n')
     .filter(s=>s.endsWith(' 8.8 5.24 2.24 0')).map(s=>s.split(' ').map(Number));
-  assert.equal(rows.length,16);
+  const emitters=[...kit.bench.emitters(indexed),...require('./test_vellara_forno.cjs')];
+  assert.equal(emitters.length,10);
+  assert.equal(rows.length,2*emitters.length);
   const owners=new Map();
   for(const row of rows){
     const corners=[0,5,10].map(i=>new THREE.Vector3().fromArray(row,i));
     const [a,b,c]=corners;
     const n=b.clone().sub(a).cross(c.clone().sub(a));
     assert(n.y<0&&n.x===0&&n.z===0);
-    const l=kit.bench.emitters(indexed).find(({f,u,y,out,half})=>corners.every(p=>{
+    const l=emitters.find(({f,u,y,out,half})=>corners.every(p=>{
       const x=p.x-f.cx,z=p.z-f.cz;
       return Math.abs(Math.abs(x*f.tx+z*f.tz-u)-half)<.00001
         &&Math.abs(Math.abs(x*f.nx+z*f.nz-out)-.017)<.00001&&Math.abs(p.y-y+.017)<.00001;
@@ -192,7 +194,7 @@ if(process.argv[2]){
     points.push(...corners.map(p=>p.toArray().join(',')));
     owners.set(l,points);
   }
-  assert.equal(owners.size,8);
+  assert.equal(owners.size,emitters.length);
   for(const points of owners.values())assert(points.length===6&&new Set(points).size===4);
-  console.log('All eight baked emitters match the runtime positions and face down.');
+  console.log('All ten baked emitters match the runtime positions and face down.');
 }

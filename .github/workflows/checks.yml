@@ -141,6 +141,7 @@ jobs:
       - run: node tools/test_vellara_overcoat.cjs
       - run: node tools/test_vellara_keepsakes.cjs
       - run: node tools/test_vellara_cooling.cjs
+      - run: node tools/test_vellara_forno.cjs
       - run: node tools/test_vellara_mounts.cjs
       - run: node tools/test_vellara_coverage.cjs
       - run: node tools/test_vellara_taglio.cjs

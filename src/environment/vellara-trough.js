@@ -151,7 +151,9 @@ function vellaraTrough(put,east){
   // towards the doorway. Both cuts and raised, toasted lips change the mesh.
   function boule(x,z,w,h,d,angle,slashes){
     const lon=60,lat=34,g=new THREE.SphereGeometry(1,lon,lat);
-    const {position:p,uv,normal}=g.attributes,light=g.userData.roomRadiance=new Float32Array(p.count*3);
+    const {position:p,uv,normal}=g.attributes,light=g.userData.hearthLight=new Float32Array(p.count);
+    const score=new THREE.BufferAttribute(new Float32Array(p.count*2),2);
+    g.setAttribute("uv2",score);
     const seed=random()*PI*2,c=cos(angle),s=sin(angle);
     const stop=2.34,base=cos(stop);
     for(let j=0;j<=lat;j++){
@@ -168,8 +170,8 @@ function vellaraTrough(put,east){
         p.setXYZ(i,a*w*radial,(b-base)*h*(1+.47*bump-.082*cut+.024*lip),f*d*radial);
         const tile=j===lat?0:.47*sin(t/2);
         uv.setXY(i,.5+tile*cos(az)+seed,.5+tile*sin(az)+.7*seed);
-        const crust=(.43+1.15*min(1,max(0,b+.45))+.38*crown)*(1-.29*lip)*(1-.28*a**6);
-        light.set([crust+1.44*cut,crust+3.76*cut,crust+6.82*cut],3*i);
+        light[i]=(.54+1.12*min(1,max(0,b+.45))+.16*crown)*(1-.29*lip)*(1-.28*a**6);
+        score.setXY(i,cut,crown*(1-.73*lip));
       }
     }
     g.computeVertexNormals();

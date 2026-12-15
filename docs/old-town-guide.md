@@ -105,7 +105,7 @@ On the wine bench, look for a red tower on the 1936 vintage and green sails on t
 
 On Wine Street, Well Street and Bakers’ Row, look for the [terracotta jugs and ochre bowls from Kogus](../src/assets/props/vellara/kogus/kogus.json). Six oak shelves carry the pottery. Each shelf has its own baked shadows under the vessels. In a local match, the crockery follows its shelf when the wall gives way. The crates and benches stand on the ground and stay in place if the stairs fall.
 
-[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. On High, the [material check](../tools/pier_materials.py) compares 173 shared surface textures between clear skies and rain, plus the wet footprint mask.
+[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. On High, the [material check](../tools/pier_materials.py) compares 174 shared surface textures between clear skies and rain, plus the wet footprint mask.
 
 | Well Street scales | Upstairs key cabinet |
 | --- | --- |

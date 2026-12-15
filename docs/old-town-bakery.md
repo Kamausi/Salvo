@@ -1,5 +1,7 @@
 # Old Town · East Bakers’ Row
 
+See the [matched stills from both bakeries and their upstairs rooms](bakers-row-interiors.md) for the current wall finishes, rugs and bread. The gallery below records the earlier fit of the cooling shelf.
+
 ![Looking across the bakery towards the square](visual-targets/frames/vellara-bakers-bakery.webp)
 
 **Visit the shop.** Open the [Old Town walk](old-town-guide.md) and press **H**. Walk toward the stair for about three seconds. Turn right toward the cooling shelf. Look over the shelf at the tally, then down at the flour delivery. Turn back to find the work surface and copper moulds. Cross the square to find a radio on the other bakery counter.
@@ -16,6 +18,12 @@ The images here come from Classic with the HUD hidden. Each link opens a 1440 ×
 Two strips bear the shop stamp. The clerk left the third unfinished. Below the tally, four scored rolls rest on two longer loaves in a willow tray. Look along the rim to see the reeds cross in front of and behind the stakes. A folded cotton liner slips over the edge of the board.
 
 The [shelf](../src/environment/vellara-furnishings.js) occupies 68 cm above the delivery. This is a smaller rack than the one in the study. It fits the existing solid section of wall without crossing a door, stair approach or fracture seam. The tally, tray and fittings come down with that wall. The two [floor sacks](../src/environment/vellara-baggage.js) keep their own footing. The smaller paper packages on the worktops have pinched gussets and folded seams. All four counters use that packet.
+
+### Crust and crumb
+
+The pictures above predate the dry crust finish. In the current build, look for warm crumb inside the cuts and loose flour on the shoulders of the rolls. The [bread material](../src/environment/vellara-furnishings.js) reads two masks from each loaf’s second UV set. One follows the cut, the other follows the dusting. A second sample of the same crust texture breaks up their edges. This keeps the brightest flecks of flour separate from the colour of the torn dough and from the light falling on it.
+
+Flour and crumb scatter highlights more broadly than the surrounding crust. The rain and roof shelter pass still runs after the dry roughness calculation. Check the cooling shelf and the [trough beneath the stairs](../src/environment/vellara-trough.js) in both weathers.
 
 ## Face the other way
 
@@ -51,6 +59,7 @@ From the repository root, with the [browser dependencies](visual-targets/README.
 ```sh
 node tools/test_vellara_cooling.cjs
 node tools/test_vellara_bread.cjs
+node tools/test_vellara_trough.cjs
 node tools/test_vellara_sieves.cjs
 node tools/test_vellara_household.cjs
 node tools/test_vellara_mounts.cjs

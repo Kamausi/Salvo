@@ -1,5 +1,5 @@
 {
-  "origin": "Original image-generated surface art for SALVO. The WebP atlases are the build inputs.",
+  "origin": "Original SALVO surface art. Spall and travel use image-generated plates. The runner designs and yarn are drawn by tools/studio/wool.cjs. The WebP atlases are the build inputs.",
   "color": "sRGB",
   "textures": [
     {
@@ -20,11 +20,11 @@
     },
     {
       "file": "weave.webp",
-      "role": "Two faded wool rugs with bound edges and dyed yarn",
+      "role": "Madder medallions and sage stars, each drawn at 1280 × 2560 with worn wool yarn",
       "columns": 2,
       "rows": 1,
       "alpha": false,
-      "sha256": "b673649566829356ba0354efa2f8e942887bb24980fd2b80b189de630378067a"
+      "sha256": "72e0e4678f604e65b3c15b26eb5794f9f84630fd97017d6b5ebef41f634a53f6"
     }
   ]
 }

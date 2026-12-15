@@ -241,6 +241,7 @@ function buildRoom(room,S) {
     vellaraFurnishings(room,S,layout,household.tables,household.items,vellaraCrockery,vellaraMerchant(room,layout));
     if(layout[1])vellaraLandingFixtures(room,layout[1],household.items);
     if(room.id===15)vellaraReturns(room,layout,household.items);
+    if(room.id===10||room.id===11)vellaraFornoWall(room,layout[0]);
     if(room.id===12||room.id===13)vellaraWashstand(room,layout[0]);
     vellaraDeliveries(room,layout,household.items);
     vellaraDressFloors(room,household.items);

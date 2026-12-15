@@ -55,7 +55,9 @@ const vellaraShopShelves=(()=>{
   function loaf(style){
     if(dough[style])return dough[style];
     const g=new THREE.CylinderGeometry(1,1,1,12,19);
-    const {position:p}=g.attributes,light=g.userData.roomRadiance=new Float32Array(p.count*3);
+    const {position:p}=g.attributes,light=g.userData.hearthLight=new Float32Array(p.count);
+    const score=new THREE.BufferAttribute(new Float32Array(p.count*2),2);
+    g.setAttribute("uv2",score);
     const round=style===0,country=style===3;
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i),t=p.getY(i)+.5;
@@ -68,8 +70,8 @@ const vellaraShopShelves=(()=>{
       const r=shoulder*(1-.159*gap+.073*lip+.037*Math.sin(14*t+2*x+style));
       if(country)p.setXYZ(i,t-.5,Math.max(0,.61-x*r),z*r);
       else p.setXYZ(i,x*r+(round?0:(style===1?-1:1)*2.13*t),t,z*r);
-      const toast=(.54+.57*Math.sqrt(t))*(1-.33*lip);
-      light.set([toast+.61*gap,toast+1.63*gap,toast+3.24*gap],3*i);
+      light[i]=(.54+.57*Math.sqrt(t))*(1-.33*lip);
+      score.setXY(i,gap,Math.max(0,z)*(1-.73*lip));
     }
     g.computeVertexNormals();
     return dough[style]=g;

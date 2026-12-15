@@ -9,7 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 PIER = ROOT / 'modes/pier-07'
 SRC = ROOT / 'src'
-DRY_SURFACES = 173
+DRY_SURFACES = 174
 
 
 def mirrors():
@@ -233,12 +233,16 @@ def room_finishes(s):
             or mount.get('coverage') != {'panels': 196, 'count': 196, 'scale': 52}):
         raise ValueError('Check the 196 wall contact charts on the Old Town limewash')
     for name, size in [('vellaraBedspread', (2304, 2304)), ('vellaraDamask', (1024, 1024)),
-                       ('vellaraMajolica', (768, 768)), ('vellaraTrades', (2048, 1368)),
+                       ('vellaraLavagna', (1536, 1536)), ('vellaraMajolica', (768, 768)),
+                       ('vellaraTrades', (2048, 1368)),
                        ('ferroCasement', (1152, 1024))]:
         image = surfaces[by_name[name]['slots']['map']]
         native = (image['page']['w'], image['page']['h']) if 'page' in image else (image['width'], image['height'])
         if native != size or not image['uploaded']:
             raise ValueError(f'Check the active Old Town artwork for {name}')
+
+    if set(by_name['vellaraLavagna']['rooms']) != {10, 11}:
+        raise ValueError('Check the two Bakers’ Row chalkboards and tile borders')
 
     slots = by_name['vellaraWeave']['slots']
     if slots['aoMap'] != slots['normalMap'] or not surfaces[slots['normalMap']]['packed']:
@@ -258,10 +262,11 @@ def room_finishes(s):
     if counts['belowDensity'] or s['gaps'] or any(r['texelsPerMetre'] < 512 for r in s['worst']):
         raise ValueError(f"Check Old Town base UV coverage: {counts['belowDensity']} under 512 texels/m, "
                          f"gaps {s['gaps']}")
-    # The 2560px print adds yarn over the original 1254px motif. It cannot
-    # recover more ornament detail from the design than those original pixels.
-    sparse = sum(r['texelsPerMetre'] * 1254 / 2560 < 512 for r in rugs)
-    print(f"{len(rugs)} woven runners. {sparse} runners retain original motifs below 512 texels/m. "
+    # studio/wool.cjs now draws the ornament directly on the 2560 grid.
+    # The repeating pile is a separate map with independent coordinates.
+    motif = min(r['texelsPerMetre'] for r in rugs)
+    pile = min(r['detailTexelsPerMetre'] for r in rugs)
+    print(f"{len(rugs)} woven runners. Minimum {motif:.1f} ornament and {pile:.1f} pile texels/m. "
           f"All {counts['segments']} measured base UV groups meet 512 texels/m.")
 
 

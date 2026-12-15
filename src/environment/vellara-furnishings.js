@@ -201,8 +201,51 @@ function vellaraCrust(){
     const map=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/crust.webp@@");
     const normalMap=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/crust-nor.webp@@",true);
     const roughnessMap=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/crust-rough.webp@@",true);
-    MAT.vellaraCrust=std({map,normalMap,roughnessMap,roughness:1,normalScale:new THREE.Vector2(.82,.82)});
-    SHARED_MATS.add(MAT.vellaraCrust);
+    const m=std({map,normalMap,roughnessMap,roughness:1,normalScale:new THREE.Vector2(.68,.68)});
+    // uv2 carries the opening in the dough and the area dusted before
+    // scoring. Keep these separate from the light falling on each loaf.
+    const base=m.onBeforeCompile,key=m.customProgramCacheKey;
+    m.customProgramCacheKey=()=>key.call(m)+'|vellara-crust';
+    m.onBeforeCompile=function(sh,renderer){
+      base.call(this,sh,renderer);
+      sh.vertexShader=`
+        #ifndef USE_UV2
+        attribute vec2 uv2;
+        #endif
+        varying vec2 vScore;
+      `+sh.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        vScore=uv2;`);
+      sh.fragmentShader='varying vec2 vScore;\n'+sh.fragmentShader
+        .replace('#include <map_fragment>',`
+          vec3 crust=texture2D(map,vMapUv).rgb;
+          // Break up the line of the cut with a second, finer set of
+          // pores. The torn interior replaces the skin instead of
+          // multiplying white specks of flour by a blue vertex gain.
+          float grain=texture2D(map,vMapUv.yx*2.+vec2(.29,.71)).r;
+          float cut=smoothstep(.13,.87,vScore.x+.39*(grain-.52));
+          float dust=vScore.y*smoothstep(.08,.37,crust.g+.26*(grain-.52));
+          vec3 toasted=crust*vec3(.93,1.06,1.08);
+          vec3 flour=vec3(.77,.60,.39)*(.67+.58*grain);
+          vec3 crumb=vec3(.84,.51,.205)*clamp(.18+.94*grain+.59*crust.r,.26,1.15);
+          diffuseColor.rgb*=mix(mix(toasted,flour,.68*dust),crumb,cut);
+        `)
+        .replace('#include <roughnessmap_fragment>',`
+          #include <roughnessmap_fragment>
+          // Raise the dry roughness before the standard rain and shelter
+          // pass. Powder and torn crumb scatter more than the baked skin.
+          roughnessFactor=mix(roughnessFactor,1.,.56+.29*max(cut,dust));
+        `)
+        .replace('#include <lights_physical_fragment>',`
+          #include <lights_physical_fragment>
+          float sheen=mix(.42,.19,max(cut,dust));
+          material.specularColor*=sheen;
+          material.specularColorBlended*=sheen;
+          material.specularF90*=sheen;
+        `);
+    };
+    MAT.vellaraCrust=m;
+    SHARED_MATS.add(m);
   }
   if(!BK.vellaraCrust)BK.vellaraCrust=new Batch();
 }
@@ -521,7 +564,9 @@ const vellaraFurnishings=(()=>{
       // cast shadows across the pale crumb exposed inside each cut.
       function roll(j){
         const g=new THREE.PlaneGeometry(1,1,28,48);
-        const {position:p,uv}=g.attributes,light=g.userData.roomRadiance=new Float32Array(p.count*3);
+        const {position:p,uv}=g.attributes,light=g.userData.hearthLight=new Float32Array(p.count);
+        const score=new THREE.BufferAttribute(new Float32Array(p.count*2),2);
+        g.setAttribute("uv2",score);
         for(let i=0;i<p.count;i++){
           const angle=p.getX(i)*tau,t=p.getY(i)*2,s=Math.sin(angle),c=Math.cos(angle);
           const dome=(1.000001-Math.abs(t)**2.8)**.56;
@@ -533,8 +578,8 @@ const vellaraFurnishings=(()=>{
           const radius=dome*(1+.028*Math.sin(5*angle+.76*j+2*t)+.105*lip-.19*crumb);
           p.setXYZ(i,-.034*s*radius,Math.max(-.031,.043*c*radius),t*(j?.105:.129));
           uv.setXY(i,uv.getX(i)+.1*j,uv.getY(i)+.17*j);
-          const k=(.61+.88*Math.max(0,c))*(.78+.22*dome)*(1-.4*lip);
-          light.set([k+.54*crumb,k+1.32*crumb,k+2.52*crumb],i*3);
+          light[i]=(.61+.88*Math.max(0,c))*(.78+.22*dome)*(1-.4*lip);
+          score.setXY(i,crumb,Math.max(0,c)*.72);
         }
         g.computeVertexNormals();
         return g;
@@ -616,7 +661,9 @@ const vellaraFurnishings=(()=>{
     // Split the crown across both axes, with the cut facing outwards.
     function crossRoll(phase,height){
       const g=new THREE.SphereGeometry(1,48,30);
-      const {position:p,uv}=g.attributes,light=g.userData.roomRadiance=new Float32Array(p.count*3);
+      const {position:p,uv}=g.attributes,light=g.userData.hearthLight=new Float32Array(p.count);
+      const score=new THREE.BufferAttribute(new Float32Array(p.count*2),2);
+      g.setAttribute("uv2",score);
       const c=Math.cos(phase),s=Math.sin(phase);
       for(let i=0;i<p.count;i++){
         const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=.8*z-.6*y;
@@ -627,11 +674,14 @@ const vellaraFurnishings=(()=>{
         const h=1+.023*Math.sin(8*x+2*y+phase)*Math.cos(7*z)-.13*cut+.039*ridge;
         const a=Math.max(-.76,y*h);
         p.setXYZ(i,.063*x*h+.009*phase*(a+.6),height*a,.047*z*h);
-        // The rim shields the bread below the shoulder. The crown and
-        // exposed flour in the cuts pick up light from the open doorway.
-        const k=(.39+1.27*Math.min(1,Math.max(0,y+.43))+.36*crown)*(1-.34*ridge)*(1-.34*x**6);
-        light.set([k+1.53*cut,k+3.82*cut,k+7*cut],3*i);
-        uv.setXY(i,uv.getX(i)+phase,uv.getY(i)*.63+phase*.51);
+        // The rim shields the bread below the shoulder. Leave less flour
+        // on the toasted ridges where the dough stretched apart.
+        light[i]=(.46+1.19*Math.min(1,Math.max(0,y+.43))+.18*crown)*(1-.31*ridge)*(1-.34*x**6);
+        score.setXY(i,cut,crown*(1-.73*ridge));
+        // Equal-area chart over the crown. Keep the stretched pole of
+        // a sphere's default UVs out of the split. Fold under at the base.
+        const tile=.28/Math.sqrt(Math.max(.32,1+y));
+        uv.setXY(i,.5+phase+tile*x,.5+phase*.51-.82*tile*z);
       }
       g.computeVertexNormals();
       return g;
@@ -808,7 +858,9 @@ const vellaraFurnishings=(()=>{
         // A rosetta stamp presses a central button and six petals into
         // the risen dough. Pale splits follow the edges of each segment.
         const bun=new THREE.SphereGeometry(1,48,22);
-        const p=bun.attributes.position,light=bun.userData.roomRadiance=new Float32Array(p.count*3);
+        const p=bun.attributes.position,light=bun.userData.hearthLight=new Float32Array(p.count);
+        const score=new THREE.BufferAttribute(new Float32Array(p.count*2),2);
+        bun.setAttribute("uv2",score);
         for(let i=0;i<p.count;i++){
           const a=p.getX(i),b=p.getZ(i),c=p.getY(i),t=Math.atan2(b,a);
           const radius=Math.hypot(a,b);
@@ -817,8 +869,10 @@ const vellaraFurnishings=(()=>{
           const split=Math.max(rim,groove)*Math.max(0,c);
           const scale=.056*(1-.12*groove+.021*Math.sin(5*t));
           p.setXYZ(i,a*scale,Math.max(-.028,.049*c-.011*split),b*scale);
-          const k=(.65+.96*Math.max(0,c))*(1-.28*groove);
-          light.set([k+.42*split,k+1.08*split,k+2.53*split],i*3);
+          light[i]=(.65+.96*Math.max(0,c))*(1-.28*groove);
+          score.setXY(i,split,Math.max(0,c)*.56);
+          const tile=.26/Math.sqrt(Math.max(.46,1+c));
+          bun.attributes.uv.setXY(i,.5+tile*a,.5-tile*b);
         }
         bun.computeVertexNormals();
         stock.baking={towel,dye,bun,rolls:scoredLoaves()};

@@ -666,6 +666,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-wash.js@@
 @@SALVO_INCLUDE:environment/vellara-sieves.js@@
 @@SALVO_INCLUDE:environment/vellara-bakeware.js@@
+@@SALVO_INCLUDE:environment/vellara-forno.js@@
 @@SALVO_INCLUDE:environment/vellara-bins.js@@
 @@SALVO_INCLUDE:environment/vellara-damage.js@@
 @@SALVO_INCLUDE:environment/room-finish.js@@
@@ -714,6 +715,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-landing.js@@
 @@SALVO_INCLUDE:environment/vellara-regulator.js@@
 @@SALVO_INCLUDE:environment/vellara-washshelf.js@@
+@@SALVO_INCLUDE:environment/vellara-bakers-rooms.js@@
 @@SALVO_INCLUDE:environment/vellara-bellboard.js@@
 @@SALVO_INCLUDE:environment/vellara-tides.js@@
 @@SALVO_INCLUDE:environment/vellara-coil.js@@

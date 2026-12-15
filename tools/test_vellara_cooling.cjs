@@ -91,7 +91,18 @@ for(const opt of [{},{fracture:2},{fracture:3,cascade:1},{fracture:3,cascade:2,b
   assert(bounds.min.y>1.75&&bounds.max.y<=2.11&&bounds.min.z>=wall.z1+.002,'tally touches wall or bread');
   assert(bounds.max.z>wall.z1+.025&&bounds.max.z<wall.z1+.031,'lost free corner');
   assert.equal(paper.attributes.position.count,19*23+3*15*7,'sheet and three separate strips');
-  const bread=meshes.find(m=>m.name==='vellaraCrust').geometry.attributes.position;
+  const {position:bread,uv2:score,color}=meshes.find(m=>m.name==='vellaraCrust').geometry.attributes;
+  // Batching must preserve each cut and keep the light colour independent.
+  assert.deepEqual(score.array,Float32Array.from(batches.vellaraCrust.baked.flatMap(
+    ({geo})=>Array.from(geo.attributes.uv2.array))));
+  assert(color.array.every(v=>v>0&&v<2),'overbright baked highlights');
+  for(const {geo} of batches.vellaraCrust.baked.slice(2)){
+    const {uv}=geo.attributes;
+    for(let i=0;i<=geo.parameters.widthSegments;i++){
+      assert.equal(uv.getX(i),uv.getX(0),'grain pinched into the crown');
+      assert.equal(uv.getY(i),uv.getY(0));
+    }
+  }
   for(const left of [false,true]){
     const box=new THREE.Box3();
     for(let i=0;i<bread.count;i++)if((bread.getX(i)<18.91)===left)

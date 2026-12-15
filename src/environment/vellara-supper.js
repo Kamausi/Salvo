@@ -115,16 +115,17 @@ function vellaraSupper(f,u,floor,width,depth,height,seed){
   // pale dough share the bakery's crust and roughness maps.
   const bread=new THREE.SphereGeometry(1,20,10);
   const crust=bread.attributes.position;
-  const toast=bread.userData.roomRadiance=new Float32Array(crust.count*3);
+  const toast=bread.userData.hearthLight=new Float32Array(crust.count);
+  const score=new THREE.BufferAttribute(new Float32Array(crust.count*2),2);
+  bread.setAttribute("uv2",score);
   for(let i=0;i<crust.count;i++){
     const x=crust.getX(i),z=crust.getZ(i),y=crust.getY(i);
     const groove=Math.cos(x*8+z*1.5)**8;
     const rise=breakfast?.038-.009*groove:.032;
     const h=breakfast?Math.max(0,y*rise+.007):Math.max(0,Math.min(.027,.017+y*rise));
     crust.setXYZ(i,.067*x,h,.036*z*(1+.046*Math.sin(13*x)));
-    const k=(h<.003?.51:1)*(breakfast?1-.45*groove:1);
-    const cut=!breakfast&&h>.026;
-    toast.set([k,k*(cut?1.8:1),k*(cut?3.42:1)],i*3);
+    toast[i]=h<.003?.51:1;
+    score.setXY(i,breakfast?groove*Math.max(0,y):Number(h>.026),.51*Math.max(0,y));
   }
   bread.computeVertexNormals();
   for(const s of [-1,1]){

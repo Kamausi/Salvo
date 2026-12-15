@@ -6,9 +6,13 @@
 
 ### Old Town at standing height
 
+**Bakers’ Row interiors · Classic `058c19e65c87` (HTML digest) · District review open.** The [ten matched camera pairs](bakers-row-interiors.md) start from `542f7ef`. Compare the tool racks against the [Pier 07 workshop](../modes/pier-07/docs/stills/workshop.jpg). The west rolling pins first blended into the dark wood. A shielded light above each rack now picks out the turned handles in the west shop and the lip of the copper mould in the east. The tile borders and painted panels carry the colour across the wall below them.
+
+Upstairs, house 10 has a music rail and painted dishes above the stair. House 11 has a harbour chart, dividers and a wheel. At the trough the bright patches on the loaf shoulders have gone, and the flour stays pale under the stairs in rain. The two rug designs now clear 512 ornament texels per metre on both axes across all 42 runners. The [surface checks](old-town-textures.md#cooling-rack-and-runners) cover the whole district. The stills cover these two shops and their bedrooms. The rear courts, gates and rooms after damage remain open for visual review, as does frame time on target hardware.
+
 **Morning deliveries · Classic `7cb26f760386` (HTML digest) · Hold.** The [walk](old-town-deliveries.md) follows the square into the fruit, bread and wine shops. At the wine bench, read the bottle labels and look down at the folded newspaper. Step back to see how much of that detail survives at the door. Use [the trade cameras](../tools/trade_views.py) to compare the opposite shops in both weathers. The 4K setting describes capture resolution. It says nothing about the resolution of a single prop.
 
-| Review | What the current build establishes | What still needs judgment |
+| Review | What the deliveries build established | Issues at that point |
 | --- | --- | --- |
 | [Shop and street materials](old-town-textures.md) | All 64 cameras ran in sun and rain at 1280 × 720. The shared 173 surface textures matched across weathers. Rain added the wet tread mask. All 867 audited base UV groups reached 512 texels per metre. | **27 of the 42 rug motifs** have lower source detail. Enlarging the pattern adds yarn detail but cannot recover a missing ornament. Check the bread trough under the staircase in rain for lost shadow detail. |
 | [Upper rooms](vertical-access.md#the-view-back-to-the-stairs) | The stair returns in West Wine Street 4 and East Well Street 13 now have different wall fittings. Both stay clear of the walking route. | At the reverse cameras for houses **10** and **11** on Bakers’ Row, the beds, rugs and long bare wall runs still read as variations of one room. Check these beside rooms 4 and 13 before signing off. |
