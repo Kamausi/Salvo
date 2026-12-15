@@ -29,7 +29,7 @@ function loadSurfaceTexture(encoded,normal=false){
     g.fillRect(0,0,2,2);
   },!normal);
   const img=new Image();
-  img.onload=()=>{tex.image=img;tex.needsUpdate=true;};
+  img.onload=()=>{tex.image=img;tex.needsUpdate=true;vellaraPages.decoded(tex);};
   img.onerror=()=>console.error("Environment texture decode failed");
   img.src="data:image/webp;base64,"+encoded;
   cache.set(encoded,tex);

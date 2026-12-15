@@ -1632,6 +1632,7 @@ function crossingContent(boxes) {
 }
 @@SALVO_INCLUDE:environment/pier-layers.js@@
 @@SALVO_INCLUDE:environment/vellara-surfaces.js@@
+@@SALVO_INCLUDE:environment/vellara-pages.js@@
 @@SALVO_INCLUDE:environment/surfaces.js@@
 @@SALVO_INCLUDE:environment/stores.js@@
 @@SALVO_INCLUDE:environment/vellara-cover.js@@
@@ -1692,6 +1693,7 @@ function buildWorld() {
   W.ground(worldGroup, bakeAO(W.foot));
   if (MAPID === 1) ferroDetail(worldGroup);
   if (MAPID === 0 || MAPID === 4 || MAPID === 6) rivieraHills(worldGroup);
+  vellaraPages.bind(worldGroup,MAPID);
   scene.add(worldGroup);
   drawMapBase(boxes);
   builtLayout = floorplan.revision;

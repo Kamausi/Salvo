@@ -389,6 +389,7 @@ const vellaraFurnishings=(()=>{
     // V-grooved backboards, projecting shelf noses and brass key pegs.
     // Maximum depth is 15 cm, even on the short returns of the wine annex.
     function shelves(width,mode,rows){
+      if(mode==="bread")return coolingShelf(width);
       const cell=shelfHeight[mode];
       const h=cell*rows+.069,edge=width/2-.023;
       const glass=mode==="jar"||mode==="bottle";
@@ -443,6 +444,77 @@ const vellaraFurnishings=(()=>{
       vellaraTailor(f,u,base,rand);
     }
 
+    function scoredLoaves(){
+      if(stock.loaves)return stock.loaves;
+      // Cut three angled vents into each domed crust. Raised toasted lips
+      // cast shadows across the pale crumb exposed inside each cut.
+      function roll(j){
+        const g=new THREE.PlaneGeometry(1,1,28,48);
+        const {position:p,uv}=g.attributes,light=g.userData.roomRadiance=new Float32Array(p.count*3);
+        for(let i=0;i<p.count;i++){
+          const angle=p.getX(i)*tau,t=p.getY(i)*2,s=Math.sin(angle),c=Math.cos(angle);
+          const dome=(1.000001-Math.abs(t)**2.8)**.56;
+          const cut=t+.199*s+.033*Math.sin(4*angle+j);
+          const gap=Math.abs(cut-.512*Math.max(-1,Math.min(1,Math.round(cut/.512))));
+          const opening=Math.max(0,(c-.48)/.52);
+          const crumb=opening*Math.exp(-((gap/.079)**2));
+          const lip=opening*Math.exp(-(((gap-.108)/.051)**2));
+          const radius=dome*(1+.028*Math.sin(5*angle+.76*j+2*t)+.105*lip-.19*crumb);
+          p.setXYZ(i,-.034*s*radius,Math.max(-.031,.043*c*radius),t*(j?.105:.129));
+          uv.setXY(i,uv.getX(i)+.1*j,uv.getY(i)+.17*j);
+          const k=(.61+.88*Math.max(0,c))*(.78+.22*dome)*(1-.4*lip);
+          light.set([k+.54*crumb,k+1.32*crumb,k+2.52*crumb],i*3);
+        }
+        g.computeVertexNormals();
+        return g;
+      }
+      return stock.loaves=[roll(-1),roll(0),roll(1)];
+    }
+
+    // The short return has no backboard. A folded linen runner hangs over
+    // a single oak board on wrought iron knees, above the mill delivery.
+    function coolingShelf(width){
+      vellaraCrust();
+      block(0,-.018,.071,width,.036,.142,"#c79865");
+      block(0,-.031,.143,width,.009,.004,"#825330");
+      for(const side of [-1,1]){
+        const x=side*(width/2-.071);
+        block(x,-.112,.006,.032,.174,.012,iron,"metal");
+        block(x,-.042,.074,.027,.012,.126,iron,"metal");
+        fbox("metal",f,u+x,base-.102,.064,.018,.011,.153,iron,{rx:-.81});
+        for(const h of [-.068,-.18])post(x,h,.014,.006,.006,brass,"z");
+      }
+      const bread=scoredLoaves();
+      const loaves=[
+        {g:bread[1],x:-.148,z:.074,scale:{sx:1.71,sy:1.63,sz:1.14,ry:1.49},tint:"#ffebcb"},
+        {g:bread[0],x:.153,z:.069,scale:{sx:1.55,sy:1.44,sz:1.22,ry:-1.68},tint:"#f9d8ac"}
+      ];
+      for(const {g,x,z,scale,tint} of loaves)
+        add("vellaraCrust",g,x,.002+.031*scale.sy,z,tint,scale);
+      // Darker contact patches under the heels, lighter stripes over the
+      // rounded nose. Pin the top and let the free hem gather into folds.
+      const cloth=new THREE.PlaneGeometry(width-.042,1,48,18);
+      const {position:p,uv}=cloth.attributes;
+      const dye=cloth.userData.roomRadiance=new Float32Array(p.count*3);
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),j=i%49,k=i/49|0,t=Math.max(0,(k-10)/8);
+        const fold=Math.sin(49*x-1.7*t)+.39*Math.cos(87*x+2*t);
+        const z=k<10?.01+.014*k:.147+.002*t*fold;
+        const h=k<10?.002:-.001-t*(.111-.082*x+.008*fold);
+        p.setXYZ(i,x,h,z);
+        let gain=(.74+.33*Math.min(1,z*10))*(1+.138*t*fold)*(k===17?.59:1);
+        for(const loaf of loaves){
+          const du=(x-loaf.x)/(.084*loaf.scale.sz),dz=(z-loaf.z)/(.024*loaf.scale.sx);
+          gain*=1-.96*Math.exp(-.91*(du*du+dz*dz));
+        }
+        const edge=Math.min(j,48-j),stripe=edge===2||edge===4;
+        dye.set([gain,stripe?.112*gain:gain,stripe?.072*gain:gain],i*3);
+        uv.setXY(i,x*3.4,k*.048);
+      }
+      cloth.computeVertexNormals();
+      add("fabric",cloth,0,0,0,"#f5ead4");
+    }
+
     function food(x,bread){
       // Keep the original one choice per fruit tray, none for the bakery.
       const [cx,cz]=fpoint(f,u+x,.23),seed=hash3(cx,base,cz,461)*4294967296>>>0;
@@ -464,28 +536,6 @@ const vellaraFurnishings=(()=>{
           dye.set([gain,gain*(edge?.22:1),gain*(edge?.16:1)],i*3);
         }
         towel.computeVertexNormals();
-        // Cut three angled vents into each domed crust. Raised toasted lips
-        // cast shadows across the pale crumb exposed inside each cut.
-        function roll(j){
-          const g=new THREE.PlaneGeometry(1,1,28,48);
-          const {position:p,uv}=g.attributes,light=g.userData.roomRadiance=new Float32Array(p.count*3);
-          for(let i=0;i<p.count;i++){
-            const angle=p.getX(i)*tau,t=p.getY(i)*2,s=Math.sin(angle),c=Math.cos(angle);
-            const dome=(1.000001-Math.abs(t)**2.8)**.56;
-            const cut=t+.199*s+.033*Math.sin(4*angle+j);
-            const gap=Math.abs(cut-.512*Math.max(-1,Math.min(1,Math.round(cut/.512))));
-            const opening=Math.max(0,(c-.48)/.52);
-            const crumb=opening*Math.exp(-((gap/.079)**2));
-            const lip=opening*Math.exp(-(((gap-.108)/.051)**2));
-            const radius=dome*(1+.028*Math.sin(5*angle+.76*j+2*t)+.105*lip-.19*crumb);
-            p.setXYZ(i,-.034*s*radius,Math.max(-.031,.043*c*radius),t*(j?.105:.129));
-            uv.setXY(i,uv.getX(i)+.1*j,uv.getY(i)+.17*j);
-            const k=(.61+.88*Math.max(0,c))*(.78+.22*dome)*(1-.4*lip);
-            light.set([k+.54*crumb,k+1.32*crumb,k+2.52*crumb],i*3);
-          }
-          g.computeVertexNormals();
-          return g;
-        }
         // A rosetta stamp presses a central button and six petals into
         // the risen dough. Pale splits follow the edges of each segment.
         const bun=new THREE.SphereGeometry(1,48,22);
@@ -502,7 +552,7 @@ const vellaraFurnishings=(()=>{
           light.set([k+.42*split,k+1.08*split,k+2.53*split],i*3);
         }
         bun.computeVertexNormals();
-        stock.baking={towel,dye,bun,rolls:[roll(-1),roll(0),roll(1)]};
+        stock.baking={towel,dye,bun,rolls:scoredLoaves()};
       }
       const {towel,dye,bun,rolls}=stock.baking;
       const P=towel.attributes.position,shade=towel.userData.roomRadiance=dye.slice();
@@ -1191,6 +1241,8 @@ const vellaraFurnishings=(()=>{
           }
         });
       }
+      if(room.id===8&&storey.level===0&&i===1)
+        vellaraCellar.marketBundles(plan,z);
       if(i!==pendant?.row)continue;
       const {x,z:v,mount:y,drop}=pendant;
       FerroOwners.withId(FerroOwners.at(x,top+.009,v),()=>{
@@ -1262,6 +1314,23 @@ const vellaraFurnishings=(()=>{
       }
       place(primary,false);
       if(!bed&&work!=="clock"&&room.box.w*room.box.d>=36)place(secondary,true);
+      // East Bakers’ Row only. Require the reserved bay above the flour,
+      // clear of the shop shelves, jamb, stair approach and any wall split.
+      if(room.id===11&&!level&&work==="bakery"&&items){
+        const sacks=items.find(p=>!p.level&&p.type==="flour");
+        const width=.68;
+        const slot=sacks&&bays.find(b=>{
+          if(b.f.id!==sacks.f.id||b===primary||b===secondary||b.w<width+.04)return false;
+          const span=b.f.nx?sacks.z1-sacks.z0:sacks.x1-sacks.x0;
+          return Math.abs(b.u-sacks.u)+width/2<=span/2;
+        });
+        if(slot){
+          const {f,u}=slot,y=floor+1.405;
+          vellaraWallStrip(room,f,y,u-width/2,u+width/2,(a,b)=>{
+            if(b-a>=width-.00001)fittings(f,u,y,rand).shelves(width,"bread",1);
+          });
+        }
+      }
       if(work==="wine")vellaraCellar.dress(room,storey,bays,primary,secondary,p);
       const used=shelves.slice();
       if(level===1&&items){

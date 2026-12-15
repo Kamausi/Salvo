@@ -27,6 +27,7 @@ jobs:
       - run: python3 tools/cook_props.py --check
       - run: python3 tools/studio/asset.py check
       - run: python3 tools/studio/rosette.py check
+      - run: python3 tools/studio/escutcheon.py check
       - run: python3 tools/studio/brass.py check
       - run: python3 tools/studio/occlusion.py check
       - run: python3 tools/studio/infinigen_fruit.py check
@@ -60,6 +61,7 @@ jobs:
       - run: node tools/test_vellara_alloy.cjs
       - run: node tools/test_vellara_counter.cjs
       - run: node tools/test_vellara_surfaces.cjs
+      - run: node tools/test_vellara_pages.cjs
       - run: node tools/test_vellara_galleries.cjs
       - run: node tools/test_reflection_precision.cjs
       - run: node tools/test_tower_probes.cjs
@@ -98,6 +100,8 @@ jobs:
       - run: node tools/test_vellara_wallpaper.cjs
       - run: node tools/test_vellara_overcoat.cjs
       - run: node tools/test_vellara_keepsakes.cjs
+      - run: node tools/test_vellara_cooling.cjs
+      - run: node tools/test_vellara_herbs.cjs
       - run: node tools/test_vellara_switch.cjs
       - run: node tools/test_vellara_layouts.cjs
       - run: python3 tools/test_district_benchmark.py

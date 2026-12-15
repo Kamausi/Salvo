@@ -602,16 +602,24 @@ function rivieraOrchards(group){
   const farms=town?vellaraFarmLots():null;
   const colors=['#40523e','#586237','#5f6e46','#464f2d','#636f42'].map(lin);
   function tuft(x,y,z,a,w,h,shade,gain,tall){
-    const base=p.length/3,dx=Math.sin(a)*w*.5,dz=Math.cos(a)*w*.5;
+    const dx=Math.sin(a)*w*.5,dz=Math.cos(a)*w*.5;
     const tilt=.15*w*(rand()-.5);
-    for(const v of [0,1])for(const u of [-1,1]){
-      p.push(x+u*dx+tilt*v,y+v*h,z+u*dz);
-      const k=gain*(v?1.4:.44);
-      c.push(k*shade.r,k*shade.g,k*shade.b);
-      normals.push(.32*u*Math.sin(a),.71+.27*v,.32*u*Math.cos(a));
-      uv.push(.75+u*.24,(tall?.008:.508)+v*.484);
+    // Maintain the planted centre line, atlas and original tilt sequence.
+    // A wide shoulder below a pointed leader survives at just a few pixels.
+    const evergreen=town&&tall;
+    const sections=evergreen?[[0,.68],[.68,1]]:[[0,1]];
+    for(const [lo,hi] of sections){
+      const start=p.length/3;
+      for(const v of [lo,hi])for(const u of [-1,1]){
+        const radius=evergreen?(v===1?.075:v===0?.87:1):1;
+        p.push(x+u*dx*radius+tilt*v,y+v*h,z+u*dz*radius);
+        const k=gain*(.44+.96*v);
+        c.push(k*shade.r,k*shade.g,k*shade.b);
+        normals.push(.32*u*Math.sin(a),.71+.27*v,.32*u*Math.cos(a));
+        uv.push(.75+u*.24,(tall?.008:.508)+v*.484);
+      }
+      indices.push(start,start+1,start+2,start+2,start+1,start+3);
     }
-    indices.push(base,base+1,base+2,base+2,base+1,base+3);
   }
   for(let j=0;j<(town?86:176);j++){
     const theta=rand()*Math.PI*2,dir=rand()*Math.PI*2;
@@ -646,6 +654,40 @@ function rivieraOrchards(group){
   // town. Otherwise one glossy plane stands in for a whole sunlit orchard.
   const mesh=new THREE.Mesh(g,surfaceMaterial("groveLeaf"));
   mesh.name="Hillside groves";group.add(mesh);
+}
+
+// The ridge can be nearly vertical above the gates. A ground-plane UV on
+// its own stretches small patches of limestone into full-height stripes.
+// Use the existing filtered noise texture along two oblique bedding planes.
+// Leave the foreground, the other Riviera districts and their programs alone.
+function vellaraHighlands(meadow){
+  if(MAT.vellaraRidge)return MAT.vellaraRidge;
+  const m=std({map:meadow.map,roughness:1});
+  const prior=m.onBeforeCompile,cache=m.customProgramCacheKey;
+  m.customProgramCacheKey=()=>cache.call(m)+"|vellara-limestone";
+  m.onBeforeCompile=function(sh,renderer){
+    prior.call(this,sh,renderer);
+    sh.fragmentShader=sh.fragmentShader.replace("#include <map_fragment>",`
+      #include <map_fragment>
+      vec3 ridge=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
+      float heightMask=smoothstep(14.,48.,ridge.y);
+      vec3 grain=texture2D(uSkyField,ridge.xz*.018).rgb;
+      float rake=ridge.y+dot(ridge.xz,vec2(.116,.197))+5.*(grain.g-.5);
+      vec2 bed=vec2(ridge.x+.34*ridge.z,rake);
+      vec2 strataUV=vec2(ridge.z-.18*ridge.x,rake);
+      vec3 cut=texture2D(uSkyField,bed*vec2(.009,.032)).rgb;
+      vec3 ledge=texture2D(uSkyField,strataUV*vec2(.021,.057)+.07*cut.bg).rgb;
+      float chalk=smoothstep(.39,.62,.56*cut.r+.29*ledge.b+.15*grain.g);
+      float trees=smoothstep(.39,.62,.44*grain.r+.41*cut.b+.15*ledge.g);
+      vec3 mineral=mix(vec3(.60,.66,.62),vec3(1.26,1.22,1.15),chalk);
+      vec3 scrub=vec3(.22,.37,.29)*(.46+grain.b);
+      vec3 pigment=mix(mineral,scrub,trees*(1.-chalk*.58));
+      diffuseColor.rgb*=mix(vec3(1.),pigment,heightMask);
+    `);
+  };
+  SHARED_MATS.add(m);
+  MAT.vellaraRidge=m;
+  return m;
 }
 
 function rivieraHills(group){
@@ -724,7 +766,9 @@ function rivieraHills(group){
   for(const [key,array,n] of [["position",pos,3],["uv",uv,2],["color",colors,3]])
     g.setAttribute(key,new THREE.Float32BufferAttribute(array,n));
   g.setIndex(idx);g.computeVertexNormals();
-  const mesh=new THREE.Mesh(g,MAT.rivieraMeadow);mesh.name="Riviera watershed";group.add(mesh);
+  const meadow=MAT.rivieraMeadow;
+  const mesh=new THREE.Mesh(g,town?vellaraHighlands(meadow):meadow);
+  mesh.name="Riviera watershed";group.add(mesh);
 }
 
 // Profiled openings use a single closed arch spandrel per bay.

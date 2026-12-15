@@ -60,6 +60,16 @@ At the **West Gate**, follow the cobbles to the grocery. Look below the shutters
 
 ### Old Town materials
 
+In **East Bakers’ Row**, look for two scored loaves cooling above the flour sacks. Across the market, garlic and herbs hang from the rafters. Climb upstairs to see the brass keyhole plates on the open walnut cabinets.
+
+[Rebuild and check the Old Town textures](docs/old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 147 shared surface textures between clear skies and rain, plus the wet footprint mask.
+
+| Well Street scales | Upstairs key cabinet |
+| --- | --- |
+| [![Glazed pitcher, weighing pans and fruit on the shop counter](docs/visual-targets/frames/vellara-rebake-counter.webp)](docs/visual-targets/frames/vellara-rebake-counter.webp) | [![Brass keyhole plate and room tags in the open cabinet](docs/visual-targets/frames/vellara-rebake-keyhole.webp)](docs/visual-targets/frames/vellara-rebake-keyhole.webp) |
+
+Both images are 3840 × 2160 captures from the browser. Open either image to inspect it at full size.
+
 Press **1** to start at the foot of the bell tower. Look at the joints along the right wall as you turn the corner. Press **5** for the West Arcade bedroom. Follow the weave of the runner up to the bed and look back toward the window.
 
 | Tower stairs | West Arcade bedroom |

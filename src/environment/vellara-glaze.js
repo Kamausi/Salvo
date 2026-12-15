@@ -86,6 +86,7 @@ function vellaraTileMaterial(){
       if(track)return;
       track=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/damp.webp@@",true);
       track.wrapS=track.wrapT=THREE.ClampToEdgeWrapping;
+      vellaraPages.track(m,track);
       m.needsUpdate=true;
     };
     // Legacy, non-destructible batches do not attach the live contact mask.

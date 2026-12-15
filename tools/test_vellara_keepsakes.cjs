@@ -22,8 +22,10 @@ function texture(key){
 const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   game.split('\n').find(line=>line.startsWith('function rng32(')),
-  ...['floorplan','owners','room-finish','vellara-gallery','vellara-keepsakes','vellara-household','vellara-damage',
-      'vellara-overcoat','vellara-limewash','vellara-notices','vellara-baggage','vellara-wallpaper','vellara-landing','vellara-keys'].map(env),
+  ...['floorplan','owners','props','room-finish','vellara-gallery','vellara-keepsakes','vellara-household','vellara-damage',
+      'vellara-overcoat','vellara-limewash','vellara-notices','vellara-baggage','vellara-wallpaper','vellara-landing'].map(env),
+  env('vellara-keys').replace('@@SALVO_ASSET:assets/props/vellara/escutcheon.bin@@',
+    read('assets/props/vellara/escutcheon.bin').toString('base64')),
   // Run the shelf allocator but omit unrelated shelf contents, rafters and work lights.
   env('vellara-furnishings').replace('return function vellaraFurnishings(',
     'fittings=()=>({shelves(){},counter(){},clock(){}});rafters=stairReturn=()=>{};return function vellaraFurnishings('),
@@ -62,7 +64,9 @@ const kit=vm.runInNewContext([
    }
    vellaraAlbum=(room,s,run,y,h)=>capture('album',()=>album(room,s,run,y,h),{s,f:run.f,u:run.u,y});
    vellaraCoatRail=(f,u,floor,seed)=>capture('rail',()=>rail(f,u,floor,seed),{f,u,floor,...railContext});
+   const mounts=[];
    fput=(key,g,f,u,y,d,c,o)=>{
+     if(g===propSources.get('vellaraEscutcheon'))mounts.push({f,u,y,d,o});
      const draw=()=>submit(key,g,f,u,y,d,c,o);
      if(key==='vellaraLoan')capture('loan',draw,{f,u,y});
      else draw();
@@ -78,7 +82,7 @@ const kit=vm.runInNewContext([
      },meta);
    };
    function build(plan){
-     rows=[];LAMPS.length=0;
+     rows=[];LAMPS.length=0;mounts.length=0;
      BK=Object.fromEntries(['valeTimber','wood','metal','plain','lamp','vellaraKeyTags','vellaraRoomPrint','vellaraDuck','vellaraWallPaperStock'].map(k=>[k,new Batch()]));
      for(const room of plan.rooms.values()){
        const {tables,items}=vellaraHousehold(room);
@@ -87,8 +91,11 @@ const kit=vm.runInNewContext([
      vellaraLoanBills(plan.rooms);
      return rows;
    }
-   ({build,marks,rooms:SalvoRooms,MAT,wear:vellaraWearSites})`
-].join('\n'),{THREE,texture});
+   function hardware(){
+     return ['valeTimber','metal','plain'].map(k=>BK[k].mesh(new THREE.MeshBasicMaterial()));
+   }
+   ({build,marks,mounts,hardware,rooms:SalvoRooms,MAT,wear:vellaraWearSites})`
+].join('\n'),{THREE,texture,atob});
 
 // The photo and the torn paper each use one scan. Check every vertex against
 // its own tile, including the gutter, and reject mirrored or upside-down ink.
@@ -177,6 +184,26 @@ function check(row,destructible,tiles,loans){
   }
 }
 
+// Probe the actual door batches from the front of each hanging cabinet.
+// Heights are local millimetres from the flat face of the walnut stile.
+function checkMount({f,u,y,d,o},meshes){
+  const pose=new THREE.Euler(0,f.yaw+o.ry,o.rz,'YXZ');
+  const origin=new THREE.Vector3(f.cx+f.tx*u+f.nx*d,y,f.cz+f.tz*u+f.nz*d);
+  const ray=new THREE.Vector3(0,0,-1).applyEuler(pose);
+  function probe(x,h,id,z){
+    const eye=new THREE.Vector3(x*.001,h*.001,.04).applyEuler(pose).add(origin);
+    const hit=new THREE.Raycaster(eye,ray,0,.05).intersectObjects(meshes)[0];
+    assert(hit?.object===meshes[id]&&Math.abs(41.6-hit.distance*1000-z)<.02,
+      'key plate or stile clearance at '+[x,h]);
+  }
+  probe(-16,0,0,0);     // bare stile
+  probe(10,0,1,3.2);    // raised edge
+  probe(5,4,1,2.65);    // recess
+  probe(0,4,2,.12);     // upper opening
+  probe(0,-8,2,.12);    // tapered lower opening
+  for(const h of [-22,22])probe(0,h,2,3.24);
+}
+
 const current=kit.rooms.fractureVersion(0);
 for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[current,2,1]]){
   const X=new WebAssembly.Instance(sim).exports;
@@ -191,6 +218,9 @@ for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[curr
     assert.deepEqual(ids('album'),apartments);
     assert.deepEqual(ids('landing'),apartments);
     assert.deepEqual(cupboards,[4,9,12,17]);
+    assert.equal(kit.mounts.length,4);
+    const hardware=kit.hardware();
+    for(const mount of kit.mounts)checkMount(mount,hardware);
     assert.deepEqual(ids('rail'),[4,5,8,10,12,14,15,18,19,21]);
     assert.deepEqual(Array.from(kit.marks,p=>p.room.id),apartments);
     for(const {room,s,covered,used,ghost,paper} of kit.marks){
@@ -220,6 +250,7 @@ for(const [fracture,cascade,bedrooms] of [[],[2,1],[current,1],[current,2],[curr
       assert(lift>.025,room.name+' lost the peeled edge');
     }
   }else{
+    assert.equal(kit.mounts.length,0);
     assert.equal(kit.marks.length,0);
     assert.deepEqual(ids('landing'),[]);
     assert.deepEqual(ids('album'),[8,9,10,11,12,13,14,15]);

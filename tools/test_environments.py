@@ -418,6 +418,8 @@ def main():
     parser.add_argument('--source', action='store_true')
     parser.add_argument('--out', '--output', type=Path, default=Path('environment-review'))
     parser.add_argument('--maps', '--map', nargs='+', type=parse_map, default=list(VIEWS))
+    parser.add_argument('--texture-hashes', action='store_true',
+                        help='Include a surface audit with SHA-256 of each decoded or generated texture')
     parser.add_argument('--surface-audit', action='store_true',
                         help='Inventory world textures and review room density at 512 texels per metre after capture')
     parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
@@ -449,6 +451,7 @@ def main():
     args = parser.parse_args()
     if not (args.width > 0 and args.height > 0 and 0 < args.fov < 180):
         parser.error('Expected positive dimensions and a field of view between 0 and 180 degrees')
+    args.surface_audit |= args.texture_hashes
     upstairs = args.landing or args.room
     if args.surface_audit and (args.shop_probe or args.export_light):
         parser.error('--surface-audit requires a camera capture, which exports skip')
@@ -616,7 +619,7 @@ def main():
                         # Inspect the already drawn materials after the last pose. In
                         # particular, custom samplers appear only after compilation.
                         script = (ROOT / 'tools/inspect_surfaces.js').read_text()
-                        audit = page.evaluate('(' + script + ')', {})
+                        audit = page.evaluate('(' + script + ')', {'hashes': args.texture_hashes})
                         record['surfaces'] = audit
                         counts = audit['counts']
                         print(key, counts['bothEdgesPass'], 'of', counts['surfaceTextures'],

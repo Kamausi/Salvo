@@ -21,6 +21,8 @@ const scene = vm.compileFunction([
   read('environment/surfaces.js'),
   read('environment/riviera.js'),
   `
+  const SHARED_MATS=new Set();
+  const std=o=>new THREE.MeshStandardMaterial({...o,vertexColors:true});
   const group = new THREE.Group();
   for (const key of ['stone', 'plaster', 'plain', 'roof', 'groveLeaf']) BK[key] = new Batch();
   rivieraHills(group);
@@ -50,13 +52,22 @@ assert.equal(new Set(lots.map(l => l.ridge)).size, 2);
 assert.equal(new Set(lots.map(l => l.floors)).size, 3);
 const orchard=group.getObjectByName('Hillside groves');
 assert.equal(orchard.material,piazzaCrown,'distant foliage uses glossy cards');
-const groves = orchard.geometry.attributes.position;
+const {position:groves,uv:leafUv}=orchard.geometry.attributes;
+let leaders=0;
 for (let i=0; i<groves.count; i+=4) {
+  if(leafUv.getY(i)<.5&&leafUv.getY(i+2)>.48){
+    assert(leafUv.getY(i)>.3);
+    const p=k=>new THREE.Vector3().fromBufferAttribute(groves,i+k);
+    assert(p(2).distanceTo(p(3))<.1*p(0).distanceTo(p(1)),'flat cypress top');
+    for(let j=0;j<2;j++)assert(p(j).equals(p(j-2)),'split cypress crown');
+    leaders++;
+  }
   const x = (groves.getX(i) + groves.getX(i+1)) / 2;
   const z = (groves.getZ(i) + groves.getZ(i+1)) / 2;
   assert(!lots.some(b => Math.abs(b.x-x)<b.w/2+1 && Math.abs(b.z-z)<b.d/2+1),
     'Orchard growing into masonry at ' + [x,z]);
 }
+assert(leaders>300,'tall orchard rows missing');
 const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
 for (const [i, lot] of lots.entries()) {
   const {x, z, w, d, top, bottom} = lot;

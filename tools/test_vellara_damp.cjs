@@ -19,7 +19,7 @@ const part=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
 const build=new Function('THREE','X','expand',[
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),part('const std =','const MAT ='),
   ...['floorplan','owners','room-finish','vellara-furnishings','vellara-household','vellara-damage',
-    'vellara-glaze','vellara-light'].map(n=>read('environment/'+n+'.js')),
+    'vellara-pages','vellara-glaze','vellara-light'].map(n=>read('environment/'+n+'.js')),
   `const MAPID=0,SUN=new THREE.Vector3(.46,.71,.54),MAT={};
   const renderer={capabilities:{isWebGL2:true}},SHARED_TEX=new Set(),SHARED_MATS=new Set(),WET_MATS=new Set();
   const WET={},atmosphereTile={},pavingUniforms={},SalvoShelter={uniforms:{}};

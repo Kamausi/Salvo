@@ -275,13 +275,13 @@ const vellaraCellar=(()=>{
 
   // Drying sprigs. Bend each stem from its own tie, then pair small
   // tapered olive leaves around that centreline at alternating angles.
-  function herbs(fit,x,seed){
+  function sprigs(fit,seed){
     const r=rng32(seed);
     for(let j=0;j<17;j++){
       const turn=tau*r(),width=.035+r()*.072,fall=.37+r()*.25;
       const path=t=>new THREE.Vector3(width*Math.cos(turn)*t**.75,-t*fall,.03*Math.sin(turn)*t);
       const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([path(0),path(.48),path(1)]),5,.0026,4);
-      fit("plain",g,x,-.096,.076,"#927336");
+      fit("plain",g,0,0,0,"#927336");
       for(let k=0;k<8;k++){
         const t=.12+.12*k,q=path(t),a=k*2.4+turn;
         const leaf=new THREE.PlaneGeometry(1,1,2,4);
@@ -296,12 +296,26 @@ const vellaraCellar=(()=>{
           light[i]=(u===0?1.34:.94)*(.72+.33*v);
         }
         leaf.computeVertexNormals();
-        fit("cellarLeaves",leaf,x+q.x,q.y-.096,.076+q.z,
+        fit("cellarLeaves",leaf,q.x,q.y,q.z,
           ["#9caa5b","#909440","#777747","#c4ba65"][Math.floor(r()*4)]);
       }
     }
-    for(let k=0;k<4;k++)
-      fit("plain",new THREE.TorusGeometry(.022,.0037,5,15),x,-.091-k*.006,.076,"#d3ac74",{rx:tau/4});
+  }
+
+  function garlicBulb(){
+    const points=[[0,-.84],[.25,-.87],[.66,-.74],[.88,-.52],[.98,-.22],
+      [.97,.099],[.84,.38],[.48,.67],[.196,.88],[.14,1.34],[.04,1.43]];
+    const bulb=new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),24);
+    const P=bulb.attributes.position,uv=bulb.attributes.uv;
+    const shade=bulb.userData.hearthLight=new Float32Array(P.count);
+    for(let i=0;i<P.count;i++){
+      const y=P.getY(i),a=uv.getX(i)*tau;
+      const groove=Math.cos(6*a-.42*y),s=1+groove*.058+.03*Math.sin(3*a+y);
+      P.setXYZ(i,s*P.getX(i),y,s*P.getZ(i));
+      shade[i]=(.89+.21*groove)*(1-.52*Math.max(0,y))*(y<-.82?.44:1);
+    }
+    bulb.computeVertexNormals();
+    return bulb;
   }
 
   function garlic(fit,x,seed){
@@ -316,18 +330,7 @@ const vellaraCellar=(()=>{
       const stem=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(knots),64,.0046,4);
       fit("plain",stem,x,0,.067,"#d4af71");
     }
-    const points=[[0,-.84],[.25,-.87],[.66,-.74],[.88,-.52],[.98,-.22],
-      [.97,.099],[.84,.38],[.48,.67],[.196,.88],[.14,1.34],[.04,1.43]];
-    const bulb=new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),24);
-    const P=bulb.attributes.position,uv=bulb.attributes.uv;
-    const shade=bulb.userData.hearthLight=new Float32Array(P.count);
-    for(let i=0;i<P.count;i++){
-      const y=P.getY(i),a=uv.getX(i)*tau;
-      const groove=Math.cos(6*a-.42*y),s=1+groove*.058+.03*Math.sin(3*a+y);
-      P.setXYZ(i,s*P.getX(i),y,s*P.getZ(i));
-      shade[i]=(.89+.21*groove)*(1-.52*Math.max(0,y))*(y<-.82?.44:1);
-    }
-    bulb.computeVertexNormals();
+    const bulb=garlicBulb();
     const root=new THREE.SphereGeometry(.0086,7,5),tip=new THREE.Vector3();
     for(let j=0;j<8;j++){
       for(const sign of [-1,1]){
@@ -341,12 +344,128 @@ const vellaraCellar=(()=>{
     }
   }
 
-  function dryingRail(slot,seed,withTowel){
+  // The low grocer's ceiling leaves just 31 cm below the oak. Keep the
+  // garlic at its natural size and shorten the plait to three turns.
+  function plait(fit){
+    const bulb=garlicBulb(),root=new THREE.SphereGeometry(1,7,4);
+    for(let j=0;j<3;j++){
+      const knots=Array.from({length:21},(_,k)=>{
+        const a=(3*k/20+j/3)*tau;
+        return new THREE.Vector3(.005*Math.sin(a),-.061-.19*k/20,.005*Math.cos(a));
+      });
+      const g=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(knots),36,.004,4);
+      fit("plain",g,0,0,0,j===1?"#b28a4c":"#dabc7d");
+    }
+    const rootlet=new THREE.ConeGeometry(.0014,.012,4).rotateX(Math.PI).translate(0,-.006,0);
+    for(let j=0;j<8;j++){
+      const a=2.4*j+.4,t=j/7,last=j===7;
+      const radius=.034-.006*t,tilt=last ? .53 : .94+.1*Math.sin(j);
+      const pose={sx:radius,sy:radius,sz:radius,rx:-tilt,ry:a};
+      const axis=new THREE.Vector3(0,-1,0).applyEuler(new THREE.Euler(-tilt,a,0,"YXZ"));
+      const c=axis.clone().multiplyScalar(radius*1.4);
+      c.y-=.089+.148*t;
+      fit("plain",bulb,c.x,c.y,c.z,["#eed3ba","#ffefd7","#eacfbe"][j%3],pose);
+      c.addScaledVector(axis,.84*radius);
+      fit("plain",root,c.x,c.y,c.z,"#a6703f",{sx:.009,sy:.004,sz:.009,rx:-tilt,ry:a});
+      for(let i=-2;i<=2;i++)fit("plain",rootlet,c.x,c.y,c.z,"#d2aa66",
+        {rx:-tilt+.35*Math.sin(i+j),ry:a,rz:i*.31});
+    }
+  }
+
+  // A folded cone of grocer's paper protects the brittle fennel umbels.
+  // Let the two corners overlap, with a scalloped shadow under the seam.
+  function fennel(fit){
+    const paper=new THREE.PlaneGeometry(1,1,36,9);
+    const {position:p,uv}=paper.attributes;
+    const shade=paper.userData.hearthLight=new Float32Array(p.count);
+    for(let i=0;i<p.count;i++){
+      const s=uv.getX(i),t=uv.getY(i),a=tau*(.38+1.23*s);
+      const crease=Math.sin(7*a+.7*t)+.57*Math.cos(13*a-t);
+      const l=t*(.117+.034*Math.abs(Math.sin(s*Math.PI*2))+.005*crease);
+      const r=.012+.46*l+.004*s+t*.003*crease;
+      p.setXYZ(i,r*Math.sin(a),-.061-l,r*Math.cos(a));
+      shade[i]=(.56+.51*t+.105*crease)*(s<.22 ? .68 : 1);
+    }
+    paper.computeVertexNormals();
+    fit("cellarLeaves",paper,0,0,0,"#e0b475");
+    // Five thin lobes on each dried floret, the seed cup in shade.
+    const r=rng32(8138),head=new THREE.SphereGeometry(1,10,3);
+    const {position:hp,uv:huv}=head.attributes;
+    const light=head.userData.hearthLight=new Float32Array(hp.count);
+    for(let i=0;i<hp.count;i++){
+      const a=tau*huv.getX(i),k=Math.round(3*huv.getY(i));
+      const tooth=Math.cos(a*5);
+      const radius=[0,1+.24*tooth,.63,0][k];
+      hp.setXYZ(i,-radius*Math.cos(a),[-.23,-.56-.34*tooth,.22,1][k],radius*Math.sin(a));
+      light[i]=[.29,1.08+.22*tooth,.86,.44][k];
+    }
+    head.computeVertexNormals();
+    for(let j=0;j<11;j++){
+      const a=j*2.4,span=.056*Math.sqrt(j/10);
+      const x=span*Math.sin(a),z=span*Math.cos(a),h=.218+r()*.037;
+      const stem=new THREE.LineCurve3(new THREE.Vector3(0,-.067,0),new THREE.Vector3(x,-h,z));
+      fit("plain",new THREE.TubeGeometry(stem,1,.0019,4),0,0,0,"#aea053");
+      for(let k=0;k<7;k++){
+        const b=k*tau/7+a,y=-.013-.015*r();
+        const tip=new THREE.Vector3(.013*Math.cos(b),y,.013*Math.sin(b));
+        const ray=new THREE.LineCurve3(new THREE.Vector3(),tip);
+        fit("plain",new THREE.TubeGeometry(ray,1,.0009,3),x,-h,z,"#b69239");
+        const d=.005+r()*.004;
+        fit("plain",head,x+tip.x,-h+y,z+tip.z,["#ffc04a","#e29435","#f8de7b"][k%3],
+          {sx:d,sy:d*.78,sz:d,rx:-.61,ry:b});
+      }
+    }
+  }
+
+  function marketBundles(plan,out){
+    const {f,top,beamH,center,clear}=plan;
+    const y=top-beamH-.018;
+    copper();
+    leafStock();
+    const hook=new THREE.CatmullRomCurve3([[0,0],[0,-.024],[.013,-.038],
+      [0,-.051],[-.013,-.043],[-.012,-.034]].map(([x,y])=>new THREE.Vector3(x,y,0)));
+    const eye=new THREE.TubeGeometry(hook,18,.003,6);
+    const strap=new THREE.TorusGeometry(.011,.002,5,16);
+    const loop=new THREE.TorusGeometry(.01,.002,4,12);
+    const stems=new THREE.CylinderGeometry(.002,.0026,.033,4);
+    for(const [index,along] of [.64,.873,1.089].entries()){
+      const u=center-clear/2+along,[x,z]=fpoint(f,u,out);
+      FerroOwners.withId(FerroOwners.at(x,top+.009,z),()=>{
+        const fit=(m,g,a,h,d,c,o)=>fput(m,g,f,u+a,y+h,out+d,c,o);
+        fit(metal,new THREE.CylinderGeometry(.016,.011,.007,12),0,-.0035,0,gold);
+        fit(metal,eye,0,0,0,gold);
+        fit("plain",strap,0,-.057,0,"#d7b87a",{ry:tau/4});
+        if(index===0)fennel(fit);
+        if(index===1){
+          // Fan the leaves in depth under the beam and shorten the stems.
+          const scale={sx:.64,sy:.36,sz:1.15};
+          sprigs((m,g,a,h,d,c)=>fit(m,g,a*scale.sx,h*scale.sy-.066,d*scale.sz,c,scale),8179);
+        }
+        if(index===2)plait(fit);
+        // Stagger the cut ends behind the hook. Wrap the knot on the
+        // thicker paper collar or snug to the bundle of bare stems.
+        const girth=index===0?1.68:1;
+        for(let i=0;i<9;i++){
+          const a=i*tau/9;
+          fit("plain",stems,.006*Math.sin(a),-.062+.004*Math.sin(i*3+index),.006*Math.cos(a),
+            i%2?"#c5a162":"#a4874d",{ry:a,rx:.21});
+        }
+        for(let i=0;i<3;i++)fit("plain",loop,0,-.062-i*.004,0,
+          i===1?"#a2723f":"#d0ac77",{rx:tau/4,rz:.09*i,sx:girth,sy:girth});
+      });
+    }
+  }
+
+  function leafStock(){
     if(!MAT.cellarLeaves){
       MAT.cellarLeaves=std({roughness:.81,side:THREE.DoubleSide});
       SHARED_MATS.add(MAT.cellarLeaves);
     }
     if(!BK.cellarLeaves)BK.cellarLeaves=new Batch();
+  }
+
+  function dryingRail(slot,seed,withTowel){
+    leafStock();
     const {f,u,w}=slot;
     const [wx,wz]=fpoint(f,u,-.018);
     FerroOwners.withId(FerroOwners.at(wx,1.88,wz),()=>{
@@ -372,7 +491,9 @@ const vellaraCellar=(()=>{
       }
       const x=withTowel?.375:0;
       fit(metal,wire,x,0,0,gold);
-      herbs(fit,x,seed);
+      sprigs((m,g,a,h,d,c)=>fit(m,g,x+a,h-.096,.076+d,c),seed);
+      for(let k=0;k<4;k++)
+        fit("plain",new THREE.TorusGeometry(.022,.0037,5,15),x,-.091-k*.006,.076,"#d3ac74",{rx:tau/4});
     });
   }
 
@@ -391,5 +512,5 @@ const vellaraCellar=(()=>{
     if(left)dryingRail(left,99*room.id,true);
     if(right)dryingRail(right,137*room.id,false);
   }
-  return {casework,dress};
+  return {casework,dress,marketBundles};
 })();

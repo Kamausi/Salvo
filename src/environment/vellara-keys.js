@@ -48,9 +48,12 @@ function vellaraKeyPress(f,u,y,seed){
 
   // A low outer corner and a slightly sprung hinge on the panelled door.
   const angle=.053+rand()*.026,sag=.006+.009*rand(),cs=Math.cos(angle),sn=Math.sin(angle);
-  function leaf(x,h,z,w,b,d,c,m){
+  function onDoor(x,h,z){
     const a=x*Math.cos(sag)-h*Math.sin(sag);
-    block(-.231+cs*a+sn*z,h*Math.cos(sag)+x*Math.sin(sag),.094-sn*a+cs*z,w,b,d,c,m,{ry:angle,rz:sag});
+    return [-.231+cs*a+sn*z,h*Math.cos(sag)+x*Math.sin(sag),.094-sn*a+cs*z];
+  }
+  function leaf(x,h,z,w,b,d,c){
+    block(...onDoor(x,h,z),w,b,d,c,wood,{ry:angle,rz:sag});
   }
   leaf(-.208,0,0,.408,.462,.017,"#815034");
   leaf(-.208,0,.009,.312,.374,.006,recess);
@@ -63,8 +66,30 @@ function vellaraKeyPress(f,u,y,seed){
     block(-.231,s*.165,.105,.046,.027,.007,bronze,metal);
     add(metal,new THREE.CylinderGeometry(.006,.006,.048,9),-.231,s*.165,.107,pale);
   }
-  leaf(-.389,0,.019,.024,.051,.005,bronze,metal);
-  leaf(-.39,.001,.022,.006,.019,.002,"#32211b","plain");
+  // The plate bears directly on the 39 mm left stile. Its edges catch
+  // more light than the recessed field and the inside of each piercing.
+  const key="vellaraEscutcheon";
+  if(!propSources.has(key)){
+    const g=readPropGeometry("@@SALVO_ASSET:assets/props/vellara/escutcheon.bin@@");
+    g.translate(0,-.032,0);
+    const {position:p,normal:n}=g.attributes;
+    g.userData.hearthLight=Float32Array.from({length:p.count},(_,i)=>{
+      const front=n.getZ(i);
+      if(front<.1)return .32;
+      if(front<.99)return 1.44;
+      return p.getZ(i)>.0014 ? 1 : .56;
+    });
+    propSources.set(key,g);
+  }
+  const mount=(m,g,h,z,c,turn=0)=>add(m,g,...onDoor(-.392,h,z),c,{ry:angle,rz:sag+turn});
+  mount(metal,propSources.get(key),0,.0186,"#d49c55");
+  mount("plain",new THREE.PlaneGeometry(.01,.021),-.001,.01712,"#241b18");
+  // Flush slotted heads seated in the two opposed countersinks.
+  const screw=new THREE.CylinderGeometry(.00265,.0015,.00115,14).rotateX(pi/2);
+  for(const s of [-1,1]){
+    mount(metal,screw,s*.022,.0196,pale);
+    mount("plain",new THREE.PlaneGeometry(.0042,.00059),s*.022,.02024,"#4f361e",s*.64+.29);
+  }
 
   freightMaterial("vellaraKeyTags",512,512,g=>{
     g.scale(2,2);

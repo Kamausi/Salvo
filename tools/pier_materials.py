@@ -92,7 +92,8 @@ def room_finishes(s):
                        ('vellaraMajolica', (768, 768)), ('vellaraTrades', (2048, 1368)),
                        ('ferroCasement', (1152, 1024))]:
         image = surfaces[by_name[name]['slots']['map']]
-        if (image['width'], image['height']) != size or not image['uploaded']:
+        native = (image['page']['w'], image['page']['h']) if 'page' in image else (image['width'], image['height'])
+        if native != size or not image['uploaded']:
             raise ValueError(f'Check the active Old Town artwork for {name}')
 
     slots = by_name['vellaraWeave']['slots']
@@ -157,9 +158,9 @@ def review(folder, entry):
         raise ValueError('Missing wet tread material')
     art = [t for t in s['textures'] if {'colour', 'surface data'}.intersection(t['roles'])]
     failures = [t['name'] or t['id'] for t in art
-                if min(t['width'], t['height']) < 512 or not t['uploaded']]
+                if min(t['width'], t['height']) < 512 or t['width'] != t['height'] or not t['uploaded']]
     if failures or len(art) != counts['surfaceTextures']:
-        raise ValueError(f'Unverified or small surfaces {failures}')
+        raise ValueError(f'Unverified, rectangular or small surfaces {failures}')
     # Both the stair prints and the tailor's workbench could look plausible
     # from a distance while sampling a completely different household sheet.
     surfaces = {t['id']: t for t in art}
@@ -183,16 +184,61 @@ def review(folder, entry):
           "base UV groups below 512 texels/m")
 
 
+def matched_surfaces(clear, rain, entry):
+    """Compare the actual base-level CPU pixels behind the two sets of GPU bindings."""
+    def inventory(folder, wet):
+        capture = read_capture(folder, entry)
+        district, = capture['maps']
+        if (capture['tier'] != 3 or district['id'] != 0 or district['weather'] != wet
+                or district.get('portals') != 70):
+            raise ValueError('Expected one high-tier Old Town capture with all openings checked')
+        surfaces = district['surfaces']
+        textures = {}
+        for t in surfaces['textures']:
+            if not {'surface data', 'colour'}.intersection(t['roles']):
+                continue
+            size = t['width']
+            if (not t['uploaded'] or size != t['height'] or size < 512
+                    or t.get('bytes') != size*size*t['depth']*4
+                    or len(bytes.fromhex(t.get('sha256', ''))) != 32):
+                raise ValueError(f"Check square uploads and --texture-hashes for {t['id']}")
+            if 'page' in t:
+                p = t['page']
+                if (p['cols']*p['rows'] != t['depth'] or p['side'] != size
+                        or p['tile']+2*p['border'] != size or p['border'] < 1
+                        or not (p['cols']-1)*p['tile'] < p['w'] <= p['cols']*p['tile']
+                        or not (p['rows']-1)*p['tile'] < p['h'] <= p['rows']*p['tile']):
+                    raise ValueError(f"Truncated texture {t['id']}")
+            textures[t['id']] = (size, t['depth'], t['colorSpace'], t['channel'], t['sha256'])
+        expected = 147 + int(wet)
+        if len(textures) != expected:
+            raise ValueError(f'Expected {expected} Old Town surface bindings, found {len(textures)}')
+        # Keep material/slot identity. Equal hash totals can hide swapped sheets.
+        return sorted((m['name'], key, textures[idx]) for m in surfaces['materials']
+                      for key, idx in m['slots'].items() if idx in textures)
+
+    dry, wet = inventory(clear, 0), inventory(rain, 1)
+    tread = [row for row in wet if row[:2] == ('entryTiles', 'uDampPrint')]
+    if len(tread) != 1 or dry != [row for row in wet if row not in tread]:
+        raise ValueError('Weather changed the Old Town surface pixels or material bindings')
+    print('147 shared surfaces verified across dry and rain, plus the wet tread mask')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     captures = parser.add_mutually_exclusive_group()
     captures.add_argument('--round-trip', type=Path, help='Folder from a Vellara Kestrel Vellara surface audit')
     captures.add_argument('--review', type=Path, help='Folder from test_environments.py --surface-audit')
+    parser.add_argument('--dry', type=Path, help='Match --review with a clear high-tier --texture-hashes capture')
     parser.add_argument('--entry', type=Path, default=ROOT / 'index.html')
     args = parser.parse_args()
+    if args.dry and not args.review:
+        parser.error('Use --dry with --review')
     sync(args.check or args.review or args.round_trip)
     if args.review:
         review(args.review, args.entry)
+        if args.dry:
+            matched_surfaces(args.dry, args.review, args.entry)
     if args.round_trip:
         round_trip(args.round_trip, args.entry)

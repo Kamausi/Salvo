@@ -1,6 +1,7 @@
 // page.evaluate(Path("tools/inspect_surfaces.js").read_text(), {"patches":24})
-// Run after an ordinary Classic frame. No render, readback, scene edits or uploads.
-({patches=24,minArea=.025}={})=>{
+// Run after an ordinary Classic frame. No render, scene edits or uploads.
+// Optional hashes read CPU image bytes only, never the framebuffer.
+({patches=24,minArea=.025,hashes=false}={})=>{
   if(!worldGroup||worldGroup.parent!==scene)throw Error('Wait for a Classic world');
   const properties=renderer.properties;
   // Three's get() creates missing entries. Inspect only existing records.
@@ -49,6 +50,7 @@
     // upload revision and no possible driver-limit resize is corroboration,
     // never a direct measurement of GPU storage or resident mip level.
     const row={id:textures.size+1,source:id(sources,t.source),name:assets.get(t)||t.name||'',
+      ...(t.userData?.page?{page:t.userData.page}:{}),
       format,width:w,height:h,depth,channel:t.channel??0,colorSpace:t.colorSpace||'raw',
       origin:format==='canvas'?'runtime canvas':format==='decoded image'?'image asset':
         array?'texture array':format==='data'?'packed or procedural pixels':'unknown',
@@ -81,12 +83,20 @@
       row.slots[key]=tex.id;
       tex.slots.add(key);tex.roles.add(role(key,sky));tex.materials.add(row.id);
     }
+    // Resolve the actual draw sampler before the original design sheet.
+    // A cached inactive variant may retain different uniform bindings.
+    const active=info?.currentProgram?.getUniforms?.().map;
+    for(const key of Object.keys(active||{})){
+      if(!key.startsWith('town_'))continue;
+      const t=info.uniforms?.[key]?.value;
+      if(!t?.isDataArrayTexture||!t.userData.page)throw Error(row.name+' lost '+key);
+      slot(key.slice(5),t);
+    }
     for(const [key,t] of Object.entries(m))slot(key,t);
     for(const [key,t] of Object.entries(m.userData||{}))slot(key,t);
     // A shared material can retain bindings for several shader variants.
     // Only count active uniforms. A cached program must still have each
     // of its district and weather bindings when the player returns.
-    const active=info?.currentProgram?.getUniforms?.().map;
     if(active){
       for(const key of ['uPierPictures','uPierProfiles','uWriting','uWet','uWetSky','uShelter']){
         if(active[key]&&!info.uniforms?.[key])
@@ -95,7 +105,7 @@
     }
     for(const uniforms of [m.uniforms,info?.uniforms])if(uniforms)
       for(const [key,u] of Object.entries(uniforms)){
-        if(active&&!active[key])continue;
+        if(key.startsWith('town_')||active&&!active[key])continue;
         if(Array.isArray(u?.value))u.value.forEach((t,i)=>slot(key+'['+i+']',t));
         else slot(key,u?.value);
       }
@@ -144,12 +154,12 @@
       for(const i of obj.userData.partIds||[])owner(i);
       owner(fallback);
       const tex=m.map,uv=g.attributes[tex?.channel?'uv'+tex.channel:'uv'];
-      const src=textures.get(tex);
+      const src=textures.get(props(m)?.uniforms?.town_map?.value)??textures.get(tex);
       // Paving keeps a nominal map for shader setup, but its fragment shader
       // replaces map_fragment entirely. That UV set never supplies its colour.
       const density=patches>0&&!sky&&row.pier?.use!=='base'&&!obj.isInstancedMesh&&!g.isInstancedBufferGeometry&&
         !!src?.width&&!!src.height&&uv;
-      const scale=density?src.width*src.height*Math.abs(tex.matrixAutoUpdate?
+      const scale=density?(src.page?src.page.w*src.page.h:src.width*src.height)*Math.abs(tex.matrixAutoUpdate?
         tex.repeat.x*tex.repeat.y:tex.matrix.determinant()):0;
       const runner=row.name==='vellaraWeave',fibre=runner&&m.normalMap;
       const detail=fibre?.channel===2?g.attributes.uv2:null;
@@ -228,18 +238,42 @@
   }
   const gaps=[...byMaterial.values()].sort((a,b)=>b.belowM2-a.belowM2);
   for(const row of gaps)row.belowM2=round(row.belowM2);
-  return {map:MAPID,tier:qLevel,three:THREE.REVISION,ready,maxTextureSize:max,
+  const report={map:MAPID,tier:qLevel,three:THREE.REVISION,ready,maxTextureSize:max,
     capture:typeof camera==='undefined'?null:{eye:camera.position.toArray(),fov:camera.fov,
       drawingBuffer:[renderer.domElement.width,renderer.domElement.height]},
     counts:{materials:mat.length,textures:tex.length,sources:sources.size,handles:handles.size,
       arrays:tex.filter(t=>t.format==='array').length,pierMaterials:mat.filter(m=>m.pier).length,
-      surfaceTextures:art.length,reviewPixels:review,
+      surfaceTextures:art.length,squareTextures:art.filter(t=>t.width===t.height).length,
+      pagedTextures:art.filter(t=>t.page).length,reviewPixels:review,
       longEdgePass:art.filter(t=>Math.max(t.width,t.height)>=review).length,
       bothEdgesPass:art.filter(t=>Math.min(t.width,t.height)>=review).length,
       reviewTexelsPerMetre:review,segments:measured.length,belowDensity:sparse.length,
       noBaseMap:mat.filter(m=>!m.sky&&!m.slots.map).length,analysed},
-    scope:'World and sky meshes with visible scene flags, including off-camera geometry. Material references and compiled samplers, each texture array counted once at its per-layer size. Excludes actors, render targets, shadows and post. Upload sizes are inferred from matching Three versions.',
+    scope:'World and sky meshes with visible scene flags, including off-camera geometry. Material references and compiled surface samplers. Count each array once at its per-layer size and use the native, unpadded design extent for UV density. Excludes private depth-pass sources. Excludes actors, render targets, shadows and post. Upload sizes are inferred from matching Three versions.',
     density:'Base colour UV area over triangle area per material, room and level. Runner pile density uses UV2 separately. Excludes world-space overlays and replacement paving, instancing, unowned geometry except ground runners, and zero UV area. Independent of camera resolution, occlusion, mip selection and shader UV changes. Sample is the largest included triangle centroid.',
     runners:measured.filter(b=>b.material==='vellaraWeave'),
     rooms:rooms.map(r=>({id:r.id,name:r.name})),textures:tex,materials:mat,gaps,worst:measured.slice(0,patches)};
+  if(!hashes)return report;
+  return (async()=>{
+    const ids=new Set(art.map(t=>t.id));
+    // One image at a time. Pass the typed view including byteOffset/length.
+    for(const [texture,row] of textures){
+      if(!ids.has(row.id))continue;
+      const img=texture.image;
+      let data=img.data;
+      if(!data){
+        const canvas=document.createElement('canvas');
+        canvas.width=row.width;canvas.height=row.height;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(img,0,0);
+        data=ctx.getImageData(0,0,row.width,row.height).data;
+        canvas.width=canvas.height=0;
+      }
+      const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
+      const entry=tex[row.id-1];
+      entry.bytes=data.byteLength;
+      entry.sha256=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    }
+    return report;
+  })();
 }
