@@ -152,6 +152,40 @@ const details={
   table:['vellaraCrust',.94,1.17],barrel:['vellaraTrade',.79,1.15],
   rug:['vellaraWeave',.006,.045],bag:['vellaraTravel',.30,.405]
 };
+// Measure each delivery sack in the wall frame. A single combined box
+// could pass with one sack hanging above the floor or inside the other.
+function checkDelivery(item,ranges,batches,label){
+  const {f,u,base}=item,v=new THREE.Vector3();
+  const pair=[0,1].map(()=>({body:new THREE.Box3(),foot:new THREE.Box3(),
+    tie:new THREE.Box3(),hem:new THREE.Box3()}));
+  for(const [key,start,end] of ranges){
+    const {position,normal,uv}=batches[key].data;
+    for(let i=start;i<end;i++){
+      const x=position[3*i]-f.cx,z=position[3*i+2]-f.cz;
+      const along=x*f.tx+z*f.tz-u;
+      assert(Math.abs(along)>.002,label+' sacks collide at centre');
+      const sack=pair[Number(along>0)];
+      assert(v.fromArray(normal,3*i).lengthSq()>.98,label+' collapsed surface');
+      v.set(along,position[3*i+1]-base,x*f.nx+z*f.nz);
+      if(key==='vellaraDuck'){
+        sack.body.expandByPoint(v);
+        if(v.y<eps)sack.foot.expandByPoint(v);
+        assert(uv[2*i+1]>.21&&uv[2*i+1]<1,label+' printed luggage tape on cloth');
+      }else if(key==='vellaraForno'){
+        assert(uv[2*i]*1024<704,label+' paper label on cord');
+        if(v.y>.4)sack.tie.expandByPoint(v);
+      }else if(key==='fabric')sack.hem.expandByPoint(v);
+    }
+  }
+  for(const {body,foot,tie,hem} of pair){
+    const contact=foot.getSize(v);
+    assert(contact.x>.27&&contact.z>.22,label+' needs a broad, grounded base');
+    assert(body.max.y>.56&&body.max.y<.77,label+' unsuitable sack height');
+    assert(tie.intersectsBox(body)&&tie.getSize(v).x>.2,label+' missing cinch');
+    assert(hem.intersectsBox(body)&&hem.min.y>body.max.y-.17,label+' detached fringe');
+  }
+  assert(pair[0].body.max.y>pair[1].body.max.y+.08,label+' deliveries must differ');
+}
 function inspect(room,hash,totals){
   const {tables,items}=api.props(room);
   const expected=[...tables].map(p=>({...p,type:'table',level:room.levels.indexOf(p.y0)})).concat(items);
@@ -190,6 +224,7 @@ function inspect(room,hash,totals){
       assert(separated(item,p),label+' overlaps '+p.type);
     const {ranges,type:drawn}=entries[index];
     assert.equal(drawn,type,label);
+    if(type==='flour')checkDelivery(item,ranges,batches,label);
     const floor=room.levels[level]+(level?0:.017);
     if(type==='chips'){
       const {brick}=entries[index];

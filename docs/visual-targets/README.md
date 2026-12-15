@@ -112,7 +112,7 @@ The sampler occupies 104 KiB, including 8 KiB reserved for both towers. The [man
 
 See [La Fonte](../old-town-la-fonte.md) for the **F** shortcut, twelve fixed views and the pitcher and display checks.
 
-Use the [illustrated walk guide](../old-town-guide.md#walk-old-town-with-a-body-camera) for movement controls, all twelve shortcuts and a route through the rooms. Use a new local Classic match for rain and structural damage.
+Use the [illustrated walk guide](../old-town-guide.md#walk-old-town-with-a-body-camera) for movement controls, all fourteen shortcuts and a route through the rooms. Use a new local Classic match for rain and structural damage.
 
 **Reference study.** The [interior of Giotto’s tower](https://commons.wikimedia.org/wiki/File:Florence,_Italy,_Inside_Giotto%27s_Bell_Tower.jpg) gives the scale of a narrow landing. Compare the [worn treads and cool window light](https://commons.wikimedia.org/wiki/File:Campanile_di_giotto,_scalini_inetrni.JPG) with the [warm stair fixtures](https://commons.wikimedia.org/wiki/File:Campanile_di_santa_maria_del_fiore,_interno.JPG). The [bronze at the opening](https://commons.wikimedia.org/wiki/File:Interior_of_Giotto%27s_Bell_Tower-3.jpg) has a dusty body and a much brighter lip. Use those differences to judge metal, stone and the transition outdoors. These photographs informed the design. The walk draws its own geometry and materials.
 
@@ -235,12 +235,15 @@ python3 tools/pier_materials.py --round-trip "$work/return"
 
 | Check | Result |
 | --- | --- |
-| High in rain, 1280 × 720 | 159 of 159 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
-| Low in dry weather, 640 × 360 | 158 of 158 meet it on both visits. The wet print mask only appears in rain. |
+| High in rain, 1280 × 720 | 160 of 160 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
+| Low in dry weather, 640 × 360 | 159 of 159 meet it on both visits. The wet print mask only appears in rain. |
 | Active materials with Pier detail, in visit order | 12 in Old Town, 0 in Kestrel, 12 back in Old Town |
-| Base colour density | 27 of 843 room groups fall below 512 texels/m, all carpet patterns with a separate wool surface. The previous 228 masonry and timber shortfalls are resolved at the base layer. |
+| Base colour density | All 846 measured room groups meet 512 texels/m. This includes all 42 runners. |
+| Local wall shadows | 196 contact charts at 52 samples/m on both visits. These are lighting data and excluded from surface totals. |
 
-Density describes two different things here. The ornament on a large runner can have as few as 281 base texels/m. The wool surface underneath uses a 512 × 512 tile per half metre. Its fine shadows and slopes follow the folded edges, even where a rug runs across the landing. This adds texture to the wool without inventing more detail in the printed design.
+The [wool baker](../../tools/studio/wool.cjs) prints the original 1254 × 1254 carpet designs with individual yarns on a 2560 × 2560 atlas. The coarsest dyed cloth measures 573.5 texels/m. The original motifs on 27 runners still fall below 512 texels/m, down to 281 on the largest. The 512 × 512 pile detail repeats every half metre and follows the folds.
+
+The single fountain view left nine materials outside the draw list. After saving the image, the [coverage check](../../tools/cover_surfaces.js) turned a copy of the camera twice from the same eye to compile them. See `surfaceCoverage` in each map record. The [bakery review](../old-town-bakery.md) uses a separate sixteen-view route to check the light at arm’s length.
 
 To check the page filtering, run `PIER_MESA=1 xvfb-run -a python3 tools/test_vellara_filter.py`. The test draws the same continuous gradient with and without the page arrays at nine combinations of aspect, wrap and scale. On local Mesa the worst channel difference fell from 248 to 3 out of 255. The failure was visible as a dotted diagonal line through the painted flowers on the La Fonte pitcher. Review the `carafe` view of `--la-fonte` at native size.
 

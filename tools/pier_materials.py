@@ -9,6 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 PIER = ROOT / 'modes/pier-07'
 SRC = ROOT / 'src'
+DRY_SURFACES = 159
 
 
 def mirrors():
@@ -125,11 +126,69 @@ def district_scans(s, compact=False):
             raise ValueError("Masonry no longer shares the room scans")
 
 
+def prop_uploads(surfaces, by_name):
+    """Inspect live Three.js handles. Hash captures also identify the exact decoded artwork."""
+    bindings = [
+        ('vellaraCrust', 'map', 1024, 'crust.webp'),
+        ('vellaraCrust', 'normalMap', 1024, 'crust-nor.webp'),
+        ('vellaraCrust', 'roughnessMap', 1024, 'crust-rough.webp'),
+        ('vellaraBuoni', 'map', 1024, None),  # Bread coupons are painted on a canvas.
+        ('vellaraWeave', 'map', 2560, 'weave.webp'),
+        ('vellaraWeave', 'normalMap', 512, None),
+    ]
+    sources, handles = set(), set()
+    hashed = any('sha256' in t for t in surfaces.values())
+    for name, key, size, file in bindings:
+        material = by_name.get(name)
+        if not material or material['slots'].get(key) not in surfaces:
+            raise ValueError(f'Missing {name} {key}')
+        if name in ('vellaraCrust', 'vellaraBuoni') and 11 not in material['rooms']:
+            raise ValueError(f'Missing {name} on East Bakers’ Row')
+        t = surfaces[material['slots'][key]]
+        space = 'srgb' if key == 'map' else 'raw'
+        kind = 'decoded image' if file else {'vellaraBuoni': 'canvas', 'vellaraWeave': 'data'}[name]
+        channel = 2 if kind == 'data' else 0
+        if (not material['compiled'] or not material['triangles'] or not t['uploaded']
+                or (t['width'], t['height'], t['depth']) != (size, size, 1)
+                or t['uploadSizeEstimate'] != [size, size] or t['colorSpace'] != space
+                or t['format'] != kind or t['channel'] != channel or material['id'] not in t['materials']
+                or key not in t['slots'] or not t['source'] or not t['handle']
+                or t['source'] in sources or t['handle'] in handles):
+            raise ValueError(f'Check the active Old Town binding for {name} {key}')
+        sources.add(t['source'])
+        handles.add(t['handle'])
+        if hashed and file:
+            # Two 1024px raw samplers could have been swapped in both weather runs.
+            # Compare CPU pixels with the decoded WebP, never the compressed file hash.
+            binary = shutil.which('magick') or shutil.which('convert')
+            if not binary:
+                raise RuntimeError('Install ImageMagick with WebP support to verify artwork hashes')
+            path = SRC / 'assets/props/vellara' / file
+            rgba = subprocess.check_output([binary, path, '-depth', '8', 'rgba:-'])
+            if len(rgba) != 4*size*size or sha256(rgba).hexdigest() != t.get('sha256'):
+                raise ValueError(f'Wrong decoded artwork on {name} {key}, expected {file}')
+
+
 def room_finishes(s):
     """Check the material channels and the actual batched rug coordinates."""
     district_scans(s)
     surfaces = {t['id']: t for t in s['textures']}
     by_name = {m['name']: m for m in s['materials']}
+    expected = DRY_SURFACES + int('uDampPrint' in by_name['entryTiles']['slots'])
+    actual = sum(bool({'surface data', 'colour'}.intersection(t['roles'])) for t in surfaces.values())
+    if actual != expected or s['counts']['surfaceTextures'] != expected:
+        raise ValueError(f'Expected {expected} Old Town material textures')
+    prop_uploads(surfaces, by_name)
+    # The wall field shares a receiver with the structure it shades. It is a
+    # single-channel light term, excluded from the artwork density count.
+    wall = by_name['vellaraWashCoat']
+    mount = surfaces.get(wall['slots'].get('uMountContact'))
+    if (not mount or not wall['compiled'] or not mount['uploaded'] or not mount['handle']
+            or mount['roles'] != ['lighting/state'] or mount['colorSpace'] != 'raw'
+            or mount['format'] != 'data' or mount['uploadSizeEstimate'] != [3072, 3072]
+            or wall['id'] not in mount['materials']
+            or mount.get('coverage') != {'panels': 196, 'count': 196, 'scale': 52}):
+        raise ValueError('Check the 196 wall contact charts on the Old Town limewash')
     for name, size in [('vellaraBedspread', (2304, 2304)), ('vellaraDamask', (1024, 1024)),
                        ('vellaraMajolica', (768, 768)), ('vellaraTrades', (2048, 1368)),
                        ('ferroCasement', (1152, 1024))]:
@@ -139,22 +198,28 @@ def room_finishes(s):
             raise ValueError(f'Check the active Old Town artwork for {name}')
 
     slots = by_name['vellaraWeave']['slots']
-    pile = surfaces[slots['normalMap']]
-    if (slots['aoMap'] != pile['id'] or slots['map'] == pile['id'] or
-            (pile['width'], pile['height'], pile['channel']) != (512, 512, 2) or not pile['uploaded']):
-        raise ValueError('Check the independent wool surface and ornament bindings')
+    if slots['aoMap'] != slots['normalMap'] or not surfaces[slots['normalMap']]['packed']:
+        raise ValueError('The wool pile must share ambient occlusion and normal data')
     rugs = s['runners']
-    if len(rugs) != 42 or sum(r['level'] == 1 for r in rugs) != 20:
+    if (len(rugs) != 42 or sum(r['level'] == 1 for r in rugs) != 20
+            or len({(r['room'], r['level']) for r in rugs}) != len(rugs)):
         raise ValueError('Include all 20 permanent and 22 raised runners in the room review')
+    if any(r['texture'] != slots['map'] or r['texelsPerMetre'] < 512 for r in rugs):
+        raise ValueError('Check runner dye coverage and the printed atlas')
     if any(not 1000 <= r.get('detailTexelsPerMetre', 0) <= 1050 for r in rugs):
         raise ValueError('Runner pile should keep a half-metre repeat through the folds')
-    gaps = {g['material']: g['segments'] for g in s['gaps']}
-    # Count base pigment independently of the fine shader layers. Those
-    # should never conceal a downsampled plaster or timber source.
-    if gaps.keys() - {'vellaraWeave'} or gaps.get('vellaraWeave', 0) > 27:
-        raise ValueError(f'Check base UV scale and room image resolution: {gaps}')
-    print(f"{len(rugs)} runners. {gaps.get('vellaraWeave', 0)} room groups under "
-          "512 base texels/m, all with a separate woven surface.")
+
+    counts = s['counts']
+    if counts['reviewTexelsPerMetre'] != 512 or counts['segments'] < 844 or not s['worst']:
+        raise ValueError('Measure at least 844 Old Town room groups against 512 base texels/m')
+    if counts['belowDensity'] or s['gaps'] or any(r['texelsPerMetre'] < 512 for r in s['worst']):
+        raise ValueError(f"Check Old Town base UV coverage: {counts['belowDensity']} under 512 texels/m, "
+                         f"gaps {s['gaps']}")
+    # The 2560px print adds yarn over the original 1254px motif. It cannot
+    # recover more ornament detail from the design than those original pixels.
+    sparse = sum(r['texelsPerMetre'] * 1254 / 2560 < 512 for r in rugs)
+    print(f"{len(rugs)} woven runners. {sparse} runners retain original motifs below 512 texels/m. "
+          f"All {counts['segments']} measured base UV groups meet 512 texels/m.")
 
 
 def round_trip(folder, entry):
@@ -210,7 +275,7 @@ def review(folder, entry):
     surfaces = {t['id']: t for t in art}
     by_name = {m['name']: m for m in s['materials']}
     sources = set()
-    for key, size in [('vellaraTailorPrint', 1024), ('vellaraWeave', 1254), ('vellaraRoomPrint', 2048),
+    for key, size in [('vellaraTailorPrint', 1024), ('vellaraWeave', 2560), ('vellaraRoomPrint', 2048),
                       ('vellaraAccounts', 1024), ('vellaraCovers', 1024), ('vellaraLetterpress', 1024),
                       ('vellaraDistemper', 1024)]:
         material = by_name[key]
@@ -241,6 +306,8 @@ def matched_surfaces(clear, rain, entry):
                 or district.get('portals') != 70):
             raise ValueError('Expected one high-tier Old Town capture with all openings checked')
         surfaces = district['surfaces']
+        if not wet:
+            room_finishes(surfaces)
         textures = {}
         for t in surfaces['textures']:
             if not {'surface data', 'colour'}.intersection(t['roles']):
@@ -258,7 +325,7 @@ def matched_surfaces(clear, rain, entry):
                         or not (p['rows']-1)*p['tile'] < p['h'] <= p['rows']*p['tile']):
                     raise ValueError(f"Truncated texture {t['id']}")
             textures[t['id']] = (size, t['depth'], t['colorSpace'], t['channel'], t['sha256'])
-        expected = 158 + int(wet)
+        expected = DRY_SURFACES + int(wet)
         if len(textures) != expected:
             raise ValueError(f'Expected {expected} Old Town surface bindings, found {len(textures)}')
         # Keep material/slot identity. Equal hash totals can hide swapped sheets.
@@ -269,7 +336,7 @@ def matched_surfaces(clear, rain, entry):
     tread = [row for row in wet if row[:2] == ('entryTiles', 'uDampPrint')]
     if len(tread) != 1 or dry != [row for row in wet if row not in tread]:
         raise ValueError('Weather changed the Old Town surface pixels or material bindings')
-    print('158 shared surfaces verified across dry and rain, plus the wet tread mask')
+    print(f'{DRY_SURFACES} shared surfaces verified across dry and rain, plus the wet tread mask')
 
 
 if __name__ == '__main__':

@@ -39,13 +39,21 @@ def verify_video(path, width, count):
         raise ValueError(f'Unexpected dimensions, timing or frame count in {path.name}')
 
 
-def verify_cut(folder, index, build, width):
+def verify_cut(folder, index, build, width, route="original"):
     clip = folder / f'shot-{index}.mp4'
     log = json.loads(clip.with_suffix('.json').read_text())
+    if log.get('route', 'original') != route:
+        raise ValueError(f'Capture route mismatch in shot {index}')
     if (log['build'] != build or log['fps'] != FPS or len(log['frames']) != LENGTH
             or any(row['frame'] != j or row['width'] != width or row['height'] != width * 9 // 16
                    for j, row in enumerate(log['frames']))):
         raise ValueError(f'Mismatched build or frames in shot {index}')
+    if route == 'daylight':
+        # Older daylight recordings used the clock room for the fourth cut.
+        timeline = list(moves(route))[index * LENGTH:(index + 1) * LENGTH]
+        for row, (visit, key, dx, dy) in zip(log['frames'], timeline, strict=True):
+            if (row.get('visit'), row.get('movement'), row.get('mouse')) != (visit, key, [dx, dy]):
+                raise ValueError(f'Daylight inputs changed in shot {index}, frame {row["frame"]}')
     if 'videoSha256' in log and log['videoSha256'] != file_hash(clip):
         raise ValueError(f'Encoded video changed for shot {index}')
     for j in STILLS:
@@ -54,13 +62,15 @@ def verify_cut(folder, index, build, width):
     verify_video(clip, width, LENGTH)
 
 
-def record(html, out, width, start=0, end=5):
+def record(html, out, width, start=0, end=5, route="original"):
+    if route == 'daylight' and (b'<b>G</b>' not in html or b'<b>H</b>' not in html):
+        raise ValueError('Rebuild Old Town with West Gate and East Bakers’ Row before recording daylight')
     from test_walk_browser import CONTROL, serve, sync_playwright
 
     height = width * 9 // 16
     out.mkdir(exist_ok=True, parents=True)
     errors = []
-    timeline = list(moves())
+    timeline = list(moves(route))
     assert len(timeline) == 5 * LENGTH
     flags = ['--ignore-gpu-blocklist', '--disable-dev-shm-usage']
     mesa = os.getenv('PIER_MESA') == '1'
@@ -83,7 +93,7 @@ def record(html, out, width, start=0, end=5):
         page.wait_for_function('walkGate.hidden')
         page.wait_for_function('document.pointerLockElement===canvas', timeout=5000)
         for shot in range(start, end):
-            log = dict(browser=browser.version, build=hashlib.sha256(html).hexdigest(), fps=FPS, frames=[])
+            log = dict(route=route, browser=browser.version, build=hashlib.sha256(html).hexdigest(), fps=FPS, frames=[])
             command = ['ffmpeg', '-nostdin', '-hide_banner', '-loglevel', 'error', '-y',
                        '-f', 'image2pipe', '-framerate', str(FPS), '-vcodec', 'mjpeg', '-i', '-',
                        '-vf', 'scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709',
@@ -133,10 +143,10 @@ def record(html, out, width, start=0, end=5):
         browser.close()
 
 
-def finish(out, build, width):
+def finish(out, build, width, route="original"):
     clips = [out / f'shot-{i}.mp4' for i in range(5)]
     for i in range(len(clips)):
-        verify_cut(out, i, build, width)
+        verify_cut(out, i, build, width, route)
     rows = ''.join(f"file '{path.name}'\n" for path in clips)
     (out / 'cuts.txt').write_text(rows)
     target = out / 'Vellara.mp4'
@@ -150,6 +160,7 @@ if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('entry', type=Path)
     cli.add_argument('--out', type=Path, required=True)
+    cli.add_argument('--route', choices=('original', 'daylight'), default='original')
     cli.add_argument('--width', type=int, choices=(960, 1280, 1920, 3840), default=3840)
     cli.add_argument('--start', type=int, default=0, choices=range(5))
     cli.add_argument('--end', type=int, default=5, choices=range(1,6))
@@ -158,6 +169,6 @@ if __name__ == '__main__':
     if args.start >= args.end:
         cli.error('start must precede end')
     if not args.join_only:
-        record(args.entry.read_bytes(), args.out, args.width, args.start, args.end)
+        record(args.entry.read_bytes(), args.out, args.width, args.start, args.end, args.route)
     if args.join_only or args.end == 5:
-        finish(args.out, file_hash(args.entry), args.width)
+        finish(args.out, file_hash(args.entry), args.width, args.route)

@@ -66,35 +66,71 @@ def foliage(code, repack=False):
     print('Verified', len(specs), 'foliage cutouts')
 
 
+def prop_texture(code, path, expected):
+    """Check the actual offline WebP without requiring a decoder in build CI."""
+    data = path.read_bytes()
+    relative = path.relative_to(SRC).as_posix()
+    if sha256(data).hexdigest() != expected or code.count(f"@@SALVO_ASSET:{relative}@@") != 1:
+        raise ValueError(f"Missing, duplicate or changed material {relative}")
+    if (len(data) < 30 or data[:4] != b"RIFF" or data[8:12] != b"WEBP"
+            or int.from_bytes(data[4:8], "little")+8 != len(data)):
+        raise ValueError(f"Truncated WebP {relative}")
+    codec = data[12:16]
+    if codec == b"VP8X":
+        width, height = (1+int.from_bytes(data[i:i+3], "little") for i in (24, 27))
+        alpha = bool(data[20] & 16)
+    elif codec == b"VP8 " and data[23:26] == bytes.fromhex("9d012a"):
+        width, height = (int.from_bytes(data[i:i+2], "little") & 16383 for i in (26, 28))
+        alpha = False
+    elif codec == b"VP8L" and data[20] == 0x2f and data[24] < 32:
+        # Lossless header packs width-1, height-1 and alpha into 14/14/1 bits.
+        bits = int.from_bytes(data[21:25], "little")
+        width, height, alpha = (bits & 16383)+1, ((bits >> 14) & 16383)+1, bool(bits >> 28)
+    else:
+        raise ValueError(f"Unexpected WebP packing for {relative}")
+    return width, height, alpha, codec
+
+
+def bread(code, folder):
+    recipe = json.loads((folder / "crust.json").read_text())
+    settings = {
+        "crust.webp": {"colorSpace": "sRGB", "quality": 95},
+        "crust-nor.webp": {"colorSpace": "data", "quality": 100, "lossless": True,
+                           "channels": ["X", "Y (OpenGL)", "Z"]},
+        "crust-rough.webp": {"colorSpace": "data", "quality": 94, "channel": "G", "greyscale": True},
+    }
+    if (recipe["source"] != "crust.png" or recipe["sourceSize"] != 1254
+            or recipe["sourceSHA256"] != "8c40cfccd0279fcbe9494be2623de701efcf0d1fe391ea74651ba091453ef18f"
+            or recipe["size"] != 1024 or recipe["overlap"] != 128 or recipe["textures"].keys() != settings.keys()):
+        raise ValueError("Unexpected Old Town bread recipe")
+    for name, expected in settings.items():
+        item = recipe["textures"][name]
+        if any(item.get(key) != value for key, value in expected.items()):
+            raise ValueError(f"Incorrect channel metadata for {name}")
+        codec = b"VP8L" if expected.get("lossless") else b"VP8 "
+        if prop_texture(code, folder / name, item["sha256"]) != (1024, 1024, False, codec):
+            raise ValueError(f"Incorrect dimensions or packing for {name}")
+
+
 def household(code):
-    """Check the three Old Town sheets against the actual packed WebP headers."""
+    """Check original household atlases and the separately baked crust set."""
     folder = SRC / "assets/props/vellara"
     spec = json.loads((folder / "household.json").read_text())
     sizes = {"weave.webp": (2, 1, False), "travel.webp": (1, 2, False), "spall.webp": (2, 2, True)}
     if spec["color"] != "sRGB" or sorted(t["file"] for t in spec["textures"]) != sorted(sizes):
         raise ValueError("Old Town surface inventory changed")
     for t in spec["textures"]:
-        path = folder / t["file"]
-        data = path.read_bytes()
-        relative = path.relative_to(SRC).as_posix()
-        if digest(path) != t["sha256"] or code.count(f"@@SALVO_ASSET:{relative}@@") != 1:
-            raise ValueError(f"Missing, duplicate or changed atlas {relative}")
-        if data[:4] != b"RIFF" or data[8:12] != b"WEBP" or int.from_bytes(data[4:8], "little")+8 != len(data):
-            raise ValueError(f"Truncated WebP {relative}")
-        if data[12:16] == b"VP8X":
-            width, height = (1+int.from_bytes(data[i:i+3], "little") for i in (24, 27))
-            alpha = bool(data[20] & 16)
-        elif data[12:16] == b"VP8 " and data[23:26] == bytes.fromhex("9d012a"):
-            width, height = (int.from_bytes(data[i:i+2], "little") & 16383 for i in (26, 28))
-            alpha = False
-        else:
-            raise ValueError(f"Unexpected WebP packing for {relative}")
-        cols, rows, cutout = sizes[path.name]
+        name = t["file"]
+        width, height, alpha, _ = prop_texture(code, folder / name, t["sha256"])
+        cols, rows, cutout = sizes[name]
         if (t["columns"], t["rows"], t["alpha"]) != (cols, rows, cutout) or alpha != cutout:
-            raise ValueError(f"Wrong grid or alpha channel on {relative}")
+            raise ValueError(f"Wrong grid or alpha channel on {name}")
         if width != height or width % cols or height % rows or min(width//cols, height//rows) < 512:
-            raise ValueError(f"Insufficient or uneven atlas cells in {relative}")
-    print(f"Verified {len(sizes)} Old Town material atlases")
+            raise ValueError(f"Insufficient or uneven atlas cells in {name}")
+        if name == "weave.webp" and width != 2560:
+            raise ValueError("Expected the two 1280 × 2560 woven runners")
+    bread(code, folder)
+    print(f"Verified {len(sizes)} Old Town material atlases and the bread colour, normal and roughness maps")
 
 
 def check(cache=None, repack=False):

@@ -54,6 +54,12 @@ python3 "$work/source/tools/build_old_town_walk.py" --out "$entry"
 printf '%s  %s\n' 4ec0f77be3c58c479bff83cfbdfd06575c528818d4fba59f6f1c394152e75963 "$entry" | sha256sum -c -
 ```
 
+## Optional daylight route
+
+The default recording follows the original five cuts. A second 20-second route uses **G** West Gate, **F** La Fonte, **B** Bookshop, **H** East Bakers’ Row and **4** Fountain. In the fourth cut (12–16 seconds), the camera passes the staircase and turns toward the cooling rack. Check frames 0, 48, 72 and 95 of `shot-3` for the approach, the turn and the bread on the tray.
+
+Build the current walk with the West Gate and East Bakers’ Row stops. Set `film="$work/daylight"` and add `--route daylight` to each `film_old_town.py` command, including resumes and `--join-only`. Follow the same audio and export steps below. Keep the two recordings in separate folders. The join checks each route label and treats older logs without a label as the original route.
+
 ## Capture and inspect
 
 Set `CHROMIUM` to the executable path if Chromium is outside the shell search path. The original desktop GL configuration used a dedicated display. Keep it focused for the entire capture. The walk pauses on focus loss. On Linux with Xvfb and Mesa installed, run

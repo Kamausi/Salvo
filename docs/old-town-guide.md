@@ -4,7 +4,7 @@
 
 **For a match**, open the top-level [index.html](../index.html) and choose **Multiplayer → Standard → Custom match → Vellara → Deploy locally**. Select rain in the weather options to see the wet streets. Use a new local match for [structural damage](environment-checks.md#structural-damage-in-old-town-and-ferro-yard).
 
-**For a close look**, use the separate body-camera walk below. It uses the same Classic district in clear weather. Use the ten number keys, **B** or **F** to jump between locations.
+**For a close look**, use the separate body-camera walk below. It uses the same Classic district in clear weather. Use the ten number keys, **B**, **F**, **G** or **H** to jump between locations.
 
 ## Walk Old Town with a body camera
 
@@ -30,7 +30,10 @@ Walk from any starting point or switch locations from the pause menu. Upper-floo
 | --- | --- |
 | Bell tower | **1** Stairs · **2** Bell board · **3** Tide chart · **6** Clock |
 | Fountain Square | **4** Fountain · **9** Opposite arcade · **0** Stone tree bed |
-| Homes and shops | **5** Bedroom · **7** Tailor · **8** Fruit counter · **B** Bookshop · **F** La Fonte |
+| West Gate | **G** Street facing the gable |
+| Homes and shops | **5** Bedroom · **7** Tailor · **8** Fruit counter · **B** Bookshop · **F** La Fonte · **H** East Bakers’ Row |
+
+Press **H** to face the staircase and cooling rack in East Bakers’ Row. Hold **W** for about three seconds. Turn right and look slightly down to see the loaves on the folded linen.
 
 Watch the [ripples in the basin](studio-stack.md#old-town-water-and-painted-glaze) from the fountain rim. In a rainy Classic match, watch how the ripples spread across the tiles. On Well Street, walk up to the painted pitcher to see fine cracks in the glaze.
 
@@ -40,7 +43,7 @@ Look beneath the flags from both sides of [Fountain Square](visual-targets/READM
 | --- | --- | --- |
 | ![Fountain and clock tower](visual-targets/frames/vellara-walk-piazza.webp) | ![Facing back across the fountain](visual-targets/frames/vellara-walk-arcade.webp) | ![Stone and flowers under the canopy](visual-targets/frames/vellara-walk-tree-bed.webp) |
 
-[How the lighting works and how to repeat the captures](visual-targets/README.md#old-town-body-camera) · [Record the five-route walk](old-town-capture.md)
+[How the lighting works and how to repeat the captures](visual-targets/README.md#old-town-body-camera) · [Record a five-cut walk](old-town-capture.md)
 
 The [Old Town camera review](https://github.com/Kamausi/Salvo/actions/workflows/old-town-walk.yml) checks the walk in Chromium on software graphics. Download **Old-Town-camera** from a successful run for the PNGs and `walk.json` with camera poses and file hashes. Changes on `main` covered by the [workflow triggers](../.github/workflows/old-town-walk.yml) start a 1080p run. Manual reviews also support 720p and 4K. Use these frames to judge composition and compare surfaces. Measure frame rate on the target hardware.
 
@@ -48,7 +51,7 @@ For a side-by-side tour, choose a run that included the district review. Extract
 
 ## Along the gate streets
 
-At the **West Gate**, follow the cobbles to the grocery. Look below the shutters for a small lemon tree and a pot of herbs. On **Well Street**, turn back toward the bookseller to see how the shopfronts frame the lane. In the rain, the leaves and the turned clay reflect in puddles.
+Press **G** for the **West Gate** and follow the cobbles to the grocery. Look below the shutters for a small lemon tree and a pot of herbs. On **Well Street**, turn back toward the bookseller to see how the shopfronts frame the lane. In the rain, the leaves and the turned clay reflect in puddles.
 
 | [West Gate at 4K](visual-targets/frames/vellara-gate-citrus.webp) | [Well Street at 4K](visual-targets/frames/vellara-gate-well.webp) |
 | --- | --- |
@@ -76,13 +79,13 @@ Press **B** in the walk. Find the four illustrated covers beneath the finials on
 
 ## Old Town materials
 
-In **East Bakers’ Row**, look for two scored loaves cooling above the flour sacks. Across the market, garlic and herbs hang from the rafters. Climb upstairs to see the brass keyhole plates on the open walnut cabinets.
+Press **H** for [East Bakers’ Row](old-town-bakery.md). Look for a row of split rolls over two loaves, above the mill delivery. Turn back toward the worktop and the copper moulds. Across the market, garlic and herbs hang from the rafters. Climb upstairs to see the brass keyhole plates on the open walnut cabinets.
 
 **F** takes you to [La Fonte](old-town-la-fonte.md). Compare the three patterns beneath the window. Walk to the other side of the shelf and watch the reflection move around the turned lip.
 
 [Inspect the folded doors and sunlit threshold](old-town-joinery.md) from the square, the side street and the counter. The three panel widths follow the original openings.
 
-[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 158 shared surface textures between clear skies and rain, plus the wet footprint mask.
+[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 159 shared surface textures between clear skies and rain, plus the wet footprint mask.
 
 | Well Street scales | Upstairs key cabinet |
 | --- | --- |
@@ -140,7 +143,7 @@ Both views come from the player camera in a local Team Deathmatch. The capture t
 
 **Market Street in the rain.** Follow the damp shoe prints across the grocer’s tiled threshold. Each print leaves less water than the last. Nine entrances have these rain marks. Look for three [Infinigen apple shapes](studio-stack.md#old-town-produce) on the stall and in the baskets indoors. Eight damaged rooms have [broken brick and chips](detailkit.md) beneath the exposed masonry.
 
-**Check the light.** [Compare the two East Arcade frames](map-reviews.md) or [reproduce the five-stop lighting comparison](studio-stack.md#bounced-light-review) and press **G** in the offline viewer to switch bounced light on and off at the same exposure. The walk goes from a shaded stall to the sunlit street. [Inspect the facades in Blender](buildingnodes.md) or [check the texture channels](texweft.md) separately.
+**Check the light.** [Compare the two East Arcade frames](map-reviews.md) or [reproduce the five-stop lighting comparison](studio-stack.md#bounced-light-review) and press **G** in the separate lighting viewer to switch bounced light on and off at the same exposure. The walk goes from a shaded stall to the sunlit street. [Inspect the facades in Blender](buildingnodes.md) or [check the texture channels](texweft.md) separately.
 
 ## Inside the homes of Old Town
 

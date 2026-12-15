@@ -19,15 +19,32 @@ const {rooms,build}=new Function('THREE',[
     rafters=stairReturn=()=>{};
     return function vellaraFurnishings(`),
   `const MAPID=0,LAMPS=[],MAT={vellaraCrust:{}},vellaraBench={underShelf(){}};
+   function vellaraDuck(){}
+   function freightMaterial(plate,w,h,paint){
+     if(plate==="vellaraDuck"&&w===1024&&h===512&&paint===vellaraDuck)return;
+     if(plate!=="vellaraBuoni"||w!==1024||h!==1024)throw Error("Wrong paper");
+     const text=[];
+     paint({beginPath(){},moveTo(){},lineTo(){},stroke(){},save(){},restore(){},rotate(){},
+       scale(){},translate(){},strokeRect(){},fillRect(){},fillText(s){text.push(s)},
+       getImageData:()=>({data:new Uint8ClampedArray(4*w*h)}),putImageData(){}},w,h);
+     if(!text.includes("BUONI  RITIRATI")||text.filter(t=>t==="PANE").length!==18||
+        text.filter(t=>t==="FORNO   N.  3").length!==3)throw Error("Missing coupon marks");
+     BK[plate]=new Batch();
+   }
    function vellaraPatterns(){} function vellaraRoomPanel(){}
    RND=()=>{throw Error('shared layout RNG advanced')};
+   const nativeAdd=Batch.prototype.add;
+   Batch.prototype.add=function(geo,m,...args){
+     if(this===BK.vellaraCrust) this.baked=(this.baked||[]).concat({geo,m:m.clone()});
+     nativeAdd.call(this,geo,m,...args);
+   };
    function build(room,exclude){
      const s=vellaraRoomLayout(room)[0],{items,tables}=vellaraHousehold(room);
      ferroAssembly(room,()=>{
        BK={plain:new Batch(),metal:new Batch(),wood:new Batch()};
        vellaraRoomGallery(s,1,room);
        if(exclude==="art")s.dressing.push({f:s.sides.find(p=>p.f.id==="-z").f,u:-1.59,w:.68});
-       BK=Object.fromEntries(['valeTimber','metal','fabric','vellaraCrust'].map(k=>[k,new Batch()]));
+       BK=Object.fromEntries(['valeTimber','metal','vellaraDuck','vellaraCrust'].map(k=>[k,new Batch()]));
        vellaraFurnishings(room,{door:'#936742'},[s],tables,exclude==="flour"?[]:items);
      });
      return BK;
@@ -51,7 +68,7 @@ for(const opt of [{},{fracture:2},{fracture:3,cascade:1},{fracture:3,cascade:2,b
     for(let i=0;i<b.count;i++){
       const j=3*i,x=p[j],y=p[j+1],z=p[j+2];
       assert.equal(bid[i],plan.destructible?wall.i+1:0,'orphaned '+key);
-      assert(x>=18.56&&x<=19.42&&y>1.18&&y<1.58,'outside delivery bay');
+      assert(x>=18.56&&x<=19.42&&y>1.18&&y<2.11,'outside delivery bay');
       assert(z>=wall.z1-.00001&&z<wall.z1+.15,'projects into lane');
       for(let k=j;k<j+3;k++)assert(Number.isFinite(normal[k]+color[k]));
     }
@@ -60,23 +77,61 @@ for(const opt of [{},{fracture:2},{fracture:3,cascade:1},{fracture:3,cascade:2,b
     return mesh;
   });
   const positions=meshes.map(m=>m.geometry.attributes.position.array);
+  if(!baseline)support(batches.vellaraCrust.baked);
   baseline??=positions;
   assert.deepEqual(positions,baseline,'fixture varied between layouts');
-  const cloth=meshes.find(m=>m.name==='fabric').geometry;
+  const cloth=meshes.find(m=>m.name==='vellaraDuck').geometry;
+  const uv=cloth.attributes.uv;
+  for(let i=0;i<uv.count;i++)assert(uv.getY(i)>.2&&uv.getY(i)<1,'linen runs into luggage stamp');
   cloth.computeBoundingBox();
   assert(cloth.boundingBox.min.y<1.30&&cloth.boundingBox.max.z>wall.z1+.144,'missing folded hem');
+  const paper=meshes.find(m=>m.name==='vellaraBuoni').geometry;
+  paper.computeBoundingBox();
+  const bounds=paper.boundingBox;
+  assert(bounds.min.y>1.75&&bounds.max.y<=2.11&&bounds.min.z>=wall.z1+.002,'tally touches wall or bread');
+  assert(bounds.max.z>wall.z1+.025&&bounds.max.z<wall.z1+.031,'lost free corner');
+  assert.equal(paper.attributes.position.count,19*23+3*15*7,'sheet and three separate strips');
   const bread=meshes.find(m=>m.name==='vellaraCrust').geometry.attributes.position;
   for(const left of [false,true]){
     const box=new THREE.Box3();
     for(let i=0;i<bread.count;i++)if((bread.getX(i)<18.91)===left)
       box.expandByPoint(new THREE.Vector3().fromBufferAttribute(bread,i));
     assert(box.max.x-box.min.x>.24&&box.max.y-box.min.y>.10);
-    assert(Math.abs(box.min.y-cloth.boundingBox.max.y)<.00001,'floating loaf');
+    assert(Math.abs(box.min.y-cloth.boundingBox.max.y-.009)<.00001,'floating loaf');
     for(const eye of [new THREE.Vector3(23,1.62,14.03),new THREE.Vector3(19,1.62,8.4)]){
-      const ray=new THREE.Raycaster(eye,box.getCenter(new THREE.Vector3()).sub(eye).normalize());
+      const ray=new THREE.Raycaster(eye,new THREE.Vector3(18.91+(left?-.068:.067),1.55,7.256).sub(eye).normalize());
       assert.equal(ray.intersectObjects(meshes)[0]?.object.name,'vellaraCrust');
     }
   }
   assert.equal(X.sim_checksum(),before);
-  console.log('East bakery',opt.fracture??'static','cascade',opt.cascade??'off','owner',batches.fabric.data.bid[0],'clearance and two seated loaves verified');
+  console.log('East bakery',opt.fracture??'static','cascade',opt.cascade??'off','owner',batches.vellaraDuck.data.bid[0],'clearance and six seated loaves and coupon slips verified');
+}
+
+function support(baked){
+  const food=baked.map(({geo,m})=>new THREE.Mesh(
+      geo.clone().applyMatrix4(m),new THREE.MeshBasicMaterial({side:THREE.DoubleSide})));
+  assert.equal(food.length,6);
+  for(const row of [food.slice(0,2),food.slice(2)]){
+    const box=row.map(obj=>new THREE.Box3().setFromObject(obj));
+    for(let i=1;i<row.length;i++)assert(!box[i-1].intersectsBox(box[i]),'sideways intersection in tray');
+  }
+  // Probe both surfaces. The lowest signed gap comes from the largest
+  // overlap of their silhouettes projected onto the horizontal plane.
+  function gap(a,b,dir){
+    const shaft=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,dir,0));
+    const p=a.geometry.attributes.position;
+    let min=Infinity;
+    for(let i=0;i<p.count;i++){
+      shaft.ray.origin.fromBufferAttribute(p,i);
+      shaft.ray.origin.y-=dir*.35;
+      const nearest=shaft.intersectObject(b)[0];
+      if(nearest)min=Math.min(min,nearest.distance-.35);
+    }
+    return min;
+  }
+  for(let i=2;i<6;i++){
+    const upper=food[i],lower=food[i<4?0:1];
+    const clearance=Math.min(gap(lower,upper,1),gap(upper,lower,-1));
+    assert(Math.abs(clearance)<.00005,"Gap under roll "+i+" of "+clearance);
+  }
 }

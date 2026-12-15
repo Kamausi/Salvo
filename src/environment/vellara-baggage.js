@@ -178,18 +178,163 @@ function vellaraBaggage(f,u,floor,seed){
   wire([[-.055,y+.047,z+.01],[0,y+.052,z+.01],[.055,y+.047,z+.01]],.0012,stitch);
 }
 
-// Two different deliveries on the shop side of the entry. The print and
-// paper are shared with the open packet on the baker's work surface.
+// The delivery sacks are coarse, unprinted cloth. Keep the small branded
+// paper packet on the worktop. Each pair sits on an 86 × 52 cm floor bay.
 function vellaraMillDelivery(f,u,floor,seed){
   vellaraFornoMaterial();
-  const sack=vellaraFlourSack(),r=rng32(seed);
+  freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
+  const random=rng32(seed),tau=2*Math.PI,steps=34,n=64,stride=n+1;
+  const bell=x=>Math.exp(-x*x);
+  const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   for(const side of [-1,1]){
-    const x=u+side*.202,sz=side<0?1.57:1.29,sy=side<0?1.96:1.67;
-    const z=.25+side*.034,ry=side*(.04+.14*r());
-    const c=side<0?"#ead7ae":"#eee3d0";
-    fput("vellaraForno",sack,f,x,floor,z,c,{sx:1.52,sy,sz,ry});
-    fbox("fabric",f,x,floor+.327*sy,z,.333,.023,.017,"#cda867",{ry});
-    fbox("fabric",f,x,floor+.329*sy,z,.317,.004,.019,"#903328",{ry});
+    const tall=side<0,x=u+side*.198,z=.25+side*.028;
+    const waist=tall?.617:.506,tilt=tall?.034:-.019,ry=side*(.035+.064*random());
+    const phase=tau*random(),turn=tau*random(),selvedge=n/2+(tall?10:-13);
+    const put=(mat,g,tint)=>fput(mat,g,f,x,floor,z,tint,{ry});
+    const pos=[],uv=[],shade=[],indices=[],brown=tall?.96:1;
+    function vertex(a,b,c,s,t,k,dust){
+      pos.push(a,b,c);uv.push(.017+.966*s,.235+.743*t);
+      // The same yarn runs through the scuffed, flour-whitened ridges.
+      shade.push(k*(.92+.45*dust),k*(.59*brown+.75*dust),k*(.37*brown+.88*dust));
+    }
+    // Each row travels from the seam at the back around to the front.
+    // Compression at the floor fans out into several diagonal folds,
+    // which die away before the cloth is gathered under the tie.
+    const cuff=[
+      // half width, half depth, rise, gathering, light
+      [.117,.068,.008,.002,.51],[.126,.076,.033,.008,.86],
+      [.144,.089,.031,.014,.65],[.15,.096,.016,.015,.52],
+      [.156,.103,.017,.016,1.42],[.152,.1,.027,.017,1.11],
+      [.145,.092,.043,.019,1.24],[.128,.073,.054,.015,1.37],
+      [.109,.043,.049,.013,.98],[.093,.024,.042,.01,.59],
+      [.059,.007,.035,.004,.19]
+    ];
+    const rows=steps+cuff.length;
+    for(let j=0;j<=rows;j++)for(let i=0;i<=n;i++){
+      const a=tau*(i/n-.5),s=Math.sin(a),c=Math.cos(a);
+      const pleat=.67*Math.sin((tall?11:13)*a+phase+1.6*Math.cos(3*a+turn))+.33*Math.sin(17*a+turn);
+      const low=tilt*s+.011*c+.009*Math.sin(3*a+turn);
+      const t=Math.min(j/steps,1);
+      let w,d,y,light,dust;
+      if(j<=steps){
+        const pinch=smooth((t-.76)/.24);
+        const hem=1-smooth(t*15);
+        const fold=t-.17-.063*Math.cos(2*a+phase)-.039*Math.sin(4*a+turn);
+        const sag=t-.41-.099*Math.sin(2*a+turn)-.055*c;
+        const tuck=t-.69+.067*s-.036*Math.sin(4*a+phase);
+        const crumple=(.009*bell(fold/.052)-.011*bell((fold-.064)/.031))*(.77+.26*Math.cos(3*a+turn))
+          +(.007*bell(sag/.059)-.008*bell((sag+.051)/.033))*(.64+.36*c)
+          -.008*bell(tuck/.038)+.007*bell((tuck+.056)/.052);
+        const pucker=.005*Math.sin(5*a+turn+3*t)+.004*Math.sin(9*a+phase-4*t)
+          +pleat*(.009*hem+.016*t**3);
+        const bulge=crumple+pucker+(i===selvedge?.004:0);
+        w=(.187-.019*t-.014*hem+bulge)*(1-pinch)+(.116+.002*pleat)*pinch;
+        d=(.155-.021*t-.015*hem+bulge)*(1-pinch)+(.067+.002*pleat)*pinch;
+        y=t*(waist+low*t);
+        light=(.29+.83*smooth(t*9))*(1+17*bulge-.42*pinch);
+        dust=.08+.08*Math.sin(5*a+16*t+turn)+(.47+.36*c)*(
+          .51*bell(fold/.021)*(.51+.43*Math.sin(8*a+turn))
+          +.39*bell(sag/.028)*(.5+.44*Math.cos(6*a+phase))
+          +.62*bell((tuck+.05)/.017)*(.5+.4*Math.sin(9*a+phase)));
+      }else{
+        const [width,depth,rise,ruffle,gain]=cuff[j-steps-1];
+        w=width+ruffle*pleat;d=depth+ruffle*pleat;
+        y=waist+low+rise+ruffle*(.47*Math.sin(4*a+turn)+.42*pleat);
+        light=gain*(1+.36*pleat);dust=.33+.17*Math.cos(7*a+phase);
+      }
+      // The sides compress against the next sack. A soft limit keeps the
+      // cloth within its own half of the footprint without a flat cut.
+      let dx=w*s*(1+.15*c*c)-side*.013*t*t;
+      if(Math.abs(dx)>.173)dx=Math.sign(dx)*(.173+.022*Math.tanh((Math.abs(dx)-.173)/.022));
+      const dz=d*c*(1+.12*s*s)-.016*t*t;
+      light*=(1-.42*smooth((-side*dx-.13)/.07))*(1-.29*t**4*smooth((-pleat-.36)/.5));
+      vertex(dx,y,dz,i/n,j/rows,light,dust);
+      if(i<n&&j<rows){
+        const k=j*stride+i;
+        indices.push(k,k+1,k+stride,k+1,k+stride+1,k+stride);
+      }
+    }
+    // Close the footprint and the dark slit inside the bunched mouth.
+    const center=pos.length/3;
+    vertex(0,0,0,.5,.1,.17,0);
+    vertex(-side*.013,waist+.023,-.016,.5,.97,.09,0);
+    for(let i=0;i<n;i++){
+      const k=rows*stride+i;
+      indices.push(center,i+1,i,center+1,k,k+1);
+    }
+    const body=new THREE.BufferGeometry();
+    body.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+    body.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+    body.userData.roomRadiance=new Float32Array(shade);
+    body.setIndex(indices);body.computeVertexNormals();
+    const normal=body.attributes.normal;
+    for(let j=0;j<=rows;j++){
+      const i=j*stride;
+      const v=new THREE.Vector3().fromBufferAttribute(normal,i)
+        .add(new THREE.Vector3().fromBufferAttribute(normal,i+n)).normalize();
+      for(const k of [i,i+n])normal.setXYZ(k,v.x,v.y,v.z);
+    }
+    put("vellaraDuck",body,"#fffbf2");
+
+    // Loose weft hangs from interpolated points on the rolled hem.
+    const at=(j,i)=>new THREE.Vector3().fromArray(pos,3*(j*stride+i));
+    const fringe=[],fibres=[],fade=[];
+    for(let i=0;i<n;i++){
+      const a=at(steps+5,i),b=at(steps+5,i+1);
+      for(let k=0;k<2;k++){
+        const root=a.clone().lerp(b,(k+.12+.69*random())/2);
+        const tip=root.clone();
+        tip.y-=.004+.016*random()**2;
+        tip.x+=.006*random()-.003;
+        tip.z+=.002*(random()-.5);
+        const end=root.clone().lerp(b,.22);
+        fringe.push(...root.toArray(),...end.toArray(),...tip.toArray());
+        fibres.push(.1,.26,.12,.26,.12,.31);
+        fade.push(1.32,1.23,.67);
+      }
+    }
+    const weft=new THREE.BufferGeometry();
+    weft.setAttribute("position",new THREE.Float32BufferAttribute(fringe,3));
+    weft.setAttribute("uv",new THREE.Float32BufferAttribute(fibres,2));
+    weft.userData.hearthLight=fade;
+    weft.computeVertexNormals();
+    put("fabric",weft,"#ebd2aa");
+
+    // Route the seam, two turns of cord and drooping ends over the actual
+    // folds. The unprinted margin of the mill atlas supplies the fibres.
+    function cord(points,radius,count,loop=false,tint="#b89361"){
+      const line=new THREE.CatmullRomCurve3(points,loop);
+      const g=new THREE.TubeGeometry(line,count,radius,6,loop);
+      const tex=g.attributes.uv,light=g.userData.hearthLight=new Float32Array(tex.count);
+      for(let i=0;i<tex.count;i++){
+        const a=tex.getX(i),b=tex.getY(i);
+        light[i]=.92+.26*Math.cos(tau*(count*a*.5+2*b));
+        tex.setXY(i,(672+24*b)/1024,(119+297*a)/512);
+      }
+      put("vellaraForno",g,tint);
+    }
+    cord(Array.from({length:steps},(_,i)=>at(i+1,selvedge)),.0023,steps*2,false,"#ebcc9a");
+    for(const dy of [-.002,.004]){
+      const wrap=Array.from({length:n},(_,i)=>{
+        const p=at(steps,i),a=tau*(i/n-.5);
+        return p.add(new THREE.Vector3(.003*Math.sin(a),dy,.003*Math.cos(a)));
+      });
+      cord(wrap,.0035,n,true);
+    }
+    const k=n/2+(tall?-2:4),tie=at(steps,k);
+    const over=(x,y,z)=>tie.clone().add(new THREE.Vector3(x,y,z));
+    cord([over(-.011,.004,.006),over(-.006,-.007,.009),over(.007,-.006,.009),
+      over(.011,.004,.006),over(.001,.007,.012),over(-.008,-.004,.012)],.004,18);
+    for(const sign of [-1,1]){
+      const path=[over(0,-.004,.011)];
+      const length=sign===side?8:5;
+      for(let j=1;j<=length;j++){
+        const p=at(steps-j,k+sign*Math.min(tall?2:3,j));
+        p.z+=.009+.003*Math.sin(j+phase);
+        path.push(p);
+      }
+      cord(path,.003,length*3);
+    }
   }
 }
 

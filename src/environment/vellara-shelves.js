@@ -163,7 +163,7 @@ const vellaraShopShelves=(()=>{
       for(let i=start;i<(sparse?start+1:n);i++){
         const dx=x+step*(i+.5-n*.5)-(tall?.042*lean:0);
         const style=country?3:tall?(lean<0?1:2):0;
-        const toast=["#fdcf93","#ebb783","#fff1cf","#d69c56"][rand()*4|0];
+        const toast=["#fff8eb","#f8e4cd","#fffdf8","#e9cdb3"][rand()*4|0];
         const sx=country?Math.min(step-.018,.341):tall?.041:.073;
         const sy=country?.079:tall?.272+.074*rand():.118+.044*rand();
         add("vellaraCrust",loaf(style),dx,y+(country?.002:0),.115+.014*rand(),toast,

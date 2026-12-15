@@ -20,11 +20,11 @@
     },
     {
       "file": "weave.webp",
-      "role": "Side-by-side faded wool rugs with woven borders",
+      "role": "Two faded wool rugs with bound edges and dyed yarn",
       "columns": 2,
       "rows": 1,
       "alpha": false,
-      "sha256": "e8b8176435065ec9b664cd905dc7ebfc6cf0076ad718021b0c34d443c1c09c71"
+      "sha256": "b673649566829356ba0354efa2f8e942887bb24980fd2b80b189de630378067a"
     }
   ]
 }

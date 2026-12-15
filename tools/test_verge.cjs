@@ -36,7 +36,7 @@ for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','
 const api=vm.runInNewContext([
   env('floorplan'),env('owners'),env('shelter'),env('props'),env('vellara-bench'),verge,
   env('vellara-fern'),env('vellara-citrus'),
-  env('vellara-graffiti'),env('vellara-limewash'),env('vellara-paste'),
+  env('vellara-graffiti'),env('vellara-limewash'),env('vellara-mount-light'),env('vellara-paste'),
   section(env('vellara-keepsakes'),'function vellaraBacking','function vellaraPrintBatch'),
   part('const COLC =','const SUN ='),
   part('const WET =','const MAT ='),

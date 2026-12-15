@@ -633,6 +633,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-curtains.js@@
 @@SALVO_INCLUDE:environment/vellara-wash.js@@
 @@SALVO_INCLUDE:environment/vellara-sieves.js@@
+@@SALVO_INCLUDE:environment/vellara-bakeware.js@@
 @@SALVO_INCLUDE:environment/vellara-bins.js@@
 @@SALVO_INCLUDE:environment/vellara-damage.js@@
 @@SALVO_INCLUDE:environment/room-finish.js@@
@@ -679,6 +680,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 
 @@SALVO_INCLUDE:environment/facades.js@@
 @@SALVO_INCLUDE:environment/vellara-limewash.js@@
+@@SALVO_INCLUDE:environment/vellara-mount-light.js@@
 
 // Gable roof: two sloped planes plus plaster gable ends; ridge parallel to x when alongX.
 function gableRoof(x0, x1, z0, z1, y, alongX, rise, ov, wallCol, roofMat = "roof", roofCol = "#ffffff", gableMat = "plaster") {
@@ -1693,6 +1695,7 @@ function buildWorld() {
   clearPropSources();
   if(MAPID===0)vellaraBench.finish(worldGroup);
   if(MAPID===0)vellaraLimewash.finish(worldGroup,floorplan.rooms);
+  if(MAPID===0)vellaraMountLight.finish(worldGroup,MAT.vellaraWashCoat);
   vellaraGraffiti.finish(worldGroup,MAPID===0?floorplan.rooms:null);
   if(MAPID===0)vellaraPaste.finish(worldGroup,floorplan.rooms);
   SalvoCloth.batch();

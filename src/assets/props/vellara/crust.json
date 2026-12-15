@@ -1,0 +1,34 @@
+{
+  "origin": "Original image-generated bread crust for SALVO Old Town",
+  "source": "crust.png",
+  "sourceSHA256": "8c40cfccd0279fcbe9494be2623de701efcf0d1fe391ea74651ba091453ef18f",
+  "sourceSize": 1254,
+  "size": 1024,
+  "overlap": 128,
+  "cook": "node tools/studio/crust.cjs crust.png OUTPUT",
+  "textures": {
+    "crust.webp": {
+      "colorSpace": "sRGB",
+      "quality": 95,
+      "sha256": "a24d83d187ddc067519f9ace3067ee56b006a0790c50626bd5a8253ff59d97f7"
+    },
+    "crust-nor.webp": {
+      "colorSpace": "data",
+      "quality": 100,
+      "lossless": true,
+      "channels": [
+        "X",
+        "Y (OpenGL)",
+        "Z"
+      ],
+      "sha256": "e66e1716cb690e5fb03bcbfa31fa0bda5b1088564502b00410ff1c7ff45900ae"
+    },
+    "crust-rough.webp": {
+      "colorSpace": "data",
+      "quality": 94,
+      "channel": "G",
+      "greyscale": true,
+      "sha256": "d37ff0ea929436570a7c18ba8ebeb4fcf0e472391ba25bf0a38344ebf2f0c716"
+    }
+  }
+}

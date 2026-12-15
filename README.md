@@ -86,13 +86,15 @@ Training and Practice leave progression untouched. Career records, challenge his
 
 [Build the offline walk](#build-and-test) or use the camera review artifact. Start in the clock room. Look down at the woven runner, follow the brass gear train up, then turn toward the tide chart. The walk uses the same district and movement simulation with clear weather, a stopped match clock and isolated storage.
 
-Use **WASD**, **Shift** and the mouse or arrows. **M** toggles a steady camera. **Esc** pauses. Jump to the **4** fountain, **5** bedroom, **7** tailor, **8** fruit counter or **9** opposite arcade. [The illustrated guide](docs/old-town-guide.md) has all twelve shortcuts, before-and-after views, shop windows, upper rooms, gate streets and landmarks.
+Use **WASD**, **Shift** and the mouse or arrows. **M** toggles a steady camera. **Esc** pauses. Jump to the **4** fountain, **5** bedroom, **7** tailor, **8** fruit counter or **9** opposite arcade. [The illustrated guide](docs/old-town-guide.md) has all fourteen shortcuts, before-and-after views, shop windows, upper rooms, gate streets and landmarks.
 
 **Press F for [La Fonte on Well Street](docs/old-town-la-fonte.md).** Two water shops have hand-painted pitchers, hanging cups and striped linen under the windows. Look into a spout, then turn toward the stairs and fountain. Along the street, the bookshop, bakery and produce displays now keep their goods clear of brackets and crate rails.
 
-**Look down the [West Gate street in sun and rain](docs/old-town-guide.md#along-the-gate-streets).** Shuttered attic windows now rise above the lower roofs. Follow the cobbles indoors to compare worn limewash, stairs and woven floors. The [texture review](docs/visual-targets/README.md) checks the actual WebGL uploads, including the joins in the painted ceramics.
+**Press H for [East Bakers’ Row](docs/old-town-bakery.md).** Walk toward the staircase for about three seconds. Turn right to inspect the loaves cooling above the flour sacks.
 
-**Press B in the walk to visit the East Little Square bookshop.** Step behind the green lamp, look down at the account book and turn toward the Piazzetta. The district includes [twelve repeatable views of the shop](docs/old-town-bookseller.md), a [48-texture rebuild](docs/old-town-textures.md) and [lighting bakes for three stages of roof and floor damage](docs/old-town-daylight.md).
+**Press G to look down [West Gate street](docs/old-town-guide.md#along-the-gate-streets).** Compare the same view in sun and rain. Shuttered attic windows now rise above the lower roofs. Follow the cobbles indoors to compare worn limewash, stairs and woven floors. The [texture review](docs/visual-targets/README.md) checks the actual WebGL uploads, including the joins in the painted ceramics.
+
+**Press B in the walk to visit the East Little Square bookshop.** Step behind the green lamp, look down at the account book and turn toward the Piazzetta. The district includes [twelve repeatable views of the shop](docs/old-town-bookseller.md), a [51-texture rebuild](docs/old-town-textures.md) and [lighting bakes for three stages of roof and floor damage](docs/old-town-daylight.md).
 
 [Shopfronts at eye height](docs/old-town-joinery.md) covers all 60 folded panels. Walk up to the ring pull and look for the screw slots and the shadow over the stepped moulding. Compare the broken plaster beside the notice with the stone underneath. Inside, watch the sunlight cross the green glass inlays. Grit catches in chipped joints near the doors. The leaves beside the jamb cast individual shadows from their curled tips. The [photographs and concept](docs/old-town-joinery.md#concept-and-photographic-references) are study references. All pictures in the table below are game captures.
 
@@ -170,7 +172,7 @@ The [bundler](tools/bundle.py) expands `@@SALVO_INCLUDE:path@@`, `@@SALVO_ASSET:
 | `make check-source` | Compile the recovered C++ layout code and compare maps, rosters, objectives, assets and simulation traces. Requires G++ and Node 22 or newer. |
 | `make check-native` | Build server and directory, run the source comparison, exercise real guests and verify child processes stop. |
 | `SALVO_ALL_MODES=1 SALVO_FULL_MATCH=1 make check-all` | Include all 16 guest modes, a timed 3,600-tick round, 120 replay checkpoints and the next round. |
-| `make walk` | Build the camera-only review and check all twelve Old Town destinations. |
+| `make walk` | Build the camera-only review and check all fourteen Old Town destinations. |
 | `python3 tools/test_pier_launch.py --out dist/pier-check` | Exercise the Classic selector, 4v4 match, replay and switch back to Old Town. Requires Playwright and Chromium. |
 | `python3 services/test_browser.py` | After `make online`, check the lobby, guest API and live snapshots in Chromium. |
 

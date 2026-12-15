@@ -66,7 +66,8 @@ async frames=>{
   // frames alternate two and three 60 Hz ticks. Replay the recorded clock.
   function replay(rows,index){
     if('tickTime' in rows[0]){
-      const visit='1234567890'.indexOf(rows[0].visit);
+      const key=rows[0].visit;
+      const visit=key?.length===1?'1234567890BFGH'.indexOf(key.toUpperCase()):-1;
       if(visit<0||!rows.every(r=>Number.isFinite(r.tickTime)))throw Error('Incomplete timing in shot '+index);
       const result=trace(rows,visit,0);
       if(!result)throw Error('Camera path differs from the recorded clock in shot '+index);

@@ -31,8 +31,12 @@ function ticks(count,right,forward,fast=false) {
 // Keep the first-person walk at the same camera marks as the visual review.
 const review = JSON.parse(fs.readFileSync(path.join(root,'docs/visual-targets/vellara-views.json'),'utf8'));
 const square = new Map([[3,'Fountain Square'],[8,'Opposite arcade'],[9,'Stone tree beds']]);
+const streetAndBakery = new Map([
+  [12,{label:'West Gate',view:[-27.57421,23.54055],target:[-25.9,1.84,1.65]}],
+  [13,{label:'East Bakers’ Row',view:[22.94,13.49],target:[18.7,1.22,8.51]}],
+]);
 const landings = [[1.295,0,18.69],[-.99,3.2,19.75],[-.99,6.4,20.06],[-1.25,0,-7.51],[-20.36,2.72,-25.89],[-1.15,6.4,20.99],
-  [-8.64,0,-27.56],[-21.7,0,10.9],[1.25,0,7.51],[-5.75,0,-4.71],[9.65,0,-22.53],[20.01,0,25.45]];
+  [-8.64,0,-27.56],[-21.7,0,10.9],[1.25,0,7.51],[-5.75,0,-4.71],[9.65,0,-22.53],[20.01,0,25.45],[-27.57421,0,23.54055],[22.94,0,13.49]];
 for (const [i,[x,y,z]] of landings.entries()) {
   w.visit(i);
   assert.ok(m[26] && m[6] && !m[7] && Math.abs(m[8]-1.8)<.001,'grounded and standing');
@@ -41,9 +45,8 @@ for (const [i,[x,y,z]] of landings.entries()) {
   const actual=new Float32Array(sim.memory.buffer,sim.sim_ents(),3);
   assert.deepEqual(Array.from(m.slice(0,3)),Array.from(actual));
   const snapshot=w.pose(false);
-  if (square.has(i)) {
-    const label=square.get(i);
-    const {view,target}=review.views.find(v=>v.label===label);
+  if (streetAndBakery.has(i) || square.has(i)) {
+    const {label,view,target}=streetAndBakery.get(i) || review.views.find(v=>v.label===square.get(i));
     const {x,y,z,yaw,pitch}=snapshot;
     assert.ok(Math.hypot(x-view[0],z-view[1])<.025 && Math.abs(y-1.62)<.001,label+' eye');
     const [tx,ty,tz]=target, distance=Math.hypot(x-tx,y-ty,z-tz);
@@ -55,6 +58,23 @@ for (const [i,[x,y,z]] of landings.entries()) {
   w.visit(i);
   assert.deepEqual(w.pose(false),snapshot,'route reset must clear momentum and body motion');
 }
+// Walk from the bakery entrance, release W and look right at the cooling
+// rack. The stairs run along the left wall and must not lift the camera.
+w.visit(13);
+// Stop by distance so this covers both the test and walk movement profiles.
+for (let i=0; i<210 && m[2]>8.89; ++i) {
+  ticks(1,0,1);
+  assert.ok(m[6] && !m[7] && Math.abs(m[1])<.001,'grounded bakery approach');
+}
+ticks(45,0,0);
+const rack=w.pose(false);
+assert.ok(Math.hypot(rack.x-19.04,rack.z-8.41)<.45 && Math.abs(rack.y-1.62)<.001,
+  'W reaches the cooling rack from Bakers’ Row');
+w.turn(306*.0022,25*.0022);
+const loaves=w.pose(false);
+assert.ok(Math.abs(loaves.yaw-Math.atan2(loaves.x-18.9,loaves.z-7.26))<.02 &&
+  Math.abs(loaves.pitch-Math.atan2(1.44-loaves.y,Math.hypot(loaves.x-18.9,loaves.z-7.26)))<.02,
+  'loaves above the mill delivery');
 // Each workbench can be approached from its own ground pad. Forward
 // movement should meet the timber face before the camera reaches the wall.
 w.visit(6);
@@ -90,14 +110,14 @@ for(const fast of [true,false]) {
 assert.equal(sim.sim_tick_count(),0);
 assert.equal(sim.sim_ent_count(),1);
 assert.equal(sim.sim_event_count(),0);
-console.log('Old Town walk passed all twelve destinations, movement, collision and camera tests.');
+console.log('Old Town walk passed all fourteen destinations, movement, collision and camera tests.');
 
 if (process.argv[3]) {
   const html=fs.readFileSync(process.argv[3],'utf8');
   const nav=html.match(/<nav id="walkPlaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  const keys=Array.from(nav.matchAll(/<button type="button"><b>([0-9BF])<\/b>/g),m=>m[1]);
+  const keys=Array.from(nav.matchAll(/<button type="button"><b>([0-9BFGH])<\/b>/g),m=>m[1]);
   assert.equal(keys.length,landings.length);
-  assert.equal(keys.join(''),'1234567890BF');
+  assert.equal(keys.join(''),'1234567890BFGH');
   assert.ok(html.includes('data-old-town-walk') && html.includes('connect-src data: blob:'));
   assert.ok(html.includes("STATE='walk'") && html.includes('id="walkGate"'));
   assert.ok(!html.includes('localStorage.') && !html.includes('fetch(shell,'));

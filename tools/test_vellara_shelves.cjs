@@ -14,7 +14,7 @@ const {SalvoRooms,ferroAssembly,facesOf,draw,fixtures,goods}=new Function('THREE
     .map(name=>read('environment/'+name+'.js')),
   `const MAPID=0,MAT={metal:{envMap:null},fabric:{},plain:{},valeTimber:{},wood:{},vellaraTailorPrint:{}},LAMPS=[];
    const SHARED_TEX=new Set(),SHARED_MATS=new Set(),canvasTex=()=>({}),reliefMaps=()=>({n:{},r:{}});
-   const std=p=>new THREE.MeshStandardMaterial(p);
+   const loadSurfaceTexture=()=>new THREE.Texture(),std=p=>new THREE.MeshStandardMaterial(p);
    const fixtures=[],goods=[],add=Batch.prototype.add;
    let trade;
    Batch.prototype.add=function(g,m,c,ao){

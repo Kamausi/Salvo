@@ -6,6 +6,10 @@
 
 ### Old Town at standing height
 
+**East Bakers’ Row · Classic `d05ec2e6105b` (HTML digest).** See the [workroom study and repeatable captures](old-town-bakery.md). At **H** in the [walk](old-town-guide.md), check the shelf by the door, then turn back to the counter and walk under the hanging light. Look under the rolls for gaps, follow the shadow behind the hoop and check where the cotton sacks meet the floor. A first arrangement left the rolls hovering. The current mesh test places each roll on the two lower loaves and checks contact against the actual triangles. Three obstacles to visual approval remain. The light near the shelf is cooler and more confined than in the study, the opposite wall still has broad stretches of uniform plaster, and the street vehicle fills the centre of the doorway from the entrance.
+
+**Material check on the same build.** Both the dry and wet visits passed the [room surface review](old-town-textures.md). All 846 measured groups meet the base texture density target. The source ornament on 27 of the 42 runners has less detail than the new yarn. Keep the source and runtime figures separate when judging close-ups.
+
 Start the [free walk](old-town-guide.md#walk-old-town-with-a-body-camera) in the west clock room. Look for a seam in the brass highlights while turning past the window. Check the stone at arm’s length and the contact between the shoes and the runner. Walk down both flights and back. At the tide chart turn 180° without moving your feet. Check that the trim stays readable and the passage stays clear in the reverse shot.
 
 The [eight fixed cameras](../tools/tower_walk.py) cover both towers in Classic. The separate walk measures exposure over time. Compare the five-bounce bake with the zero-bounce control before judging the grade. Recheck the rooftops through both windows and the illuminated floor patch by the eastern stair. Keep the visual review open for changes in daylight after destruction, distant scenery and performance on target hardware.

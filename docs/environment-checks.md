@@ -115,4 +115,4 @@ python3 tools/build_old_town_walk.py --out dist/SALVO-Old-Town-Walk.html
 node tools/test_old_town_walk.cjs . dist/SALVO-Old-Town-Walk.html
 ```
 
-Follow the [body-camera capture procedure](visual-targets/README.md#old-town-body-camera) for the twelve stops, exposure checks and paired views. Return to Classic for rain and structural tests.
+Follow the [body-camera capture procedure](visual-targets/README.md#old-town-body-camera) for the fourteen stops, exposure checks and paired views. Return to Classic for rain and structural tests.

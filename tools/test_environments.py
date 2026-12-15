@@ -128,6 +128,27 @@ LA_FONTE = [
     ('south-counter', [21.04, 23.41, 22.81, 1.07, 26.06], 55),
 ]
 
+# The bakery in house 11, both sides of the shop and the return toward
+# the door. Check the other kitchen's radio and the heel of the staircase.
+BAKERS_ROW = [
+    ('bakery', [22.94, 13.49, 18.7, 1.22, 8.51], 54),
+    ('side-entry', [23.19, 11.48, 18.37, 1.31, 8.01], 54),
+    ('rack', [19.04, 8.41, 18.9, 1.59, 7.26], 49),
+    ('over-sacks', [19.48, 8.44, 23.52, 1.15, 14.55], 61),
+    ('north-door', [20.65, 6.46, 20.38, 1.41, 9.04], 56),
+    ('sieves', [19.13, 9.4, 17.26, 1.355, 8.28], 55),
+    ('cupboard', [20.77, 11.96, 18.40, .908, 12.68], 49),
+    ('east-board', [22.34, 14.40, 23.53, 1.12, 14.72], 53),
+    ('radio', [-22.42, -14.46, -23.55, 1.14, -14.06], 37),
+    ('mesh', [18.21, 8.82, 17.22, 1.496, 8.04], 41),
+    ('loaves', [18.827, 7.946, 18.909, 1.465, 7.26], 35),
+    ('delivery', [19.28, 8.62, 18.99, .456, 7.42], 41),
+    ('pegs', [22.29, 14.64, 22.34, 1.67, 15.82], 37),
+    ('copper', [22.52, 15.28, 22.52, 1.809, 15.82], 41),
+    ('supply', [22.95, 14, 22.33, 1.66, 15.82], 49),
+    ('plaster', [20.08, 8.85, 19.12, .962, 7.37], 50),
+]
+
 # One uninterrupted collapse per district. Reuse the same marks at every
 # phase, with simulation-derived eye heights. Each tuple ends in vertical FOV.
 COLLAPSE_VIEWS = {
@@ -472,7 +493,7 @@ def main():
     parser.add_argument('--texture-hashes', action='store_true',
                         help='Include a surface audit with SHA-256 of each decoded or generated texture')
     parser.add_argument('--surface-audit', action='store_true',
-                        help='Inventory world textures and review room density at 512 texels per metre after capture')
+                        help='Review room density and texture bindings. Turn in place after capture for undrawn Old Town materials')
     parser.add_argument('--bloom-check',action='store_true',help='Inject two invalid HDR values after capture and check the presented frame')
     parser.add_argument('--portals', action='store_true', help='Check rendered door and window clearances for Vellara and Ferro')
     parser.add_argument('--collapse',action='store_true',help='Record a local support failure, impact, cover and reset in Ferro or Vellara')
@@ -487,6 +508,7 @@ def main():
                         help='Write static transport inputs in place of camera captures')
     parser.add_argument('--joinery', action='store_true', help='Check Old Town shop fronts and the light at the threshold')
     parser.add_argument('--la-fonte', action='store_true', help='Review both La Fonte ceramic displays from twelve floor marks')
+    parser.add_argument('--bakers-row', action='store_true', help='Review the bakery and both worktops from sixteen floor marks')
     parser.add_argument('--bookseller', action='store_true', help='Visit the Little Square bookshop at twelve fixed camera marks')
     parser.add_argument('--inscriptions', action='store_true', help='Walk the Old Town graffiti and loan bills')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
@@ -512,10 +534,10 @@ def main():
     upstairs = args.landing or args.room
     if args.surface_audit and (args.shop_probe or args.export_light):
         parser.error('--surface-audit requires a camera capture, which exports skip')
-    routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte]
+    routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte, args.bakers_row]
     if any(routes) and (sum(routes)>1 or args.maps!=['vellara'] or args.view or upstairs or args.targets
                         or args.coverage or args.export_light or args.collapse or args.shop_probe):
-        parser.error('Choose one of --bookseller, --joinery, --la-fonte or --inscriptions with --map vellara and no other camera or export options')
+        parser.error('Choose one of --bookseller, --joinery, --la-fonte, --bakers-row or --inscriptions with --map vellara and no other camera or export options')
     if args.portals and any(key not in ('vellara', 'ferro') for key in args.maps):
         parser.error('--portals requires --map vellara, ferro or both. Use tools/test_layouts.cjs for the other districts.')
     if upstairs and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
@@ -636,6 +658,8 @@ def main():
                         plan = JOINERY
                     if args.la_fonte:
                         plan = LA_FONTE
+                    if args.bakers_row:
+                        plan = BAKERS_ROW
                     if args.coverage:
                         angle,x,z,tx,ty,tz=TARGETS[key]
                         yaw = math.atan2(tx-x,tz-z)
@@ -682,8 +706,15 @@ def main():
                         except Exception as exc:
                             failure(f'{key}/{label}: {exc}')
                     if args.surface_audit:
-                        # Inspect the already drawn materials after the last pose. In
-                        # particular, custom samplers appear only after compilation.
+                        # Never change the requested shots. Log extra material coverage
+                        # separately from the screenshots and their frame statistics.
+                        if key == 'vellara' and record['views']:
+                            turn = (ROOT / 'tools/cover_surfaces.js').read_text()
+                            coverage = page.evaluate('(' + turn + ')')
+                            record['surfaceCoverage'] = coverage
+                            if coverage['turns']:
+                                print(key, len(coverage['turns']), 'additional camera turns for',
+                                      len(coverage['initial']), 'materials', flush=True)
                         script = (ROOT / 'tools/inspect_surfaces.js').read_text()
                         audit = page.evaluate('(' + script + ')', {'hashes': args.texture_hashes})
                         record['surfaces'] = audit

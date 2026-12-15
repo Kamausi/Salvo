@@ -2,7 +2,7 @@
 from math import radians
 
 
-def moves():
+def moves(route="original"):
     """Yield a destination key, held movement key, and locked mouse deltas.
 
     Each four-second shot starts with a real visit. Movement spans include
@@ -26,6 +26,26 @@ def moves():
         ('9', ((4, 20, 'a'), (31, 54, 'w')),
          ((0, 0, 0), (25, 8, -7), (57, 12, 12), (95, 8, 0))),
     )
+    if route == 'daylight':
+        shots = (
+            # West Gate. Move out under the hanging signs, then up to the gables.
+            ('G', ((6, 70, 'w'),),
+             ((0, 0, 0), (34, -5, 4), (65, 9, -6), (95, 0, -4))),
+            # La Fonte. Track the washstand and settle above the two pitchers.
+            ('F', ((5, 40, 'w'), (47, 54, 'd')),
+             ((0, 0, 0), (32, 2, 6), (61, -20, 24), (95, -31, 28))),
+            # Bookshop. Cross the runner, turn towards the lamp and open ledger.
+            ('B', ((4, 82, 'w'),),
+             ((0, 0, 0), (20, -8, 1), (46, -11, 5), (67, -25, 10), (83, -55, 22), (95, -69, 31))),
+            # East Bakers’ Row. Pass the stairs, then turn toward the fresh loaves.
+            ('H', ((3, 81, 'w'),),
+             ((0, 0, 0), (22, -5, -2), (49, -3, -2), (78, 29.7, 3.5), (88, 29.7, 5.5), (95, 29.7, 5.5))),
+            # Fountain Square. Read the tile bed from the edge of the basin.
+            ('4', ((3, 20, 'a'), (22, 84, 'w')),
+             ((0, 0, 0), (33, 3, 6), (62, 9, 16), (95, 18, 39))),
+        )
+    elif route != 'original':
+        raise ValueError('Unknown camera route')
     for visit, spans, marks in shots:
         previous = (0, 0)
         segment = 0

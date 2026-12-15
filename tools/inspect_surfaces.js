@@ -51,6 +51,7 @@
     // never a direct measurement of GPU storage or resident mip level.
     const row={id:textures.size+1,source:id(sources,t.source),name:assets.get(t)||t.name||'',
       ...(t.userData?.page?{page:t.userData.page}:{}),
+      ...(t.userData?.coverage?{coverage:t.userData.coverage}:{}),
       format,width:w,height:h,depth,channel:t.channel??0,colorSpace:t.colorSpace||'raw',
       origin:format==='canvas'?'runtime canvas':format==='decoded image'?'image asset':
         array?'texture array':format==='data'?'packed or procedural pixels':'unknown',
@@ -64,7 +65,7 @@
     if(key==='uPierPictures')return 'colour';
     if(key==='uPierProfiles')return 'surface data';
     if(sky||/^(uSkyField|uJetNoise|uRunoff|uAge|flowField)$/.test(key))return 'atmosphere/noise';
-    if(/^(dfgLUT|uIndirectLight|uLeafMask|uShelter|lightMap|uBoxState|uCollapse|uDamage|uDestroyed)/.test(key))return 'lighting/state';
+    if(/^(dfgLUT|uIndirectLight|uMountContact|uLeafMask|uShelter|lightMap|uBoxState|uCollapse|uDamage|uDestroyed)/.test(key))return 'lighting/state';
     if(/^(map|emissiveMap|sheenColorMap|specularColorMap|uLimeBase|uStoneBase|uSurfacePaint|coating|valePaint|uWriting)$/.test(key))return 'colour';
     if(/normal|roughness|metalness|aoMap|alphaMap|bump|displacement|grain|print|mask|relief/i.test(key))return 'surface data';
     return 'other shader data';

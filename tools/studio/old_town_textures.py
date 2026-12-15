@@ -25,7 +25,6 @@ SURFACES = {
 ATLASES = {
     'prints': (91, 'dd7decf8e6adbc8f85c8f798ce532c0807b1423d6af55bc5dcf1af4fc9ab3eac'),
     'spall': (92, '5ed3f1e5eccfe363090f3fd7843c0c199690a7077a1727c0ee3b4eeb9b113008'),
-    'weave': (96, '061331c1e107902ec1e98956ec34b15bf1aae9d7c1851247ef997706b7bc2db0'),
     'travel': (87, 'bd6866089a2e1682fdd9e693e3dd9eaab14e2bb84c7b68ce180337ab73ddf338'),
 }
 
@@ -45,6 +44,7 @@ def stage(work):
     # Give them a private source tree containing inputs only, never shipped WebPs.
     files = ['tools/environment_assets.py', 'tools/pier_materials.py', 'tools/cook_props.py',
              'tools/studio/*.py', 'tools/studio/damp.cjs', 'tools/studio/shutter.cjs',
+             'tools/studio/surface-tile.cjs', 'tools/studio/crust.cjs', 'tools/studio/wool.cjs',
              str(PAPER), 'licenses/Vellara-Prints.json',
              'art/foliage/manifest.json', 'art/foliage/plane.png', 'modes/pier-07/src/surfaces.mjs',
              'modes/pier-07/assets/harbor.png', 'modes/pier-07/assets/paving.png',
@@ -78,6 +78,8 @@ def cook(work, originals, foil):
             raise ValueError(f'Wrong original {source}')
         run('magick', source, '-strip', '-quality', str(quality), props/f'{name}.webp')
     run('node', 'tools/studio/shutter.cjs', originals/'shutter.png', props)
+    run('node', 'tools/studio/crust.cjs', originals/'crust.png', props)
+    run('node', 'tools/studio/wool.cjs', originals/'weave.png', props)
     run('node', 'tools/studio/damp.cjs', originals, props)
     run(sys.executable, 'tools/studio/keepsakes.py', '--posters', originals,
         '--album', originals/'album.png', '--cook', props)
@@ -103,7 +105,8 @@ def cook(work, originals, foil):
 
     run(sys.executable, 'tools/studio/brass.py', 'build')
     run(sys.executable, 'tools/studio/occlusion.py', 'build', '--foil', foil)
-    for name in ('brass.json', 'pan.bin', 'weight.bin', 'ewer.uv2', 'ewer_ao.json', 'damp.json', 'shutter.json'):
+    for name in ('brass.json', 'pan.bin', 'weight.bin', 'ewer.uv2', 'ewer_ao.json',
+                 'damp.json', 'shutter.json', 'crust.json'):
         if (props/name).read_bytes() != (ROOT/PROPS/name).read_bytes():
             raise ValueError(f'Prop or recipe changed: {name}')
 
