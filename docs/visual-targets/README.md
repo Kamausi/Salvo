@@ -323,6 +323,26 @@ python3 tools/collapse_review.py /tmp/vellara-collapse /tmp/vellara-collapse/rev
 
 In the rainy review, stops 15–23 open on the [four rain studies](vellara-rain.png). Choose **Study** for the original composition or press **P** twice to compare with Pier 07 and return to the rain reference. The artwork stays outside the game.
 
+### Compare dry streets with rain
+
+After the two district captures above, run this from the repository root. The output is a single HTML file with all 29 pairs, including the stairs and both clock room levels.
+
+```sh
+python3 - <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+route = json.loads(Path('docs/visual-targets/vellara-views.json').read_text())
+subprocess.run([sys.executable, 'tools/compare_environments.py',
+                '/tmp/vellara-review', '/tmp/vellara-rain', '--walk', '--weather',
+                '--labels', *(v['label'] for v in route['views']),
+                '--out', '/tmp/vellara-weather.html'], check=True)
+PY
+```
+
+Drag across the frame or press **W** to switch weather, **S** to split, **F** to enlarge and **← / →** to move. When the divider has focus, use the arrows to adjust it and `[` or `]` to change views. **Capture details** shows both exposure multipliers. Look at the wet mosaic and the shadow under the arcade, then follow the same plaster and stone into a dark shop. Compare the approach to the staircase with the view back to the street.
+
+Weather comparisons require the same build, browser, renderer, graphics tier, camera positions and view names, with the dry run first. Each pass keeps its atmosphere and exposure. A normal build comparison still requires matching weather. The separate **Pier 07** and **Study** controls in each district’s `review.html` compare the destination with its visual references.
+
 The optional rain check reads the original PNGs from the verified 29-stop walk. It samples the slopes above the East Gate, West Gate, east courtyard and rear tower lane at stops 17, 18, 21 and 22. The sheet contains the four uncropped player views in that order. A spread below eight grey levels between the 10th and 90th percentiles flags a possible return of the solid fog band. The earlier broken build measured four at every sample. Inspect the imagery as well. This check cannot distinguish a convincing ridge from a high-contrast artifact. Revisit the sample rectangles if the framing changes.
 
 Open `/tmp/vellara-review/review.html` offline. Select **Pier 07** or press **P**. The left pane now shows a comparable in-engine waterfront shot. The right pane keeps the current Old Town view. Use the arrow keys to compare the next pair and **G** to inspect the district in full. Switch back to **Study** or **Detail** for the original composition. The two districts have different geometry. Judge light falloff, grounding, scale and material response across comparable subjects. Pixel differences between districts have no pass threshold.

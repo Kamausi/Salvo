@@ -3,6 +3,7 @@
 
 python3 tools/compare_environments.py baseline current --out environments.html
 python3 tools/compare_environments.py old-rooms new-rooms --walk --out rooms.html
+python3 tools/compare_environments.py dry rain --walk --weather --out weather.html
 
 Uses Python's standard library and ImageMagick convert. Captures are encoded at
 their original pixel dimensions without cropping, grading or compositing.
@@ -83,29 +84,60 @@ def compress(convert, path, record):
     return 'data:image/webp;base64,' + b64(result.stdout)
 
 
-def match(before, after, walk=False):
+def match(before, after, walk=False, *, weather=False):
     first, left = report(before, walk)
     last, right = report(after, walk)
     require(first['tier'] == last['tier'], 'Mismatched graphics tiers')
     require(left.keys() == right.keys(), 'Mismatched districts')
+    if weather:
+        for key in ('sha256', 'browser', 'renderer'):
+            require(first.get(key) and first[key] == last.get(key),
+                    f'Weather comparison needs the same {key} on both runs')
     pairs = []
     for i in sorted(left):
         a, b = left[i], right[i]
-        for key in ('name', 'weather'):
-            require(a[key] == b[key], f'Map {i} has different {key} values')
+        require(a['name'] == b['name'], f'Map {i} has different name values')
+        if weather:
+            require((a['weather'], b['weather']) == (0, 1), f'Map {i} needs dry then rain')
+            require(a['views'].keys() == b['views'].keys(), f'Map {i} has different locations')
+        else:
+            require(a['weather'] == b['weather'], f'Map {i} has different weather values')
         # A new walk may add details. Every baseline camera must still match.
         require(a['views'].keys() <= b['views'].keys(), f'Map {i} has different locations')
         for path, old in a['views'].items():
             new = b['views'][path]
             for key in ('feet', 'eye', 'target', 'fov', 'width', 'height', 'post', 'vehicles'):
                 require(old[key] == new[key], f'{path} has different {key} values')
+            if weather:
+                for key, kind in (('hdr', bool), ('depthBits', int)):
+                    require(type(old.get(key)) is kind and type(new.get(key)) is kind and old[key] == new[key],
+                            f'{path} has invalid or different {key} values')
+                # A dry upper room can skip the pavement reflection while
+                # rain activates it. Compare precision only on active passes.
+                active = set()
+                for view in (old, new):
+                    size, half = view.get('planar'), view.get('planarHDR')
+                    require(type(size) is int and size >= 0 and type(half) is bool and (size or not half),
+                            f'{path} has an invalid planar target')
+                    if size:
+                        active.add((size, half))
+                require(len(active) <= 1, f'{path} has different planar targets')
+                # Weather profiles set their own exposure. Keep and display
+                # both values so the comparison never implies a fixed EV.
+                for view in (old, new):
+                    value = view.get('exposure')
+                    require(type(value) in (int, float) and math.isfinite(value) and value > 0,
+                            f'{path} missing valid exposure')
             pairs.append(dict(id=i, name=a['name'], weather=a['weather'], path=path,
                               old=old, new=new))
     return dict(builds=[first, last], quality=QUALITY, pairs=pairs, walk=walk)
 
 
-def build(before, after, destination, walk=False, labels=None, *, bounce=False):
-    package = match(before, after, walk)
+def build(before, after, destination, walk=False, labels=None, *, bounce=False, weather=False):
+    require(not (bounce and weather), 'Compare one variable at a time')
+    package = match(before, after, walk, weather=weather)
+    if weather:
+        package['weatherCompare'] = True
     if bounce:
         package['bounce'] = True
         for pair in package['pairs']:
@@ -149,11 +181,12 @@ def main():
     parser.add_argument('after', type=Path)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--walk', action='store_true', help='Compare every baseline view of one district')
+    parser.add_argument('--weather', action='store_true', help='Compare dry and rain runs of the same build')
     parser.add_argument('--labels', nargs='+', help='Names for the baseline cameras in walk order')
     args = parser.parse_args()
     try:
         require(args.out.suffix.lower() == '.html', '--out must be an HTML file')
-        build(args.before, args.after, args.out, args.walk, args.labels)
+        build(args.before, args.after, args.out, args.walk, args.labels, weather=args.weather)
     except (OSError, KeyError, TypeError, ValueError, struct.error, subprocess.TimeoutExpired) as exc:
         parser.error(str(exc))
 
@@ -366,10 +399,17 @@ const pad=n=>String(n).padStart(2,'0');
 const label=pair=>pair.label||pair.path.slice(0,-4).split('-').slice(2).filter(Boolean).map(word=>word[0].toUpperCase()+word.slice(1)).join(' ');
 const pressed=(button,on)=>button.setAttribute('aria-pressed',String(on));
 const modes=Array.from(el('mode').children);
-const captions=review.bounce?['0 bounces','5 bounces']:['Before','After'];
+const captions=review.weatherCompare?['Dry','Rain']:review.bounce?['0 bounces','5 bounces']:['Before','After'];
 if(review.bounce){
   document.querySelector('.brand span').textContent='Bounced light · Press G to switch';
   slider.setAttribute('aria-label','Proportion showing zero diffuse bounces');
+}
+if(review.weatherCompare){
+  document.querySelector('.brand span').textContent='Weather · Press W to switch';
+  slider.setAttribute('aria-label','Proportion showing dry weather');
+  dialog.querySelector('p').textContent='Dry and rain use the same build, browser, camera and graphics tier. Each retains its own exposure and atmosphere. The HUD and first-person overlays are hidden.';
+}
+if(review.bounce||review.weatherCompare){
   modes[0].textContent=el('before').textContent=captions[0];
   modes[2].textContent=el('after').textContent=captions[1];
 }
@@ -440,7 +480,7 @@ async function show(index){
     if(item.top<viewBox.top)rail.scrollTop-=viewBox.top-item.top;
   }
   el('summary').textContent=[view.width+' × '+view.height,view.fov+'° FOV',
-    'Tier '+review.builds[0].tier,pair.weather?'Rain':'Dry'].join('  ·  ');
+    'Tier '+review.builds[0].tier,review.weatherCompare?'Dry / Rain':pair.weather?'Rain':'Dry'].join('  ·  ');
   maps.forEach((b,i)=>pressed(b,i===selected));
   locations.forEach((b,i)=>{
     b.lastChild.textContent=label(pairs[3*pair.id+i]);
@@ -488,7 +528,9 @@ function details(){
       'Both views retain direct sunlight, sky visibility and emitters.');
   [pair.old,pair.new].forEach((frame,i)=>{
     const build=review.builds[i];
-    row(captions[i],'Chromium '+build.browser,
+    const mirror=frame.planar?frame.planar+' px '+(frame.planarHDR?'HDR':'SDR'):'off';
+    const profile=review.weatherCompare?'  ·  Exposure '+frame.exposure.toFixed(4)+'  ·  Planar '+mirror:'';
+    row(captions[i],'Chromium '+build.browser+profile,
         frame.drawCalls+' draw calls  ·  '+frame.renderedTriangles.toLocaleString()+' rendered triangles',
         'Build SHA-256  '+build.sha256,'Source PNG SHA-256  '+frame.sha256);
   });
@@ -503,6 +545,7 @@ document.onkeydown=event=>{
   else if(key==='arrowright'||key===']')show(active+1);
   else if(!walk&&/^[1-7]$/.test(key))show(3*(Number(key)-1));
   else if(review.bounce&&key==='g')compare(split===100?0:100);
+  else if(review.weatherCompare&&key==='w')compare(split===100?0:100);
   else if(key==='b')compare(100);
   else if(key==='a')compare(0);
   else if(key==='s')compare(50);

@@ -34,10 +34,49 @@ class CompareEnvironments(unittest.TestCase):
         self.before.mkdir()
         self.after.mkdir()
 
-    def write(self, directory, *maps, tier=3, browser='156.0'):
-        build = 'a' if directory == self.before else 'b'
-        report = dict(sha256=build*64, tier=tier, browser=browser, failures=[], maps=maps)
+    def write(self, directory, *maps, tier=3, browser='156.0', build=None, three='187'):
+        build = build or ('a' if directory == self.before else 'b')
+        report = dict(sha256=build*64, tier=tier, browser=browser, renderer={'three': three},
+                      failures=[], maps=maps)
         (directory/'environments.json').write_text(json.dumps(report), encoding='utf-8')
+
+    def test_weather_is_explicit_and_keeps_both_exposures(self):
+        dry, wet = bounce_walk(), bounce_walk()
+        wet['weather'] = 1
+        wet['views'].reverse()
+        for area in (dry, wet):
+            for view in area['views']:
+                view.update(hdr=True, planarHDR=True)
+                if area is wet:
+                    view.update(exposure=.9744, airMode=-1)
+        self.write(self.before, dry)
+        self.write(self.after, wet, build='a')
+        with self.assertRaisesRegex(ValueError, 'weather'):
+            match(self.before, self.after, walk=True)
+        pairs = match(self.before, self.after, walk=True, weather=True)['pairs']
+        self.assertEqual([p['path'] for p in pairs], [v['path'] for v in dry['views']])
+        self.assertEqual([pairs[0][k]['exposure'] for k in ('old','new')], [1.015, .9744])
+        dry['views'][0].update(planar=0, planarHDR=False)
+        self.write(self.before, dry)
+        self.assertEqual(len(match(self.before, self.after, walk=True, weather=True)['pairs']), 2)
+        with self.assertRaisesRegex(ValueError, 'dry then rain'):
+            match(self.after, self.before, walk=True, weather=True)
+        for cfg in ({'build':'b'}, {'browser':'155'}, {'three':'128'}, {'tier':2}):
+            with self.subTest(cfg=cfg), self.assertRaises(ValueError):
+                self.write(self.after, wet, **({'build':'a'} | cfg))
+                match(self.before, self.after, walk=True, weather=True)
+        for key, value in [('hdr', False), ('hdr', 1), ('depthBits', 24.0), ('planarHDR', False),
+                           ('planar', 0), ('planar', 256), ('depthBits', 16),
+                           ('fov', 35), ('exposure', 0), ('exposure', float('nan'))]:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'view2'):
+                modified = json.loads(json.dumps(wet))
+                modified['views'][0][key] = value
+                self.write(self.after, modified, build='a')
+                match(self.before, self.after, walk=True, weather=True)
+        wet['views'].append(district(0)['views'][-1])
+        self.write(self.after, wet, build='a')
+        with self.assertRaisesRegex(ValueError, 'locations'):
+            match(self.before, self.after, walk=True, weather=True)
 
     def test_walk_pairs_by_path_in_original_order(self):
         for i, count in enumerate((29, 2, 3, 4, 5, 6, 1)):
