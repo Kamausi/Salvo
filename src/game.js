@@ -646,6 +646,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-alloy.js@@
 @@SALVO_INCLUDE:environment/vellara-ledger.js@@
 @@SALVO_INCLUDE:environment/vellara-bookseller.js@@
+@@SALVO_INCLUDE:environment/vellara-windfall.js@@
 @@SALVO_INCLUDE:environment/vellara-returns.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
@@ -1682,6 +1683,7 @@ function buildWorld() {
   if(MAT.valeLime)MAT.valeLime.shadowSide=MAPID===0&&floorplan.rooms.size?THREE.DoubleSide:null;
   for (const k of Object.keys(BK)) {
     const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement" && k !== "saucerShade");
+    if(m && k==="vellaraShutter") vellaraShutters.bind(BK[k],m.geometry);
     if (m) { const dm = { foliage: FOLIAGE_DEPTH, townHerb: townVerge.depth, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
     if (m && m.geometry.attributes.bid) { makeCollapsible(m.material); m.customDepthMaterial = m.customDepthMaterial ? makeCollapsible(m.customDepthMaterial) : COLLAPSE_DEPTH; }
     if (m) worldGroup.add(m);
@@ -6051,7 +6053,10 @@ function nameOf(i) {
 // everything that decides a match, so a replay can rebuild it exactly
 function mountDestruction(h){
   SalvoLanding.reset();
-  if(!floorplan.destructible)return;
+  if(!floorplan.destructible){
+    if(MAPID===0&&floorplan.rooms.size)vellaraDeckLighting(worldGroup);
+    return;
+  }
   const updateDeckLights=MAPID===1 ? ferroDeckLighting(worldGroup,floorplan.rooms) :
     MAPID===0 ? vellaraDeckLighting(worldGroup) : ()=>{};
   const updateShopLights=MAPID===0?vellaraBench.lighting(worldGroup):null;

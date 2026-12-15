@@ -133,7 +133,12 @@
     const m=obj.material,g=obj.geometry;
     if(obj.userData.salvoCloth||!obj.isMesh||obj.isInstancedMesh||!g||g.isInstancedBufferGeometry||
        !m?.isMeshStandardMaterial||m.transparent||m.alphaTest||m.userData.blades||m===MAT.vellaraLinen)return;
-    const {position,bid,color}=g.attributes;
+    const {position,bid,color,deckTint}=g.attributes;
+    // Room spill and ambient occlusion are lighting, not reflectance.
+    // Alpha is reserved for live contact. Zero means ordinary vertex colour.
+    function reflectance(i,ch){
+      return deckTint?.array[i*4+3]?deckTint.array[4*i+ch]/255:color.array[3*i+ch];
+    }
     const albedo=pigment(m),emission=m.emissive.toArray().map(v=>v*m.emissiveIntensity);
     const opal=MAPID===0&&m===MAT.vellaraLedgerOpal;
     // The top and underside grids have small triangles by design. Keep
@@ -163,7 +168,7 @@
       }else if(area<.007&&!(grid&&bid&&decks.has(bid.getX(i))&&e.y*e.y>.999*area&&area>.000001))continue;
       const kd=albedo.map((v,ch)=>{
         const tint=color && m.vertexColors ?
-          (color.array[3*i+ch]+color.array[3*j+ch]+color.array[3*k+ch])/3 : 1;
+          (reflectance(i,ch)+reflectance(j,ch)+reflectance(k,ch))/3 : 1;
         return Math.max(.008,Math.min(.86,v*tint*(1-.75*m.metalness)));
       });
       const support=bid?(opal&&upperCabinets.has(bid.getX(i))?supports.deck:layers.get(bid.getX(i))):null;

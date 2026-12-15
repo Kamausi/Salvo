@@ -752,14 +752,17 @@ function shopAt(f,u,sp,S) {
 function vellaraPlinth(f,b,S) {
   const room=floorplan.rooms.get(b.i);
   if(!room)return;
+  // The original street seed started after 84 Classic objects. Some
+  // playlists allocate more objects before the first ground-floor pier.
+  const seedOffset=84-floorplan.shellIds.values().next().value;
   const doors=f.openings.filter(d=>d.height);
   for(const p of room.parts){
     if(p.role!=="wall"||p.face!==f.id||p.y0>.01)continue;
     const center=f.tx*((p.x0+p.x1)*.5-f.cx)+f.tz*((p.z0+p.z1)*.5-f.cz);
     const half=(f.nx?p.z1-p.z0:p.x1-p.x0)*.5;
-    const a=center-half, end=center+half;
+    const a=center-half;
     if(half<.14||!exposed(...fpoint(f,center,.13)))continue;
-    const rand=rng32(7817*p.i+193*b.i+f.nz);
+    const rand=rng32(7817*(p.i+seedOffset)+193*b.i+f.nz);
     const left=doors.find(d=>d.u<center),right=doors.find(d=>d.u>center);
     const section=f.footings?.find(s=>center>=s.l&&center<=s.r);
     const mid=section?.mid??((left?left.u+left.width*.5:-f.W*.5-.032)+(right?right.u-right.width*.5:f.W*.5+.032))*.5;
@@ -790,13 +793,14 @@ function vellaraPlinth(f,b,S) {
       g.setIndex(indices);g.computeVertexNormals();g.userData.hearthLight=light;
       fput("valeLime",g,f,0,0,0,mixHex(S.stone,"#7a654c",.33));
       townVerge.joint(f,p,center,half,b.i);
-      if(half<.54 || rand()<.28)return;
+      if(!section||half<.54||rand()<.28)return;
+      const skin=valeShells.get(room);
+      if(!skin||skin.stone)return;
       const width=Math.min(half*1.37,.72+1.34*rand());
       const u0=a+.16+rand()*(2*half-width-.32),peak=.09+.36*rand();
-      const patch=[],uv=[],shading=[],tris=[];
       // Weathering follows a few connected patches of loose mortar.
-      // Vary the spacing and round the shoulders of each exposed course.
-      // Keep the chips below the pasted prints and the lowest opening.
+      // Fit the contour as a whole below the prints and window openings.
+      // Clamping individual tips cut a ruler-straight line across the break.
       const noise=n=>{
         const samples=Array.from({length:n+1},()=>rand()-.5);
         return t=>{
@@ -805,25 +809,72 @@ function vellaraPlinth(f,b,S) {
         };
       };
       const breakLine=noise(5),chips=noise(17),grain=noise(43);
-      const steps=Math.ceil(width/.017),ceiling=Math.min(.932,p.h-.027);
-      if(ceiling<.619)return;
+      // The bookshop has two close approaches. Elsewhere trade some
+      // longitudinal subdivisions for the new cross section.
+      const steps=Math.ceil(width/(room.id===15?.017:.041));
+      const ceiling=Math.min(.945,p.h-.014),line=[];
+      if(ceiling<.636)return;
+      let highest=0;
       for(let k=0;k<=steps;k++){
         const t=(k+(k&&k<steps?.48*(rand()-.5):0))/steps;
         const u=u0+width*t,rise=Math.sqrt(Math.max(0,4*t*(1-t)));
         const lift=peak*(.67+.59*breakLine(t)+.16*chips(t))+.02*grain(t);
-        const y=Math.min(ceiling,.602+lift*rise);
-        const lip=.004+.009*rand(),d=.005+.002*rand();
-        const j=shading.length;
-        for(const [v,out,tint] of [[.592,.009,.77],[y-.008,d,.82],[y,d+.001,.48],[y+lip,.001,.34]]){
-          patch.push(u,v,out);uv.push((u-mid)/2.48,(v-.302)/2.48);shading.push(tint);
-        }
-        if(k)for(let l=j;l<=j+2;l++)tris.push(l-4,l,l-3,l-3,l,l+1);
+        const radius=.75+.31*rand()+.34*chips(t),depth=.003+.0015*rand();
+        const height=lift*rise;
+        highest=Math.max(highest,height);
+        line.push({u,height,radius,depth,fade:Math.min(1,2.8*rise)});
       }
-      const scar=new THREE.BufferGeometry();
-      scar.setAttribute("position",new THREE.Float32BufferAttribute(patch,3));
-      scar.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
-      scar.setIndex(tris);scar.computeVertexNormals();scar.userData.hearthLight=shading;
-      fput("valeStone",scar,f,0,0,0,S.plinth);
+      const scale=Math.min(1,(ceiling-.632)/highest);
+      // Bury both ends in the projecting stone course. The last stone row
+      // and first lime row share an edge, but keep distinct shading normals.
+      for(const lime of [false,true]){
+        const patch=[],tex=[],gain=[],tris=[];
+        for(const {u,height,radius,depth:d,fade} of line){
+          const y=.568+.034*fade+scale*height;
+          const r=radius*(.44+.56*fade);
+          // Dark undercut, friable white arris, rounded shoulder and a
+          // return through the original wall plane. No floating top edge.
+          const profile=lime?[
+            [y-.003,d,.33],[y+.001*r,d+.009*r,.76],
+            [y+.005*r,d+.013*r,1.38],[y+.009*r,d+.011*r,1.22],
+            [y+.015*r,d+.004*r,.94],[y+.024*r,-.0015,1]
+          ]:[[.548,.006,.74],[y-.012,d,.86],[y-.003,d,.39]];
+          const start=gain.length,n=profile.length;
+          for(const [v,out,tint] of profile){
+            patch.push(u,v,out);tex.push((u-mid)/2.48,(v-.302)/2.48);gain.push(tint);
+          }
+          if(start)for(let i=start;i<start+n-1;i++)tris.push(i-n,i,i-n+1,i-n+1,i,i+1);
+        }
+        const scar=new THREE.BufferGeometry();
+        const coords=new THREE.Float32BufferAttribute(patch,3);
+        scar.setAttribute("position",coords);
+        scar.setAttribute("uv",new THREE.Float32BufferAttribute(tex,2));
+        scar.setIndex(tris);
+        if(lime){
+          // Project the intact coat first, including its UV origin, damp
+          // and local shade. Only then fold it around the exposed stone.
+          const flat=coords.clone(),normal=coords.clone();
+          for(let i=0;i<coords.count;i++){
+            const [x,z]=fpoint(f,coords.getX(i),0);
+            flat.setXYZ(i,x,coords.getY(i),z);
+            normal.setXYZ(i,f.nx,0,f.nz);
+          }
+          scar.setAttribute("position",flat);scar.setAttribute("normal",normal);
+          rivieraPigment(scar,0,0,0,skin.x,skin.z,b.h,skin.repeat,[],f.id,room);
+          const rgb=scar.userData.roomRadiance;
+          for(let i=0;i<rgb.length;i++)rgb[i]*=gain[Math.floor(i/3)];
+          scar.setAttribute("position",coords);
+        }else scar.userData.hearthLight=gain;
+        scar.computeVertexNormals();
+        // At the crest the profile turns through the wall normal. Sharing
+        // the area-weighted slope there can light one of the two faces
+        // backwards on a steep break. Return to wall shading at the top.
+        if(lime)for(let j=0;j<coords.count;j+=6){
+          scar.attributes.normal.setXYZ(j+2,0,0,1);
+          scar.attributes.normal.setXYZ(j+5,0,0,1);
+        }
+        fput(lime?"valeLime":"valeStone",scar,f,0,0,0,lime?S.wall:S.plinth);
+      }
     });
   }
 }

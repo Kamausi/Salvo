@@ -64,9 +64,9 @@ for(let i=0;i<n*n;i++){
   const k=i*4;
   const mag=Math.hypot(normals[k]-128,normals[k+1]-128,normals[k+2]-128);
   assert(Math.abs(mag-127)<1);
-  if(finish[k]>=220)seams++;
-  else if(base[k+1]>base[k]&&finish[k]<115)glass++;
-  else if(base[k]>155&&finish[k]<175)clay++;
+  if(finish[k+1]>=220)seams++;
+  else if(base[k+1]>base[k]&&finish[k+1]<115)glass++;
+  else if(base[k]>155&&finish[k+1]<175)clay++;
 }
 assert(seams>24000&&glass>27000&&clay>680000,'Missing relief, glass or warm glazed tile');
 const X=new WebAssembly.Instance(new WebAssembly.Module(file('assets/sim.wasm'))).exports;
@@ -75,10 +75,24 @@ const layout=init(X);
 let lights=0,sconces=0;
 function verify(room,expanded){
   const {id,p,wallIds,plan,g,ceiling,update}=assemble(room,expanded);
-  const {tileContact:contact,color}=g.attributes,base=color.array.slice();
+  const {tileContact:contact,color,deckTint}=g.attributes,base=color.array.slice();
   assert(contact.normalized&&contact.array.BYTES_PER_ELEMENT===1);
   const mask=contact.array.slice();
   assert(mask.some(v=>v>=200)&&mask.some(v=>v===0),room.name+' missing contact or clear tile');
+  assert.equal(deckTint.count,color.count);
+  assert(deckTint.normalized&&deckTint.itemSize===4&&deckTint.array.BYTES_PER_ELEMENT===1);
+  const originalTint=deckTint.array.slice(),clay=new THREE.Color('#f2e9dc').convertSRGBToLinear().toArray().map(c=>Math.round(c*255));
+  let deck=0,hot=0;
+  for(let i=0;i<deckTint.count;i++){
+    const a=originalTint[i*4+3];
+    if(!a)continue;
+    assert.equal(a,255-mask[i],'contact applied twice');
+    for(let j=0;j<3;j++)assert.equal(originalTint[i*4+j],clay[j],'light baked into pigment');
+    if(color.getX(i)>2)hot++;
+    deck++;
+  }
+  assert(deck>0&&deck<deckTint.count,'floor underside must keep its own material colour');
+  if(room.id===15)assert(hot>0,'bookshop test must include strong window spill');
   const {color:paint,position,bid}=ceiling.attributes,original=paint.array.slice();
   assert(original.every(v=>v>=0&&Number.isFinite(v)));
   for(const wallId of wallIds){
@@ -88,9 +102,14 @@ function verify(room,expanded){
   }
   update(new Set(room.parts.map(o=>o.i)));
   assert(contact.array.every(v=>v===0),'Stale tile contact in '+room.name);
+  for(let i=0;i<deckTint.count;i++){
+    const a=4*i+3;
+    assert.equal(deckTint.array[a],originalTint[a]?255:0,'stale contact tint');
+  }
   assert.deepStrictEqual(paint.array.slice(0,72),original.slice(0,72),'Unrelated plaster changed');
   update(new Set());
   assert.deepStrictEqual(contact.array,mask);
+  assert.deepStrictEqual(deckTint.array,originalTint);
   assert.deepStrictEqual(paint.array,original);
   assert.deepStrictEqual(color.array,base);
   if(!p)return;
@@ -137,6 +156,11 @@ function verify(room,expanded){
 }
 for(const room of layout.rooms.values())verify(room,false);
 verify(layout.rooms.get(4),true);
+const lit={...THREE.ShaderLib.standard,uniforms:{}};
+material.onBeforeCompile(lit);
+assert(lit.vertexShader.includes('vColor.rgb=pigment;'));
+assert(lit.fragmentShader.includes('reflectedLight.indirectDiffuse*=vDeckBounce;'));
+assert(!lit.fragmentShader.includes('reflectedLight.directDiffuse*=vDeckBounce;'));
 assert(lights>=6&&sconces>10);
 console.log('Glazed tile relief, contact masks and ceiling beam shadows passed. '+lights+
   ' ground-floor pendants and '+sconces+' wall lights retired and restored.');

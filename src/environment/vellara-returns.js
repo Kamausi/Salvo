@@ -13,7 +13,7 @@ function vellaraReturns(room,layout,items){
     return face("books",x,z,-Math.cos(angle),Math.sin(angle),1);
   };
   const paper=vellaraAccounts.material(),print=vellaraBookseller.covers(),cloth="vellaraBindings";
-  const contacts=[];
+  const contacts=[],groups=[];
   function contact(f,w,d){
     // Narrow strips follow the skewed boards. Use the same contact pass as
     // the floor, including weather changes and replay resets.
@@ -226,7 +226,7 @@ function vellaraReturns(room,layout,items){
         p.setXYZ(i,length*(spread+vein),length*y,length*(t-.44+sweep));
         uv.setXY(i,.5+spread*.82,.045+.915*blade);
         // Dark, brittle edges and an elevated paler midrib.
-        k[i]=(t<=0?.57:1.08+.77*r())*(1-.44*tip**3)*(tip===0?1.29:1);
+        k[i]=(t<=0?.45:.62+.57*r())*(1-.51*tip**3)*(tip===0?1.42:1);
       }
     }
     return g;
@@ -247,7 +247,7 @@ function vellaraReturns(room,layout,items){
   }
   function windfall(){
     if(!BK.piazzaVine)piazzaTreeSurfaces();
-    const colors=["#d28e43","#edbf66","#ac6733","#b69649","#8a683c","#c27035"];
+    const colors=["#ab682f","#cc9344","#95512b","#998347","#745238","#b36031"];
     // Keep separate eddies at each jamb, with a shorter trail alongside
     // the returns. Reserve the complete swept radius before choosing yaw.
     function drift(f,edge,side,count,seed,slip){
@@ -263,11 +263,12 @@ function vellaraReturns(room,layout,items){
         g.computeBoundingBox();
         g.translate(0,-g.boundingBox.min.y,0);
         g.computeVertexNormals();
-        put(isPaper?paper:"piazzaVine",g,x,base,z,isPaper?"#d9bb88":colors[Math.floor(r()*colors.length)],
-          {ry:6.283*r()});
-        placed.push({x,z,radius});
+        const tint=isPaper?"#d9bb88":colors[Math.floor(r()*colors.length)],ry=6.283*r();
+        put(isPaper?paper:"piazzaVine",g,x,base,z,tint,{ry});
+        placed.push({x,z,radius,g,ry});
       }
       if(!placed.length)return;
+      groups.push(placed);
       // The floor grid has a 14 cm pitch. Fit a soft elliptical footprint
       // to each whole cluster so it survives relighting without dark dots.
       const limit=(axis,s)=>s*Math.max(...placed.map(a=>s*a[axis]+a.radius));
@@ -299,5 +300,8 @@ function vellaraReturns(room,layout,items){
   // Match by the native riser rather than the latest draw. The deck pass
   // paints its first tileContact stream after all room batches are built.
   const run=BK.entryTiles?.vellaraRanges?.find(r=>r.feet.some(p=>p.i===riser.i));
-  if(run)run.feet.push(...contacts);
+  if(run){
+    run.feet.push(...contacts);
+    run.windfall=vellaraWindfall(groups);
+  }
 }

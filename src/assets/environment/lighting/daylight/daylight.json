@@ -1,5 +1,5 @@
 {
-  "scene": "3049fab71ba39184587eac92d2be5211b259fd1e780f2c09cc964158f3c3535b",
+  "scene": "2a80995e5e5ea479919c67fbab876ac149f158d329ce60a6419e4c5dbf0c7244",
   "environment": [
     [
       32.0,
@@ -43,8 +43,8 @@
     "samples": 768,
     "bounces": 5,
     "paths": 16515072,
-    "scene": "25566282a81d4c4ef3ba926804093a558eb7f05f7ed9e6072efce1be2033b86f",
-    "sha256": "cc2972ad69cb73db9e98575470fca7e876cc48a180eb77c490c3739d5426551a"
+    "scene": "afe397df8d3e958d99b0b8af9620d6e174853ad6a9513bc0c4e08bf7834665b1",
+    "sha256": "d61f8bf610f8eeb1f967235f682fb51a5713344d6f52d3bb95f3d47cf66164c3"
   },
   "open": {
     "triangles": 167951,

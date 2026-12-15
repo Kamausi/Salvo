@@ -32,7 +32,7 @@ const api=vm.runInNewContext([
      add(g,...args){
        const first=this.count;
        super.add(g,...args);
-       this.parts.push({type:g.type,first,last:this.count});
+       this.parts.push({type:g.type,name:g.name,first,last:this.count});
      }
    }
    const batches=()=>new Proxy({},{get:(o,k)=>o[k]??=new Probe()});
@@ -73,7 +73,7 @@ const api=vm.runInNewContext([
        });
      }
    }
-   ({SalvoRooms,run,facesOf,fpoint,MAT})`
+   ({SalvoRooms,run,facesOf,fpoint,MAT,vellaraShutters})`
 ].join('\n'),{THREE});
 
 // All native faces are axis-aligned. Extend each aperture through its whole
@@ -131,19 +131,35 @@ function inspect(b,f,material,key){
     }
   }
   if(material==='vellaraShutter')assert(rails>=6&&boards>=12,'missing rails or boards '+key);
-  return {pos,parts:b.parts.map(({first,last,type})=>({
-    first,last,type,box:new THREE.Box3().setFromPoints(pos.slice(first,last))
+  return {pos,parts:b.parts.map(({first,last,type,name})=>({
+    first,last,type,name,box:new THREE.Box3().setFromPoints(pos.slice(first,last))
   }))};
 }
 
-function fittings(leaf,batch,key){
+function fittings(leaf,batch,f,key){
   const wood=leaf.vellaraShutter,brass=leaf.vellaraDoorBrass;
   assert(wood&&brass&&leaf.valeTimber,'incomplete door '+key);
   const ring=brass.parts.find(p=>p.type==='TorusGeometry');
   assert(ring,'missing pull '+key);
   const center=ring.box.getCenter(new THREE.Vector3());
+  const screws=brass.parts.filter(p=>p.name==='slotted brass fixing');
+  assert.equal(screws.length,4,'four slotted screws per keeper '+key);
+  for(const p of screws){
+    const span=p.box.max.z-p.box.min.z;
+    assert(span>.0031&&span<.0033,'flattened head '+key);
+    assert(p.box.min.z<.1884&&p.box.max.z>.189,'screw outside plate '+key);
+  }
   const uv2=batch.data.uv2;
+  const geometry=batch.mesh(api.MAT.vellaraShutter).geometry;
+  api.vellaraShutters.bind(batch,geometry);
+  const frame=geometry.getAttribute('pullPlane');
+  assert.equal(frame.count,wood.pos.length);
+  assert.equal(frame.array.byteLength,3*wood.pos.length,'pull data exceeds three bytes per vertex');
   for(const [i,v] of wood.pos.entries()){
+    assert.equal(frame.getX(i),f.nx);
+    assert.equal(frame.getY(i),f.nz);
+    assert(Math.abs(frame.getZ(i)*.0005-(v.z-.2075))<.000251,
+      'incorrect ring depth on a bevel or panel '+key);
     assert(Math.abs(uv2[i*2]-(v.x-center.x))<1e-5&&Math.abs(uv2[i*2+1]-v.y)<1e-5,
       'wear mask slipped relative to pull '+key);
   }
@@ -214,7 +230,7 @@ function test(fracture){
         last=Math.max(last,side*(u-jamb));
       }
     }
-    fittings(leaf,BK.vellaraShutter,key);
+    fittings(leaf,BK.vellaraShutter,f,key);
     assert(first>=.02&&first<=.03&&Math.abs(last-first-w)<.01,'width or jamb clearance '+key);
     assert(bounds.min.y>=0&&bounds.max.y<=h&&bounds.max.y-bounds.min.y>=h-.1,'leaf height '+key);
     for(const o of openings)assert(!bounds.intersectsBox(o.bounds),key+' blocks '+o.name);
@@ -258,5 +274,7 @@ assert(shader.fragmentShader.includes('detail.xy*255.-128.'));
 assert(shader.fragmentShader.includes('vec2 loopP=vec2(x,y-1.0715)'));
 assert(shader.fragmentShader.includes('length(loopP)-.036'));
 assert(shader.fragmentShader.includes('diffuseColor.rgb*=1.-min(.82,occlusion)'));
+assert(shader.vertexShader.includes('attribute vec3 pullPlane;'));
+assert(shader.fragmentShader.includes('townPullVisibility=shutterSun('));
 
 console.log('Vellara folded doors: 60 leaves on 34 entrances, clear openings, stable wall ownership, grain and hardware checked.');

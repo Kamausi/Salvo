@@ -32,6 +32,13 @@ void townDirect(const in IncidentLight lamp,const in vec3 pos,const in vec3 n,
     float diffuse=mix(1.,fd90,townPow5(1.-nl))*mix(1.,fd90,townPow5(1.-nv));
     vec3 reflected=mix(mat.specularColor,vec3(mat.specularF90),grazing);
     vec3 incoming=nl*lamp.color;
+    #ifdef VELLARA_PULL_SHADOW
+        // Leave the secondary directional fill, lamps and baked light intact.
+        if(dot(l,mat3(viewMatrix)*uSkySun)>.99999)incoming*=townPullVisibility;
+    #endif
+    #ifdef VELLARA_WINDFALL
+        if(dot(l,mat3(viewMatrix)*uSkySun)>.99999)incoming*=1.-.83*townLeaves.g;
+    #endif
     light.directDiffuse+=incoming*mat.diffuseContribution*(1.-reflected)*(diffuse/PI);
     light.directSpecular+=incoming*fresnel*(distribution*visibility)*mat.multiScatteringCompensation;
 }

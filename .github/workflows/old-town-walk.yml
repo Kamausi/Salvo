@@ -8,6 +8,8 @@ on:
       - tools/old-town-walk.*
       - tools/build_old_town_walk.py
       - tools/test_walk_browser.py
+      - tools/test_shutter_shadow.py
+      - src/environment/shutter-shadow.glsl
       - docs/visual-targets/vellara-views.json
       - tools/district_review.py
   workflow_dispatch:
@@ -55,6 +57,8 @@ jobs:
           CHROMIUM="$(python3 -c 'from playwright.sync_api import sync_playwright
           with sync_playwright() as p: print(p.chromium.executable_path)')"
           echo "CHROMIUM=$CHROMIUM" >> "$GITHUB_ENV"
+      - name: Compare the projected ring and pin to their analytic silhouettes
+        run: python3 tools/test_shutter_shadow.py
       - name: Walk all eleven stops in WebGL 2
         env:
           WIDTH: ${{ inputs.width || '1920' }}

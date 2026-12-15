@@ -37,7 +37,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
       // narrowing of its clear width at grazing incidence.
       for(const d of bays)if(d.top>h){
         const half=d.width*.5;
-        holes.push({f,u:d.u,half,sill:Math.max(0,d.bottom-h),sky:d.door?1:.76,
+        holes.push({f,u:d.u,half,door:d.door,sill:Math.max(0,d.bottom-h),sky:d.door?1:.76,
           rise:SUN.y*slope,drift,shift:drift*room.thickness*.5,
           clear:half-Math.abs(drift)*room.thickness*.5,
           head:d.top-h-room.thickness*SUN.y*slope});
@@ -58,7 +58,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     const x=Math.max(0,Math.min(1,.5+v*1.92));
     return x*x*(3-2*x);
   }
-  function shade(run,positions,colors,indexed,feet,lamps,contact){
+  function shade(run,positions,colors,indexed,feet,lamps,contact,pigment){
     const {holes,tint}=run;
     const start=indexed?run.vertex:run.index,end=start+(indexed?run.vertices:run.indices);
     const sunlight=run.rain ? .08 : 1;
@@ -79,6 +79,12 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
       const pile=run.wearAt?1-.18*run.wearAt(x,z):1;
       const ao=pile*(1-.38*Math.exp(-dist2*6.8)-.42*Math.exp(-dist2*98));
       if(contact)contact[i]=Math.round((1-ao)*255);
+      if(pigment){
+        pigment[4*i]=Math.round(255*tint.r);
+        pigment[4*i+1]=Math.round(255*tint.g);
+        pigment[4*i+2]=Math.round(255*tint.b);
+        pigment[4*i+3]=Math.round(255*ao);
+      }
       for(let k=0;k<lamps.length;k++){
         const l=lamps[k];
         const dx=x-l.x,dz=z-l.z;
@@ -182,15 +188,80 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     batch.vellaraRanges.push(run);
   }
 
+  // The colour stream includes window spill and lamp bounce. Feeding that
+  // through direct lighting as well made a white tile reflect more than
+  // twice the incoming sunlight. Keep the original tint for both the sun
+  // and the offline tracer. Only indirect diffuse sees the room gain.
+  function separateBounce(m){
+    if(!m.isMeshStandardMaterial||m.userData.deckBounce)return;
+    m.userData.deckBounce=true;
+    m.defaultAttributeValues={...m.defaultAttributeValues,deckTint:[0,0,0,0]};
+    const base=m.onBeforeCompile,key=m.customProgramCacheKey;
+    m.customProgramCacheKey=()=>key.call(m)+'|deck-bounce';
+    m.onBeforeCompile=function(sh,r){
+      base.call(this,sh,r);
+      sh.vertexShader=`
+        attribute vec4 deckTint;
+        varying vec3 vDeckBounce;
+      `+sh.vertexShader.replace('#include <color_vertex>',`
+        #include <color_vertex>
+        vDeckBounce=vec3(1.);
+        // Zero alpha identifies the unchanged sides of the slab.
+        if(deckTint.a>0.){
+          vec3 pigment=deckTint.rgb*deckTint.a;
+          vDeckBounce=vColor.rgb/max(pigment,vec3(.0001));
+          vColor.rgb=pigment;
+        }
+      `);
+      sh.fragmentShader='varying vec3 vDeckBounce;\n'+sh.fragmentShader
+        .replace('#include <lights_fragment_end>',`
+          #include <lights_fragment_end>
+          reflectedLight.indirectDiffuse*=vDeckBounce;
+        `);
+    };
+    m.needsUpdate=true;
+  }
+
+  // Shoes carry grit in through the actual openings. Polish is strongest
+  // on the route in, even when an adjacent wall has since fallen away.
+  // It is a historical trace, unlike the live furniture contact mask.
+  function traffic(g,runs){
+    const p=g.attributes.position,film=new Uint8Array(p.count);
+    for(const run of runs){
+      const start=g.index?run.vertex:run.index;
+      const end=start+(g.index?run.vertices:run.indices);
+      for(const {door,f,u,half} of run.holes){
+        if(!door)continue;
+        for(let i=start;i<end;i++){
+          const dx=p.getX(i)-f.cx,dz=p.getZ(i)-f.cz;
+          const t=dx*f.nx+dz*f.nz;
+          if(t<-.1||t>2.7)continue;
+          const lateral=Math.abs(dx*f.tx+dz*f.tz-u);
+          const edge=lateral/(half*.88+.13*t);
+          if(edge>1.45)continue;
+          const weight=Math.exp(-.67*t*t-1.7*edge**4);
+          film[i]=Math.max(film[i],Math.round(weight*255));
+        }
+      }
+    }
+    g.setAttribute("tileTraffic",new THREE.BufferAttribute(film,1,true));
+  }
+
   function vellaraDeckLighting(group){
     const decks=[];
     for(const m of group.children){
       const runs=ranges.get(m.material);
       if(!runs)continue;
       const g=m.geometry;
-      const first=m.material===MAT.entryTiles&&!g.attributes.tileContact;
+      const first=!g.attributes.deckTint&&runs.some(run=>run.paint===shade);
       if(first){
+        separateBounce(m.material);
+        g.setAttribute("deckTint",new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count*4),4,true));
+      }
+      if(m.material===MAT.entryTiles&&!g.attributes.tileContact){
+        m.material.userData.bindWindfall?.(runs.find(run=>run.windfall)?.windfall);
         g.setAttribute("tileContact",new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count),1,true));
+        traffic(g,runs);
       }
       // Use the owner's actual top-face vertices. The shell and all other
       // decks sample the empty corner, even after expanding the index.
@@ -214,7 +285,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     function update(removed){
       for(const deck of decks){
         const {runs,geometry}=deck;
-        const {position,color,tileContact}=geometry.attributes;
+        const {position,color,tileContact,deckTint}=geometry.attributes;
         let dirty=false;
         for(const run of runs){
           let changed=deck.first||run.rain!==WEATHER;
@@ -229,12 +300,13 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
           // replay seeks and for both indexed and expanded geometry.
           const feet=removed?run.feet.filter(p=>!removed.has(p.i)):run.feet;
           const lamps=removed?run.lamps.filter(l=>!removed.has(l.owner)):run.lamps;
-          run.paint(run,position.array,color.array,!!geometry.index,feet,lamps,tileContact?.array);
+          run.paint(run,position.array,color.array,!!geometry.index,feet,lamps,tileContact?.array,deckTint?.array);
           dirty=true;
         }
         deck.first=false;
         if(dirty){
           color.needsUpdate=true;
+          if(deckTint)deckTint.needsUpdate=true;
           if(tileContact)tileContact.needsUpdate=true;
         }
       }

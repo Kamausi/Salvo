@@ -64,7 +64,7 @@
     if(key==='uPierPictures')return 'colour';
     if(key==='uPierProfiles')return 'surface data';
     if(sky||/^(uSkyField|uJetNoise|uRunoff|uAge|flowField)$/.test(key))return 'atmosphere/noise';
-    if(/^(dfgLUT|uIndirectLight|uShelter|lightMap|uBoxState|uCollapse|uDamage|uDestroyed)/.test(key))return 'lighting/state';
+    if(/^(dfgLUT|uIndirectLight|uLeafMask|uShelter|lightMap|uBoxState|uCollapse|uDamage|uDestroyed)/.test(key))return 'lighting/state';
     if(/^(map|emissiveMap|sheenColorMap|specularColorMap|uLimeBase|uStoneBase|uSurfacePaint|coating|valePaint|uWriting)$/.test(key))return 'colour';
     if(/normal|roughness|metalness|aoMap|alphaMap|bump|displacement|grain|print|mask|relief/i.test(key))return 'surface data';
     return 'other shader data';
@@ -98,8 +98,9 @@
     // Only count active uniforms. A cached program must still have each
     // of its district and weather bindings when the player returns.
     if(active){
-      for(const key of ['uPierPictures','uPierProfiles','uWriting','uWet','uWetSky','uShelter']){
-        if(active[key]&&!info.uniforms?.[key])
+      for(const key of ['uPierPictures','uPierProfiles','uWriting','uWet','uWetSky','uShelter',
+                        'uLeafMask','uDampPrint','town_uDampPrint']){
+        if(active[key]&&info.uniforms?.[key]?.value==null)
           throw Error(row.name+' lost '+key+' on map '+MAPID);
       }
     }

@@ -135,7 +135,7 @@ blender --background --factory-startup --offline-mode --disable-autoexec \
   --python-exit-code 1 --python tools/studio/check_cotto.py -- /tmp/vellara-floor/Cotto.gltf
 ```
 
-The exporter runs [the game's seeded field](../src/environment/vellara-glaze.js). The 2.24 m square carries eight 28 cm tiles along each edge. Classic uploads canvas rows in reverse order, so the exporter reverses the rows once and preserves the green normal channel. The test compares all 1,048,576 texels. The geometry, base colour, normals and dry finish are portable. The map supplies contact shadows, room tint, wax reflections and weather during play.
+The exporter runs [the game's seeded field](../src/environment/vellara-glaze.js). The 2.24 m square carries eight 28 cm tiles along each edge. Classic uploads canvas rows in reverse order, so the exporter reverses the rows once and preserves the green normal channel. The test compares all 1,048,576 texels. The geometry, base colour, normals and dry finish are portable. At runtime the finish texture keeps roughness in green. Red marks dirt traps and blue marks exposed high spots. The game uses the original doorway widths and wall normals to grade the worn areas. The portable export uses only the green channel to pack its standard ORM map. Room lighting, contact shadows, wax reflections, tracked rain and wear tied to specific doorways apply during play.
 
 | File | Interpretation |
 | --- | --- |
@@ -310,7 +310,7 @@ sha256sum "$probe/bookseller.rgbe" src/assets/props/vellara/bookseller.rgbe
 node tools/test_vellara_skies.cjs
 ```
 
-Compare the counter and both exits with the [bookshop reference](old-town-bookseller.md) before adopting a new capture. The committed 128 × 64 probe has SHA-256 `215f341a5a91c69e8ddc5e243329c6efdc01c1ca7b22864b6c8b9b275ae2e2c3`. Capture pixels can vary between renderers.
+Compare the counter and both exits with the [bookshop reference](old-town-bookseller.md) before adopting a new capture. The committed 128 × 64 probe has SHA-256 `92f66ada637bc03d3646b774a7eff4c7f398c4318b4a2952cff9ab09f73db660`. Capture pixels can vary between renderers.
 
 ## Old Town plants
 

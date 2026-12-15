@@ -39,9 +39,9 @@
       "samples": 768,
       "bounces": 5,
       "paths": 786432,
-      "sha256": "7dcf2e2d1333e44977b10198df90be13a6340e93979415ad46f27bde95c94f2d"
+      "sha256": "9c1ddce6cac7306e5ec5761fe57f175efc84698471ee1029c95237c0ed745ccd"
     },
-    "sceneSha256": "3049fab71ba39184587eac92d2be5211b259fd1e780f2c09cc964158f3c3535b",
+    "sceneSha256": "2a80995e5e5ea479919c67fbab876ac149f158d329ce60a6419e4c5dbf0c7244",
     "environment": [
       [
         32.0,
@@ -79,7 +79,7 @@
         0.55997
       ]
     ],
-    "sha256": "efdc07e74ea0018e7279f701df3b649b6b55c9c7a9fe51aad608d66ddac277ca"
+    "sha256": "9bcaca2cc0c985fc6f410ce3464aaeead4771461e73ddcbd9541006d9009cd3d"
   },
   "ferro": {
     "atlas": 128,

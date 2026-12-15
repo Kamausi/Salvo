@@ -11,7 +11,7 @@ const section=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)))
 const source=[
   section('const COLC =','const SUN ='),section('const DUMMY =','const FLOWERS ='),
   ...['floorplan','owners','room-finish','vellara-damage','vellara-household',
-      'vellara-light','vellara-furnishings','vellara-ledger','vellara-bookseller','vellara-returns'].map(env),
+      'vellara-light','vellara-furnishings','vellara-ledger','vellara-bookseller','vellara-windfall','vellara-returns'].map(env),
   `const MAPID=0, LAMPS=[], SHARED_MATS=new Set(), SUN=new THREE.Vector3(.45,.7,.55);
   let WEATHER=0;
   const std=p=>new THREE.MeshStandardMaterial(p),loadSurfaceTexture=()=>new THREE.Texture();
@@ -68,6 +68,37 @@ for(const [key,batch] of Object.entries(bk)){
   triangles+=batch.used/3;
 }
 const litter=[],scraps=[],drifts=new Map();
+const {map,centres}=bk.entryTiles.vellaraRanges[0].windfall;
+assert(map.isDataArrayTexture&&map.format===THREE.RGFormat&&map.generateMipmaps);
+const {data,width,height,depth}=map.image;
+assert.equal(depth,6);
+assert.equal(data.byteLength,2*width*height*depth);
+for(let j=0;j<depth;j++){
+  const at=(x,y)=>2*((j*height+y)*width+x);
+  let area=0,soft=0;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const a=at(x,y);
+    if(!x||!y||x===width-1||y===height-1)assert.equal(data[a]+data[a+1],0,'clipped shadow');
+    if(data[a+1])area++;
+    if(data[a]>15&&data[a]<230)soft++;
+  }
+  assert(area>250&&soft>100,'missing projected or ambient contact');
+}
+// Use the finished batch, after the item's random rotation. At least one
+// visible texel must agree with each shape in each projection.
+function projected(batch,start,end,channel){
+  const p=batch.data.position;
+  for(let k=start;k<end;k++){
+    const h=p[k*3+1]-.017;
+    const x=p[k*3]-channel*h*(.45/.7),z=p[k*3+2]-channel*h*(.55/.7);
+    for(const [layer,c] of centres.entries()){
+      const i=Math.floor(width*(x-c.x+.5)),j=Math.floor(height*(z-c.y+.5));
+      if(i<0||i>=width||j<0||j>=height)continue;
+      if(data[2*((layer*height+j)*width+i)+channel]>40)return true;
+    }
+  }
+  return false;
+}
 for(const c of calls){
   const b=extent(c.batch,c.start,c.end);
   // Only the torn pieces of stationery touch the tile directly. The open
@@ -75,6 +106,7 @@ for(const c of calls){
   const scrap=c.batch===bk.vellaraAccounts&&c.geo.type==='PlaneGeometry'&&b.min.y<.0171;
   if(c.batch!==bk.piazzaVine&&!scrap){bounds.union(b);continue;}
   if(scrap)scraps.push(c);
+  for(const channel of [0,1])assert(projected(c.batch,c.start,c.end,channel),'detached litter shadow');
   const {min,max}=b;
   assert(Math.abs(min.y-.017)<1e-5&&max.y>.022&&max.y<.052,'floating, flat or oversized scatter');
   assert(min.x>room.box.x0+room.thickness+.075&&max.z<room.box.z1-room.thickness-.075,'baseboard');
