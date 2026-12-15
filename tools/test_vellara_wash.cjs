@@ -16,12 +16,13 @@ MAT.ewerBrass.envMap={shop:true};
 let paints=0;
 function freightMaterial(k,w,h,paint,relief,metal,rough){
   assert.equal(k,wash[0]);
-  assert(w>=512&&w===h&&metal===0&&relief>0&&rough<.46);
+  assert(w===768&&w===h&&metal===0&&relief>0&&rough<.46);
   if(paints)return;
   const colors=new Set();
-  let depth=0;
+  let depth=0,sheet;
   paint({
-    save(){depth++;}, restore(){assert(depth>0);depth--;}, translate(){},rotate(){},scale(){},
+    save(){depth++;}, restore(){assert(depth>0);depth--;}, translate(){},rotate(){},
+    scale(x,y){if(depth===1)sheet=[x,y];},
     beginPath(){},arc(){},moveTo(){},quadraticCurveTo(){},fillRect(){},stroke(){},
     fill(){colors.add(this.fillStyle);},
     getImageData:()=>({data:new Uint8ClampedArray(w*h*4).fill(128)}),
@@ -29,6 +30,7 @@ function freightMaterial(k,w,h,paint,relief,metal,rough){
       assert(data.some(v=>v<100)&&data.some(v=>v>132),'firing variation');
     }
   },w,h);
+  assert.deepEqual(sheet,[w/512,h/512],'the glaze must line up with the spout');
   assert.equal(depth,0);assert(colors.size>=4,'missing glaze colors');
   paints++;
 }

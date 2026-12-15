@@ -9,16 +9,25 @@ const section=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)))
 let sample;
 function atlas(key,w,h,paint,relief,metal,rough){
   assert.equal(key,'vellaraDamask');
-  assert(w===512&&h===512&&relief>0&&metal===0&&rough>.8);
+  assert(w===1024&&h===1024&&relief>0&&metal===0&&rough>.8);
   paint({createImageData:()=>({data:new Uint8ClampedArray(w*h*4)}),putImageData({data}){
     if(sample)assert.deepEqual(data,sample,'atlas seed changed between visits');
     sample=data;
     const shades=[new Set(),new Set(),new Set(),new Set()];
     for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
       assert.equal(data[i+3],255);
-      shades[(x>>8)+2*(y>>8)].add(data[i]-data[i+2]);
+      shades[(x>>9)+2*(y>>9)].add(data[i]-data[i+2]);
     }
     assert(shades.every(s=>s.size>=3),'missing woven colours');
+    // The last parcel has two fine red stripes on each selvage. Thread
+    // brightness varies, but the dye's red minus blue stays constant.
+    let threadChanges=0;
+    for(const x of [38,39,44,45])for(const s of [512+x,w-1-x]){
+      const i=4*(768*w+s);
+      assert.equal(data[i]-data[i+2],122,'missing red selvage');
+      if(data[i]!==data[i+w*4])threadChanges++;
+    }
+    assert(threadChanges>=6,'doubled thread row');
   }},w,h);
 }
 const api=vm.runInNewContext([

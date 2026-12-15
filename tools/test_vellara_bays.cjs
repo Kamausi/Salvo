@@ -22,6 +22,19 @@ const onEnamel=(top,bottom)=>bands.some(([a,b])=>top>=a&&bottom<=b);
 // for both legacy display cases and curtains. No font rasterizer is needed.
 function canvasTex(width,height,paint){
   const map={image:{width,height},painted:new Set()};
+  if((width===512||width===1152)&&height===1024){
+    // Compare the position and radius of the painted mineral rings in UV space.
+    let sx=1;
+    const stack=[];
+    map.rings=[];
+    paint({
+      save(){stack.push(sx);},restore(){sx=stack.pop();},scale(x){sx*=x;},
+      createLinearGradient:()=>({addColorStop:noop}),fillRect:noop,beginPath:noop,stroke:noop,
+      ellipse(x,y,a,b){map.rings.push([x*sx/width,y/height,a*sx/width,b/height]);}
+    },width,height);
+    assert.equal(stack.length,0);
+    return map;
+  }
   if(width!==1024||height!==1024)return map;
   const stack=[];
   let offset=0;
@@ -83,6 +96,11 @@ function submit(material,f,x,y,out,box,options={},geometry){
     assert(Math.abs(x-d.u)<.001&&Math.abs(y-(d.bottom+d.top)/2)<.001);
     assert(Math.abs(max.x-min.x-d.width)<.01&&Math.abs(max.y-min.y-d.top+d.bottom)<.01);
     assert(Math.abs(out+.09)<.001,'Pane not in the wall reveal');
+    const {width,height}=MAT.ferroCasement.map.image;
+    const uv=geometry.attributes.uv;
+    const du=Math.abs(uv.getX(1)-uv.getX(0)),dv=Math.abs(uv.getY(2)-uv.getY(0));
+    assert(du*width/(max.x-min.x)>=512&&dv*height/(max.y-min.y)>=512,
+      'Insufficient glass density at '+d.i);
     sheets.add(d.i);
     return;
   }
@@ -125,6 +143,7 @@ const ctx=vm.createContext({
   }
 });
 vm.runInContext([
+  part('const rgba =','function canvasTex('),
   part('function rng32(','function fbox('),
   part('const fpoint =','@@SALVO_INCLUDE:environment/floorplan.js'),
   ...['floorplan','owners','room-finish','stairs','landmarks','terminal','facades','vellara-roofs'].map(env),
@@ -151,6 +170,10 @@ for(const map of [4,6]){
 }
 assert.equal(legacy,4);
 assert.deepEqual(MAT.rivieraGlass.map.painted,new Set(['stock','curtains']));
+ctx.MAPID=1;
+ctx.terminalCasementMaterials();
+const yardGlass=MAT.ferroCasement.map;
+assert.deepEqual(yardGlass.image,{width:512,height:1024});
 ctx.MAPID=0;
 const pane=ctx.rivieraPane,front=ctx.roomFront;
 const sash=ctx.vellaraSash;
@@ -214,12 +237,29 @@ for(const fracture of new Set([2,ctx.rooms.fractureVersion(0)])){
 }
 const glass=MAT.ferroCasement;
 assert(glass.transparent&&glass.opacity>0&&glass.opacity<=.32&&!glass.depthWrite&&glass.side===THREE.DoubleSide);
+const townGlass=glass.map;
+assert.deepEqual(townGlass.image,{width:1152,height:1024});
+assert.equal(townGlass.rings.length,1700);
+assert.equal(yardGlass.rings.length,townGlass.rings.length);
+for(const [i,ring] of townGlass.rings.entries())
+  assert(ring.every((v,j)=>Math.abs(v-yardGlass.rings[i][j])<1e-10),'Glaze art moved');
 
 // The same glass material can be reused on other maps before another visit.
 const sh={...THREE.ShaderLib.standard,uniforms:{}};
 glass.onBeforeCompile(sh);
+ctx.fput=(key,g)=>{
+  assert.equal(key,'ferroCasement');
+  assert.equal(g.attributes.uv.getX(0),2/512);
+  assert.equal(g.attributes.uv.getX(1),1-2/512);
+};
 for(const map of [0,1,4,6,0]){
   ctx.MAPID=map;
+  ctx.BK={ferroCasement:new Batch(),ferroMullion:new Batch()};
+  ctx.ferroCasement(probe,0,1,2.2,1.41);
+  assert.equal(glass,MAT.ferroCasement);
+  assert.equal(glass.map,map===0?townGlass:yardGlass);
+  assert.equal(glass.map,glass.emissiveMap);
+  assert(ctx.SHARED_TEX.has(glass.map));
   assert.equal(sh.uniforms.townGlass.value,map===0?1:0);
 }
 assert(sh.fragmentShader.includes('float film=')&&sh.fragmentShader.includes('if(townGlass>'));

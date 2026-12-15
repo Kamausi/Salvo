@@ -155,6 +155,60 @@ const vellaraSurfaces=(()=>{
       g.moveTo(-len*.56,0);g.lineTo(len*.46,0);g.stroke();g.restore();
     }
   }
+  // Half a metre of hand-knotted wool. Sample across the wrap seam when
+  // deriving the slopes, just as for the harbour profiles. The two rug
+  // designs share these fibres without repeating the centre medallion.
+  function pile(m){
+    if(!m||m.aoMap)return;
+    const n=512,r=rng32(120513),height=new Float32Array(n*n);
+    const tension=Float32Array.from({length:n/4},()=>r()*.28);
+    for(let row=0;row<n;row+=4){
+      const beat=r()*.15;
+      for(let col=0;col<n;col+=4){
+        const tuft=.56+beat+tension[col/4]+.2*r();
+        const lean=r()-.5,slip=r()-.5;
+        for(let j=0;j<4;j++)for(let i=0;i<4;i++){
+          const u=i-1.5+lean,v=j-1.5+slip;
+          height[(row+j)*n+col+i]=tuft*(1-.112*u*u-.079*v*v)+.24*(r()-.5);
+        }
+      }
+    }
+    const field=new Uint8ClampedArray(n*n*4);
+    for(let y=0,k=0;y<n;y++)for(let x=0;x<n;x++){
+      const h=height[y*n+x];
+      field[k++]=184+67*h; // occlusion in the valleys
+      field[k++]=247-23*h+13*r();
+      field[k++]=128+93*(height[y*n+((x-1)&511)]-height[y*n+((x+1)&511)]);
+      field[k++]=128+93*(height[((y-1)&511)*n+x]-height[((y+1)&511)*n+x]);
+    }
+    const map=new THREE.DataTexture(new Uint8Array(field.buffer),n,n);
+    map.name='Vellara wool pile';
+    map.channel=2;
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;
+    map.minFilter=THREE.LinearMipmapLinearFilter;
+    map.magFilter=THREE.LinearFilter;
+    map.generateMipmaps=true;
+    map.anisotropy=2;
+    map.needsUpdate=true;
+    SHARED_TEX.add(map);
+    m.aoMap=m.normalMap=map;
+    m.aoMapIntensity=.58;
+    const prior=m.onBeforeCompile,key=m.customProgramCacheKey;
+    m.customProgramCacheKey=()=>key.call(m)+'|vellara-wool';
+    m.onBeforeCompile=function(sh,r){
+      prior.call(this,sh,r);
+      // The normal map uses the same UV2 tangent frame as the AO map.
+      // Limit directional highlights as individual knots leave view.
+      sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`
+        vec4 wool=texture2D(normalMap,vNormalMapUv);
+        float nap=1.-smoothstep(2.,5.,length(vViewPosition));
+        normal=normalize(tbn*vec3((wool.ba-vec2(128./255.))*1.22*nap,1.));
+        roughnessFactor*=mix(1.,wool.g,nap);
+        diffuseColor.rgb*=1.+(wool.r-.89)*nap;
+      `);
+    };
+    m.needsUpdate=true;
+  }
   let previous,local;
   function swapTiles(){
     if(!local){
@@ -183,6 +237,7 @@ const vellaraSurfaces=(()=>{
     if(enabled!==(map===0)){enabled=map===0;swapTiles();refresh();}
     if(!enabled)return;
     load();
+    pile(MAT.vellaraWeave);
     for(const [name,args] of Object.entries(assignments))
       if(MAT[name])install(MAT[name],name,...args);
   }

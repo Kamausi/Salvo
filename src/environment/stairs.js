@@ -212,7 +212,8 @@ function buildRoom(room,S) {
       return;
     }
     if(role==="divider"){
-      box("valeStone",w,ceiling-y0,d,x,(ceiling+y0)*.5,z,S.stone,{tu:1.7});
+      if(stone&&MAPID===0)vellaraSpine(part,ceiling,S.stone);
+      else box("valeStone",w,ceiling-y0,d,x,(ceiling+y0)*.5,z,S.stone,{tu:1.7});
       return;
     }
     if(role!=="step"){
@@ -236,6 +237,55 @@ function buildRoom(room,S) {
   if(household){
     vellaraFurnishings(room,S,vellaraRoomFinish(room,S),household.tables,household.items);
     vellaraDressFloors(room,household.items);
+  }
+}
+
+// Bell tower return. Fit dressed stone between the two narrow flights,
+// including the exposed ends seen from the half landing. The whole run
+// keeps the divider's destruction ID and stays inside its collision box.
+function vellaraSpine(p,ceiling,tint){
+  const w=p.x1-p.x0,d=p.z1-p.z0,h=ceiling-p.y0,x=(p.x0+p.x1)/2,z=(p.z0+p.z1)/2;
+  const alongZ=d>w,length=Math.max(w,d);
+  const r=rng32(p.i*2077+63),rows=Math.round(h/.267);
+  box("valeLime",w-.019,h,d-.019,x,p.y0+h*.5,z,"#746554",{tu:2.1});
+  let bottom=p.y0;
+  for(let row=0;row<rows;row++){
+    const top=p.y0+(row+1)*h/rows+(row+1===rows?0:(r()-.5)*.044);
+    // Break the vertical joints, including where each course turns.
+    const count=row%2?4:3;
+    let start=-length/2;
+    for(let j=0;j<count;j++){
+      const end=j+1===count?length/2:length*((j+1)/count-.5)+(r()-.5)*.087;
+      const gap=.005+.003*r(),run=end-start-gap;
+      const width=alongZ?w:run,depth=alongZ?run:d,height=top-bottom-gap;
+      const geo=new THREE.BoxGeometry(width,height,depth,3,3,3);
+      const {position:v,normal:n,uv}=geo.attributes;
+      const radius=.006+.008*r(),grain=r(),bank=r(),gain=[];
+      const a=new THREE.Vector3(),size=new THREE.Vector3(width,height,depth).multiplyScalar(.5);
+      // Each pair of inner cuts marks the start of the bevel. Displace
+      // shared corners identically across the six UV charts.
+      for(let i=0;i<v.count;i++){
+        a.fromBufferAttribute(v,i).divide(size);
+        const dx=Math.round(a.x),dy=Math.round(a.y),dz=Math.round(a.z);
+        const cut=radius/Math.hypot(dx,dy,dz);
+        const sx=Math.sign(a.x),sy=Math.sign(a.y),sz=Math.sign(a.z);
+        const wear=hash3(sx,sy,sz,901+row*5+j);
+        const chip=wear>.91?.55:.96;
+        const X=sx*(size.x-radius)+dx*cut*chip,Y=sy*(size.y-radius)+dy*cut*chip;
+        const Z=sz*(size.z-radius)+dz*cut*chip;
+        v.setXYZ(i,X,Y,Z);
+        const u=n.getX(i)?-Z*n.getX(i):n.getZ(i)?X*n.getZ(i):X;
+        uv.setXY(i,grain+u*.63,bank+(n.getY(i)?Z:Y)*.63);
+        gain.push((Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>1?.71:1)*(.93+.12*wear));
+      }
+      geo.computeVertexNormals();
+      geo.userData.hearthLight=gain;
+      const offset=(start+end)/2;
+      put("valeLime",geo,x+(alongZ?0:offset),(bottom+top)*.5,z+(alongZ?offset:0),
+        mixHex(tint,"#aa896b",.11+r()*.55));
+      start=end;
+    }
+    bottom=top;
   }
 }
 

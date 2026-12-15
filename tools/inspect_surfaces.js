@@ -151,35 +151,50 @@
         !!src?.width&&!!src.height&&uv;
       const scale=density?src.width*src.height*Math.abs(tex.matrixAutoUpdate?
         tex.repeat.x*tex.repeat.y:tex.matrix.determinant()):0;
-      if(!bid&&(!density||!room))continue;
+      const runner=row.name==='vellaraWeave',fibre=runner&&m.normalMap;
+      const detail=fibre?.channel===2?g.attributes.uv2:null;
+      const tile=textures.get(fibre);
+      if(!bid&&(!density||!room&&!runner))continue;
       for(let j=lo;j+2<hi;j+=3){
         const i=index?index[j]:j;
         if(bid)owner(bid.getX(i)-1);
-        if(!density||!room)continue;
+        if(!density||!room&&!runner)continue;
         const k=index?index[j+1]:j+1,l=index?index[j+2]:j+2;
         const matrix=obj.matrixWorld;
         a.fromBufferAttribute(p,i).applyMatrix4(matrix);
         b.fromBufferAttribute(p,k).applyMatrix4(matrix);
         c.fromBufferAttribute(p,l).applyMatrix4(matrix);
         const x=(a.x+b.x+c.x)/3,y=(a.y+b.y+c.y)/3,z=(a.z+b.z+c.z)/3;
-        const r=room.box,pad=(room.thickness??.18)*.5;
-        if(x<r.x0+pad||x>r.x1-pad||z<r.z0+pad||z>r.z1-pad||y<r.y0-.01||y>room.ceiling+.01)continue;
+        // Ground runners are permanent. Assign those triangles spatially
+        // for inspection only, without giving them a destructible owner.
+        const host=room||rooms.find(({box:b})=>Math.abs(y-b.y0)<.05&&
+          x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1);
+        if(!host)continue;
+        const r=host.box,pad=(host.thickness??.18)*.5;
+        if(x<r.x0+pad||x>r.x1-pad||z<r.z0+pad||z>r.z1-pad||y<r.y0-.01||y>host.ceiling+.01)continue;
         const area=.5*n.crossVectors(b.sub(a),c.sub(a)).length();
         if(!(area>1e-9))continue;
         const u=uv.getX(i),v=uv.getY(i);
         const pixels=.5*scale*Math.abs((uv.getX(k)-u)*(uv.getY(l)-v)-(uv.getY(k)-v)*(uv.getX(l)-u));
         if(!(pixels>1e-10)){row.degenerateUvM2+=area;continue;}
-        const levels=room.levels||[];
+        const levels=host.levels||[];
         let floor=0;
         while(floor+1<levels.length&&levels[floor+1]<=y+.01)floor++;
-        const key=(row.id*65536+room.id)*256+floor;
+        const key=(row.id*65536+host.id)*256+floor;
         let bin=bins.get(key);
         if(!bin){
-          bin={room:room.id,name:room.name,level:floor+1,material:row.name,texture:src.id,
+          bin={room:host.id,name:host.name,level:floor+1,material:row.name,texture:src.id,
             area:0,pixels:0,largest:0,sample:null};
           bins.set(key,bin);
         }
         bin.area+=area;bin.pixels+=pixels;analysed++;
+        if(detail&&tile){
+          const du=detail.getX(i),dv=detail.getY(i);
+          const surface=.5*Math.abs((detail.getX(k)-du)*(detail.getY(l)-dv)-
+            (detail.getY(k)-dv)*(detail.getX(l)-du));
+          bin.detailPixels=(bin.detailPixels||0)+surface*tile.width*tile.height*
+            Math.abs(fibre.repeat.x*fibre.repeat.y);
+        }
         if(area>bin.largest){bin.largest=area;bin.sample=[round(x),round(y),round(z)];}
       }
     }
@@ -188,15 +203,16 @@
   if(typeof skyGroup!=='undefined')skyGroup?.traverseVisible(o=>scan(o,true));
   const numbers=s=>[...s].sort((a,b)=>a-b);
   const tex=[...textures.values()].map(t=>({...t,
-    packed:t.slots.has('uPierProfiles')||['aoMap','roughnessMap','metalnessMap'].filter(k=>t.slots.has(k)).length>1,
+    packed:t.slots.has('uPierProfiles')||['aoMap','roughnessMap','metalnessMap','normalMap'].filter(k=>t.slots.has(k)).length>1,
     ...(t.slots.has('uPierProfiles')?{origin:'Pier 07 slope XY, roughness, height'}:
       t.slots.has('uPierPictures')?{origin:'Pier 07 colour layers'}:{}),
     roles:[...t.roles],slots:[...t.slots],materials:numbers(t.materials)}));
   const mat=[...materials.values()].map(m=>({...m,owners:numbers(m.owners),rooms:numbers(m.rooms),
     degenerateUvM2:round(m.degenerateUvM2)}));
   const art=tex.filter(t=>t.roles.includes('colour')||t.roles.includes('surface data'));
-  const measured=[...bins.values()].filter(b=>b.area>=minArea).map(({pixels,area,largest,...rest})=>
-    ({...rest,m2:round(area),texelsPerMetre:round(Math.sqrt(pixels/area))}))
+  const measured=[...bins.values()].filter(b=>b.area>=minArea).map(({pixels,area,detailPixels,largest,...rest})=>
+    ({...rest,m2:round(area),texelsPerMetre:round(Math.sqrt(pixels/area)),
+      ...(detailPixels?{detailTexelsPerMetre:round(Math.sqrt(detailPixels/area))}:{})}))
     .sort((a,b)=>a.texelsPerMetre-b.texelsPerMetre||b.m2-a.m2);
   const sparse=measured.filter(b=>b.texelsPerMetre<review);
   const byMaterial=new Map();
@@ -223,6 +239,7 @@
       reviewTexelsPerMetre:review,segments:measured.length,belowDensity:sparse.length,
       noBaseMap:mat.filter(m=>!m.sky&&!m.slots.map).length,analysed},
     scope:'World and sky meshes with visible scene flags, including off-camera geometry. Material references and compiled samplers, each texture array counted once at its per-layer size. Excludes actors, render targets, shadows and post. Upload sizes are inferred from matching Three versions.',
-    density:'Base colour UV area over triangle area per material, room and level. Excludes world-space overlays and replacement paving, instancing, unowned geometry and zero UV area. Independent of camera resolution, occlusion, mip selection and shader UV changes. Sample is the largest included triangle centroid.',
+    density:'Base colour UV area over triangle area per material, room and level. Runner pile density uses UV2 separately. Excludes world-space overlays and replacement paving, instancing, unowned geometry except ground runners, and zero UV area. Independent of camera resolution, occlusion, mip selection and shader UV changes. Sample is the largest included triangle centroid.',
+    runners:measured.filter(b=>b.material==='vellaraWeave'),
     rooms:rooms.map(r=>({id:r.id,name:r.name})),textures:tex,materials:mat,gaps,worst:measured.slice(0,patches)};
 }

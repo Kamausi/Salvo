@@ -18,6 +18,8 @@ Open **SALVO-Old-Town-Walk.html** from the [offline package](https://github.com/
 python3 tools/build_old_town_walk.py --out dist/SALVO-Old-Town-Walk.html
 ```
 
+Use the `.zip` extension on the output path to package the same offline walk with its licenses and scan credits.
+
 Start by the clock. Walk up to the gears, look down at the runner, then turn toward the tide ledger. The chart and the rooftops across the street are part of the same 3D scene. Exposure adapts as you turn. The separate walk keeps the match clock stopped and leaves your profile alone.
 
 | Clock room | Across the landing |
@@ -29,6 +31,12 @@ Use **WASD** to walk, **Shift** to hurry, and the mouse, drag or arrow keys to l
 **1** takes you to the stairs, **2** to the bell board, **3** to the tide chart, **4** to the square, **5** to a bedroom and **6** to the clock. Select **7** for the tailor on Tanners’ Lane or **8** for the fruit counter on Market Street. The shortcuts to upper floors use the actual stair routes. [How the lighting works and how to repeat the captures](docs/visual-targets/README.md#old-town-body-camera).
 
 ### Old Town materials
+
+Press **1** to start at the foot of the bell tower. Look at the joints along the right wall as you turn the corner. Press **5** for the West Arcade bedroom. Follow the weave of the runner up to the bed and look back toward the window.
+
+| Tower stairs | West Arcade bedroom |
+| --- | --- |
+| [![Limestone courses beside the tower handrail](docs/visual-targets/frames/vellara-walk-stairs.webp)](docs/visual-targets/frames/vellara-walk-stairs.webp) | [![Light across the runner and striped bedspread](docs/visual-targets/frames/vellara-walk-bedroom.webp)](docs/visual-targets/frames/vellara-walk-bedroom.webp) |
 
 Old Town uses [Pier 07’s original material sheets and 512 × 512 layers](docs/visual-targets/README.md#pier-07-materials-in-old-town). Walk up to the [brass gears and stonework](docs/visual-targets/frames/vellara-walk-gearwork.webp), then [look down at the landing](docs/visual-targets/frames/vellara-walk-underfoot.webp). A 2048 × 2048 scan preserves the edges of the stones at arm’s length. At the market, look for the hand-painted jug, produce signs and brass scales.
 

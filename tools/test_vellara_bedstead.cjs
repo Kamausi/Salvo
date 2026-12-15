@@ -6,14 +6,14 @@ const THREE=require('./three-classic.cjs');
 const read=file=>fs.readFileSync(path.join(__dirname,'../src',file),'utf8');
 const game=read('game.js');
 const section=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
-const {build,rooms,paint}=vm.runInNewContext([
+const {build,rooms,paint,size}=vm.runInNewContext([
   // Cache Math in the test realm. Looking it up on the VM proxy for each
-  // random sample would distort the cost of the full 2048² paint pass.
+  // random sample would distort the cost of the full paint pass.
   'const Math=globalThis.Math;',
   section('const COLC =','const SUN ='),section('const DUMMY =','const FLOWERS ='),
   read('environment/vellara-bedstead.js'),read('environment/vellara-linen.js'),
   read('environment/vellara-bedroom.js'),read('environment/floorplan.js'),
-  `({rooms:SalvoRooms,paint:vellaraBedspread,build(width,length,seed,side,owner){
+  `({rooms:SalvoRooms,paint:vellaraBedspread,size:VELLARA_COVERLET_SIZE,build(width,length,seed,side,owner){
     BK={};
     for(const k of ['metal','wood','plain','valeTimber','vellaraDuck','vellaraBedspread'])BK[k]=new Batch();
     const f=facesOf({x0:-12,x1:-7,z0:21,z1:27})[side];
@@ -29,6 +29,25 @@ const {build,rooms,paint}=vm.runInNewContext([
   }})`
 ].join('\n'),{THREE});
 
+// Match inspect_surfaces.js on the actual folds, including hanging fabric.
+function clothDensity(g){
+  const {position,uv}=g.attributes,tri=new THREE.Triangle();
+  const a=new THREE.Vector2(),b=a.clone(),c=a.clone();
+  let squareMetres=0,uvArea=0;
+  for(let i=0;i<g.index.count;i+=3){
+    const x=g.index.getX(i),y=g.index.getX(i+1),z=g.index.getX(i+2);
+    tri.a.fromBufferAttribute(position,x);
+    tri.b.fromBufferAttribute(position,y);
+    tri.c.fromBufferAttribute(position,z);
+    a.fromBufferAttribute(uv,x);
+    b.fromBufferAttribute(uv,y).sub(a);
+    c.fromBufferAttribute(uv,z).sub(a);
+    squareMetres+=tri.getArea();
+    uvArea+=.5*Math.abs(b.cross(c));
+  }
+  return size*Math.sqrt(uvArea/squareMetres);
+}
+let minimum=Infinity;
 function review(width,length,seed,side,fabrics=new Set()){
   const owner=101+side,eps=1e-5,half=width/2;
   const {f,BK,frame,panels,untouched}=build(width,length,seed,side,owner);
@@ -61,6 +80,11 @@ function review(width,length,seed,side,fabrics=new Set()){
     const {position:p,normal:n,uv,bid}=g.attributes;
     for(const a of Object.values(g.attributes))assert(a.array.every(Number.isFinite),key);
     assert(g.index.array.every(j=>j<p.count),key+' invalid index');
+    if(key==='vellaraBedspread'){
+      const density=clothDensity(g);
+      assert(density>=512,'Coverlet density dropped to '+density+' texels/m');
+      minimum=Math.min(minimum,density);
+    }
     for(let i=0;i<p.count;i++){
       assert.equal(bid.getX(i),owner,key+' left its native part');
       assert(Math.abs(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))-1)<eps,key+' bad normal');
@@ -120,20 +144,33 @@ function atlas(){
     createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
     putImageData:im=>{ctx.data=im.data;}
   };
-  paint(ctx,2048,2048);
+  paint(ctx,size,size);
   return ctx.data;
 }
-const woven=atlas();
+const woven=atlas(),cut=size/2;
 assert(Buffer.from(woven.buffer).equals(Buffer.from(atlas().buffer)),'Inconsistent cloth atlas');
 const samples=[];
-for(let y=0;y<2048;y+=1024)for(let x=0;x<2048;x+=1024){
+for(let y=0;y<size;y+=cut)for(let x=0;x<size;x+=cut){
   const chroma=new Set();
-  for(let v=24;v<1000;v+=7)for(let u=24;u<1000;u+=7){
-    const i=((y+v)*2048+x+u)*4;
+  for(let v=24;v<cut-24;v+=7)for(let u=24;u<cut-24;u+=7){
+    const i=((y+v)*size+x+u)*4;
     assert.equal(woven[i+3],255);
     chroma.add(Math.round((woven[i]-woven[i+2])*.2));
   }
   samples.push([...chroma].sort().join('/'));
 }
 assert.equal(new Set(samples).size,4,'Duplicated weave');
-console.log('Vellara linen passed all 18 rooms, six finishes, both frames, four wall orientations and repeat atlas bake.');
+// A larger loom must keep the old stripe and check spacing in metres.
+// Sample the dye at the centre of each bar and in the cream gaps.
+for(let n=0;n<9;n++)for(const centre of [false,true]){
+  const x=cut+Math.floor(cut*(112*n+(centre?56:4))/1024);
+  const i=(size*(cut/2)+x)*4;
+  assert.equal(woven[i]<woven[i+2],centre,'Ticking stripe shifted');
+}
+for(let n=0;n<8;n++)for(const centre of [false,true]){
+  const x=Math.floor(cut*(128*n+(centre?64:4))/1024);
+  const i=(size*(cut+x)+x)*4;
+  assert.equal(woven[i]-woven[i+1]>40,centre,'Tartan check shifted');
+}
+console.log('Vellara linen passed all 18 rooms, six finishes, both frames, four wall orientations and repeat atlas bake.',
+  'Minimum coverlet density',minimum.toFixed(1),'texels/m.');

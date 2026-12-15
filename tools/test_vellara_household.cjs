@@ -144,6 +144,20 @@ function inspect(room,hash,totals){
   else for(const level of room.levels.keys())
     assert(expected.some(p=>p.level===level),room.name+' L'+level+' left empty');
   const {entries,batches}=api.build(room);
+  if(room.levels.length===3){
+    const p=room.parts.find(part=>part.role==='divider');
+    const {position,bid,normal,uv}=batches.valeLime.data;
+    const v=new THREE.Vector3();
+    let corners=0;
+    for(let i=0;i<batches.valeLime.count;i++)if(bid[i]===p.i+1){
+      const {x,y,z}=v.fromArray(position,3*i);
+      assert(x>=p.x0-eps&&x<=p.x1+eps&&z>=p.z0-eps&&z<=p.z1+eps&&
+        y>=p.y0-eps&&y<=room.ceiling+eps,'Stone protrudes into a bell tower stair');
+      assert(v.fromArray(normal,3*i).length()>.99&&Number.isFinite(uv[2*i]+uv[2*i+1]));
+      corners++;
+    }
+    assert(corners>2000,'Missing masonry or incorrect divider ownership');
+  }
   checkLight(room,batches.vellaraWeave);
   assert.equal(entries.length,expected.length,room.name+' lost a prop in buildRoom');
   for(const [index,item] of expected.entries()){
@@ -205,6 +219,10 @@ function inspect(room,hash,totals){
         if(key==='vellaraWeave'){
           const u=uv[2*i]-.5*item.tile,t=uv[2*i+1];
           assert(u>0&&u<.5&&t>0&&t<1,label+' crossed weave atlas edge');
+          const knots=batches[key].data.uv2;
+          assert(Math.abs(knots[2*i]-2*(u-.25)/.488*(item.w-.04))<eps&&
+                 Math.abs(knots[2*i+1]-2*(t-.5)/.99*(item.l-.12))<eps,
+                 label+' pile stretched with the ornament');
         }
       }
     }

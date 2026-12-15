@@ -1,11 +1,15 @@
 // Four two-metre loom samples, each with a border outside the cut.
 // The bare twill takes its dye from the bed. Printed quarters keep
 // their cream ground. The atlas is shared between all 18 rooms.
+const VELLARA_COVERLET_SIZE=2304;
 function vellaraBedspread(g,w,h){
   const r=rng32(80531),cloth=g.createImageData(w,h),d=cloth.data;
   const thread=n=>Float32Array.from({length:n},()=>r()*14-7);
   const warp=thread(w),weft=thread(h);
   const width=w/2,height=h/2;
+  // The dyes follow the original 1024-unit pattern per cut. Weave
+  // the individual threads and knots at the full canvas density.
+  const du=1024/width,dv=1024/height;
   // Count threads, including the slight wander of thick yarns. Each
   // set of rules is mirrored around a coloured central warp band.
   const ticking=Array.from({length:112},(_,i)=>{
@@ -25,10 +29,10 @@ function vellaraBedspread(g,w,h){
     [209,201,174],[79,94,100],[176,153,115],[94,115,123]];
   const wool=[227,224,217];
   for(let y=0,k=0;y<h;y++){
-    const v=y%height,drift=1.07*Math.sin(y*.025)+.7*Math.sin(y*.047);
+    const row=y*dv,drift=1.07*Math.sin(row*.025)+.7*Math.sin(row*.047);
+    const b=Math.floor((y%height)*dv)+128;
     for(let x=0;x<w;x++){
-      const u=x%width;
-      const a=Math.floor(u+drift+128*112),b=v+128;
+      const a=Math.floor((x%width)*du+drift+128*112);
       let base=wool,second=wool;
       if(y<height){
         if(x>=width)base=second=ticking[a%112];
@@ -54,7 +58,7 @@ function vellaraBedspread(g,w,h){
 
 function vellaraBedroom(room,part){
   freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
-  freightMaterial("vellaraBedspread",2048,2048,vellaraBedspread,.19,0,.94);
+  freightMaterial("vellaraBedspread",VELLARA_COVERLET_SIZE,VELLARA_COVERLET_SIZE,vellaraBedspread,.19,0,.94);
   // Standing at the footboard, the far hem is seen from underneath.
   MAT.vellaraBedspread.side=THREE.DoubleSide;
   const {x0,x1,z0,z1,y0:floor,width,length}=part;

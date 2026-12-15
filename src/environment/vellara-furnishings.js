@@ -1104,7 +1104,7 @@ const vellaraFurnishings=(()=>{
     const width=Math.min(cellar?1.27:.939,hi-lo-.106);
     if(width<.68||!cellar&&room.id%2===0)return;
     const height=cellar?1.262:width*4/3,mid=(lo+hi)/2,y=cellar?.818:.89;
-    if(!cellar)oasisWaterSkin("vellaraTrades",2048,1024,tradePrints,.85,0);
+    if(!cellar)oasisWaterSkin("vellaraTrades",2048,1368,tradePrints,.85,0);
     for(const {p,f} of steps)FerroOwners.withId(p.i+1,()=>{
       const u=mid-center(f),a=Math.max(-width/2,-f.W/2-u),b=Math.min(width/2,f.W/2-u);
       if(b-a<.0001)return;

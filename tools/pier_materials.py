@@ -84,6 +84,37 @@ def read_capture(folder, entry):
     return report
 
 
+def room_finishes(s):
+    """Check the material channels and the actual batched rug coordinates."""
+    surfaces = {t['id']: t for t in s['textures']}
+    by_name = {m['name']: m for m in s['materials']}
+    for name, size in [('vellaraBedspread', (2304, 2304)), ('vellaraDamask', (1024, 1024)),
+                       ('vellaraMajolica', (768, 768)), ('vellaraTrades', (2048, 1368)),
+                       ('ferroCasement', (1152, 1024))]:
+        image = surfaces[by_name[name]['slots']['map']]
+        if (image['width'], image['height']) != size or not image['uploaded']:
+            raise ValueError(f'Check the active Old Town artwork for {name}')
+
+    slots = by_name['vellaraWeave']['slots']
+    pile = surfaces[slots['normalMap']]
+    if (slots['aoMap'] != pile['id'] or slots['map'] == pile['id'] or
+            (pile['width'], pile['height'], pile['channel']) != (512, 512, 2) or not pile['uploaded']):
+        raise ValueError('Check the independent wool surface and ornament bindings')
+    rugs = s['runners']
+    if len(rugs) != 42 or sum(r['level'] == 1 for r in rugs) != 20:
+        raise ValueError('Include all 20 permanent and 22 raised runners in the room review')
+    if any(not 1000 <= r.get('detailTexelsPerMetre', 0) <= 1050 for r in rugs):
+        raise ValueError('Runner pile should keep a half-metre repeat through the folds')
+    gaps = {g['material']: g['segments'] for g in s['gaps']}
+    overlays = {m['name'] for m in s['materials'] if 'pier' in m and
+                min(m['pier']['axisTexelsPerMetre']) >= 512}
+    missing = gaps.keys() - overlays - {'vellaraWeave'}
+    if missing:
+        raise ValueError(f'Check base UV scale or missing fine texture on {sorted(missing)}')
+    print(f"{len(rugs)} runners. Of the groups under 512 base texels/m, "
+          f"{gaps.get('vellaraWeave', 0)} use wool and {sum(gaps.get(m, 0) for m in overlays)} use Pier detail.")
+
+
 def round_trip(folder, entry):
     """Check the same shared materials in two cities, in a single GL context."""
     report = read_capture(folder, entry)
@@ -100,6 +131,7 @@ def round_trip(folder, entry):
     if layers(other) or len(layers(first)) != 11 or layers(first) != layers(last):
         raise ValueError('Pier layers leaked into Kestrel or changed on return')
     for district in (first, last):
+        room_finishes(district['surfaces'])
         active = {slot for t in district['surfaces']['textures'] if t['uploaded'] for slot in t['slots']}
         if not {'uPierProfiles', 'uPierPictures', 'uWriting'} <= active:
             raise ValueError('Missing surface layers or painted wall atlas')
@@ -145,6 +177,7 @@ def review(folder, entry):
             raise ValueError(f'Check {name} layer scale')
     if details['vellaraPavers']['layer'] != 9:
         raise ValueError('Missing cut paving on stone landings')
+    room_finishes(s)
     print(f"{len(art)} surface textures with a 512 px minimum short edge, "
           f"{len(details)} layered materials, {counts['belowDensity']} of {counts['segments']} "
           "base UV groups below 512 texels/m")

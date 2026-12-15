@@ -491,23 +491,36 @@ function terminalOfficeJamb(fa,door,depth){
     fbox("metal",fa,u,.019,z,w-.05,.005,.017,p.seal);
 }
 
+// Draw in the original 512 x 1024 coordinates so the mineral rings and
+// streaks stay in place when rasterized for Old Town's 2.2 m shop windows.
+function terminalCasementTexture(width){
+  const map=canvasTex(width,1024,(g,w,h)=>{
+    g.save();g.scale(w/512,1);
+    g.save();g.scale(2,2);terminalGlaze(g,256,h/2);g.restore();
+    const random=rng32(1860);
+    for(let i=0;i<1700;i++){
+      const x=512*random(),y=h*(1-random()**2),a=random()*6.28;
+      g.beginPath();g.ellipse(x,y,.5+random()*2,1+random()*3,0,a,a+1+3*random());
+      g.strokeStyle=i%2?'#dfddc656':'#38342d3c';g.lineWidth=.75;g.stroke();
+    }
+    g.restore();
+  });
+  map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
+  SHARED_TEX.add(map);
+  return map;
+}
+
 function terminalCasementMaterials(){
   if(!MAT.ferroCasement){
-    const map=canvasTex(512,1024,(g,w,h)=>{
-      g.save();g.scale(2,2);terminalGlaze(g,w/2,h/2);g.restore();
-      // Drying droplets leave incomplete mineral rings near the glazing bar.
-      const random=rng32(1860);
-      for(let i=0;i<1700;i++){
-        const x=w*random(),y=h*(1-random()**2),a=random()*6.28;
-        g.beginPath();g.ellipse(x,y,.5+random()*2,1+random()*3,0,a,a+1+3*random());
-        g.strokeStyle=i%2?'#dfddc656':'#38342d3c';g.lineWidth=.75;g.stroke();
-      }
-    });
-    map.wrapS=map.wrapT=THREE.ClampToEdgeWrapping;
-    SHARED_TEX.add(map);
-    MAT.ferroCasement=std({map,emissiveMap:map,transparent:true,opacity:.265,
+    MAT.ferroCasement=std({transparent:true,opacity:.265,
       roughness:.19,metalness:.14,side:THREE.DoubleSide,depthWrite:false});
     const sheet=MAT.ferroCasement,compile=sheet.onBeforeCompile,cache=sheet.customProgramCacheKey;
+    const maps=new Map();
+    sheet.userData.prepareGlass=()=>{
+      const width=MAPID===0?1152:512;
+      if(!maps.has(width))maps.set(width,terminalCasementTexture(width));
+      sheet.map=sheet.emissiveMap=maps.get(width);
+    };
     sheet.emissive.setRGB(.24,.28,.31);
     // The physical sheet has only one surface. Keep its reflection legible
     // along the reveal, but don't let a head-on sun glint occlude the room.
@@ -542,6 +555,7 @@ function terminalCasementMaterials(){
     MAT.ferroMullion=std({metalness:.57,roughness:.36});
     for(const m of [MAT.ferroCasement,MAT.ferroMullion])SHARED_MATS.add(m);
   }
+  MAT.ferroCasement.userData.prepareGlass();
   for(const k of ["ferroCasement","ferroMullion"])if(!BK[k])BK[k]=new Batch();
 }
 
@@ -549,8 +563,12 @@ function terminalCasementMaterials(){
 // the same glass with their own rails, hardware and bay widths.
 function ferroCasement(f,u,y,w,h,out=-.061,tint="#d8d9d4"){
   if(!BK.ferroCasement)terminalCasementMaterials();
+  // On a return visit buildWorld has already seeded batches for cached materials.
+  else MAT.ferroCasement.userData.prepareGlass?.();
   const image=MAT.ferroCasement.map.image;
-  terminalPanel("ferroCasement",f,u,y,out,w,h,[0,0,image.width,image.height],tint);
+  // terminalPanel insets two texels per edge. Keep the original 2/512 margin.
+  const pad=2*(image.width/512-1);
+  terminalPanel("ferroCasement",f,u,y,out,w,h,[pad,0,image.width-2*pad,image.height],tint);
 }
 
 function terminalOfficeLights(fa,cuts,depth,seed){

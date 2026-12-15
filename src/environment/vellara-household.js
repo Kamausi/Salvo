@@ -222,7 +222,7 @@ function vellaraHousehold(room){
 function vellaraRunner(room,item,feet) {
   if(!MAT.vellaraWeave){
     const map=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/weave.webp@@");
-    const m=MAT.vellaraWeave=std({map,bumpMap:map,bumpScale:.00045,roughness:.95,polygonOffset:true,
+    const m=MAT.vellaraWeave=std({map,roughness:.95,polygonOffset:true,
       polygonOffsetFactor:-2,polygonOffsetUnits:-2});
     SHARED_MATS.add(m);
   }
@@ -258,8 +258,13 @@ function vellaraRunner(room,item,feet) {
   const nx=Math.ceil(w/.085),nz=Math.ceil(l/.085);
   const g=new THREE.PlaneGeometry(w-.04,l-.12,nx,nz).rotateX(-Math.PI/2);
   const {position:p,uv}=g.attributes;
+  // The ornament stretches with the cut. Knots keep their physical size
+  // and follow the roll, even on runners laid across the landing.
+  const knots=uv.clone();
+  g.setAttribute("uv2",knots);
   for(let i=0;i<p.count;i++){
     const s=uv.getX(i),t=uv.getY(i);
+    knots.setXY(i,p.getX(i)*2,-p.getZ(i)*2);
     const hem=Math.min(s,1-s,t,1-t)===0;
     const roll=Math.max(0,1-Math.hypot((s-rollX)*w,(t-rollZ)*l)/.21);
     const wave=.0011*Math.cos(23*s+11*t+phase)+.00085*Math.sin(49*t+5*s);

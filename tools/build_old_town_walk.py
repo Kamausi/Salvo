@@ -2,10 +2,12 @@
 """Build an optional offline Classic walk. Never change the match or its HTML.
 
     python3 tools/build_old_town_walk.py --out dist/Old-Town.html
+    python3 tools/build_old_town_walk.py --out dist/SALVO-Old-Town-Walk.zip
 """
 import argparse
 from pathlib import Path
 import sys
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 
 HERE = Path(__file__).resolve().parent
@@ -53,6 +55,25 @@ def build_walk(root):
     return page + (HERE / "old-town-walk.js").read_text("utf-8") + "\n</script>\n</body>\n</html>\n"
 
 
+def archive_walk(root, out, page):
+    """Keep the offline page, original notices and scan credits together."""
+    with ZipFile(out, "w") as archive:
+        def add(name, data):
+            # ZipInfo's fixed epoch plus sorted entries keep local rebuilds
+            # independent of checkout times, permissions and file order.
+            info = ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+
+        add("SALVO-Old-Town-Walk.html", page)
+        for source in sorted((root / "licenses").rglob("*")):
+            if source.is_file():
+                add(source.relative_to(root).as_posix(), source.read_bytes())
+        for source in sorted((root / "src/assets/environment").glob("*/CREDITS.txt")):
+            add(f"licenses/environment/{source.parent.name}.txt", source.read_bytes())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=HERE.parent)
@@ -63,8 +84,11 @@ def main():
         parser.error("Select an output separate from Classic and its sources")
     page = build_walk(root).encode("utf-8")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(page)
-    print(f"{out} ({len(page):,} bytes)")
+    if out.suffix.lower() == ".zip":
+        archive_walk(root, out, page)
+    else:
+        out.write_bytes(page)
+    print(f"{out} ({out.stat().st_size:,} bytes)")
 
 
 if __name__ == "__main__":

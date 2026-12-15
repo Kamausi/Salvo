@@ -1,12 +1,18 @@
+// The dresser or the spring house can populate the shared cache first.
+function vellaraWashMaterial(){
+  const glaze="vellaraMajolica";
+  freightMaterial(glaze,768,768,vellaraWashPaint,.045,0,.305,{roomLight:true});
+  MAT[glaze].envMap=MAT.ewerBrass.envMap;
+  MAT[glaze].envMapIntensity=.63;
+  return glaze;
+}
+
 // The spring houses on Well Street. Local Z points into the room. The
 // original straight run of handrail and the upper floor remain continuous.
 // Every piece is part of the blind wall at the foot of that flight.
 function vellaraWash(f,u,base){
   vellaraCounterMaterials();
-  const stone="ewerMarble",metal="ewerBrass",glaze="vellaraMajolica";
-  freightMaterial(glaze,512,512,vellaraWashPaint,.045,0,.305,{roomLight:true});
-  MAT[glaze].envMap=MAT[metal].envMap;
-  MAT[glaze].envMapIntensity=.63;
+  const stone="ewerMarble",metal="ewerBrass",glaze=vellaraWashMaterial();
   const pi=Math.PI,r=.402,bottom=1.098,pitch=r/3,spring=bottom+5*pitch;
   const place=(mat,g,x,y,z,c,o)=>fput(mat,g,f,u+x,base+y,z,c,o);
   const copper="#da8150",brass="#ffd38a",dark="#603c2e",aged="#83af98";
@@ -156,7 +162,8 @@ function vellaraWash(f,u,base){
 }
 
 // One hand-painted cobalt and ochre transfer for all the fired tiles.
-// Work at 64 pixels a course so the radial joints and border share a centre.
+// Each of the eight courses occupies 64 design units. The radial joints,
+// spout and dresser bowl share that layout regardless of raster size.
 function vellaraWashPaint(g,w,h){
   const ink="#204b7c",blue="#2675a3",ivory="#fff1cf",gold="#e7a33e";
   const rand=rng32(7642301),pi=Math.PI;
@@ -182,6 +189,7 @@ function vellaraWashPaint(g,w,h){
     dot(ink,0,0,8);dot(gold,0,0,6);dot(ivory,0,0,2);g.restore();
   }
   g.fillStyle="#f4e6c9";g.fillRect(0,0,w,h);
+  g.save();g.scale(w/512,h/512);
   g.save();g.translate(256,192);
   // Eight-petal cartouches alternate with a trellis of paired leaves.
   for(let j=0;j<5;j++)for(let i=-3;i<3;i++){
@@ -225,6 +233,7 @@ function vellaraWashPaint(g,w,h){
     g.fillStyle="#8d54160c";
     g.fillRect(211+90*rand(),366+rand()*36,rand()*4,17+rand()**3*170);
   }
+  g.restore();
   const image=g.getImageData(0,0,w,h),p=image.data;
   for(let i=0;i<p.length;i+=4){
     const n=(rand()+rand()-1)*22-(rand()<.013?39:0);

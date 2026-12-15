@@ -3,11 +3,14 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const THREE=require('./three-classic.cjs');
 const read=key=>fs.readFileSync(__dirname+'/../src/environment/'+key+'.js','utf8');
+const rng32=vm.runInNewContext(fs.readFileSync(__dirname+'/../src/game.js','utf8')
+  .match(/^function rng32\(seed\).*$/m)[0]+'\nrng32');
 const queues=[],rects=[],SHARED_TEX=new Set(),SHARED_MATS=new Set();
 const tex=()=>new THREE.Texture();
 const FOLIAGE_DEPTH=new THREE.MeshDepthMaterial({map:tex()});
 const std=opts=>new THREE.MeshStandardMaterial({vertexColors:true,...opts});
 const MAT={valeStone:std({map:tex()}),valeLime:std({map:tex()}),
+  vellaraWeave:std({map:tex()}),
   wood:std({map:tex(),normalMap:tex(),roughnessMap:tex()}),
   foliage:std({map:FOLIAGE_DEPTH.map})};
 const original={stone:MAT.valeStone.map,wood:MAT.wood.map,normal:MAT.wood.normalMap,rough:MAT.wood.roughnessMap,leaf:MAT.foliage.map};
@@ -27,7 +30,7 @@ const ctx={
   }
 };
 const kit=vm.runInNewContext([read('pier-layers'),read('vellara-surfaces'),'vellaraSurfaces'].join('\n'),
-  {THREE,Image,MAT,BK,SHARED_TEX,SHARED_MATS,FOLIAGE_DEPTH,std,console,
+  {THREE,Image,MAT,BK,SHARED_TEX,SHARED_MATS,FOLIAGE_DEPTH,std,console,rng32,
    Batch:class {},canvasTex:tex,loadSurfaceTexture:tex,reliefMaps:()=>({n:tex(),r:tex()}),
    document:{createElement:()=>({getContext:()=>ctx})}});
 const compile=m=>{
@@ -45,6 +48,21 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(queues.length,2);
   assert(!kit.ready());
   const varnish=MAT.wood.map;
+  const wool=MAT.vellaraWeave.normalMap;
+  assert.equal(wool,MAT.vellaraWeave.aoMap);
+  assert.notEqual(wool,MAT.vellaraWeave.map);
+  assert(SHARED_TEX.has(wool)&&wool.channel===2&&wool.generateMipmaps);
+  assert.equal(wool.wrapS,THREE.RepeatWrapping);
+  assert.deepEqual([wool.image.width,wool.image.height],[512,512]);
+  const sample=wool.image.data;
+  for(const channel of [0,1,2,3]){
+    let lo=255,hi=0,sum=0;
+    for(let i=channel;i<sample.length;i+=4){
+      lo=Math.min(lo,sample[i]);hi=Math.max(hi,sample[i]);sum+=sample[i];
+    }
+    assert(hi-lo>20,'Empty packed wool channel');
+    if(channel>=2)assert(Math.abs(sum*4/sample.length-128)<.1,'Unbalanced pile slopes');
+  }
   assert.notEqual(varnish,original.wood);
   assert.notEqual(MAT.valeStone.map,original.stone);
   assert.equal(MAT.valeStone.map,MAT.vellaraPavers.map);
@@ -103,6 +121,8 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   assert(!floor.fragmentShader.includes('#include <map_fragment>'));
   for(const map of [6,0,4,0]){
     kit.bind(map);
+    assert.equal(wool,MAT.vellaraWeave.normalMap);
+    assert.equal(compile(MAT.vellaraWeave).fragmentShader.split('vec4 wool=').length,2);
     const sh=compile(MAT.wood);
     assert.equal((sh.fragmentShader.match(/vec2 pierSlope=/g)||[]).length,map===0?1:0);
     assert.equal(sh.uniforms.uPierPictures.value,pic);

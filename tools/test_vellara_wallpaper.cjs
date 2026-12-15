@@ -121,7 +121,7 @@ function visit(legacyFirst){
   const hash=review(build,0,1);
   if(!legacyFirst)review(build,0);
   assert.equal(review(build,15,1),hash);
-  const cloth=['weave',512,512],paper=['vellaraWallPaperStock',2048,1024];
+  const cloth=['weave',1024,1024],paper=['vellaraWallPaperStock',2048,1024];
   assert.deepEqual(atlases,legacyFirst?[cloth,paper]:[paper,cloth]);
   return hash;
 }

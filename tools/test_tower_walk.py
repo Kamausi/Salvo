@@ -7,8 +7,32 @@ import struct
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
+from build_old_town_walk import archive_walk
 import tower_walk as walk
+
+
+class WalkDelivery(unittest.TestCase):
+    def test_archive_preserves_page_and_credits(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            page = b'<!doctype html><title>Old Town</title>'
+            notice = root/'licenses/fonts/license.txt'
+            credit = root/'src/assets/environment/campane/CREDITS.txt'
+            for path in (notice, credit):
+                path.parent.mkdir(parents=True)
+                path.write_bytes(path.name.encode())
+            package, repeat = root/'walk.zip', root/'repeat.zip'
+            archive_walk(root, package, page)
+            notice.touch()
+            archive_walk(root, repeat, page)
+            self.assertEqual(package.read_bytes(), repeat.read_bytes())
+            with ZipFile(package) as z:
+                self.assertIsNone(z.testzip())
+                self.assertEqual(z.read('SALVO-Old-Town-Walk.html'), page)
+                self.assertEqual(z.read('licenses/fonts/license.txt'), notice.read_bytes())
+                self.assertEqual(z.read('licenses/environment/campane.txt'), credit.read_bytes())
 
 
 class TowerWalk(unittest.TestCase):

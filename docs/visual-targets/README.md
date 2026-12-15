@@ -171,14 +171,42 @@ python3 tools/pier_materials.py --round-trip "$work/return"
 
 | Check | Result |
 | --- | --- |
-| High in rain, 1280 × 720 | 147 of 147 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
-| Low in dry weather, 640 × 360 | 146 of 146 meet it on both visits. The wet print mask only appears in rain. |
+| High in rain, 1280 × 720 | 148 of 148 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
+| Low in dry weather, 640 × 360 | 147 of 147 meet it on both visits. The wet print mask only appears in rain. |
 | Active materials with Pier detail, in visit order | 11 in Old Town, 0 in Kestrel, 11 back in Old Town |
-| Base colour density | 280 of 769 room groups fall below 512 texels/m. Of those, 229 have a separate Pier detail layer. |
+| Base colour density | 256 of 789 room groups fall below 512 texels/m. Of those, 229 use a Pier detail layer and 27 use a separate wool surface. |
 
-The density result flags where to look next. In particular, inspect the runner fringe, pattern on the covers and casements at arm’s length.
+Density describes two different things here. The ornament on a large runner can have as few as 281 base texels/m. The wool surface underneath uses a 512 × 512 tile per half metre. Its fine shadows and slopes follow the folded edges, even where a rug runs across the landing. This adds texture to the wool without inventing more detail in the printed design.
 
-The audit counts scene material textures and the active shader samplers. Each array counts once, using the dimensions of one layer. It excludes actors, shadow and render targets, post-processing and lighting data. Matching Three.js handles and texture revisions indicate upload. They cannot measure a device’s resident mip level. Room density uses base UV area over triangle area, grouped by material, room and floor. World-space detail rates are reported separately. Untextured surfaces and the largest stretches are listed in `environments.json`.
+The audit counts scene material textures and the active shader samplers. Each array counts once, using the dimensions of one layer. It excludes actors, shadow and render targets, post-processing and lighting data. Matching Three.js handles and texture revisions indicate upload. They cannot measure a device’s resident mip level. Room density uses base UV area over triangle area, grouped by material, room and floor. The inspection now assigns the 20 permanent ground runners by location, alongside 22 attached to raised floors. The game keeps the same structural ownership. The report in `environments.json` separates the base pattern, second UV set and world-space layers.
+
+### Upstairs material review
+
+Start at the [tower stairs](frames/vellara-walk-stairs.webp). The reference for the return is the [bell tower study](vellara-campane.webp). The rough outside wall frames the older dressed stone between the flights. Both towers use staggered joints and individually bevelled corners. Their recessed mortar and all courses fit inside the original 12 cm divider and leave with it during a collapse.
+
+In the [West Arcade bedroom](frames/vellara-walk-bedroom.webp), compare the blanket and wallpaper with the [bedroom study](vellara-bedrooms.webp). The loom draws the four cuts at 1152 px per side, keeping the printed stripes and checks at their original spacing. Check both ends of the rug, then turn toward the casement to see the mineral rings against the opposite wall. Old Town’s 1152 × 1024 glass sheet shares the same normalized positions as the 512 × 1024 version used elsewhere.
+
+Repeat the five eye-height views below with an [earlier build](https://github.com/Kamausi/Salvo/commit/deb80c54c7bb15c4c35d443592d27d332e622b90) and the current one. Both captures use the current review tools. The comparison preserves the field of view and checks the camera coordinates.
+
+```sh
+work=$(mktemp -d)
+git show deb80c54c7bb15c4c35d443592d27d332e622b90:index.html > "$work/before.html"
+for stage in before after
+do
+  entry=index.html
+  if [ "$stage" = before ]; then entry="$work/before.html"; fi
+  python3 tools/test_environments.py "$entry" --map vellara --tier 3 --surface-audit \
+    --width 1920 --height 1080 --fov 62 --out "$work/$stage" \
+    --view 1.295 18.69 1.295 3.82 23.69 \
+    --room 8 1 -21.1 9.91 -22.86 13.22 -23.14 3.05 15.2 \
+    --room 12 1 -19 -28.26 -20.36 -25.89 -22.14 3.56 -23.7 \
+    --room 12 1 -19 -28.26 -20.36 -25.89 -20.04 2.72 -25.1 \
+    --room 9 1 21.1 -9.91 22.94 -13.32 23.8 4.24 -14.5
+done
+python3 tools/compare_environments.py "$work/before" "$work/after" --walk \
+  --labels 'Clock tower stair' 'West Market Street' 'West Arcade' 'The wool runner' 'East Market Street' \
+  --out "$work/rooms.html"
+```
 
 ### Tanners’ Lane
 

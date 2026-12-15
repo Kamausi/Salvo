@@ -7,12 +7,7 @@ function vellaraDresser(f,u,top,seed){
   freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
   const brass="ewerBrass",cloth="vellaraDuck",glaze=vellaraBottleMaterial();
   const china="#ffeed4",gold="#ffe6af",navy="#213853";
-  const faience="vellaraMajolica",paint=wash?navy:"#225851";
-  if(wash){
-    freightMaterial(faience,512,512,vellaraWashPaint,.045,0,.305,{roomLight:true});
-    MAT[faience].envMap=MAT[brass].envMap;
-    MAT[faience].envMapIntensity=.63;
-  }
+  const faience=wash?vellaraWashMaterial():null,paint=wash?navy:"#225851";
   const ink=["#384e5c","#624032","#505437","#733e33"][seed%4];
   const lamp=mirror*(-.611+shift),cup=mirror*(-.144-shift),book=mirror*(-.376+shift);
   const tilt=mirror*(.18+rand()*.28),mugZ=.162+rand()*.085;

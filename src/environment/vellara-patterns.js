@@ -13,12 +13,15 @@ const vellaraPatterns=(()=>{
       [[226,207,170],[156,111,65],[248,236,202]],
       [[236,223,192],[161,64,39],[173,137,90]]
     ];
+    // Keep the vine repeat in the original 256-unit swatch. Sample
+    // the curves at each new pixel centre, then weave individual yarns.
+    const halfW=w/2,halfH=h/2;
     for(let y=0,k=0;y<h;y++){
-      const weft=(r()-.5)*13;
+      const weft=(r()-.5)*13,t=(y%halfH+.5)*256/halfH;
       for(let x=0;x<w;x++,k+=4){
-        const i=(x>>8)+2*(y>>8),s=x%256,t=y%256;
+        const i=(x>=halfW?1:0)+(y>=halfH?2:0),s=(x%halfW+.5)*256/halfW;
         const [base,gold,shadow]=stock[i];
-        const edge=Math.min(s,255-s),tie=Math.abs(s-127.5);
+        const edge=Math.floor(Math.min(s,256-s)),tie=Math.abs(s-128);
         let yarn=base;
         if(i===3){
           if(tie<6)yarn=tie<4?shadow:gold;
@@ -26,7 +29,7 @@ const vellaraPatterns=(()=>{
         }else{
           // Mirrored leaves flank each ogee. Stagger the flowers by half
           // a repeat and pick out a line of gold thread along the stem.
-          const a=Math.abs((s+(t&32?16:0))%32-15.5),b=t%32-15.5;
+          const a=Math.abs((s+(t&32?16:0))%32-16),b=t%32-16;
           const vine=a-8+7*Math.cos(b*Math.PI/16);
           const leaf=(a-5+b*.5)**2/4+(b+5)**2/16;
           if(Math.abs(vine)<2.2||leaf<1.65)yarn=shadow;
@@ -103,7 +106,7 @@ const vellaraPatterns=(()=>{
   }
 
   function shelf(f,u,y,east){
-    freightMaterial(fabric,512,512,weave,.12,0,.87);
+    freightMaterial(fabric,1024,1024,weave,.12,0,.87);
     const add=(m,g,x,h,z,c,o)=>fput(m,g,f,u+x,y+h,z,c,o);
     const plank=new THREE.BoxGeometry(1.44,.039,.209,61,1,10);
     const {position:p,uv}=plank.attributes,light=plank.userData.hearthLight=[];

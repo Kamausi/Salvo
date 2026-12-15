@@ -10,13 +10,13 @@ const sim=new WebAssembly.Instance(new WebAssembly.Module(read('assets/sim.wasm'
 const kit=vm.runInNewContext([
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   part('function rng32(','let RND ='),
-  ...['floorplan','owners','room-finish','vellara-household','vellara-damage','vellara-dresser','vellara-bedside'].map(env),
+  ...['floorplan','owners','room-finish','vellara-household','vellara-damage','vellara-wash','vellara-dresser','vellara-bedside'].map(env),
   // Keep cabinet and shelf placement. Skip unrelated stock, pictures and ceiling.
   env('vellara-furnishings').replace('return function vellaraFurnishings(',
     'fittings=(f,u,y)=>({counter(){},clock(){},shelves(){lowShelf=Math.min(y,lowShelf);}});'+
     'rafters=stairReturn=()=>{};return function vellaraFurnishings('),
   `const MAPID=0,LAMPS=[],MAT={ewerBrass:{},vellaraMajolica:{}};
-   function vellaraDuck(){} function vellaraWashPaint(){} function freightMaterial(){}
+   function vellaraDuck(){} function freightMaterial(){}
    function vellaraCounterMaterials(){} function vellaraBottleMaterial(){return 'vellaraBottle';}
    function mixHex(){} function vellaraPatterns(){}
    const vellaraLimewash={pictureMark(){}};
