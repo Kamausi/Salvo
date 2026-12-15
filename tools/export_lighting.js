@@ -12,7 +12,14 @@
   // deck. Place two layers below the lowest deck and two in the upper rooms.
   const env=[[probes,4,probes],[-HALF+.5*spacing,.5,-HALF+.5*spacing],
     [spacing,MAPID===0?1.7:2.5,spacing],theme.sun,sun,horizon,sky];
-  const rows=[];
+  // Sidecar indices use the native owners, so the same rows can be
+  // traced with the roof missing or with the upper decks missing too.
+  // Keep the original scene and its byte hash independent of this index.
+  const rows=[],supports={roof:[],deck:[]},layers=new Map();
+  if(MAPID===0)for(const r of floorplan.rooms.values()){
+    for(const p of r.roofs||[])layers.set(p.i+1,supports.roof);
+    for(const p of r.parts)if(p.role==='floor'||p.role==='landing')layers.set(p.i+1,supports.deck);
+  }
   const fmt=values=>values
     .map(v=>Number(v.toFixed(5))).join(' ');
   const vertex=(u,v)=>[HALF*(2*u-1),0,HALF*(2*v-1),u,v];
@@ -26,9 +33,12 @@
   // opal and its shallow reflector. Use the very same placement as the mesh.
   if (MAPID===0)for(const room of floorplan.rooms.values()){
     for(const storey of vellaraRoomLayout(room)){
-      const pendant=vellaraRafterPlan(room,storey)?.pendant;
+      const installation=vellaraRafterPlan(room,storey);
+      const pendant=installation?.pendant;
       if(pendant){
         const {x,y,z}=pendant;
+        const slab=installation.slabs?.find(p=>x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1);
+        if(slab)layers.get(slab.i+1)?.push(rows.length,rows.length+1);
         const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+a*.127,y-.025,z+b*.127,-1,-1]);
         for(const [a,b,c] of [[0,1,2],[0,2,3]])
           rows.push(fmt([...corners[a],...corners[b],...corners[c],.73,.64,.48,11.5,7.65,3.68,0]));
@@ -138,9 +148,11 @@
           (color.array[3*i+ch]+color.array[3*j+ch]+color.array[3*k+ch])/3 : 1;
         return Math.max(.008,Math.min(.86,v*tint*(1-.75*m.metalness)));
       });
+      const support=bid?layers.get(bid.getX(i)):null;
+      if(support) support.push(rows.length);
       rows.push(fmt([a.x,a.y,a.z,-1,-1,b.x,b.y,b.z,-1,-1,c.x,c.y,c.z,-1,-1,...kd,...emission,0]));
     }
   });
   if(rows.length<128)throw Error('Missing opaque geometry in lighting export');
-  return {scene:[size+' '+rows.length,...rows].join('\n')+'\n',env:env.map(fmt).join('\n')+'\n'};
+  return {supports,scene:[size+' '+rows.length,...rows].join('\n')+'\n',env:env.map(fmt).join('\n')+'\n'};
 }

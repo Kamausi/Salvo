@@ -624,7 +624,7 @@ const GREENS = ["#3f6230", "#4a6e35", "#365428", "#557538"];
 @@SALVO_INCLUDE:environment/crush.js@@
 @@SALVO_INCLUDE:environment/impact.js@@
 @@SALVO_INCLUDE:environment/destruction.js@@
-let destruction=null;
+let destruction=null,skyReach=null;
 let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=null;
 @@SALVO_INCLUDE:environment/vellara-glaze.js@@
 @@SALVO_INCLUDE:environment/vellara-curtains.js@@
@@ -1861,6 +1861,7 @@ function disposeTree(root) {
   });
 }
 @@SALVO_INCLUDE:environment/indirect.js@@
+@@SALVO_INCLUDE:environment/daylight/sky.js@@
 @@SALVO_INCLUDE:environment/atmosphere.js@@
 function applyTheme(t) {
   atmosphereCoverage.value = THEMES.includes(t) ? t.cloudOp : 0;
@@ -6050,6 +6051,7 @@ function mountDestruction(h){
       updateDeckLights(removed);
       updateShopLights?.(removed);
       SalvoShelter.changed(removed);
+      skyReach?.changed(removed);
       drawMapBase(WORLD_BOXES,removed,piles);
       refreshAcoustics();
       renderer.shadowMap.needsUpdate=true;
@@ -6122,6 +6124,8 @@ function startSim(spectate, hdr) {
   X.sim_set_view(0); // Fresh local/client input owns actor 0; Theater reapplies its recorded view afterward.
   X.sim_spectate(h.spect);
   X.sim_set_time_limit(h.time);
+  skyReach?.dispose();
+  skyReach=null;
   destruction?.dispose();
   destruction=null;
   floorplan=SalvoRooms.install(X,h);
@@ -6158,6 +6162,7 @@ function startSim(spectate, hdr) {
     } else indirectField.load(MAPID,HALF,WEATHER);
     pavement(MAPID,WEATHER);
   }
+  if(MAPID===0)skyReach=vellaraDaylight.attach(floorplan,HALF,indirectField);
   destruction=mountDestruction(h);
   buildSoldiers();
   annT=0;$("announce").style.opacity=0;

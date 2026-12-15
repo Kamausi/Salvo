@@ -10,7 +10,7 @@ const snip=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
 const c=vm.createContext({THREE,TextEncoder,TextDecoder,performance,console,scene:new THREE.Scene(),SHARED_MATS:new Set(),lin:s=>new THREE.Color(s),views(){},
   fieldBarricade(){return [];},disposeTree(){},SalvoLanding:{reset(){}},vellaraDeckLighting:()=>()=>{},worldGroup:new THREE.Group(),
   BOX_STATE:{d:new Uint8Array(4096),t:{}},renderer:{shadowMap:{}},SalvoFractureSkin:{create:()=>null},SalvoDust:{create:()=>null},SalvoScatter:{create:()=>null},
-  SalvoShelter:{changed(){}},document:{hidden:true},drawMapBase(){},refreshAcoustics(){},WORLD_BOXES:[],STATE:'menu',CFG:{calm:true}});
+  skyReach:null,SalvoShelter:{changed(){}},document:{hidden:true},drawMapBase(){},refreshAcoustics(){},WORLD_BOXES:[],STATE:'menu',CFG:{calm:true}});
 const load=(file,name)=>vm.runInContext(read(file)+'\n;'+name,c,{filename:file});
 const R=load('vendor/rapier.js','SALVO_RAPIER');
 for(const name of ['support','crush','fragments','rubble','wreckage','destruction','vellara-bench'])

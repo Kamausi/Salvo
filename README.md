@@ -58,6 +58,10 @@ At the **West Gate**, follow the cobbles to the grocery. Look below the shutters
 
 [Repeat the 15 eye-height views and walk the seven routes](docs/visual-targets/README.md#gate-streets).
 
+### Old Town daylight
+
+When a roof falls, the light on the walls and floor follows the opening. A surviving landing still casts shade. The [lighting guide](docs/old-town-daylight.md) covers the Pier 07 bakes, optional WebGPU computation and offline Rust fallback.
+
 ### Old Town materials
 
 In **East Bakers’ Row**, look for two scored loaves cooling above the flour sacks. Across the market, garlic and herbs hang from the rafters. Climb upstairs to see the brass keyhole plates on the open walnut cabinets.

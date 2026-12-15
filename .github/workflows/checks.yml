@@ -62,6 +62,9 @@ jobs:
       - run: node tools/test_vellara_counter.cjs
       - run: node tools/test_vellara_surfaces.cjs
       - run: node tools/test_vellara_pages.cjs
+      - run: python3 tools/bake_vellara_daylight.py
+      - run: node tools/test_vellara_daylight_kernel.cjs
+      - run: node tools/test_vellara_daylight.cjs
       - run: node tools/test_vellara_galleries.cjs
       - run: node tools/test_reflection_precision.cjs
       - run: node tools/test_tower_probes.cjs

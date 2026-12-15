@@ -560,6 +560,8 @@ def main():
                         data = page.evaluate('(' + script + ')')
                         for suffix in ['scene', 'env']:
                             (args.out / (key + '.' + suffix)).write_text(data[suffix])
+                        if key == 'vellara':
+                            (args.out/'vellara.supports.json').write_text(json.dumps(data['supports'])+'\n')
                         output.write_text(json.dumps(report, indent=2) + '\n')
                         continue
                     poses = [('view'+str(n),*v) for n,v in enumerate(args.view or [],1)] or ([] if upstairs else VIEWS[key][:args.shots])

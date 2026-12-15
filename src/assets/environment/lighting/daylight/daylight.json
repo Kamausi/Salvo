@@ -1,0 +1,57 @@
+{
+  "scene": "c216e16598d52ee3cd1b916d2becc2312102123ae68bfb0792a273854f978e0e",
+  "environment": [
+    [
+      32.0,
+      4.0,
+      32.0
+    ],
+    [
+      -29.0625,
+      0.5,
+      -29.0625
+    ],
+    [
+      1.875,
+      1.7,
+      1.875
+    ],
+    [
+      0.46,
+      0.71,
+      0.54
+    ],
+    [
+      3.37,
+      2.93651,
+      2.36271
+    ],
+    [
+      0.2191,
+      0.32314,
+      0.47609
+    ],
+    [
+      0.2561,
+      0.37074,
+      0.55997
+    ]
+  ],
+  "ownership": "27f87215241e78217c281d2ab3b8cdca66944da8afce4bf2a1f13e7e14d9451c",
+  "roof": {
+    "triangles": 308430,
+    "samples": 768,
+    "bounces": 5,
+    "paths": 16515072,
+    "scene": "561139a8e91deeb7738ff75a1fa141a76f6f2ff0d46644fa0cdb36c16fee9484",
+    "sha256": "21aeb987604728db7c4e572d0541139da450329940a7ff1951bef4bd647100ee"
+  },
+  "open": {
+    "triangles": 170782,
+    "samples": 768,
+    "bounces": 5,
+    "paths": 16515072,
+    "scene": "ca069b03da9d063a7ef7a962cbd1141847f67eb0423f963e5e2e274161c4f5d5",
+    "sha256": "f952a1651dd338eeab6a2f2e623debcdea16beae67bd6b8391a978c4c08796cc"
+  }
+}
