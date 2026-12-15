@@ -10,6 +10,10 @@ Classic is the single game. The [December 14 source merge](https://github.com/Ka
 | `SALVO_ALL_MODES=1 SALVO_FULL_MATCH=1 make check-native` | All 16 guest modes, two connected WebSocket clients, 120 matching replay checkpoints and a matching final checksum over 3,600 ticks. After intermission the fixed-map playlist advances to Holdout. Five client connections also exercised public and private capacity and process cleanup. |
 | [Browser test](../services/test_browser.py) | From the Classic lobby, **Find match** starts a guest session, joins a live room and receives advancing snapshots. |
 | [Recording and handshake tests](../tools/test_sim_identity.cjs) | Classic and the guest host identify the simulation by SHA-256. Explicit mismatches fail before joining or playback. Older unmarked recordings carry a warning and playback pauses on a checksum error. |
+| [Private rules](../services/test_guest.py) | All ten embedded programs loaded in private rooms with matching WebSocket welcomes and snapshots. Public rooms continued to use default rules. |
+| [Recovery tests](../tools/test_v52_replay.cjs) | Local and server fixtures cover all 16 v52 modes. [Browser checks](../tools/test_recovery_browser.py) exercise offline conversion, rejection of a damaged log, seeking, saving, reopening and isolation from the last match. |
+
+**Verified recording recovery.** A new two-client 3,600-tick recording from the archived Linux host built with Clang 19.1.7 passed its original replay test and [the converter](../tools/recover_replay.cjs). All 60 checkpoints and the final checksum agreed. The resulting Theater file has 601 frames and 570 events. A separate GCC recording diverged at tick 780 in both verifiers. Recovery stopped without writing an output. These results apply to those recordings. Keep the original input logs.
 
 The original simulation source describes the earlier rules. Classic has additional exports, state and different outcomes. The host compiles the current [simulation](../src/assets/sim.wasm) to C with WABT so that the server and browser use the same code. Historic accounts, persistence and ranked services remain outside the guest integration.
 

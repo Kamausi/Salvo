@@ -112,7 +112,7 @@ Additional license terms apply to indirect dependencies of the Linux build.
 
 ### Preserved v52 sources
 
-The [compatibility review](v52-compatibility.md) documents the differences between the original v52 simulation and Classic. The archived [C++ simulation](../versions/salvo-v52/sim.cpp) has its own replay behavior. The archived client uses Three.js r128 and GLTFLoader under the [original MIT notice](../versions/salvo-v52/vendor/THREE_LICENSE.txt).
+The [compatibility review](v52-compatibility.md) documents the differences between the original v52 simulation and Classic. The archived [C++ simulation](../versions/salvo-v52/sim.cpp) has its own replay behavior. [Theater recovery](../src/replay/v52.js) uses the archived [v52 WASM](../versions/salvo-v52/sim.wasm) to verify recordings offline. The [private rules menu](../services/src/presets.rs) reuses all ten [v52 scripts](../versions/salvo-v52/server/scripts/) through the match host. The archived client uses Three.js r128 and GLTFLoader under the [original MIT notice](../versions/salvo-v52/vendor/THREE_LICENSE.txt).
 
 The historical account and progression services retain their own [lockfile](../versions/salvo-v52/services/Cargo.lock). Their dependencies include tower-http, Serde, rusqlite with SQLite, Argon2, HMAC, SHA-2, hex, base64, rand and tracing-subscriber. The current guest directory leaves the historical account database and ranked services offline.
 

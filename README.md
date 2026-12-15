@@ -116,7 +116,14 @@ In a second terminal run `make serve`. Open [Classic](http://127.0.0.1:8931/) in
 | Modes | IDs 0–15, including Holdout. The directory rejects unsupported modes. Choose local play for later modes. |
 | Rooms | Public and private, reconnect, live seat counts and a local server browser. [Direct connections and host options](server/README.md) also work without the directory. |
 | Replays | Public, unscripted rounds can be checked in Theater. Private and scripted sessions keep recordings off the public endpoint. |
-| Boundaries | Accounts, ranked queues, social services, persistent progression, public hosting and private modifiers in the directory are outside this guest implementation. The optional Supabase save feature runs separately. |
+| Private rules | Pick one of the [ten original v52 presets](services/README.md#private-modifiers) before **Host private**. Code entry joins the same rules. Guest Career records end with the match. |
+| Boundaries | Accounts, ranked queues, social services, persistent progression and public hosting are outside this guest implementation. The optional Supabase save feature runs separately. |
+
+### Recover an older match
+
+Go to **Career → Theater → Recover v52 replay** and choose an original v52 recording. Classic works offline. It checks the match against the bundled [original simulation](versions/salvo-v52/sim.wasm) in a worker and opens the verified result in Theater. Use **Save file** to keep a separate copy and **Open replay file** to watch it again. The last match and original recording stay intact.
+
+For the [command-line converter](tools/recover_replay.cjs), run `node tools/recover_replay.cjs original.json recovered.json`. The destination must be new. Both paths accept supported unscripted v52 local and server logs up to 96 MiB. The conversion removes player names, keeps match events and samples motion at 10 Hz. If a checksum differs, conversion stops. Keep the original log for any later recovery attempt.
 
 ## Salvo v52 source
 

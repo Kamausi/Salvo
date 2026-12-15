@@ -16,6 +16,7 @@ check:
 	$(PYTHON) tools/bundle.py --check
 	$(NODE) tools/check_three.mjs
 	$(NODE) tools/test_sim_identity.cjs
+	$(NODE) tools/test_v52_replay.cjs
 	$(NODE) tools/test_pier_layout.cjs
 	$(NODE) tools/studio/pier_classic_test.cjs
 

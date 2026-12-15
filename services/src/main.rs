@@ -3,6 +3,7 @@
 #[allow(dead_code)]
 #[path = "../../versions/salvo-v52/services/src/orchestrator.rs"]
 mod orchestrator;
+mod presets;
 
 use axum::{
     extract::{DefaultBodyLimit, Request, State},
@@ -14,7 +15,9 @@ use axum::{
 };
 use orchestrator::{Orchestrator, ServerInfo};
 use serde_json::{json, Value};
-use std::{env, io, os::unix::process::CommandExt, path::PathBuf, process::Command, sync::Arc, time::Duration};
+use std::{
+    env, io, os::unix::process::CommandExt, path::PathBuf, process::Command, sync::Arc, time::Duration,
+};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
@@ -51,7 +54,11 @@ mod util {
 // known, unranked argv shape and replace this process with the Classic binary.
 // Never forward the old --services or --secret flags. No shell is involved.
 fn launch(args: &[String]) -> io::Result<()> {
-    if !matches!(args.len(), 15 | 17)
+    if args.len() == 2 && args[0] == "--check-script" {
+        presets::verify(&args[1])?;
+        return Err(Command::new(server_path()).args(args).exec());
+    }
+    if !matches!(args.len(), 15 | 17 | 19)
         || args[..14].chunks_exact(2).map(|pair| pair[0].as_str()).ne([
             "--port",
             "--mode",
@@ -63,9 +70,13 @@ fn launch(args: &[String]) -> io::Result<()> {
         ])
         || !args[9].is_empty()
         || args[14] != "--die-with-parent"
-        || (args.len() == 17 && args[15] != "--code")
+        || (args.len() >= 17 && (args[15] != "--code" || args[16].is_empty()))
+        || (args.len() == 19 && args[17] != "--script")
     {
         return Err(io::Error::other("unexpected Classic match arguments"));
+    }
+    if args.len() == 19 {
+        presets::verify(&args[18])?;
     }
     let mut child = Command::new(server_path());
     child.args(&args[..6]).args(&args[10..]);
@@ -89,6 +100,7 @@ fn server_path() -> PathBuf {
 
 struct Directory {
     manager: Orchestrator,
+    scratch: presets::Scratch,
     // Serialize find-and-allocate for simultaneous clicks from separate tabs.
     rooms: Mutex<Vec<ServerInfo>>,
 }
@@ -137,7 +149,10 @@ async fn poll(room: &mut ServerInfo) -> Option<()> {
 }
 
 async fn live(room: &mut ServerInfo) -> bool {
-    matches!(timeout(Duration::from_millis(750), poll(room)).await, Ok(Some(())))
+    matches!(
+        timeout(Duration::from_millis(750), poll(room)).await,
+        Ok(Some(()))
+    )
 }
 
 impl Directory {
@@ -161,12 +176,17 @@ impl Directory {
                 "Ranked is unavailable on the guest service",
             ));
         }
-        if params.get("modifier").is_some_and(|m| m != "") {
-            return Err(problem(
-                StatusCode::NOT_IMPLEMENTED,
-                "Choose no modifier for local matchmaking",
-            ));
-        }
+        let script = match params.get("modifier") {
+            None => None,
+            Some(Value::String(id)) if id.is_empty() => None,
+            Some(_) if !private => return Err(bad("Modifiers require a private room")),
+            Some(Value::String(id)) => Some(
+                presets::source(id)
+                    .ok_or_else(|| bad("Unknown Classic modifier"))?
+                    .to_owned(),
+            ),
+            _ => return Err(bad("Expected a modifier ID")),
+        };
         let mode = params["mode"]
             .as_i64()
             .filter(|m| (0..=15).contains(m))
@@ -193,17 +213,33 @@ impl Directory {
             Some(code)
         } else {
             if let Some(room) = rooms.iter().find(|r| {
-                !r.private && r.mode == mode && (params.get("map").is_none() || r.map == map) && r.players < r.max
+                !r.private
+                    && r.mode == mode
+                    && (params.get("map").is_none() || r.map == map)
+                    && r.players < r.max
             }) {
                 return Ok(Json(json!({"v": 1, "url": room.url, "started": false})));
             }
             None
         };
-        let mut room = self
-            .manager
-            .spawn(mode, map, code)
-            .await
-            .map_err(|e| problem(StatusCode::SERVICE_UNAVAILABLE, &e))?;
+        let scripted = script.is_some();
+        let started = self.manager.spawn_full(mode, map, code, false, script).await;
+        if scripted && self.scratch.clear().is_err() {
+            eprintln!("Could not remove the staged Classic preset");
+        }
+        // Compiler diagnostics can contain source or local filenames.
+        let mut room = started.map_err(|e| {
+            let message = if scripted && e != "all server ports are busy" {
+                if e.starts_with("script:") {
+                    "Classic could not validate the selected modifier"
+                } else {
+                    "Could not start the selected Classic modifier"
+                }
+            } else {
+                &e
+            };
+            problem(StatusCode::SERVICE_UNAVAILABLE, message)
+        })?;
         if !live(&mut room).await {
             self.manager.stop(&room.id).await;
             return Err(problem(
@@ -231,15 +267,20 @@ async fn list(State(dir): State<Shared>) -> Json<Value> {
     Json(json!({"v": 1, "servers": public}))
 }
 
-fn check_version(q: &Value) -> Result<(), (StatusCode, Json<Value>)> {
+fn check_request(q: &Value, fields: &[&str]) -> Result<(), (StatusCode, Json<Value>)> {
     if q["v"] != 1 {
         return Err(problem(StatusCode::UPGRADE_REQUIRED, "Classic expects API v1"));
+    }
+    if q.as_object()
+        .is_none_or(|obj| obj.keys().any(|k| !fields.contains(&k.as_str())))
+    {
+        return Err(problem(StatusCode::BAD_REQUEST, "Unexpected matchmaking field"));
     }
     Ok(())
 }
 
 async fn join(State(dir): State<Shared>, Json(q): Json<Value>) -> ResultJson {
-    check_version(&q)?;
+    check_request(&q, &["v", "code"])?;
     let code = q["code"].as_str().unwrap_or_default().trim();
     let rooms = dir.refresh().await;
     let room = rooms
@@ -253,7 +294,7 @@ async fn join(State(dir): State<Shared>, Json(q): Json<Value>) -> ResultJson {
 }
 
 async fn allocate(State(dir): State<Shared>, uri: Uri, Json(q): Json<Value>) -> ResultJson {
-    check_version(&q)?;
+    check_request(&q, &["v", "mode", "map", "modifier", "ranked"])?;
     dir.allocate(q, uri.path() == "/v1/private").await
 }
 
@@ -272,7 +313,9 @@ async fn local(request: Request, next: Next) -> Response {
         .get(header::HOST)
         .and_then(|v| v.to_str().ok())
         .is_some_and(|h| parse(&format!("http://{h}")))
-        || origin.as_ref().is_some_and(|v| !v.to_str().ok().is_some_and(parse))
+        || origin
+            .as_ref()
+            .is_some_and(|v| !v.to_str().ok().is_some_and(parse))
     {
         return problem(StatusCode::FORBIDDEN, "Use a localhost or 127.0.0.1 web origin").into_response();
     }
@@ -298,10 +341,11 @@ async fn local(request: Request, next: Next) -> Response {
     response
 }
 
-async fn run(port: u16) -> io::Result<()> {
+async fn run(port: u16, scratch: presets::Scratch) -> io::Result<()> {
     let listener = TcpListener::bind((LOCAL, port)).await?;
     let dir = Arc::new(Directory {
         manager: Orchestrator::from_env("", port),
+        scratch,
         rooms: Mutex::new(Vec::new()),
     });
     let api = Router::new()
@@ -373,10 +417,11 @@ fn main() -> io::Result<()> {
     env::set_var("SALVO_PORTS", range);
     env::set_var("SALVO_PUBLIC_HOST", LOCAL);
     env::set_var("SALVO_SERVER_BIN", env::current_exe()?);
+    let scratch = presets::Scratch::create()?;
     let result = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?
-        .block_on(run(port));
+        .block_on(run(port, scratch));
 
     // stop_all sends SIGKILL and drops the Tokio handles. Once the runtime
     // is gone, no Tokio reaper remains to wait for the process exits.

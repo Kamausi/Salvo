@@ -61,7 +61,7 @@ The host compiles trusted [SalvoScript examples](../versions/salvo-v52/server/sc
 ./server/build/match_server --script versions/salvo-v52/server/scripts/bounty.svs
 ```
 
-Keep script inputs within 20,000 bytes. The v52 reader stops at that boundary. The server keeps script source private and sends the scripted-match flag to the client. Persistent script storage requires services outside this build.
+Keep script inputs within 20,000 bytes. The v52 reader stops at that boundary. QuickJS limits each call to 50 ms of thread CPU time. If the selected modifier fails to initialize, the host stops before accepting players. The server keeps script source private and sends the scripted-match flag to the client. Persistent script storage requires services outside this build.
 
 For open, unscripted games, `GET /replay/current` returns a JSON input log for Classic Theater. During the eight-second intermission it returns the frozen result. `GET /replay/1` selects match number 1. The host retains the last three finished matches in memory. Private and scripted matches return HTTP 403 for replay requests.
 

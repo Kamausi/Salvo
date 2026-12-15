@@ -5,7 +5,7 @@
     python3 tools/bundle.py src dist --pier      # compatibility alias, waterfront included
     python3 tools/bundle.py --check           # exit 1 if any of them is out of date
 
-Outputs, matching the layout of the shipped package:
+Build outputs for local play and development:
   index.html                       the whole game in one file (opens offline)
   modes/sublevel-five/index.html   the Zombies document on its own; the same
                                    document is also embedded in index.html
@@ -56,6 +56,16 @@ def build(src: str, entry: str = "index.html") -> bytes:
     marker = '/*@@SALVO_SIM_SHA256@@*/'
     if marker in text:
         text = text.replace(marker, hashlib.sha256(read('assets/sim.wasm')).hexdigest())
+    marker = '/*@@SALVO_REPLAY_WASM@@*/'
+    if marker in text:
+        # The historic module is confined to the worker for local replay
+        # recovery. Never select a WASM payload from a recording or URL.
+        with open(os.path.join(os.path.dirname(__file__), '..', 'versions',
+                               'salvo-v52', 'sim.wasm'), 'rb') as original:
+            baseline = original.read()
+        if hashlib.sha256(baseline).hexdigest() != 'fe9d500181489bcb7d227675742fd16a93270f0d94000f9a72a73978ae6cccc9':
+            raise ValueError("Unexpected v52 replay module")
+        text = text.replace(marker, base64.b64encode(baseline).decode())
     marker = '/*@@SALVO_PIER_MODULES@@*/'
     if marker in text:
         from studio.pier_classic import build as pier_modules

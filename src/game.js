@@ -8503,6 +8503,7 @@ function renderSummary() {
   $("opName").textContent = (PROG.kit|0)===4?"Nightshade":`Warden ${WINFO[CFG.wpn].role}`; $("opSub").textContent = `${WEAPONS[CFG.wpn].name} · Level ${l.L} ${l.rank}`;
 }
 const badgeHtml = (l) => `<div class="badge"><svg viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="20"/><circle class="fg" cx="23" cy="23" r="20" pathLength="100" stroke-dasharray="${(l.need ? (100 * l.into) / l.need : 100).toFixed(1)} 100"/></svg><b>${l.L}</b></div>`;
+@@SALVO_INCLUDE:replay/restore.js@@
 function renderCareer() {
   const l = levelOf(PROG.xp), rate = PROG.matches ? Math.round((100 * PROG.wins) / PROG.matches) : 0;
   const R = PROG.rec, kd = (R.kills / Math.max(1, R.deaths)).toFixed(2), acc = R.shots ? Math.round((100 * R.hits) / R.shots) : 0, hs = R.kills ? Math.round((100 * R.heads) / R.kills) : 0;
@@ -8514,7 +8515,7 @@ function renderCareer() {
   const pb = $("prestigeBtn"); if (pb) pb.onclick = () => { if (pb.dataset.ok) { PROG.prestige = (PROG.prestige || 0) + 1; PROG.xp = 0; PROG.tokens = (PROG.tokens || 0) + 1; saveProg(); renderRank(); renderCareer(); announceMenu("Prestige " + PROG.prestige); } else { pb.dataset.ok = 1; pb.textContent = "Confirm"; } };
   const hrs = Math.floor(R.time / 3600), mins = Math.floor((R.time % 3600) / 60);
   const modeRows = Object.entries(R.modes).map(([m, v]) => `<span>${MODE_INFO[m] ? MODE_INFO[m].n : m}</span><b>${v.w}W · ${v.l}L</b>`).join("");
-  $("careerR").innerHTML = `<div class="card wk"><span class="lbl">Theater</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" id="thOpen"${LAST_REPLAY || localStorage.getItem("salvo.replay") ? "" : " disabled"}>Watch last match</button><button class="btn2" id="thShares">Shared replays</button><label class="btn2" style="cursor:pointer">Open replay file<input type="file" id="thFile" accept=".json,application/json" hidden></label></div><span class="hint" style="font-size:11px;color:var(--muted)">Watch saved matches, open a replay file, or share a recording.</span></div><div class="card wk"><span class="lbl">Combat record</span><div class="rec"><span>K/D</span><b>${kd}</b><span>Kills · deaths</span><b>${R.kills.toLocaleString()} · ${R.deaths.toLocaleString()}</b><span>Accuracy</span><b>${acc}%</b><span>Headshots</span><b>${hs}%</b><span>Best streak</span><b>${R.best}</b><span>Knife kills</span><b>${R.knife}</b><span>Time played</span><b>${hrs}h ${mins}m</b>${modeRows}</div></div>
+  $("careerR").innerHTML = `<div class="card wk"><span class="lbl">Theater</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn2" id="thOpen"${LAST_REPLAY || localStorage.getItem("salvo.replay") ? "" : " disabled"}>Watch last match</button><button class="btn2" id="thShares">Shared replays</button><label class="btn2" style="cursor:pointer">Open replay file<input type="file" id="thFile" accept=".json,.sreplay,application/json" hidden></label><button class="btn2" id="thRecover" aria-describedby="thRecoveryStatus">Recover v52 replay</button><input type="file" id="thLegacy" accept=".json,.sreplay,application/json" hidden></div><span role="status" id="thRecoveryStatus" class="hint" style="font-size:12px;color:var(--muted)"></span></div><div class="card wk"><span class="lbl">Combat record</span><div class="rec"><span>K/D</span><b>${kd}</b><span>Kills · deaths</span><b>${R.kills.toLocaleString()} · ${R.deaths.toLocaleString()}</b><span>Accuracy</span><b>${acc}%</b><span>Headshots</span><b>${hs}%</b><span>Best streak</span><b>${R.best}</b><span>Knife kills</span><b>${R.knife}</b><span>Time played</span><b>${hrs}h ${mins}m</b>${modeRows}</div></div>
     <div class="card wk"><span class="lbl">Calling card</span><div class="cards">${CARDS.map((c, k) => `<button class="cardopt${PROG.card === k ? " on" : ""}${c.ok() ? "" : " lock"}" data-card="${k}" style="background:${c.bg}" title="${c.d}">${c.ok() ? c.n : c.d}</button>`).join("")}</div></div>
     <div class="card wk"><span class="lbl">Weapon levels</span>${WEAPONS.map((W, i) => `<div class="wkr"><b>${W.short}</b><i><u style="width:${(100 * weaponLevel(i) / 10).toFixed(0)}%"></u></i><em>LV ${weaponLevel(i)} · ${PROG.wk[i]} kills</em></div>`).join("")}</div><div class="card wk"><span class="lbl">Weapon mastery</span>${WEAPONS.map((W, i) => {
     const got = FINISHES.filter((_, k) => unlocked(i, k)).length, next = FINISHES.findIndex((_, k) => !unlocked(i, k));
@@ -8524,6 +8525,7 @@ function renderCareer() {
   $("dailyCareerOpen").onclick=dailyOpen;
   const shared=$("thShares");if(shared)shared.onclick=shareOpen;
   const to = $("thOpen"); if (to) to.onclick = () => openTheater(LAST_REPLAY || loadSavedReplay());
+  ReplayRecovery.listen();
   const tf = $("thFile"); if (tf) tf.onchange = async () => { const f = tf.files[0]; if (!f) return; if (f.size > SalvoCapture.MAX_FILE) return toast("That file is too large to be a replay"); try { openTheater(unpackReplay(await f.text())); } catch (e) { toast("Couldn't open that replay: " + e.message); } };
 }
 
@@ -8549,6 +8551,7 @@ function renderSettingsExtra() {
   $("xhCard").querySelectorAll("[data-rc]").forEach((b) => (b.onclick = () => { r.col = +b.dataset.rc; save(); }));
 }
 function setTab(t) {
+  if (TAB === "career") ReplayRecovery.stop();
   if(t!=='loadout'){weaponCompareClose(false);classCompareClose(false);}
   if(t==="loadout"&&TAB!==t)STAGE.yaw=0;
   TAB = t; $("menu").dataset.section=t;
@@ -11228,6 +11231,7 @@ function theaterCameraCycle(){theaterDirectorSet(false);TH.cam=(TH.cam+1)%3;TH.c
 if(typeof document!=='undefined')$('thDirector').onclick=theaterDirectorToggle;
 
 function openTheater(r) {
+  ReplayRecovery.stop();
   FINAL_KILL.end=null;
   if (!r) { toast("No replay recorded yet. Finish a match first."); return; }
   weaponCompareClose(false);classCompareClose(false);
@@ -11288,7 +11292,7 @@ function theaterTick() {
   if (TH.i === r.n && r.end !== undefined && r.end !== (X.sim_checksum() >>> 0)) TH.bad = true;
   if (!wasBad && TH.bad && r.kind==="server" && !r.capture) {
     TH.paused=true;TH.seekTo=-1;acc=0;
-    toast("Recording diverged. Use the original simulation for accurate playback.");
+    toast("Replay mismatch. For v52 recordings, use Recover v52 replay in Career.");
   }
   return true;
 }

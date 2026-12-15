@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const [base] = process.argv.slice(2);
 assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
-const { url, code, simSha256 } = JSON.parse(process.env.SALVO_TEST_ROOM);
+const { url, code, simSha256, scripted } = JSON.parse(process.env.SALVO_TEST_ROOM);
 const sockets = [];
 
 async function connect(room, key = '') {
@@ -16,10 +16,20 @@ async function connect(room, key = '') {
     const timeout = setTimeout(() => reject(Error('Timed out waiting for welcome')), 3000);
     ws.onopen = () => ws.send(JSON.stringify(hello));
     ws.onerror = () => reject(Error('Local match connection failed'));
+    let welcome;
     ws.onmessage = ({data}) => {
-      if (typeof data !== 'string') return;
+      if (typeof data !== 'string') {
+        if (welcome) {
+          clearTimeout(timeout);
+          resolve(welcome);
+        }
+        return;
+      }
+      assert.doesNotMatch(data, /OnBegin|salvo-script-|\.svs/);
       const packet = JSON.parse(data);
-      if (packet.t === 'welcome' || packet.t === 'kick') {
+      assert.equal(packet.script, undefined);
+      if (packet.t === 'welcome') welcome = packet;
+      if (packet.t === 'kick') {
         clearTimeout(timeout);
         resolve(packet);
       }
@@ -28,6 +38,10 @@ async function connect(room, key = '') {
   assert.equal(welcome.t, 'welcome');
   assert.equal(welcome.hdr.simSha256, simSha256);
   assert.equal(welcome.ranked, false);
+  assert.equal(welcome.private, Boolean(key));
+  assert.equal(welcome.hdr.scripted, scripted || undefined);
+  assert.equal(welcome.hdr.script, undefined);
+  assert.equal(welcome.hdr.params, undefined);
   return welcome.slot;
 }
 
@@ -37,7 +51,7 @@ async function view() {
   return data.servers[0];
 }
 
-try {
+async function capacity() {
   await connect((await view()).url);
   const slots = new Set();
   for (let i = 0; i < 4; i++) slots.add(await connect(url, code));
@@ -48,6 +62,18 @@ try {
   });
   assert.equal(result.status, 409);
   assert.equal((await result.json()).error, 'Private room is full');
+}
+
+try {
+  if (scripted === undefined) {
+    await capacity();
+  } else {
+    await connect(url, code);
+    if (scripted) {
+      const replay = await fetch(url.replace('ws:', 'http:') + '/replay/current');
+      assert.equal(replay.status, 403);
+    }
+  }
 } finally {
   for (const ws of sockets) ws.close();
 }

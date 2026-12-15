@@ -64,6 +64,7 @@ jobs:
       - run: node tools/test_vellara_pages.cjs
       - run: node tools/test_vellara_water.cjs
       - run: node tools/test_sim_identity.cjs
+      - run: node tools/test_v52_replay.cjs
       - run: node tools/test_pier_layout.cjs
       - run: node tools/studio/pier_classic_test.cjs
       - run: node --experimental-wasm-type-reflection tools/review_v52.mjs
