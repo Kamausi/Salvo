@@ -28,7 +28,11 @@ Start by the clock. Walk up to the gears, look down at the runner, then turn tow
 
 Use **WASD** to walk, **Shift** to hurry, and the mouse, drag or arrow keys to look. **M** toggles the steady camera. **Esc** pauses. On touchscreens, drag on the left to move and the right to look.
 
-**1** takes you to the stairs, **2** to the bell board, **3** to the tide chart, **4** to the square, **5** to a bedroom and **6** to the clock. Select **7** for the tailor on Tanners’ Lane or **8** for the fruit counter on Market Street. The shortcuts to upper floors use the actual stair routes. [How the lighting works and how to repeat the captures](docs/visual-targets/README.md#old-town-body-camera).
+**1** takes you to the stairs, **2** to the bell board, **3** to the tide chart, **4** to the square, **5** to a bedroom and **6** to the clock. Select **7** for the tailor on Tanners’ Lane or **8** for the fruit counter on Market Street. The shortcuts to upper floors use the actual stair routes.
+
+Press **4** to face the fountain from the square, **9** to see it from the far arcade and **0** to inspect the stone tree bed. These three starting points follow the [Old Town camera guide](docs/visual-targets/vellara-views.json). You can walk away from each spot or choose it again from the pause menu.
+
+[How the lighting works and how to repeat the captures](docs/visual-targets/README.md#old-town-body-camera).
 
 ### Old Town materials
 
