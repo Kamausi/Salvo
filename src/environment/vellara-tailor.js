@@ -1,6 +1,6 @@
 // One print run for six bolts, wound thread, dressmaker's tape and the
-// maker's plate. Everything stays in the caller's cabinet or shelf batch.
-function vellaraWeave(g,w,h){
+// maker's plate. Its UV islands are unrelated to the two-runner rug atlas.
+function vellaraTailorPrint(g,w,h){
   const rand=rng32(59903),tau=2*Math.PI;
   function patch(c,x,y,a,b){g.fillStyle=c;g.fillRect(x,y,a,b);}
   function petal(c,x,y,a,b,t){
@@ -88,10 +88,10 @@ function vellaraWeave(g,w,h){
 }
 
 function vellaraTailorMaterials(){
-  if(BK.vellaraWeave)return;
+  if(BK.vellaraTailorPrint)return;
   vellaraCounterMaterials();
-  freightMaterial("vellaraWeave",1024,1024,vellaraWeave,.16,0,.91);
-  MAT.vellaraWeave.side=THREE.DoubleSide;
+  freightMaterial("vellaraTailorPrint",1024,1024,vellaraTailorPrint,.16,0,.91);
+  MAT.vellaraTailorPrint.side=THREE.DoubleSide;
 }
 
 function tailorPrint(g,index){
@@ -116,7 +116,7 @@ function vellaraBobbin(f,u,y,z,col){
     const lip=lathe([[.011,0],[.044,0],[.047,.003],[.047,.011],[.044,.014],[.011,.014]]);
     tailorReel={thread:tailorPrint(thread,6),lip,shaft:new THREE.CylinderGeometry(.012,.012,.148,9)};
   }
-  fput("vellaraWeave",tailorReel.thread,f,u,y,z,col);
+  fput("vellaraTailorPrint",tailorReel.thread,f,u,y,z,col);
   for(const dy of [0,.121])fput("wood",tailorReel.lip,f,u,y+dy,z,"#efc287");
   fput("metal",tailorReel.shaft,f,u,y+.074,z,"#866338");
 }
@@ -138,7 +138,7 @@ function vellaraSwatches(f,u,y,width){
         tint[i]=.77+.21*q+.15*t;
       }
       g.computeVertexNormals();
-      fput("vellaraWeave",tailorPrint(g,j+(s>0?3:0)),f,center,y-.085,.074+j*.009,"#fffbed");
+      fput("vellaraTailorPrint",tailorPrint(g,j+(s>0?3:0)),f,center,y-.085,.074+j*.009,"#fffbed");
     }
     fbox("wood",f,center,y-.084,.083,w,.033,.032,"#bf8758");
     for(const k of [-1,1])fput("ewerBrass",new THREE.CylinderGeometry(.006,.006,.006,8),
@@ -148,7 +148,7 @@ function vellaraSwatches(f,u,y,width){
 
 function vellaraTailor(f,u,base,rand){
   vellaraTailorMaterials();
-  const gold="ewerBrass",brass="#ffebbf",iron="#232829",cloth="vellaraWeave",tau=2*Math.PI;
+  const gold="ewerBrass",brass="#ffebbf",iron="#232829",cloth="vellaraTailorPrint",tau=2*Math.PI;
   const h=base+.012;
   const add=(mat,g,x,y,z,c,o)=>fput(mat,g,f,u+x,h+y,z,c,o);
   const bar=(x,y,z,w,a,d,c,m="metal",rz=0)=>fbox(m,f,u+x,h+y,z,w,a,d,c,{rz,stretch:true});

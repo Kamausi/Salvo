@@ -171,14 +171,39 @@ python3 tools/pier_materials.py --round-trip "$work/return"
 
 | Check | Result |
 | --- | --- |
-| High in rain, 1280 × 720 | 144 of 144 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
-| Low in dry weather, 640 × 360 | 143 of 143 meet it on both visits. The wet print mask only appears in rain. |
+| High in rain, 1280 × 720 | 147 of 147 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
+| Low in dry weather, 640 × 360 | 146 of 146 meet it on both visits. The wet print mask only appears in rain. |
 | Active materials with Pier detail, in visit order | 11 in Old Town, 0 in Kestrel, 11 back in Old Town |
-| Base colour density | 324 of 769 room groups fall below 512 texels/m. Of those, 229 have a separate Pier detail layer. |
+| Base colour density | 280 of 769 room groups fall below 512 texels/m. Of those, 229 have a separate Pier detail layer. |
 
-The density result flags where to look next. In particular, inspect the runner fringe, pattern on the covers, framed prints and casements at arm’s length.
+The density result flags where to look next. In particular, inspect the runner fringe, pattern on the covers and casements at arm’s length.
 
 The audit counts scene material textures and the active shader samplers. Each array counts once, using the dimensions of one layer. It excludes actors, shadow and render targets, post-processing and lighting data. Matching Three.js handles and texture revisions indicate upload. They cannot measure a device’s resident mip level. Room density uses base UV area over triangle area, grouped by material, room and floor. World-space detail rates are reported separately. Untextured surfaces and the largest stretches are listed in `environments.json`.
+
+### Tanners’ Lane
+
+Press **7** in the standalone walk to start in the ground-floor workroom on West Tanners’ Lane. Walk forward to the counter and look slightly down. A length of ivory cloth is caught under the needle. The hanging measuring tape and the rolls on the counter each have their own pattern. Check the tiny Vellara nameplate, the wound thread on the shelves and the brass pins at the corners of the stair sign. The last capture shows the east shop in different light.
+
+[![West Tanners’ Lane workbench at standing height](frames/vellara-tailor.webp)](frames/vellara-tailor.webp)
+
+**Reproduction.** The [earlier build](https://github.com/Kamausi/Salvo/commit/80ce1f9fc73665504049817bc97d44691bb6c0db) accidentally sampled both the rugs and sewing kit from the same print. The corrected kit has a separate 1024 × 1024 sheet. The stair labels and delivery slips are redrawn from vector paths at 2048 × 2048. Their UVs, physical size and positions are unchanged. The tailor test checks that either kit can load first. The surface audit checks the sources actually bound to the rendered batches.
+
+```sh
+work=$(mktemp -d)
+git show 80ce1f9fc73665504049817bc97d44691bb6c0db:index.html > "$work/before.html"
+node tools/test_vellara_tailor.cjs
+for pass in before after; do
+  entry=index.html
+  if [ "$pass" = before ]; then entry="$work/before.html"; fi
+  python3 tools/test_environments.py "$entry" --map vellara --tier 3 \
+    --surface-audit --width 3840 --height 2160 --out "$work/$pass" \
+    --view -8.64 -27.56 -8.50 1.30 -25.29 \
+    --view -8.34 -26.27 -8.43 1.36 -25.24 \
+    --view 8.61 26.57 8.55 1.22 25.29
+done
+python3 tools/compare_environments.py "$work/before" "$work/after" --walk \
+  --labels "West workroom" "West workbench" "East workbench" --out "$work/tailor.html"
+```
 
 ## Vellara Old Town district and collapse reviews
 

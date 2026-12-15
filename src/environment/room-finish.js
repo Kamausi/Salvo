@@ -157,8 +157,12 @@ function vellaraRoomPrints(g,w,h){
   function words(str,color,x,y,size,width){
     g.fillStyle=color;g.font="bold "+size+"px serif";g.fillText(str,x,y,width);
   }
+  // The panels and the curled slips share a 1024-unit drawing grid. Draw
+  // at the atlas resolution so the serif letters and rules survive close views.
+  g.save();
+  g.scale(w/1024,h/1024);
   g.textAlign="center";
-  fill(ink,0,0,w,h);
+  fill(ink,0,0,1024,1024);
   VELLARA_PRINTS.forEach(([,title,legend,dark,light],i)=>{
     g.save();g.translate((i%4)*256,(i>>2)*320);
     fill(paper,0,0,256,320);fill(dark,9,9,238,302);fill(paper,12,12,232,296);
@@ -234,6 +238,14 @@ function vellaraRoomPrints(g,w,h){
     fill(stair?"#703e2f":ink,2,2,252,60);g.strokeStyle=gold;g.lineWidth=2;
     g.strokeRect(7,7,242,50);
     if(stair){
+      // Recessed pins sit inside the enamel return, clear of the painted arrows.
+      for(const x of [13,243])for(const y of [13,51]){
+        const angle=(i*13+x*.35+y)*.84;
+        oval("#3a2018",x,y+.7,2.9,2.9);
+        oval("#c5985a",x,y,2.35,2.35);
+        oval("#f3d79a",x-.45,y-1.2,1.5,.49,-.28);
+        oval("#503625",x,y,2,.38,angle);
+      }
       words("SCALA",paper,right?115:141,41,25,105);
       words(["T","1","2","3"][(i-16)>>1],gold,right?39:217,44,34,30);
       g.translate(right?207:49,32);g.scale(right?1:-1,1);
@@ -263,8 +275,13 @@ function vellaraRoomPrints(g,w,h){
     }
     g.restore();
   }
-  // Abraded paper and ageing varnish. Private noise never advances the map.
-  for(let i=0;i<31000;i++)fill(i%2?"#654b3036":"#e8d49f40",w*seed(),h*seed(),.2+seed()*2.3,seed()*2.6);
+  // Keep broad scuffs at their physical scale. Varnish specks are finer
+  // and drawn in native texels, with their own seed independent of layout.
+  for(let i=0;i<31000;i++)fill(i%2?"#654b3036":"#e8d49f40",1024*seed(),1024*seed(),.2+seed()*2.3,seed()*2.6);
+  g.restore();
+  const grain=rng32(3802);
+  for(let i=0;i<w*h/48;i++)
+    fill(i%2?"#38261638":"#f6e4c333",Math.floor(w*grain()),Math.floor(h*grain()),1,1);
 }
 
 // Crop each piece of printed matter just inside its painted border. The
@@ -880,7 +897,7 @@ function vellaraRoomStairs(room,storey,color){
 
 function vellaraRoomFinish(room,S){
   if(MAPID!==0)return;
-  oasisWaterSkin("vellaraRoomPrint",1024,1024,vellaraRoomPrints,.68,.045);
+  oasisWaterSkin("vellaraRoomPrint",2048,2048,vellaraRoomPrints,.68,.045);
   const district=VELLARA_PRINTS.findIndex(([key])=>room.name.includes(key));
   const trade=district<0?4:district;
   const paint=VELLARA_PRINTS[trade][5];

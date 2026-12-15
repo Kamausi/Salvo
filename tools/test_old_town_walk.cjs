@@ -28,7 +28,8 @@ function ticks(count,right,forward,fast=false) {
     assert.ok(Math.abs(still.y-m[1]-m[8]+.18)<1e-6);
   }
 }
-const landings = [[1.295,0,18.69],[-.99,3.2,19.75],[-.99,6.4,20.06],[-1.25,0,-7.51],[-20.36,2.72,-25.89],[-1.15,6.4,20.99]];
+const landings = [[1.295,0,18.69],[-.99,3.2,19.75],[-.99,6.4,20.06],[-1.25,0,-7.51],[-20.36,2.72,-25.89],[-1.15,6.4,20.99],
+  [-8.64,0,-27.56],[-21.7,0,10.9]];
 for (const [i,[x,y,z]] of landings.entries()) {
   w.visit(i);
   assert.ok(m[26] && m[6] && !m[7] && Math.abs(m[8]-1.8)<.001,'grounded and standing');
@@ -42,6 +43,14 @@ for (const [i,[x,y,z]] of landings.entries()) {
   w.visit(i);
   assert.deepEqual(w.pose(false),snapshot,'route reset must clear momentum and body motion');
 }
+// Each workbench can be approached from its own ground pad. Forward
+// movement should meet the timber face before the camera reaches the wall.
+w.visit(6);
+ticks(90,0,1);
+assert.ok(m[2]>-26.15 && m[2]<-25.8 && m[6],'tailor workbench clearance');
+w.visit(7);
+ticks(120,0,1);
+assert.ok(m[0]<-23 && m[0]>-23.3 && m[6],'market counter clearance');
 // Climb a complete flight using ordinary keyboard axes, with no route assist.
 w.visit(0);
 ticks(84,0,1);
@@ -69,10 +78,11 @@ for(const fast of [true,false]) {
 assert.equal(sim.sim_tick_count(),0);
 assert.equal(sim.sim_ent_count(),1);
 assert.equal(sim.sim_event_count(),0);
-console.log('Old Town walk passed all six destinations, movement, collision and camera tests.');
+console.log('Old Town walk passed all eight destinations, movement, collision and camera tests.');
 
 if (process.argv[3]) {
   const html=fs.readFileSync(process.argv[3],'utf8');
+  assert.equal((html.match(/<button type="button"><b>[1-9]<\/b>/g)||[]).length,landings.length);
   assert.ok(html.includes('data-old-town-walk') && html.includes('connect-src data: blob:'));
   assert.ok(html.includes("STATE='walk'") && html.includes('id="walkGate"'));
   assert.ok(!html.includes('localStorage.') && !html.includes('fetch(shell,'));

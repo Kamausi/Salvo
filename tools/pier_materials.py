@@ -128,7 +128,18 @@ def review(folder, entry):
                 if min(t['width'], t['height']) < 512 or not t['uploaded']]
     if failures or len(art) != counts['surfaceTextures']:
         raise ValueError(f'Unverified or small surfaces {failures}')
-    details = {m['name']:m['pier'] for m in s['materials'] if 'pier' in m}
+    # Both the stair prints and the tailor's workbench could look plausible
+    # from a distance while sampling a completely different household sheet.
+    surfaces = {t['id']: t for t in art}
+    by_name = {m['name']: m for m in s['materials']}
+    sources = set()
+    for key, size in [('vellaraTailorPrint', 1024), ('vellaraWeave', 1254), ('vellaraRoomPrint', 2048)]:
+        material = by_name[key]
+        tex = surfaces[material['slots']['map']]
+        if tex['source'] in sources or min(tex['width'], tex['height']) < size or not material['triangles']:
+            raise ValueError('Check household atlas binding for ' + key)
+        sources.add(tex['source'])
+    details = {m['name']: m['pier'] for m in s['materials'] if 'pier' in m}
     for name in ('vellaraPavers', 'valeStone', 'vellaraWashCoat', 'valeLime', 'vellaraBoards', 'valeTimber'):
         if min(details[name]['axisTexelsPerMetre']) < 512:
             raise ValueError(f'Check {name} layer scale')

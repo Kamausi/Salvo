@@ -145,9 +145,16 @@ def check(entry, out, width):
             page.evaluate('stepWalk(false,200)')
         page.keyboard.up('w')
         assert capture('climb')['eye'][1]>2.0
-        for key,name,h in [('2','bells',4.82),('4','piazza',1.62)]:
+        for key,name,h in [('2','bells',4.82),('4','piazza',1.62),('8','market',1.62),('7','tailor',1.62)]:
             page.keyboard.press(key)
             assert abs(capture(name)['eye'][1]-h)<.001
+        page.keyboard.down('w')
+        for _ in range(4):
+            page.evaluate('stepWalk(false,200)')
+        page.keyboard.up('w')
+        look(0,139)
+        needle=capture('needle')
+        assert abs(needle['eye'][0]+8.5)<.2 and -26.3<needle['eye'][2]<-25.8
         page.keyboard.press('Escape')
         page.wait_for_function('!walkGate.hidden')
         assert page.evaluate("walkAction.textContent==='Resume walk'")

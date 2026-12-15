@@ -11,6 +11,8 @@ function oldTownWalker(sim, plan) {
     {ground:{x:-1.25,y:0,z:-7.51}, look:[-.16,2.18,0]},
     {room:12, level:1, tail:[[-19,-28.26],[-20.36,-25.89]], look:[-22.14,3.56,-23.70]},
     {room:24, level:2, tail:[[-1.1,18.69],[-1.15,20.99]], look:[-1.16,7.91,18.30]},
+    {ground:{x:-8.64,y:0,z:-27.56}, look:[-8.50,1.30,-25.29]},
+    {ground:{x:-21.7,y:0,z:10.9}, look:[-23.55,1.24,9.23]},
   ];
   let yaw = 0, pitch = 0, phase = 0, stride = 0, lag = 0, roll = 0;
   const clamp = (n,limit) => Math.max(-limit,Math.min(limit,n));
@@ -219,7 +221,10 @@ function oldTownWalker(sim, plan) {
     if (code==='Enter' && !active && !e.target.closest('button')) resume(false);
     else if (code==='Escape' && active) suspend();
     else if (code==='KeyM' && !e.repeat) steadyCam(!steady);
-    else if (/^Digit[1-6]$/.test(code) && !e.repeat) visit(Number(code.at(-1))-1);
+    else if (/^Digit[1-9]$/.test(code) && !e.repeat) {
+      const slot=Number(code.at(-1))-1;
+      if (slot<places.length) visit(slot);
+    }
     else if (active && /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(code)) held.add(code);
     else return;
     e.preventDefault();

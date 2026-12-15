@@ -26,11 +26,13 @@ Start by the clock. Walk up to the gears, look down at the runner, then turn tow
 
 Use **WASD** to walk, **Shift** to hurry, and the mouse, drag or arrow keys to look. **M** toggles the steady camera. **Esc** pauses. On touchscreens, drag on the left to move and the right to look.
 
-**1** takes you to the stairs, **2** to the bell board, **3** to the tide chart, **4** to the square, **5** to a bedroom and **6** to the clock. The shortcuts to upper floors use the actual stair routes. [How the lighting works and how to repeat the captures](docs/visual-targets/README.md#old-town-body-camera).
+**1** takes you to the stairs, **2** to the bell board, **3** to the tide chart, **4** to the square, **5** to a bedroom and **6** to the clock. Select **7** for the tailor on Tanners’ Lane or **8** for the fruit counter on Market Street. The shortcuts to upper floors use the actual stair routes. [How the lighting works and how to repeat the captures](docs/visual-targets/README.md#old-town-body-camera).
 
 ### Old Town materials
 
 Old Town uses [Pier 07’s original material sheets and 512 × 512 layers](docs/visual-targets/README.md#pier-07-materials-in-old-town). Walk up to the [brass gears and stonework](docs/visual-targets/frames/vellara-walk-gearwork.webp), then [look down at the landing](docs/visual-targets/frames/vellara-walk-underfoot.webp). A 2048 × 2048 scan preserves the edges of the stones at arm’s length. At the market, look for the hand-painted jug, produce signs and brass scales.
+
+Visit the [tailor’s workbench on Tanners’ Lane](docs/visual-targets/README.md#tanners-lane). Look closely at the [measuring tape, the enamel nameplate and the folded fabric](docs/visual-targets/frames/vellara-tailor.webp).
 
 ### Upstairs in Vellara Old Town
 

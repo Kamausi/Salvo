@@ -41,7 +41,7 @@
       "paths": 786432,
       "sha256": "d4a746ea0112e3965fc9e6e75cbf0e30db2cd8b777a31060b79c577587fbb5db"
     },
-    "sceneSha256": "bce685a3770dd37c9a4c917873499307481bd4411c81421f6acfb254130163f6",
+    "sceneSha256": "4ac860558c51c27d22f0b6857b227a5b75781816b3bd77b2e508591c7ea24e96",
     "environment": [
       [
         32.0,
@@ -79,7 +79,7 @@
         0.55997
       ]
     ],
-    "sha256": "e4000155cc3a42d37cbee08e00d32519fc6daf91133aa18511c3b04488c2ae2f"
+    "sha256": "ddd0db71e05ca9626669c3d4ea257cacfea97fcd44c49151fc2184254c108603"
   },
   "ferro": {
     "atlas": 128,
