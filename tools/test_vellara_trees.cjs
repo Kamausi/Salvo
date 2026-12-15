@@ -11,10 +11,14 @@ sim.sim_set_map(0);
 sim.sim_set_mode(0);
 sim.sim_init(17075, 0, 1, 1, 0);
 const boxes = new Float32Array(sim.memory.buffer, sim.sim_boxes(), sim.sim_box_count() * 7);
-const trees = [], clocks = [];
+const trees = [], clocks = [], beds=[];
 for (let i = 0; i < boxes.length; i += 7) {
   const [x0, , z0, x1, h, z1, kind] = boxes.subarray(i, i + 7);
-  if (kind === 10) trees.push([(x0 + x1) / 2, h, (z0 + z1) / 2]);
+  if (kind === 10) {
+    const cx=(x0+x1)/2, cz=(z0+z1)/2;
+    trees.push([cx,h,cz]);
+    beds.push({x0,x1,z0,z1,cx,cz,h,w:x1-x0,d:z1-z0,i:i/7});
+  }
   if (kind !== 2 || h <= 9) continue;
   const sign = Math.sign(z0), z = (sign > 0 ? z0 : z1) - sign * .133;
   clocks.push({
@@ -38,6 +42,64 @@ const plane = new THREE.Texture({
 const game = read('game.js', 'utf8'), lines = game.split('\n');
 const BK = {};
 const context = { THREE, MAPID: 0, BK, _v: new THREE.Vector3(), DUMMY: new THREE.Object3D() };
+// Exercise the actual stone cuts and the material batch transforms. Keep
+// masonry inside the previous footprint, with no rays through open joints.
+const buildBed=vm.runInNewContext([
+  lines.find(l=>l.startsWith('function rng32(')),
+  game.slice(game.indexOf('function box(mat,'),game.indexOf('function seg(mat,')),
+  game.slice(game.indexOf('function face(id,'),game.indexOf('const FLOWERS =')),
+  read('environment/piazza.js','utf8'),'vellaraTreeBed'
+].join('\n'), context);
+const material=new THREE.MeshBasicMaterial();
+// Clean regions of the 512 px monastery slab scan, measured from the upper
+// left. Test the entire block, including all the returns, against one stone.
+// The diagonal mortar at (360, 355) used to join two separate courses.
+const slabs=[[102,16,199,68],[227,20,311,66],[201,180,290,223],
+             [273,280,364,328],[267,320,351,360],[158,345,244,388]];
+for(const b of beds){
+  const blocks=[],drains=[],bounds=new THREE.Box3();
+  const add=items=>({add(g,m){
+    const block=new THREE.Mesh(g,material);
+    block.applyMatrix4(m);
+    block.updateMatrixWorld();
+    bounds.expandByObject(block,true);
+    items.push(block);
+  }});
+  BK.vellaraStone=add(blocks);
+  BK.vellaraBrass=add(drains);
+  buildBed(b);
+  const close=(a,b)=>assert(Math.abs(a-b)<1e-5,'Changed planter footprint or height');
+  close(bounds.min.x,b.x0-.05);close(bounds.max.x,b.x1+.05);
+  close(bounds.min.z,b.z0-.05);close(bounds.max.z,b.z1+.05);
+  close(bounds.min.y,0);close(bounds.max.y,b.h+.033-.0015); // half of the 3 mm mortar gap
+  assert.equal(drains.length,4,'two recessed drains with cast rims');
+  const cuts=blocks.filter(m=>m.geometry.parameters.widthSegments===3);
+  assert.equal(cuts.length,48,'missing course or coping return');
+  const ray=new THREE.Raycaster();
+  // Probe each actual seam at the inner bevel. Recessed mortar should be
+  // behind the face even where the vertical and horizontal joints meet.
+  for(const block of cuts){
+    const {position:p,normal:n,uv}=block.geometry.attributes;
+    assert(uv.array.every(Number.isFinite));
+    const area=new THREE.Box2();
+    for(let i=0;i<uv.count;i++)
+      area.expandByPoint(new THREE.Vector2(512*uv.getX(i),512*(1-uv.getY(i))));
+    assert(slabs.some(([x0,y0,x1,y1])=>area.min.x>=x0&&area.max.x<=x1&&
+      area.min.y>=y0&&area.max.y<=y1),'Tree bed block crosses a mortar joint in the scan');
+    const r=new THREE.Box3().setFromBufferAttribute(p);
+    const dir=new THREE.Vector3(0,0,-1).applyQuaternion(block.quaternion);
+    for(let i=0;i<n.count;i++)close(new THREE.Vector3().fromBufferAttribute(n,i).length(),1);
+    for(const x of [r.min.x,r.max.x])for(const y of [r.min.y,0,r.max.y]){
+      const eye=block.localToWorld(new THREE.Vector3(x,y,r.max.z+.05));
+      // Exclude the outside corners and top roundover exposed to the sky.
+      const onFace=Math.abs(dir.x)>.5?Math.abs(eye.z-b.cz)<b.d/2-.05:Math.abs(eye.x-b.cx)<b.w/2-.05;
+      if(!onFace||eye.y>b.h)continue;
+      ray.set(eye,dir);ray.far=.12;
+      assert(ray.intersectObjects(blocks,false).length,'Light leak at a bed joint');
+    }
+  }
+}
+material.dispose();
 const tree = vm.runInNewContext([
   ...['function rng32(', 'const hash3 =', 'const smooth ='].map(prefix => lines.find(l => l.startsWith(prefix))),
   game.slice(game.indexOf('function put(mat,'), game.indexOf('function seg(mat,')),

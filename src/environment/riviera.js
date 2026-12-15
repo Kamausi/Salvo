@@ -642,7 +642,10 @@ function rivieraOrchards(group){
   for(const [key,array,n] of [["position",p,3],["uv",uv,2],["color",c,3],["normal",normals,3]])
     g.setAttribute(key,new THREE.Float32BufferAttribute(array,n));
   g.setIndex(indices);
-  const mesh=new THREE.Mesh(g,MAT.groveLeaf);mesh.name="Hillside groves";group.add(mesh);
+  // The distant cards need the same softened highlights as the crowns in
+  // town. Otherwise one glossy plane stands in for a whole sunlit orchard.
+  const mesh=new THREE.Mesh(g,surfaceMaterial("groveLeaf"));
+  mesh.name="Hillside groves";group.add(mesh);
 }
 
 function rivieraHills(group){

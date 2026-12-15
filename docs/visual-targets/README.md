@@ -131,6 +131,28 @@ python3 tools/tower_walk.py report "$work/towers"
 
 For a [diffuse-only comparison](../studio-stack.md#bounced-light-review), keep the camera, sun, weather, occupancy and exposure identical between lighting bakes. For an art comparison, run `tower_walk.py capture` with `--entry` pointing at the previous Classic HTML. Supply the two output directories to `tower_walk.py compare`. Static irradiance still represents the original structure after a collapse. The dry, solo walk does not simulate matches or destruction.
 
+### Fountain Square
+
+Stand at the [edge of the square](frames/vellara-walk-piazza.webp), then look back from the [opposite side](frames/vellara-walk-arcade.webp). Use the [first study](vellara-study.png) to judge canopy depth, sightlines to the tower and the scale of the paving. The [close view](frames/vellara-walk-tree-bed.webp) shows the transition from damp stone to flower bed. All three positions follow the first three stops in the [district route](vellara-views.json). The solo walk meters exposure as you move. Use Classic with fixed exposure for comparisons between builds.
+
+The four tree beds share the fountain’s bevel generator. Each block samples a continuous patch of the limestone scan. The mortar stays behind the cut edges. The two drains face the fountain. Check that the original 68 flags and 50 laundry panels still move overhead. At the east and west gates, look for the far orchards and farm shutters through the same haze as the slopes. Check both sun and rain.
+
+Use the [body camera capture](#old-town-body-camera) for the three walk frames. To compare two Classic builds, save the earlier HTML as `$previous` and run the following with Bash.
+
+```bash
+work=$(mktemp -d)
+node tools/test_vellara_trees.cjs
+node tools/test_vellara_cloth.cjs
+node tools/test_vellara_skies.cjs
+node tools/test_vellara_horizon.cjs
+python3 tools/district_review.py --capture vellara --out "$work/before" --entry "$previous"
+python3 tools/district_review.py --capture vellara --out "$work/after" --entry index.html
+mapfile -t labels < <(python3 -c "import json; print(*[v['label'] for v in json.load(open('docs/visual-targets/vellara-views.json'))['views']], sep='\n')")
+python3 tools/compare_environments.py "$work/before" "$work/after" --walk --labels "${labels[@]}" --out "$work/changes.html"
+```
+
+Open `changes.html` for the 29 matched views and `after/review.html` for the art references and Pier 07. The [wet route and collapse review](#vellara-old-town-district-and-collapse-reviews) cover weather and structural changes separately.
+
 ### Pier 07 materials in Old Town
 
 Stand on the tower runner and look across the first stair return. The paving courses should continue under the fringe and stop at the edge of the landing. Turn toward the mechanism. The turned brass should catch narrow highlights while the stone, worn paint and dark timber keep their different surface finishes. Walk up to the wardrobe in the bedroom and inspect the cloth at the foot of the bed.

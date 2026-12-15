@@ -374,6 +374,39 @@ function vellaraSpring(level,reach){
   WORLD_EXTRA.push(spray);
 }
 
+// Keep wet limestone and garden work in their existing material batches.
+// The UV windows for dressed blocks lie within single stones in the monastery
+// scan. Pier 07 provides the fine relief in metres over that broad colour.
+function vellaraMason(stone,rng,dressed=false){
+  // Stay clear of the diagonal mortar line in the lower right of the scan.
+  // One patch covers at most 75 pixels plus four pixels of jitter per side.
+  const cuts=[[.479,.607],[.291,.917],[.621,.405],[.605,.337],[.525,.915],[.394,.29]];
+  // Project each of the box's three-segment faces onto a filleted core.
+  // Equal world texture pitch, fresh quarry cuts and a shallow bevel keep
+  // courses separate without expanding the collision silhouette.
+  return function stoneBlock(w,h,d,x,y,z,ry,tint,r){
+    const g=new THREE.BoxGeometry(2,2,2,3,3,3);
+    const {position:p,normal:n,uv}=g.attributes;
+    const dir=new THREE.Vector3();
+    let du=rng(),dv=rng(),pitch=.63;
+    if(dressed){
+      const [u,v]=cuts[Math.floor(rng()*cuts.length)];
+      du=u+.015*(du-.5);
+      dv=v+.016*(dv-.5);
+      pitch=Math.min(.34,.145/Math.max(w,h,d));
+    }
+    for(let i=0;i<p.count;i++){
+      const a=p.getX(i),b=p.getY(i),c=p.getZ(i);
+      dir.set(Math.abs(a)===1?a:0,Math.abs(b)===1?b:0,Math.abs(c)===1?c:0).normalize();
+      const X=Math.sign(a)*(w/2-r)+dir.x*r,Y=Math.sign(b)*(h/2-r)+dir.y*r,Z=Math.sign(c)*(d/2-r)+dir.z*r;
+      const u=n.getX(i)?-n.getX(i)*Z:X,v=n.getY(i)?-n.getY(i)*Z:Y;
+      uv.setXY(i,du+u*pitch,dv+v*pitch);
+      p.setXYZ(i,X,Y,Z);n.setXYZ(i,dir.x,dir.y,dir.z);
+    }
+    put(stone,g,x,y,z,tint,{ry,ao:dressed});
+  };
+}
+
 // The stonework follows native cover. Outside of rim ±1.90, top .70.
 // The central pilaster is .70 square and the top of the orb is at 2.40.
 function fountain(){
@@ -386,23 +419,7 @@ function fountain(){
   put("vellaraPool",new THREE.PlaneGeometry(3.16,3.16),0,level,0,"#ffffff",{rx:-Math.PI/2});
   vellaraSpring(level,reach);
 
-  // Project each of the box's three-segment faces onto a filleted core.
-  // Equal world texture pitch, fresh quarry cuts and a shallow bevel keep
-  // courses separate without expanding the collision silhouette.
-  function stoneBlock(w,h,d,x,y,z,ry,tint,r){
-    const g=new THREE.BoxGeometry(2,2,2,3,3,3);
-    const {position:p,normal:n,uv}=g.attributes;
-    const du=rng(),dv=rng(),dir=new THREE.Vector3();
-    for(let i=0;i<p.count;i++){
-      const a=p.getX(i),b=p.getY(i),c=p.getZ(i);
-      dir.set(Math.abs(a)===1?a:0,Math.abs(b)===1?b:0,Math.abs(c)===1?c:0).normalize();
-      const X=Math.sign(a)*(w/2-r)+dir.x*r,Y=Math.sign(b)*(h/2-r)+dir.y*r,Z=Math.sign(c)*(d/2-r)+dir.z*r;
-      const u=n.getX(i)?-n.getX(i)*Z:X,v=n.getY(i)?-n.getY(i)*Z:Y;
-      uv.setXY(i,du+u*.63,dv+v*.63);
-      p.setXYZ(i,X,Y,Z);n.setXYZ(i,dir.x,dir.y,dir.z);
-    }
-    put(stone,g,x,y,z,tint,{ry});
-  }
+  const stoneBlock=vellaraMason(stone,rng);
   function course(width,lo,hi,c,r){
     stoneBlock(width,hi-lo,width,0,(lo+hi)/2,0,0,c,r);
   }
@@ -1291,15 +1308,49 @@ function piazzaEarth(b) {
     {stretch:true,ry:Math.PI*(b.i%2)});
 }
 
-// Drainage through the limestone box leaves a damp foot. Sugar-white mortar
-// and tiny fluted gravel contrast with the glossy, waxy ground cover.
+// Alternate which pair of courses passes right through the corners. A
+// recessed core behind every bed joint seals the reveal, even at knee height.
+function vellaraTreeBed(b){
+  const rand=rng32(4309+b.i),block=vellaraMason("vellaraStone",rand,true);
+  const shades=["#d9ccb4","#e3d5bd","#dbceb7","#d2c4ae","#efe2cb"];
+  const {w,d,cx,cz,h}=b,lip=h-.071,neck=lip-.055;
+  function course(row,bottom,top,over,depth,r,tint){
+    const mid=(top+bottom)*.5;
+    const low=row?bottom-.009:0,high=row===5?top-.022:top;
+    box("vellaraStone",w+2*over-.042,high-low,d+2*over-.042,cx,(low+high)/2,cz,
+      row===0?"#7a755c":"#a29683",{tu:1.17});
+    for(const face of facesOf(b)){
+      const returns=(face.nx===0)===(row%2===0);
+      const reach=face.W/2+over-(returns?depth:0);
+      const split=(rand()-.5)*.17+(row%2?.065:-.065);
+      for(const side of [-1,1]){
+        const [x,z]=fpoint(face,(split+side*reach)*.5,over-depth*.5);
+        const width=reach-side*split-.004;
+        const tone=tint||shades[Math.floor(rand()*shades.length)];
+        block(width,top-bottom-.003,depth,x,mid,z,face.yaw,tone,r*(.86+.22*rand()));
+      }
+    }
+  }
+  course(0,0,.12,.017,.135,.009,"#bdb199");
+  const rise=(neck-.12)/3;
+  for(let row=1;row<=3;row++)
+    course(row,.12+rise*(row-1),.12+rise*row,0,.124,.008);
+  course(4,neck,lip,.0305,.123,.006,"#c4b497");
+  course(5,lip,h+.033,.05,.14,.012,"#fff4db");
+
+  // Patinated weep holes at the two low points facing the fountain.
+  for(const face of facesOf(b)){
+    if(face.nx*cx+face.nz*cz>=0)continue;
+    const u=face.W*.248*(b.i%2===0?1:-1);
+    fput("vellaraBrass",new THREE.CircleGeometry(.028,12),face,u,.183,.001,"#171c15");
+    fput("vellaraBrass",new THREE.TorusGeometry(.029,.006,5,12),face,u,.183,.005,"#696c53");
+  }
+}
+
 function planter(b) {
   const {cx:x,cz:z,w,d,h}=b,seed=rng32(1777+b.i);
   const stone="vellaraStone";
-  box(stone,w,h-.054,d,x,(h-.054)/2,z,"#d4c2a8",{tu:1.83,ao:true,segH:4});
-  box(stone,w+.034,.12,d+.034,x,.06,z,"#756c4a",{tu:1.19,ao:true});
-  box(stone,w+.061,.055,d+.061,x,h-.098,z,"#b5a782",{tu:1.12});
-  box(stone,w+.10,.104,d+.10,x,h-.019,z,"#eee6cd",{tu:1.15});
+  vellaraTreeBed(b);
   piazzaEarth(b);
   tree(x,h,z,1);
   townVerge.bed(b);

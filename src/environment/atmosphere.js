@@ -159,14 +159,10 @@ function atmosphereDome(t){
 // Project the cloud field onto textured opaque surfaces.
 function atmosphereSurface(sh){
   Object.assign(sh.uniforms,indirectField.uniforms);
-  sh.uniforms.uSkyField={value:atmosphereTile};
-  sh.uniforms.uSkySun={value:SUN};
   sh.uniforms.uSkyGround={value:hemi.groundColor};
   sh.uniforms.uSkyAmount=atmosphereCoverage;
-  sh.uniforms.uVellaraAir=vellaraAir;
-  sh.fragmentShader=GI_GLSL+`uniform sampler2D uSkyField;
-    uniform vec3 uSkySun,uSkyGround;
-    uniform float uSkyAmount,uVellaraAir;
+  sh.fragmentShader=GI_GLSL+`uniform vec3 uSkyGround;
+    uniform float uSkyAmount;
   `+sh.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
     vec3 sitePoint=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
     reflectedLight.indirectDiffuse*=classicIndirect(sitePoint,normal*mat3(viewMatrix));
@@ -183,8 +179,44 @@ function atmosphereSurface(sh){
     float seam=side*(1.-smoothstep(.015,.34,height));
     float bounce=side*(1.-smoothstep(.12,2.8,height));
     reflectedLight.indirectDiffuse*=(1.-.28*seam)*(vec3(1.)+.17*bounce*uSkyGround);
-  `).replace('#include <fog_fragment>',`
+  `);
+  // Install the SALVO direct-light lobe after the backend declares its
+  // material inputs. Keep specialized leaf transmission on its own path.
+  sh.fragmentShader=sh.fragmentShader.replace('#include <shadowmap_pars_fragment>',`
+    #include <shadowmap_pars_fragment>
+    @@SALVO_INCLUDE:environment/old-town-brdf.glsl@@
+  `);
+  atmosphereDepth(sh,true);
+}
+
+// Distant farm shutters and tree cutouts need the same extinction as the
+// hill they stand on, without inheriting the opaque material's GI treatment.
+// Select one weather branch per fragment, including on reused materials.
+function atmosphereDepth(sh, surface=false){
+  sh.uniforms.uSkyField={value:atmosphereTile};
+  sh.uniforms.uSkySun={value:SUN};
+  sh.uniforms.uVellaraAir=vellaraAir;
+  sh.uniforms.uVellaraRain=vellaraRain;
+  // Rain film on a distant grove covers thousands of subpixel leaves. Widen
+  // its specular lobe so individual crossed cards don't flash like mirrors.
+  if(!surface)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>',`
+    if(uVellaraRain>.5){
+      vec3 pt=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
+      roughnessFactor=max(roughnessFactor,.86*smoothstep(110.,154.,length(pt.xz)));
+    }
+    #include <lights_physical_fragment>
+  `);
+  sh.fragmentShader=`uniform sampler2D uSkyField;
+    uniform vec3 uSkySun;
+    uniform float uVellaraAir,uVellaraRain;
+  `+sh.fragmentShader.replace('#include <tonemapping_fragment>',`
+      // The direct renderer has already encoded the street by the time Three
+      // applies fog. Keep the source radiance for mixing light in the hills.
+      vec3 hillRadiance=gl_FragColor.rgb;
+      #include <tonemapping_fragment>
+    `).replace('#include <fog_fragment>',`
     #if defined(USE_FOG) && !defined(FOG_EXP2)
+    ${surface?'':'vec3 sitePoint=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);'}
     // Retain standard fog for the streets and every other theme. Use one
     // extinction calculation per distant surface, without stacking fog.
     if(uVellaraAir>.5 && length(sitePoint.xz)>110.){
@@ -213,47 +245,7 @@ function atmosphereSurface(sh){
       coast=mix(coast,fogColor,smoothstep(.78*fogFar,fogFar,range));
       vec3 street=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth));
       gl_FragColor.rgb=mix(street,coast,smoothstep(110.,174.,belt));
-    }else
-    #endif
-    {
-      #include <fog_fragment>
-    }
-  `);
-  // Install the SALVO direct-light lobe after the backend declares its
-  // material inputs. Keep specialized leaf transmission on its own path.
-  sh.fragmentShader=sh.fragmentShader.replace('#include <shadowmap_pars_fragment>',`
-    #include <shadowmap_pars_fragment>
-    @@SALVO_INCLUDE:environment/old-town-brdf.glsl@@
-  `);
-  atmosphereDepth(sh,true);
-}
-
-// Distant farm shutters and tree cutouts need the same extinction as the
-// hill they stand on, without inheriting the opaque material's GI treatment.
-// Insert this at the normal fog fallback so it can't accumulate with dry air.
-function atmosphereDepth(sh, surface=false){
-  sh.uniforms.uVellaraRain=vellaraRain;
-  if(!surface)sh.uniforms.uSkyField={value:atmosphereTile};
-  // Rain film on a distant grove covers thousands of subpixel leaves. Widen
-  // its specular lobe so individual crossed cards don't flash like mirrors.
-  if(!surface)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>',`
-    if(uVellaraRain>.5){
-      vec3 pt=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
-      roughnessFactor=max(roughnessFactor,.86*smoothstep(110.,154.,length(pt.xz)));
-    }
-    #include <lights_physical_fragment>
-  `);
-  sh.fragmentShader='uniform float uVellaraRain;\n'+
-    (surface?'':'uniform sampler2D uSkyField;\n')+
-    sh.fragmentShader.replace('#include <tonemapping_fragment>',`
-      // The direct renderer has already encoded the street by the time Three
-      // applies fog. Keep the source radiance for mixing light in the hills.
-      vec3 hillRadiance=gl_FragColor.rgb;
-      #include <tonemapping_fragment>
-    `).replace('#include <fog_fragment>',`
-    #if defined(USE_FOG) && !defined(FOG_EXP2)
-    ${surface?'':'vec3 sitePoint=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);'}
-    if(uVellaraRain>.5 && length(sitePoint.xz)>110.){
+    }else if(uVellaraRain>.5 && length(sitePoint.xz)>110.){
       float belt=length(sitePoint.xz);
       float range=length(vViewPosition);
       float eye=max(0.,cameraPosition.y);

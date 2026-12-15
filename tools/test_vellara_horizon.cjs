@@ -18,6 +18,7 @@ const scene = vm.compileFunction([
   game.slice(roof, game.indexOf('\n}', roof) + 2),
   oldTown.slice(oldTown.indexOf('function vellaraHeight(')),
   read('environment/landmarks.js'),
+  read('environment/surfaces.js'),
   read('environment/riviera.js'),
   `
   const group = new THREE.Group();
@@ -35,7 +36,9 @@ const scene = vm.compileFunction([
   `
 ].join('\n'), ['THREE', 'MAT', 'HALF', 'MAPID', 'qLevel', 'RND']);
 // Only painting of the DOM-based textures is skipped.
+const piazzaCrown=new THREE.MeshBasicMaterial();
 const {group, BK, skyline, lots, height, original} = scene(THREE, {
+  piazzaCrown,
   groveLeaf: new THREE.MeshBasicMaterial(), rivieraMeadow: new THREE.MeshBasicMaterial()
 }, 30, 0, 3, () => assert.fail('Horizon shifted the shared scenery seed'));
 
@@ -45,7 +48,9 @@ assert(ground.geometry.attributes.color.array.every(Number.isFinite));
 assert(lots.length > 45 && lots.length <= 120);
 assert.equal(new Set(lots.map(l => l.ridge)).size, 2);
 assert.equal(new Set(lots.map(l => l.floors)).size, 3);
-const groves = group.getObjectByName('Hillside groves').geometry.attributes.position;
+const orchard=group.getObjectByName('Hillside groves');
+assert.equal(orchard.material,piazzaCrown,'distant foliage uses glossy cards');
+const groves = orchard.geometry.attributes.position;
 for (let i=0; i<groves.count; i+=4) {
   const x = (groves.getX(i) + groves.getX(i+1)) / 2;
   const z = (groves.getZ(i) + groves.getZ(i+1)) / 2;

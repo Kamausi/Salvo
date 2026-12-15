@@ -28,9 +28,19 @@ Start by the clock. Walk up to the gears, look down at the runner, then turn tow
 
 Use **WASD** to walk, **Shift** to hurry, and the mouse, drag or arrow keys to look. **M** toggles the steady camera. **Esc** pauses. On touchscreens, drag on the left to move and the right to look.
 
-**1** takes you to the stairs, **2** to the bell board, **3** to the tide chart, **4** to the square, **5** to a bedroom and **6** to the clock. Select **7** for the tailor on Tanners’ Lane or **8** for the fruit counter on Market Street. The shortcuts to upper floors use the actual stair routes.
+Walk from any starting point or switch locations from the pause menu. Upper-floor shortcuts follow the actual stair routes.
 
-Press **4** to face the fountain from the square, **9** to see it from the far arcade and **0** to inspect the stone tree bed. These three starting points follow the [Old Town camera guide](docs/visual-targets/vellara-views.json). You can walk away from each spot or choose it again from the pause menu.
+| Place | Keys |
+| --- | --- |
+| Bell tower | **1** Stairs · **2** Bell board · **3** Tide chart · **6** Clock |
+| Fountain Square | **4** Fountain · **9** Opposite arcade · **0** Stone tree bed |
+| Homes and shops | **5** Bedroom · **7** Tailor · **8** Fruit counter |
+
+Look beneath the flags from both sides of [Fountain Square](docs/visual-targets/README.md#fountain-square). Step up to one of the four trees to see the staggered limestone joints and bronze drains under its rim.
+
+| [Square](docs/visual-targets/frames/vellara-walk-piazza.webp) | [Opposite arcade](docs/visual-targets/frames/vellara-walk-arcade.webp) | [Tree bed](docs/visual-targets/frames/vellara-walk-tree-bed.webp) |
+| --- | --- | --- |
+| ![Fountain and clock tower](docs/visual-targets/frames/vellara-walk-piazza.webp) | ![Facing back across the fountain](docs/visual-targets/frames/vellara-walk-arcade.webp) | ![Stone and flowers under the canopy](docs/visual-targets/frames/vellara-walk-tree-bed.webp) |
 
 [How the lighting works and how to repeat the captures](docs/visual-targets/README.md#old-town-body-camera).
 

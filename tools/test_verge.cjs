@@ -45,7 +45,8 @@ const api=vm.runInNewContext([
   part('function townContent(','// ---------- sky and lighting'),
   section(fronts,'function vellaraPlinth(','function vellaraFoldedDoor('),
   section(fronts,'function rivieraFront(','function rivieraPane('),
-  section(env('piazza'),'function planter(','function vellaraColumn('),
+  section(env('piazza'),'function vellaraMason(','function fountain('),
+  section(env('piazza'),'function vellaraTreeBed(','function vellaraColumn('),
   section(env('surfaces'),'function surfaceMaterial(','\n}')+'\n}',
   `let floorplan,HALF,MAPID,WEATHER,rows;
    const submit=put;

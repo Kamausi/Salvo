@@ -1,8 +1,8 @@
 {
   "vellara": {
     "atlas": 128,
-    "triangles": 384468,
-    "bvhNodes": 58562,
+    "triangles": 384746,
+    "bvhNodes": 58744,
     "texels": 16384,
     "probes": 4096,
     "samples": 768,
@@ -41,7 +41,7 @@
       "paths": 786432,
       "sha256": "4b60a41371f0c0425234bd6b0f92280998fe0b6e8ffe499990dc2fa951be3124"
     },
-    "sceneSha256": "bfba88911f6b77385c592a15f8d7fcd9569f94c1dbcee708bfc2c3e3662a50c0",
+    "sceneSha256": "a86b212778ada5c768295c7a6e538287b2e818ff133cc0a12386530f49951dfb",
     "environment": [
       [
         32.0,
@@ -79,7 +79,7 @@
         0.55997
       ]
     ],
-    "sha256": "70ec938e45686a3a2914eda78f75513adfcc3f6aa7a69c3b8c0e642ec15dd485"
+    "sha256": "51ad3ffa999aa16e6fb14da56758ea26a6b3a2d4540d823b64194593d6e32c22"
   },
   "ferro": {
     "atlas": 128,

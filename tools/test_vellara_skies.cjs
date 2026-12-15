@@ -7,37 +7,60 @@ const read = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8
 const game = read('game.js'), lines = game.split('\n');
 const start = game.indexOf('const THEMES =');
 const SUN = new THREE.Vector3(), SHARED_TEX = new Set();
+const context={THREE, SHARED_TEX, SUN, GI_GLSL:'', indirectField:{uniforms:{}}, hemi:{groundColor:new THREE.Color()},
+  window:{}, WEATHER:0, SalvoShelter:{uniforms:{}}, reliefFor:()=>0};
 const api = vm.runInNewContext([
   ...['function rng32(', 'const smooth =', 'const COLC =', 'function lin('].map(
     prefix => lines.find(line => line.startsWith(prefix))),
   game.slice(start, game.indexOf('];', start)+2),
   game.slice(game.indexOf('function rainTheme('), game.indexOf('let WEATHER =')),
+  game.slice(game.indexOf('const WET ='), game.indexOf('const MAT =')),
   read('environment/atmosphere.js'),
-  '({THEMES,rainTheme,atmosphereDome,atmosphereSurface,atmosphereDepth,atmosphereField,atmosphereTile,atmosphereCoverage})'
-].join('\n'), {THREE, SHARED_TEX, SUN, GI_GLSL:'', indirectField:{uniforms:{}}, hemi:{groundColor:new THREE.Color()}});
+  '({THEMES,rainTheme,atmosphereDome,std,atmosphereField,atmosphereTile,atmosphereCoverage})'
+].join('\n'),context);
 const {THEMES, atmosphereTile, atmosphereCoverage} = api;
 assert.equal(SHARED_TEX.size,1);
 assert.deepEqual(atmosphereTile.image.data, api.atmosphereField().image.data);
-const surface = {fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
-api.atmosphereSurface(surface);
+// Run Classic's actual material dispatch. Hill foliage and farm shutters
+// must share the daylight air of the slope even though they skip its GI.
+function compile(options, hillDetail=false) {
+  const shader={fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
+  api.std(options,{hillDetail}).onBeforeCompile(shader);
+  return shader;
+}
+const surface=compile({map:new THREE.Texture(),roughness:1});
+const leaves={map:new THREE.Texture(),alphaTest:.4,side:THREE.DoubleSide};
+const cutout=compile(leaves,true);
+const shutter=compile({},true);
+assert.doesNotMatch(compile({}).fragmentShader,/uVellaraAir/);
+assert.match(surface.fragmentShader,/classicIndirect/);
 assert.equal(surface.uniforms.uSkyAmount,atmosphereCoverage);
-assert.equal(surface.uniforms.uSkyField.value,atmosphereTile);
-assert.equal(surface.fragmentShader.match(/#include <fog_fragment>/g).length,1);
-assert.match(surface.fragmentShader,/uVellaraAir>.5 && length\(sitePoint.xz\)>110\./);
-assert.match(surface.fragmentShader,/smoothstep\(164\.,209\.,belt\)/);
-assert.match(surface.fragmentShader,/exp\(-h\*h\)/);
-const cutout={fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
-api.atmosphereDepth(cutout);
-assert.equal(surface.uniforms.uVellaraRain,cutout.uniforms.uVellaraRain);
-assert.doesNotMatch(cutout.fragmentShader,/classicIndirect/);
-for(const shader of [surface,cutout]){
+const weatherBlock=shader=>shader.fragmentShader.slice(shader.fragmentShader.indexOf('if(uVellaraAir>'),
+  shader.fragmentShader.indexOf('#include <fog_fragment>'));
+context.WEATHER=1;
+const wetCutout=compile(leaves,true);
+const wetSurface=compile({map:new THREE.Texture(),roughness:1});
+context.WEATHER=0;
+for(const shader of [surface,cutout,shutter,wetCutout,wetSurface]){
+  if(shader!==surface && shader!==wetSurface)assert.doesNotMatch(shader.fragmentShader,/classicIndirect/);
+  if(shader===wetCutout || shader===wetSurface)assert.match(shader.fragmentShader,/uWetSky.*puddle/);
+  assert.equal(shader.uniforms.uVellaraAir,surface.uniforms.uVellaraAir,'different daylight controls');
+  assert.equal(shader.uniforms.uVellaraRain,surface.uniforms.uVellaraRain);
+  assert.equal(shader.uniforms.uSkySun.value,SUN);
   assert.equal(shader.uniforms.uSkyField.value,atmosphereTile);
+  assert.equal(weatherBlock(shader),weatherBlock(surface),'hills and silhouettes need the same extinction');
+  assert.match(shader.fragmentShader,/uVellaraAir>.5 && length\(sitePoint.xz\)>110\./);
+  assert.match(shader.fragmentShader,/smoothstep\(164\.,209\.,belt\)/);
+  assert.match(shader.fragmentShader,/exp\(-h\*h\)/);
   assert.match(shader.fragmentShader,/\bvFogDepth\b/);
   assert.doesNotMatch(shader.fragmentShader,/\bfogDepth\b/);
   assert.match(shader.fragmentShader,/uVellaraRain>.5 && length\(sitePoint.xz\)>110\./);
   assert.match(shader.fragmentShader,/vec3 hillRadiance=gl_FragColor.rgb;[\s\S]*#include <tonemapping_fragment>/);
   assert.match(shader.fragmentShader,/slopes=toneMapping\(slopes\);[\s\S]*slopes=linearToOutputTexel/);
-  for(const once of ['#include <fog_fragment>', 'vec3 sitePoint=', 'uniform sampler2D uSkyField;'])
+  const uniforms=shader.fragmentShader.match(/uniform\b[^;]+;/g);
+  for(const name of ['uVellaraAir','uVellaraRain','uSkySun','uSkyField'])
+    assert.equal(uniforms.filter(line=>line.includes(name)).length,1,name);
+  for(const once of ['#include <fog_fragment>', 'vec3 sitePoint=', 'if(uVellaraAir>', 'if(uVellaraRain>.5 &&'])
     assert.equal(shader.fragmentShader.split(once).length,2,once);
 }
 
