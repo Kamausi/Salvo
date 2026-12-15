@@ -1,0 +1,62 @@
+name: Old Town camera review
+
+on:
+  push:
+    branches: [codex/pier-07]
+    paths:
+      - .github/workflows/old-town-walk.yml
+      - tools/old-town-walk.*
+      - tools/build_old_town_walk.py
+      - tools/test_walk_browser.py
+      - docs/visual-targets/vellara-views.json
+  workflow_dispatch:
+    inputs:
+      width:
+        description: Capture width in pixels
+        type: choice
+        options: ['1280', '1920', '3840']
+        default: '1920'
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the offline walk
+        run: |
+          mkdir -p dist
+          python3 tools/build_old_town_walk.py --out dist/Old-Town.html
+          node tools/test_old_town_walk.cjs . dist/Old-Town.html
+      - name: Install Chromium and its desktop dependencies
+        run: |
+          python3 -m pip install playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends libgl1-mesa-dri xauth xvfb
+      - name: Walk all ten stops in WebGL 2
+        env:
+          WIDTH: ${{ inputs.width || '1920' }}
+          PIER_MESA: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          LP_NUM_THREADS: '3'
+        run: |
+          CHROMIUM="$(python3 -c 'from playwright.sync_api import sync_playwright
+          with sync_playwright() as p: print(p.chromium.executable_path)')"
+          export CHROMIUM
+          xvfb-run -a -s '-screen 0 3840x2160x24 +extension GLX -nolisten tcp' \
+            python3 tools/test_walk_browser.py dist/Old-Town.html --out frames --width "$WIDTH"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: Old-Town-camera
+          path: frames/
+          if-no-files-found: error
+          retention-days: 7

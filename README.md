@@ -34,6 +34,8 @@ Press **4** to face the fountain from the square, **9** to see it from the far a
 
 [How the lighting works and how to repeat the captures](docs/visual-targets/README.md#old-town-body-camera).
 
+The [Old Town camera review](https://github.com/Kamausi/Salvo/actions/workflows/old-town-walk.yml) checks the walk in Chromium on software graphics. Download **Old-Town-camera** from a successful run for the PNGs and `walk.json` with camera poses and file hashes. Changes to the walk controls on `codex/pier-07` trigger a 1080p run. Manual reviews also support 720p and 4K. Use these frames to judge composition and compare surfaces. Measure frame rate on the target hardware.
+
 ### Old Town materials
 
 Press **1** to start at the foot of the bell tower. Look at the joints along the right wall as you turn the corner. Press **5** for the West Arcade bedroom. Follow the weave of the runner up to the bed and look back toward the window.
