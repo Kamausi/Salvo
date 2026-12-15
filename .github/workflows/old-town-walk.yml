@@ -9,13 +9,19 @@ on:
       - tools/build_old_town_walk.py
       - tools/test_walk_browser.py
       - docs/visual-targets/vellara-views.json
+      - tools/district_review.py
   workflow_dispatch:
     inputs:
       width:
-        description: Capture width in pixels
+        description: Body camera width in pixels
         type: choice
         options: ['1280', '1920', '3840']
         default: '1920'
+      weather:
+        description: Include the 29 Classic map views
+        type: choice
+        options: ['dry', 'rain', 'both', 'skip']
+        default: 'dry'
 
 permissions:
   contents: read
@@ -23,7 +29,11 @@ permissions:
 jobs:
   walk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
+    env:
+      PIER_MESA: '1'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '3'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,20 +47,18 @@ jobs:
           python3 tools/build_old_town_walk.py --out dist/Old-Town.html
           node tools/test_old_town_walk.cjs . dist/Old-Town.html
       - name: Install Chromium and its desktop dependencies
+        id: browser
         run: |
           python3 -m pip install playwright==1.56.0
           python3 -m playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends libgl1-mesa-dri xauth xvfb
+          sudo apt-get install -y --no-install-recommends libgl1-mesa-dri xauth xvfb imagemagick
+          CHROMIUM="$(python3 -c 'from playwright.sync_api import sync_playwright
+          with sync_playwright() as p: print(p.chromium.executable_path)')"
+          echo "CHROMIUM=$CHROMIUM" >> "$GITHUB_ENV"
       - name: Walk all ten stops in WebGL 2
         env:
           WIDTH: ${{ inputs.width || '1920' }}
-          PIER_MESA: '1'
-          LIBGL_ALWAYS_SOFTWARE: '1'
-          LP_NUM_THREADS: '3'
         run: |
-          CHROMIUM="$(python3 -c 'from playwright.sync_api import sync_playwright
-          with sync_playwright() as p: print(p.chromium.executable_path)')"
-          export CHROMIUM
           xvfb-run -a -s '-screen 0 3840x2160x24 +extension GLX -nolisten tcp' \
             python3 tools/test_walk_browser.py dist/Old-Town.html --out frames --width "$WIDTH"
       - uses: actions/upload-artifact@v4
@@ -58,5 +66,26 @@ jobs:
         with:
           name: Old-Town-camera
           path: frames/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Compare the district with its targets and Pier 07
+        id: district
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' && inputs.weather != 'skip' }}
+        env:
+          WEATHER: ${{ inputs.weather || 'both' }}
+        run: |
+          if [[ "$WEATHER" != rain ]]; then
+            xvfb-run -a python3 tools/district_review.py --capture vellara --entry index.html --out district/dry
+          fi
+          if [[ "$WEATHER" != dry ]]; then
+            xvfb-run -a python3 tools/district_review.py --capture vellara --rain --entry index.html --out district/rain
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.district.outcome == 'success' }}
+        with:
+          name: Old-Town-district
+          path: |
+            district/*/review.html
+            district/*/environments.json
           if-no-files-found: error
           retention-days: 7
