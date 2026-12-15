@@ -52,6 +52,7 @@ jobs:
       - run: node tools/studio/test_material.cjs
       - run: node tools/studio/weeds.mjs --check
       - run: node tools/test_verge.cjs
+      - run: node tools/test_vellara_gates.cjs
       - run: node tools/test_impact.cjs
       - run: node tools/test_vellara_tailor.cjs
       - run: node tools/test_arcade_pipes.cjs

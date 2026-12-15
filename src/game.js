@@ -933,6 +933,7 @@ function yardLamp(fa, u, y) {
 }
 @@SALVO_INCLUDE:environment/cloth.js@@
 @@SALVO_INCLUDE:environment/props.js@@
+@@SALVO_INCLUDE:environment/vellara-citrus.js@@
 @@SALVO_INCLUDE:environment/verge.js@@
 @@SALVO_INCLUDE:environment/yard-perimeter.js@@
 @@SALVO_INCLUDE:environment/dispatch.js@@
@@ -1667,7 +1668,7 @@ function buildWorld() {
   // the outer skin too. These materials are reused across map switches.
   if(MAT.valeLime)MAT.valeLime.shadowSide=MAPID===0&&floorplan.rooms.size?THREE.DoubleSide:null;
   for (const k of Object.keys(BK)) {
-    const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement");
+    const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement" && k !== "saucerShade");
     if (m) { const dm = { foliage: FOLIAGE_DEPTH, townHerb: townVerge.depth, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
     if (m && m.geometry.attributes.bid) { makeCollapsible(m.material); m.customDepthMaterial = m.customDepthMaterial ? makeCollapsible(m.customDepthMaterial) : COLLAPSE_DEPTH; }
     if (m) worldGroup.add(m);

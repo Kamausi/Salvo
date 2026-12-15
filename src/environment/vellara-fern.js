@@ -1,9 +1,6 @@
-// Old Town stair return. Hand-thrown red clay with a Boston fern. All
-// measurements are in metres about the planter, in the supporting face.
-function vellaraFern(f,u,floor,seed){
-  const rand=rng32(seed),{sin,cos,PI,max}=Math,phase=2*PI*rand();
-  const add=(g,tint,x=0,y=0,z=0,o)=>fput("plain",g,f,u+x,floor+y,.203+z,tint,o);
-
+// Wheel-thrown clay shared by the indoor ferns and street nurseries.
+function vellaraClay(phase){
+  const {sin,cos,PI,max}=Math;
   // Foot, saucer, incised bowl, rolled collar and soil. The last value in
   // each profile sample is the ambient light reaching the turned recess.
   const profile=[
@@ -31,7 +28,16 @@ function vellaraFern(f,u,floor,seed){
     else light.push(v*(1+.61*salt),v*(1+1.96*salt),v*(1+3.35*salt));
   }
   // Retain the lathe's seam-matched normals through the small kiln warp.
-  add(clay,"#be754e");
+  return clay;
+}
+
+// Old Town stair return. Hand-thrown red clay with a Boston fern. All
+// measurements are in metres about the planter, in the supporting face.
+function vellaraFern(f,u,floor,seed){
+  const rand=rng32(seed),{sin,cos,PI}=Math,phase=2*PI*rand();
+  const add=(g,tint,x=0,y=0,z=0,o)=>fput("plain",g,f,u+x,floor+y,.203+z,tint,o);
+
+  add(vellaraClay(phase),"#be754e");
   const shale=new THREE.OctahedronGeometry(1);
   for(let i=0;i<16;i++){
     const a=i*2.4,r=.043+.054*rand(),size=.004+.009*rand();

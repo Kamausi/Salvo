@@ -153,6 +153,40 @@ python3 tools/compare_environments.py "$work/before" "$work/after" --walk --labe
 
 Open `changes.html` for the 29 matched views and `after/review.html` for the art references and Pier 07. The [wet route and collapse review](#vellara-old-town-district-and-collapse-reviews) cover weather and structural changes separately.
 
+### Gate streets
+
+Follow the line of pots along the walls in [Spello](https://commons.wikimedia.org/wiki/File:A_colourful_corner_in_Spello,_Umbria.jpg). The [young bay](https://commons.wikimedia.org/wiki/File:20050515-007-laurus-nobilis.jpg) has alternating leaves on reddish shoots. Compare the [chalked pot rim](https://commons.wikimedia.org/wiki/File:Laurus_nobilis_111.JPG) with the [rolled lips and darker clay below the citrus at Castello](https://commons.wikimedia.org/wiki/File:Parco_di_Castello,_agrumi_01.JPG). The [gate models](../../src/environment/vellara-citrus.js) use a turned profile shared with the stairwell ferns. The photographs serve as references only.
+
+The [gate placements](../../src/environment/verge.js) use the local coordinates of each wall. Look across the wet cobbles from both approaches and down at each saucer. The bay beside the east market rests on a stone bridging the raised drain. Four herb pots nest below the larger crowns. Check the folds and central veins in daylight and watch the leaves and their shadows move together. Look for a dark contact under each saucer in sunshine and rain.
+
+The contact marks share one blended draw. Moving leaves share the verge batch. The plants follow the supporting wall when it breaks. The original street collision and route widths stay in place. The light baker omits details below its triangle threshold, so the precomputed scene and lighting inputs for these pots match the square build byte for byte.
+
+Run the following with Bash. The first test checks both supported layouts, openings, wind bounds and shadow ownership. The second walks and sprints seven routes in the current native layout. It also checks the framing of eight close views and seven reverse views against the native boxes. Inspect the actual frames for anything outside those boxes.
+
+```bash
+work=$(mktemp -d)
+node tools/test_verge.cjs
+node tools/test_vellara_gates.cjs
+read -ra views <<< "$(node tools/test_vellara_gates.cjs --views)"
+for weather in dry rain
+do
+  option=()
+  if [[ $weather == rain ]]; then option=(--rain); fi
+  python3 tools/test_environments.py index.html --map vellara --tier 3 --portals \
+    --width 1280 --height 720 --fov 65 --out "$work/$weather" "${option[@]}" "${views[@]}"
+done
+```
+
+Use the same `views` and weather to [compare builds](#comparing-one-district). For the previous game, extract `index.html` from commit `64f4e48`. Poses 1–4 visit the two markets. Poses 5–8 visit both ends of Well Street. Poses 9–15 turn back along the fronts and behind the crates. The [West Gate](frames/vellara-gate-citrus.webp) and [Well Street](frames/vellara-gate-well.webp) examples use poses 1 and 11 with the same lens at 3840 × 2160.
+
+For the full material check, include the fountain after the 15 stops so the basin and tile maps reach the GPU. Use the same Bash session.
+
+```bash
+python3 tools/test_environments.py index.html --map vellara --tier 3 --portals --rain --surface-audit \
+  --width 1280 --height 720 --fov 65 --out "$work/materials" "${views[@]}" --view -1.25 -7.51 -.16 2.18 0
+python3 tools/pier_materials.py --review "$work/materials"
+```
+
 ### Pier 07 materials in Old Town
 
 Stand on the tower runner and look across the first stair return. The paving courses should continue under the fringe and stop at the edge of the landing. Turn toward the mechanism. The turned brass should catch narrow highlights while the stone, worn paint and dark timber keep their different surface finishes. Walk up to the wardrobe in the bedroom and inspect the cloth at the foot of the bed.

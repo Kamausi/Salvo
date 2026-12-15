@@ -738,7 +738,7 @@ function vellaraPlinth(f,b,S) {
       g.setAttribute("uv",new THREE.Float32BufferAttribute(tex,2));
       g.setIndex(indices);g.computeVertexNormals();g.userData.hearthLight=light;
       fput("valeLime",g,f,0,0,0,mixHex(S.stone,"#7a654c",.33));
-      townVerge.joint(f,p,center,half);
+      townVerge.joint(f,p,center,half,b.i);
       if(half<.54 || rand()<.28)return;
       const width=Math.min(half*1.37,.72+1.34*rand());
       const u0=a+.16+rand()*(2*half-width-.32),peak=.09+.36*rand();

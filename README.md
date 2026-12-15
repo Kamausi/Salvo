@@ -48,6 +48,16 @@ The [Old Town camera review](https://github.com/Kamausi/Salvo/actions/workflows/
 
 For a side-by-side tour, extract **Old-Town-district** and open `dry/review.html` or `rain/review.html` offline. Use the arrow keys to move through the 29 street and interior views. Press **P** to compare a shot with Pier 07. Both weather passes use the same 720p Classic camera marks. The manual workflow can select either weather, both, or the body camera alone.
 
+### Along the gate streets
+
+At the **West Gate**, follow the cobbles to the grocery. Look below the shutters for a small lemon tree and a pot of herbs. On **Well Street**, turn back toward the bookseller to see how the shopfronts frame the lane. In the rain, the leaves and the turned clay reflect in puddles.
+
+| [West Gate at 4K](docs/visual-targets/frames/vellara-gate-citrus.webp) | [Well Street at 4K](docs/visual-targets/frames/vellara-gate-well.webp) |
+| --- | --- |
+| ![Lemon tree and herbs below a market shutter](docs/visual-targets/frames/vellara-gate-citrus.webp) | ![Looking along the street toward the bookshop](docs/visual-targets/frames/vellara-gate-well.webp) |
+
+[Repeat the 15 eye-height views and walk the seven routes](docs/visual-targets/README.md#gate-streets).
+
 ### Old Town materials
 
 Press **1** to start at the foot of the bell tower. Look at the joints along the right wall as you turn the corner. Press **5** for the West Arcade bedroom. Follow the weave of the runner up to the bed and look back toward the window.

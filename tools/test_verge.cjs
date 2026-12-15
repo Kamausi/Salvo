@@ -35,6 +35,7 @@ for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','
 
 const api=vm.runInNewContext([
   env('floorplan'),env('owners'),env('shelter'),env('props'),env('vellara-bench'),verge,
+  env('vellara-fern'),env('vellara-citrus'),
   env('vellara-graffiti'),env('vellara-limewash'),env('vellara-paste'),
   section(env('vellara-keepsakes'),'function vellaraBacking','function vellaraPrintBatch'),
   part('const COLC =','const SUN ='),
@@ -48,12 +49,15 @@ const api=vm.runInNewContext([
   section(env('piazza'),'function vellaraMason(','function fountain('),
   section(env('piazza'),'function vellaraTreeBed(','function vellaraColumn('),
   section(env('surfaces'),'function surfaceMaterial(','\n}')+'\n}',
-  `let floorplan,HALF,MAPID,WEATHER,rows;
+  `let floorplan,HALF,MAPID,WEATHER,rows,pots,insets;
    const submit=put;
    box=()=>{};
    put=function(key,g,x,y,z,tone,o){
+     if(key==="valeLime"&&g.type==="LatheGeometry")pots.push({x,y,z,o,id:CUR_BID,g});
+     if(key==="vellaraStone"&&CUR_BID)insets.push({x,y,z,o,id:CUR_BID,g});
+     if(key==="saucerShade")return submit(key,g,x,y,z,tone,o);
      if(key!=="townHerb")return;
-     const name=[...propSources].find(([,source])=>source===g)[0].slice(6);
+     const name=[...propSources].find(([,source])=>source===g)?.[0].slice(6)||"gate";
      rows.push({name,x,y,z,tone,scale:o.sx,angle:o.ry,id:CUR_BID,base:BK[key].count,g});
      submit(key,g,x,y,z,tone,o);
    };
@@ -65,30 +69,46 @@ const api=vm.runInNewContext([
    }
    const yardContent=other,ridgeContent=other,wellsContent=other,valleyContent=other,
      basinContent=other,crossingContent=other;
-   function build(X,map,wet){
-     MAPID=map;WEATHER=wet;HALF=X.sim_half();rows=[];RND=rng32(7+map*31);
-     floorplan=SalvoRooms.install(X,{map,fracture:SalvoRooms.fractureVersion(map),
+   function build(X,map,wet,version){
+     MAPID=map;WEATHER=wet;HALF=X.sim_half();rows=[];pots=[];insets=[];RND=rng32(7+map*31);
+     floorplan=SalvoRooms.install(X,{map,fracture:version??SalvoRooms.fractureVersion(map),
        floorplan:SalvoRooms.supports(map)?SalvoRooms.revision:undefined});
      const F=new Float32Array(X.memory.buffer),state=X.sim_checksum();
      let worldGroup,COVER_AVOID;vellaraBench.begin();`,
   part('BK = {}; for (const k of Object.keys(MAT))','BOX_STATE.d.fill(0);'),
   part('const renderBoxes=boxes.filter','if (worldGroup)'),
   part('worldGroup = new THREE.Group();','SalvoCloth.batch();'),
-  `return {floorplan,worldGroup,rows,boxes,state,sources:propSources.size};
+  `return {floorplan,worldGroup,rows,pots,insets,boxes,state,sources:propSources.size};
    }
    ({build,get depth(){return townVerge.depth;}})`
 ].join('\n'),ctx);
 
-function run(map,wet=0){
+function run(map,wet=0,version){
   const x=new WebAssembly.Instance(sim).exports;
   x.sim_set_map(map);x.sim_set_mode(0);x.sim_set_rules(0);x.sim_init(1123,0,1,1,10000);
   const before=loads;
-  const result=api.build(x,map,wet);
+  const result=api.build(x,map,wet,version);
   assert.equal(x.sim_checksum(),result.state,'Plant dressing changed native simulation');
   assert.equal(result.boxes.length,x.sim_box_count());
   assert.equal(result.sources,0,'Source geometry retained after batching');
   assert.equal(loads-before,map===0?1:0,'Unexpected plant asset loads for map '+map);
-  assert.equal(result.worldGroup.children.length,map===0?1:0);
+  assert.equal(result.worldGroup.children.length,map===0?2:0);
+  if(map===0){
+    const shade=result.worldGroup.children.find(m=>m.material===ctx.MAT.saucerShade);
+    assert.ok(shade && !shade.castShadow && !shade.material.depthWrite && shade.material.transparent && shade.material.vertexColors);
+    const {position,bid}=shade.geometry.attributes;
+    assert.equal(position.count,4*result.pots.length);
+    for(const [i,pot] of result.pots.entries()){
+      const center=new THREE.Vector3();
+      for(let j=0;j<4;j++){
+        const k=i*4+j;
+        assert.equal(bid.getX(k),pot.id);
+        center.add(new THREE.Vector3().fromBufferAttribute(position,k).multiplyScalar(.25));
+      }
+      for(const axis of ['x','y','z'])near(center[axis],pot[axis],'misplaced contact');
+    }
+  }
+  result.herbs=result.worldGroup.children.find(m=>m.material===ctx.MAT.townHerb);
   if(map!==0)assert.equal(result.rows.length,0);
   return result;
 }
@@ -145,12 +165,18 @@ function entrances(room){
 function near(actual,expected,msg){
   if(!(Math.abs(actual-expected)<.000003))assert.fail(msg+' '+actual+' vs '+expected);
 }
-function checkLayout({worldGroup,rows,floorplan,boxes}){
+function checkLayout({herbs,rows,pots,insets,floorplan,boxes},expectedHerbs){
   const rooms=[...floorplan.rooms.values()],doors=rooms.flatMap(entrances);
   const walls=new Map(rooms.flatMap(r=>r.parts.filter(p=>p.role==='wall').map(p=>[p.i+1,p])));
   const beds=boxes.filter(b=>b.kind===10),planted=new Map(beds.map(b=>[b,new Set()]));
   const sources=new Map(),faces=new Set();
-  const mesh=worldGroup.children[0],g=mesh.geometry;
+  const shrubs=rows.filter(row=>row.name==="gate");
+  assert.equal(shrubs.length,8);
+  assert.equal(pots.length,12);
+  assert.equal(insets.length,1);
+  assert.equal(new Set(pots.map(p=>p.id)).size,8);
+  assert.equal(rows.length-shrubs.length,expectedHerbs);
+  const g=herbs.geometry;
   const {position,normal,uv,bid,color}=g.attributes;
   assert.equal(rooms.length,22);
   assert.equal(beds.length,4);
@@ -165,6 +191,63 @@ function checkLayout({worldGroup,rows,floorplan,boxes}){
   for(const row of rows){
     const {base,name,id}=row,m=models.find(m=>m.name===name);
     const msg=name+' at '+row.x+', '+row.z;
+    if(name==='gate'){
+      const group=pots.filter(p=>p.id===id),pot=group.find(p=>p.o.sy>.5);
+      const wall=walls.get(id);
+      assert.ok(pot&&wall,msg+' missing planter or support');
+      const axis=wall.face[1],sign=wall.face[0]==='+'?1:-1;
+      const plane=wall[axis+(sign>0?'1':'0')],across=axis==='x'?'z':'x';
+      near(pot[across],row[across],msg+' off-centre pot');
+      near(row[axis],plane,msg+' wrong mounting plane');
+      assert.equal(base,vertices,msg);
+      const bounds=new THREE.Box3(),v=new THREE.Vector3();
+      if(row.y>0){
+        const stone=insets[0];
+        assert.equal(stone.id,id,msg+' unsupported market planter');
+        stone.g.computeBoundingBox();
+        const {min,max}=stone.g.boundingBox;
+        near(stone.y+max.y,row.y,msg+' unsupported saucer');
+        near(stone.y+min.y,0,msg+' floating step');
+        assert.ok(row.y>.014&&max.z>.07&&max.x>.106,msg+' inadequate step');
+        near(stone.x,pot.x,msg);
+        near(stone.z,pot.z,msg);
+      }
+      for(const vessel of group){
+        let minY=Infinity;
+        for(let i=0;i<vessel.g.attributes.position.count;i++){
+          v.fromBufferAttribute(vessel.g.attributes.position,i);
+          const depth=sign*(vessel[axis]-plane)+v.z*vessel.o.sz;
+          const y=vessel.y+v.y*vessel.o.sy;
+          assert.ok(depth<.26 && depth>(y<.16?.086:.005),msg+' saucer clips stone or lane');
+          assert.ok(Math.abs(vessel[across]-row[across])+Math.abs(v.x*vessel.o.sx)<.28,msg);
+          minY=Math.min(y,minY);
+          maxOut=Math.max(maxOut,depth);
+        }
+        near(minY,row.y,msg+' floating pot');
+      }
+      let sway=0;
+      for(let i=base;i<base+row.g.attributes.position.count;i++){
+        const gust=1.34*uv.getY(i);
+        const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+        bounds.expandByPoint(v.set(x-gust,y-.23*gust,z-gust));
+        bounds.expandByPoint(v.set(x+gust,y+.23*gust,z+gust));
+        near(v.fromBufferAttribute(normal,i).length(),1,msg+' invalid normal');
+        assert.equal(bid.getX(i),id,msg+' missing ownership');
+        sway=Math.max(sway,gust);
+      }
+      const {min,max}=bounds;
+      const out=sign*((sign>0?max:min)[axis]-plane);
+      const limit=pot.o.sy<.8?.78:1.12;
+      assert.ok(min[across]>row[across]-.28&&max[across]<row[across]+.28&&max.y<limit,
+        msg+' covers casing or window sill');
+      assert.ok(sign*((sign>0?min:max)[axis]-plane)>.01 && out<.26,
+        msg+' clips wall or walking lane under wind');
+      assert.ok(!doors.some(d=>d.intersectsBox(bounds)),msg+' covers an entry');
+      assert.ok(min.y<=pot.y+pot.o.sy*.254 && min.y>=.09 && sway>.003,msg+' disconnected crown');
+      maxOut=Math.max(out,maxOut);
+      vertices+=row.g.attributes.position.count;indices+=row.g.index.count;
+      continue;
+    }
     assert.ok(m,msg);
     assert.equal(base,vertices,msg);
     if(!sources.has(name)){
@@ -236,7 +319,7 @@ function checkLayout({worldGroup,rows,floorplan,boxes}){
   assert.equal(sources.size,models.length);
   const flowers=new Set(models.filter(m=>m.placement==='ground').map(m=>m.name));
   for(const s of planted.values())assert.deepEqual(s,flowers);
-  return rows.length+' plants, '+beds.length+' beds, '+doors.length+' doors clear, '+maxOut.toFixed(3)+
+  return (rows.length-shrubs.length)+' herbs, '+shrubs.length+' trees in '+pots.length+' pots, '+beds.length+' beds, '+doors.length+' doors clear, '+maxOut.toFixed(3)+
     ' m max projection, '+indices/3+' triangles';
 }
 function digest(mesh){
@@ -245,19 +328,20 @@ function digest(mesh){
   return h.digest('hex');
 }
 
-const town=run(0),dry=town.worldGroup.children[0];
-const result=checkLayout(town),key=shaders(dry,false);
+checkLayout(run(0,0,2),237);
+const town=run(0),dry=town.herbs;
+const result=checkLayout(town,223),key=shaders(dry,false);
 run(1); // Return through another map with an active floorplan.
-const rainy=run(0,1).worldGroup.children[0];
+const rainy=run(0,1).herbs;
 assert.equal(digest(rainy),digest(dry),'Plant batch changed across map/weather switch');
 assert.notEqual(shaders(rainy,true),key,'Rain reused dry shader');
-console.log('Vellara verge OK: '+result+', 1 batch. Other 6 maps clear.');
+console.log('Vellara verge OK: '+result+', 1 foliage batch + 1 contact batch. Other 6 maps clear.');
 
 // A control wall can grow the same small plants, but its display rack
 // reserves the full height for real merchandise. Keep the scatter stable.
 const plantJoint=vm.runInNewContext([
   part('function rng32(', '\n'), 'let grow;',
-  section(verge,'  function joint(f,p,c,half){','  return {get depth()'),
+  section(verge,'  const gates={','  return {get depth()'),
   `(spans)=>{
     const samples=[];
     grow=(...entry)=>samples.push(entry);

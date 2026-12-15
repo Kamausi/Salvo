@@ -64,13 +64,16 @@ const townVerge=(()=>{
     };
     return material;
   }
-  function grow(name,x,y,z,angle,scale,tone){
+  function prepare(){
     if(!MAT[key]){
       MAT[key]=breeze(std({side:THREE.DoubleSide,roughness:.81}));
       depth=breeze(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide}));
       SHARED_MATS.add(MAT[key]);SHARED_MATS.add(depth);
     }
     if(!BK[key])BK[key]=new Batch();
+  }
+  function grow(name,x,y,z,angle,scale,tone){
+    prepare();
     if(!propSources.has("verge_"+name))
       decode(new Uint8Array(assetBytes("@@SALVO_ASSET:assets/props/vellara/plants.bin@@")));
     put(key,propSources.get("verge_"+name),x,y,z,tone,{ry:angle,sx:scale,sy:scale,sz:scale});
@@ -89,7 +92,27 @@ const townVerge=(()=>{
     }
   }
 
-  function joint(f,p,c,half){
+  // Store locations in wall coordinates. Keep the lowest pots below
+  // the sills and parent the whole plant to the same breakable section.
+  // [face, distance along wall, height, fruit count, step, side pot]
+  const gates={
+    8:[["-x",-2.75,.71,2,0,1],["-x",2.62,.65,0]],
+    9:[["+x",2.80,.69,3,0,-1],["-z",2.13,1.06,0,.032]],
+    10:[["-x",-1.94,1.02,3],["-z",-.33,1.09,2,0,1]],
+    11:[["+x",-1.94,.96,0,0,-1],["+z",.39,1.04,4]]
+  };
+  function joint(f,p,c,half,building){
+    for(const [face,u,height,fruit,base=0,side=0] of gates[building]||[]){
+      if(face!==f.id || Math.abs(u-c)+.28>half || p.h<height)continue;
+      prepare();
+      // One pot straddles the market drain. Bridge the 14 mm lip with
+      // a worn limestone offcut so its saucer rests on a level surface.
+      if(base){
+        const [x,z]=fpoint(f,u,.17);
+        vellaraMason("vellaraStone",rng32(249),true)(.248,base,.158,x,base*.5,z,f.yaw,"#c1ac88",.004);
+      }
+      vellaraCitrus(f,u,height,fruit,key,base,side);
+    }
     if(half<.7)return;
     const r=rng32(p.i*3217+57*f.nx+91*f.nz);
     if(r()<.31)return;
