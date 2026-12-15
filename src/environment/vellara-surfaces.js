@@ -87,11 +87,9 @@ const vellaraSurfaces=(()=>{
             // A positive LOD bias alone can clamp both samples to mip 0
             // at arm's length. Keep at least an eight-texel average for
             // the mineral finish and follow the footprint beyond it.
-            ${['valeLime','valeStone','vellaraWashCoat','vellaraStone'].includes(name)?`
-              vec2 span=fwidth(pierUV)*vec2(textureSize(uPierPictures,0).xy);
-              float lowMip=3.+log2(max(1.,max(span.x,span.y)));
-              vec3 low=textureLod(uPierPictures,pierCoord,lowMip).rgb;
-            `:`vec3 low=texture(uPierPictures,pierCoord,3.).rgb;`}
+            vec2 span=fwidth(pierUV)*vec2(textureSize(uPierPictures,0).xy);
+            float lowMip=3.+log2(max(1.,max(span.x,span.y)));
+            vec3 low=textureLod(uPierPictures,pierCoord,lowMip).rgb;
             float intensity=${strength.toFixed(3)}*(1.-smoothstep(5.,16.,length(vViewPosition)));
             vec3 tint=clamp((pierTex-low)/max(low,vec3(.23)),vec3(-.55),vec3(.5));
             diffuseColor.rgb*=1.+intensity*tint;
@@ -116,22 +114,24 @@ const vellaraSurfaces=(()=>{
   // A side-grain cut for the stalls and furniture. Stay in the eight plank
   // strips of the existing UV layout, with a separate seed from placement.
   function walnut(g,w,h){
-    const r=rng32(40271),image=g.createImageData(w,h),d=image.data;
-    for(let j=0;j<h;j+=64){
+    const r=rng32(40271),pores=rng32(843907),image=g.createImageData(w,h),d=image.data;
+    for(let j=0;j<h;j+=128){
       const knot=r()*w,bank=r()*36+14,light=(r()-.5)*36,phase=r()*6.28;
       for(let x=0;x<w;x++){
         const t=x*2*Math.PI/w;
-        const delta=Math.abs(x-knot),u=Math.min(delta,w-delta);
+        const delta=Math.abs(x-knot),u=Math.min(delta,w-delta)*.5;
         const bend=Math.sin(2*t+phase)*2.8+Math.cos(5*t)*.67;
-        for(let y=0;y<64;y++){
-          const i=4*((j+y)*w+x),v=(y-bank)*1.75,a=Math.hypot(u,v);
-          const line=y+bend+Math.exp(-a/22)*v;
+        for(let y=0;y<128;y++){
+          const i=4*((j+y)*w+x),v=(y*.5-bank)*1.75,a=Math.hypot(u,v);
+          const line=y*.5+bend+Math.exp(-a/22)*v;
           const groove=Math.sin(line*1.24+.48*Math.sin(5.62*line));
-          let value=light+(r()-.5)*14+7*groove-21*Math.pow(Math.max(groove,0),14);
+          // Extra samples get their own seed so all eight knots stay put.
+          const grain=(x|y)&1?pores:r;
+          let value=light+(grain()-.5)*14+7*groove-21*Math.pow(Math.max(groove,0),14);
           value+=Math.exp(-a/11)*(29*Math.cos(a*1.51)-38);
-          if(r()<.025)value-=30;
-          if(y===3)value+=21;
-          if(y<3)value-=y===1?79:48;
+          if(grain()<.025)value-=30;
+          if(y===6)value+=21;
+          if(y<6)value-=y===2||y===3?79:48;
           d[i]=150+value;d[i+1]=108+.89*value;d[i+2]=70+.61*value;d[i+3]=255;
         }
       }
@@ -202,48 +202,80 @@ const vellaraSurfaces=(()=>{
     m.aoMap=m.normalMap=map;
     m.aoMapIntensity=.58;
     const prior=m.onBeforeCompile,key=m.customProgramCacheKey;
-    m.customProgramCacheKey=()=>key.call(m)+'|vellara-wool';
+    m.defaultAttributeValues={...m.defaultAttributeValues,woolWear:[0]};
+    m.customProgramCacheKey=()=>key.call(m)+'|vellara-wool-traffic';
     m.onBeforeCompile=function(sh,r){
       prior.call(this,sh,r);
+      sh.vertexShader=`
+        attribute float woolWear;
+        varying float vWoolWear;
+      `+sh.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        vWoolWear=woolWear;
+      `);
       // The normal map uses the same UV2 tangent frame as the AO map.
-      // Limit directional highlights as individual knots leave view.
-      sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`
+      // Foot traffic flattens and polishes fibres. Fade both changes
+      // with the knots as the pile recedes.
+      sh.fragmentShader='varying float vWoolWear;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`
         vec4 wool=texture2D(normalMap,vNormalMapUv);
         float nap=1.-smoothstep(2.,5.,length(vViewPosition));
-        normal=normalize(tbn*vec3((wool.ba-vec2(128./255.))*1.22*nap,1.));
-        roughnessFactor*=mix(1.,wool.g,nap);
+        float relief=1.22*(1.-.35*vWoolWear);
+        normal=normalize(tbn*vec3((wool.ba-vec2(128./255.))*relief*nap,1.));
+        roughnessFactor*=mix(1.,wool.g-.045*vWoolWear,nap);
         diffuseColor.rgb*=1.+(wool.r-.89)*nap;
       `);
     };
     m.needsUpdate=true;
   }
   let previous,local;
+  function pair(material){
+    return {map:material.map,normalMap:material.normalMap};
+  }
+  function scan(colour,normal){
+    return {map:loadSurfaceTexture(colour),normalMap:loadSurfaceTexture(normal,true)};
+  }
   function swapTiles(){
     if(!local){
       const {map,normalMap,roughnessMap}=MAT.wood;
       previous={wood:{map,normalMap,roughnessMap},leaf:MAT.foliage.map,
-        stone:{map:MAT.valeStone.map,normalMap:MAT.valeStone.normalMap}};
-      const cut=canvasTex(512,512,walnut),relief=reliefMaps(cut,.74);
+        stone:pair(MAT.valeStone),timber:MAT.valeTimber.map,lime:pair(MAT.valeLime),
+        plaster:pair(MAT.rivieraPlaster),cobble:pair(MAT.rivieraCobble)};
+      const cut=canvasTex(1024,1024,walnut),relief=reliefMaps(cut,.74);
+      const timber=canvasTex(1024,1024,valeTimberCut);
       const leaf=canvasTex(512,512,sprig);
       leaf.wrapS=leaf.wrapT=THREE.ClampToEdgeWrapping;
       // This wall crosses the camera at arm's length in both towers. Keep
       // its full course pattern and scan normals under the 512 px grain.
-      const stone={
-        map:loadSurfaceTexture('@@SALVO_ASSET:assets/environment/campane/plaster_stone_wall_02_diff.webp@@'),
-        normalMap:loadSurfaceTexture('@@SALVO_ASSET:assets/environment/campane/plaster_stone_wall_02_nor_gl.webp@@',true)
-      };
-      local={wood:{map:cut,normalMap:relief.n,roughnessMap:relief.r},leaf,stone};
-      for(const t of [cut,relief.n,relief.r,leaf])SHARED_TEX.add(t);
+      const stone=scan('@@SALVO_ASSET:assets/environment/campane/plaster_stone_wall_02_diff.webp@@',
+        '@@SALVO_ASSET:assets/environment/campane/plaster_stone_wall_02_nor_gl.webp@@');
+      // The other towns use compact versions of these same scans. Change
+      // the pair together, including the secondary coat on pasted bills.
+      const lime=scan('@@SALVO_ASSET:assets/environment/fontana/rough_plaster_broken_diff.webp@@',
+        '@@SALVO_ASSET:assets/environment/fontana/rough_plaster_broken_nor_gl.webp@@');
+      const plaster=scan('@@SALVO_ASSET:assets/environment/fontana/worn_cracked_plaster_diff.webp@@',
+        '@@SALVO_ASSET:assets/environment/fontana/worn_cracked_plaster_nor_gl.webp@@');
+      const cobble=scan('@@SALVO_ASSET:assets/environment/fontana/cobblestone_square_diff.webp@@',
+        '@@SALVO_ASSET:assets/environment/fontana/cobblestone_square_nor_gl.webp@@');
+      local={wood:{map:cut,normalMap:relief.n,roughnessMap:relief.r},leaf,stone,lime,plaster,cobble,timber};
+      for(const t of [cut,relief.n,relief.r,leaf,timber])SHARED_TEX.add(t);
     }
-    const {wood,leaf,stone}=enabled?local:previous;
+    const {wood,leaf,stone,lime,plaster,cobble,timber}=enabled?local:previous;
     Object.assign(MAT.valeStone,stone);
     if(MAT.vellaraPavers)MAT.vellaraPavers.map=stone.map;
+    Object.assign(MAT.valeLime,lime);
+    Object.assign(MAT.rivieraPlaster,plaster);
+    Object.assign(MAT.rivieraCobble,cobble);
+    MAT.valeTimber.map=timber;
+    MAT.valeLime.userData.coating=plaster.map;
+    MAT.valeLime.userData.coatRelief=plaster.normalMap;
     Object.assign(MAT.wood,wood);
     FOLIAGE_DEPTH.map=MAT.foliage.map=leaf;
   }
   function bind(map){
     if(enabled!==(map===0)){enabled=map===0;swapTiles();refresh();}
     if(!enabled)return;
+    // The parapet material appears only on layouts that have this cover.
+    if(MAT.vellaraAshlar)Object.assign(MAT.vellaraAshlar,local.lime);
     load();
     pile(MAT.vellaraWeave);
     for(const [name,args] of Object.entries(assignments))

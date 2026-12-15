@@ -238,9 +238,11 @@ python3 tools/pier_materials.py --round-trip "$work/return"
 | High in rain, 1280 × 720 | 159 of 159 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
 | Low in dry weather, 640 × 360 | 158 of 158 meet it on both visits. The wet print mask only appears in rain. |
 | Active materials with Pier detail, in visit order | 12 in Old Town, 0 in Kestrel, 12 back in Old Town |
-| Base colour density | 255 of 843 room groups fall below 512 texels/m. Of those, 228 use a Pier detail layer and 27 use a separate wool surface. |
+| Base colour density | 27 of 843 room groups fall below 512 texels/m, all carpet patterns with a separate wool surface. The previous 228 masonry and timber shortfalls are resolved at the base layer. |
 
 Density describes two different things here. The ornament on a large runner can have as few as 281 base texels/m. The wool surface underneath uses a 512 × 512 tile per half metre. Its fine shadows and slopes follow the folded edges, even where a rug runs across the landing. This adds texture to the wool without inventing more detail in the printed design.
+
+To check the page filtering, run `PIER_MESA=1 xvfb-run -a python3 tools/test_vellara_filter.py`. The test draws the same continuous gradient with and without the page arrays at nine combinations of aspect, wrap and scale. On local Mesa the worst channel difference fell from 248 to 3 out of 255. The failure was visible as a dotted diagonal line through the painted flowers on the La Fonte pitcher. Review the `carafe` view of `--la-fonte` at native size.
 
 The audit counts scene material textures and the active shader samplers. Each array counts once, using the dimensions of one layer. It excludes actors, shadow and render targets, post-processing and lighting data. Matching Three.js handles and texture revisions indicate upload. They cannot measure a device’s resident mip level. Room density uses base UV area over triangle area, grouped by material, room and floor. The inspection now assigns the 20 permanent ground runners by location, alongside 22 attached to raised floors. The game keeps the same structural ownership. The report in `environments.json` separates the base pattern, second UV set and world-space layers.
 

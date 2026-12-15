@@ -2,7 +2,7 @@
 // patterns on one page. The Blender wheel has V=0 at the lip and 1 at
 // the foot. Draw up from the foot using the canvas texture's normal flip.
 function vellaraFontePaint(g,w,h){
-  const rand=rng32(514722),wrap=w*.79,tau=Math.PI*2;
+  const rand=rng32(514722),wrap=vellaraWheel.size,tau=Math.PI*2;
   const ivory="#f4e5c6",blue="#17416b",ink="#142f49",gold="#dc922c";
   for(let tile=0;tile<2;tile++){
     const dark=tile?blue:"#19534f",light=tile?"#80aec1":"#73934e";
@@ -80,6 +80,7 @@ function vellaraFontePaint(g,w,h){
       for(let c=0;c<3;c++)im.data[i+c]+=patina;
     }
   }
+  vellaraGlazeWrap(im);
   g.putImageData(im,0,0);
 }
 

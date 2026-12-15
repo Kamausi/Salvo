@@ -1121,8 +1121,66 @@ function vellaraSkylineJoinery() {
   };
 }
 
-function rivieraTownHorizon() {
-  const shutter=vellaraSkylineJoinery();
+// The gate streets look across the perimeter roofs at the *ends* of the
+// houses behind them. Fit the visible storeys downwards from the cornice.
+// A ground-up course would put the top sill behind the nearer roof ridge.
+function vellaraStreetEnd(f,h,rise,style,shutter){
+  const stone=style.stone,shade=mixHex(style.wall,"#584333",.51);
+  const count=Math.round(f.W/2.2),pitch=f.W/count;
+  for(let floor=0;floor<(qLevel>=2?2:1);floor++){
+    const y=h-1.35-3.1*floor;
+    for(let i=0;i<count;i++){
+      const u=(i+.5)*pitch-f.W*.5;
+      const fade=hash3(f.cx+u,y,f.cz,173);
+      const tint=mixHex("#292823",style.shutter,.23+.72*fade);
+      shutter(f,u,y,tint,style);
+      // Projecting stone heads and jambs stand proud of the folded blades.
+      // The existing four-course sill returns to the plaster underneath.
+      for(const side of [-1,1])
+        fbox("vellaraStone",f,u+side*.441,y,.046,.082,1.30,.106,stone);
+      fbox("vellaraStone",f,u,y+.712,.058,1.052,.124,.129,style.cornice);
+    }
+  }
+
+  // A continuous stringcourse turns the corner onto the original facade.
+  const y=h-(rise?.276:.219);
+  fbox("vellaraStone",f,0,y,.056,f.W+.21,.134,.123,style.cornice);
+  for(const side of [-1,1])
+    fbox("vellaraStone",f,side*(f.W*.5+.048),y,-.285,.114,.134,.56,style.cornice);
+  fbox("valeTimber",f,0,y-.091,.013,f.W,.051,.043,shade);
+  if(!rise)return;
+
+  // Match gableRoof's .35 m tile overhang and .21 m projection beyond
+  // the wall. Both returns tuck under the slope, below the existing crest.
+  const slope=2*rise/f.W;
+  function rake(mat,height,depth,offset,drop,tint){
+    // A centre subdivision keeps the ridge mitre closed at any pitch.
+    const g=new THREE.BoxGeometry(f.W+.7,height,depth,2);
+    const {position:p,uv,normal}=g.attributes;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i);
+      if(!normal.getX(i))uv.setXY(i,x*Math.hypot(1,slope),normal.getY(i)?p.getZ(i):y);
+      p.setY(i,y-Math.abs(x)*slope);
+    }
+    g.computeVertexNormals();
+    fput(mat,g,f,0,h+rise-drop-height*.5,offset,tint);
+  }
+  rake("valeTimber",.16,.20,.091,.013,"#66422f");
+  rake("plain",.066,.036,.192,.003,"#b76743");
+
+  // Match the inhabited houses' attic oculi. The recessed mouth is dark
+  // behind five individually pitched blades fitted to the circular reveal.
+  const vent=h+.379*rise;
+  fput("vellaraStone",new THREE.TorusGeometry(.293,.067,6,20),f,0,vent,.049,stone);
+  fput("plain",new THREE.CircleGeometry(.277,20),f,0,vent,.021,"#292326");
+  for(let i=-2;i<=2;i++){
+    const dy=i*.082;
+    fbox("valeTimber",f,0,vent+dy,.062,2*Math.sqrt(.066-dy*dy),.043,.068,"#645047",{rx:.35});
+  }
+}
+
+function vellaraSkylineBlocks(shutter){
+  const ends=[];
   for (let k = 0; k < 110; k++) {
     const a = RND() * Math.PI * 2, r = 44 + RND() * 50;
     const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
@@ -1134,24 +1192,41 @@ function rivieraTownHorizon() {
     // shutters and roof direction so the rest of the city stays put.
     const clear = Math.hypot(cx + 62, cz - 44) >= 15;
     if (clear) box("plaster", w, h, d, cx, h / 2, cz, style.wall, {tu: 3});
-    const f = facesOf(lot).find(f => f.nx * -cx + f.nz * -cz > .3 * r);
+    const faces=facesOf(lot);
+    const f = faces.find(f => f.nx * -cx + f.nz * -cz > .3 * r);
     if (f) for (let floor = 0; floor < Math.floor(h / 3.1); floor++) {
       for (let u = -f.W / 2 + 1.2; u < f.W / 2 - .8; u += 2.2) {
         const tint = RND() < .5 ? "#3b3f40" : style.shutter;
         if (clear) shutter(f,u,floor*3.1+1.6,tint,style);
       }
     }
-    if (RND() < .65) {
-      const along = RND() < .5;
-      if (clear) {
-        const rise=Math.min(w,d)*.27;
-        gableRoof(lot.x0,lot.x1,lot.z0,lot.z1,h,along,rise,.35,style.wall);
-        vellaraRooftop(cx,cz,w,d,h,rise,along,k,style);
-      }
-    } else if (clear) {
+    // The roof lottery includes omitted lots. Only pitched roofs draw a ridge direction.
+    const pitched=RND()<.65,along=pitched&&RND()<.5;
+    if(!clear)continue;
+    const rise=pitched?Math.min(w,d)*.27:0;
+    if (pitched) {
+      gableRoof(lot.x0,lot.x1,lot.z0,lot.z1,h,along,rise,.35,style.wall);
+      vellaraRooftop(cx,cz,w,d,h,rise,along,k,style);
+    } else {
       box("stone", w + .3, .25, d + .3, cx, h, cz, style.cornice, {tu: 2});
     }
+    // Only tall, near houses whose X wall already has shutters and whose
+    // Z wall is an exposed end. Leave the bake cut (HALF+10) plus room
+    // for the maximum roof overhang. These details have no structural ID.
+    const setback=Math.max(lot.x0,-lot.x1,lot.z0,-lot.z1)-HALF;
+    if(f?.nx&&!along&&h>=12&&setback>=10.5&&setback<18)
+      ends.push({lot,f:faces.find(side=>side.nz===(cz<0?1:-1)),h,rise,style});
   }
+  // Some blocks share a party wall. Keep the sills and attic vent out
+  // of a higher neighbour, whichever of the two was generated first.
+  return ends.filter(({lot,f,h})=>!ends.some(b=>b.lot!==lot&&b.h>=h&&
+    b.lot.x0<lot.x1&&b.lot.x1>lot.x0&&b.lot.z0<f.cz&&b.lot.z1>f.cz));
+}
+
+function rivieraTownHorizon() {
+  const shutter=vellaraSkylineJoinery();
+  for(const {f,h,rise,style} of vellaraSkylineBlocks(shutter))
+    vellaraStreetEnd(f,h,rise,style,shutter);
   rivieraBasilica(-62, 44);
   if(qLevel>=2)vellaraHillFarms();
   for (let k = 0; k < 46; k++) {

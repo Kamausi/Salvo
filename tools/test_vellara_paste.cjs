@@ -151,6 +151,20 @@ function review(mode){
         assert.equal(uniforms['u'+key+'Relief'].value,wall.normalScale);
       }
       assert.equal(uniforms.uSurfacePaint.value,lime.userData.coating);
+      // Simulate the cached shader on a return from another map.
+      const wall=compile(lime,weather).uniforms;
+      for(const [owner,field,reads] of [
+        [lime.userData,'coating',[uniforms.uSurfacePaint,wall.valePaint]],
+        [lime.userData,'coatRelief',[uniforms.uValeCoatRelief,wall.uValeCoatRelief]],
+        [lime,'map',[uniforms.uLimeBase]],[lime,'normalMap',[uniforms.uLimeGrain]],
+        [stone,'map',[uniforms.uStoneBase]],[stone,'normalMap',[uniforms.uStoneGrain]]
+      ]){
+        const original=owner[field];
+        for(const texture of [new THREE.Texture(),original]){
+          owner[field]=texture;
+          for(const binding of reads)assert.equal(binding.value,texture,'stale '+field);
+        }
+      }
       assert.equal(uniforms.uPaperRows.value,m===loan.material?1:2);
       assert.equal(vertexShader.match(/attribute vec4 paste/g)?.length,1);
       assert(fragmentShader.includes('vPaste.w'));

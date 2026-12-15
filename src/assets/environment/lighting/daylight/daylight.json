@@ -1,5 +1,5 @@
 {
-  "scene": "fe2d52102d55dde5de8d5c3f2f5e5bc2c7fc4fb81cf9aad716e5628bcf906695",
+  "scene": "90f486ee7cfbc6916340f69081d8da94c038d4b8ad5fdccbd0241617a5c3e82d",
   "environment": [
     [
       32.0,
@@ -43,15 +43,15 @@
     "samples": 768,
     "bounces": 5,
     "paths": 16515072,
-    "scene": "0eae1b3baaa8b9f16edd720ce84fce2bd8f9687f9717d4207ffb719123e1d29c",
-    "sha256": "e3fb01937efa98a941684372cc57c18499dc76a351504236ea6bad2fde8218b4"
+    "scene": "301392206031f5decec14ca8705e56449f8693afd05660f2aec2f99b43bd5ef4",
+    "sha256": "1385beb4340a45e91ca376ed0e0ec66ce3c30e12054a893b49be1626d5e18c76"
   },
   "open": {
     "triangles": 167687,
     "samples": 768,
     "bounces": 5,
     "paths": 16515072,
-    "scene": "2f0ef3e3a15f6e211062c5f818fe9d13ee1772cc05db4c23067b083dc487c6c4",
-    "sha256": "463b68004ede993e3268459632e6de56a0670105b555e7ed8a456394ac2b6935"
+    "scene": "eaffe045381cfd31f76523194e7becec8ab744e73f7f8ce3f1eaf44f19dc0f0a",
+    "sha256": "79e4892b9b2f3ca94afb38887f0a2c1910f6d712d81d35caf92cca15fdc62366"
   }
 }

@@ -1,0 +1,118 @@
+{
+  "license": "CC0 1.0",
+  "terms": "https://polyhaven.com/license",
+  "textures": [
+    {
+      "name": "rough_plaster_broken",
+      "channel": "Diffuse",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/rough_plaster_broken",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_plaster_broken/rough_plaster_broken_diff_2k.jpg",
+      "sourceSHA256": "aff4e2eb8cb2c8eae4ae62c9952e6b509946848f07b5e4e8e2e8aa52359c8eb5",
+      "file": "rough_plaster_broken_diff.webp",
+      "sha256": "02fd9ebf04b00a8a8f5e6869e2b60b365b95bfd05b0cd827f9b62a6d1070cd92",
+      "resolution": 2048,
+      "quality": 89
+    },
+    {
+      "name": "rough_plaster_broken",
+      "channel": "nor_gl",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/rough_plaster_broken",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_plaster_broken/rough_plaster_broken_nor_gl_2k.jpg",
+      "sourceSHA256": "992f669fe6291a20ae9f86404cfa9d5cafbe964ec5d7775a9bcd6629a5070408",
+      "file": "rough_plaster_broken_nor_gl.webp",
+      "sha256": "01899c96ad7c6599db09393c110d8a2666069f16962de817c62afd14226f7e73",
+      "resolution": 2048,
+      "quality": 95
+    },
+    {
+      "name": "worn_cracked_plaster",
+      "channel": "Diffuse",
+      "credits": {
+        "Amal Kumar": "All"
+      },
+      "source": "https://polyhaven.com/a/worn_cracked_plaster",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_cracked_plaster/worn_cracked_plaster_diff_2k.jpg",
+      "sourceSHA256": "26b3771611b553d87b8411d5dd20c64aec79e295b87f4f5f1b94dcb04157988a",
+      "file": "worn_cracked_plaster_diff.webp",
+      "sha256": "1e2565827841bd88f205a4e9861df9c75b504021f41358af7c9523e75a74781b",
+      "resolution": 2048,
+      "quality": 89
+    },
+    {
+      "name": "worn_cracked_plaster",
+      "channel": "nor_gl",
+      "credits": {
+        "Amal Kumar": "All"
+      },
+      "source": "https://polyhaven.com/a/worn_cracked_plaster",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_cracked_plaster/worn_cracked_plaster_nor_gl_2k.jpg",
+      "sourceSHA256": "879136c54b32fa9029a5393d49b848f8a6039501a699c847f754388d69ead70a",
+      "file": "worn_cracked_plaster_nor_gl.webp",
+      "sha256": "851181900b9b7dd9ac1ee81614a31d93a729bdca0cc88bd74a45a62fada48df5",
+      "resolution": 2048,
+      "quality": 100
+    },
+    {
+      "name": "cobblestone_square",
+      "channel": "Diffuse",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/cobblestone_square",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_diff_2k.jpg",
+      "sourceSHA256": "bd411110b889e54902e2a8afbc53f8ee63471970881986ccc55d301502fa9893",
+      "file": "cobblestone_square_diff.webp",
+      "sha256": "57102eaaad8c24a4aae1bfde6f474f2bb0c4fd06f3bb9126e33e30ef887b7f8d",
+      "resolution": 1536,
+      "quality": 89
+    },
+    {
+      "name": "cobblestone_square",
+      "channel": "nor_gl",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "source": "https://polyhaven.com/a/cobblestone_square",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cobblestone_square/cobblestone_square_nor_gl_2k.jpg",
+      "sourceSHA256": "91fd394e1f67ef6120f0611d5f33a1855484b18040ed53b994d5863e1411e261",
+      "file": "cobblestone_square_nor_gl.webp",
+      "sha256": "6a4405813b6ac2f5dc61e664b374daec6738c40115011ed5a7662a729282eb17",
+      "resolution": 1536,
+      "quality": 95
+    },
+    {
+      "name": "monastery_stone_floor",
+      "channel": "Diffuse",
+      "credits": {
+        "Amal Kumar": "All"
+      },
+      "source": "https://polyhaven.com/a/monastery_stone_floor",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/monastery_stone_floor/monastery_stone_floor_diff_4k.jpg",
+      "sourceSHA256": "c1e1a3af80ed28d8de30f8b8c8583c4e8c9243d6f6b60f010a858f421e5c4253",
+      "file": "monastery_stone_floor_diff.webp",
+      "sha256": "6bbe3feaeaf0f3f08240483d9710a90eedccf23cfca68dffdbea5b6f25ad3a08",
+      "resolution": 2560,
+      "quality": 89
+    },
+    {
+      "name": "monastery_stone_floor",
+      "channel": "nor_gl",
+      "credits": {
+        "Amal Kumar": "All"
+      },
+      "source": "https://polyhaven.com/a/monastery_stone_floor",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/monastery_stone_floor/monastery_stone_floor_nor_gl_4k.jpg",
+      "sourceSHA256": "cf2ea05c00a94d99bd0a39a07b71ec346c3e97d30a47e15931d18f37d49ad723",
+      "file": "monastery_stone_floor_nor_gl.webp",
+      "sha256": "e41a1fe411cecd62308fc7317fe07601bc25e99cbf7b8aad5191825d644b8547",
+      "resolution": 2560,
+      "quality": 95
+    }
+  ]
+}

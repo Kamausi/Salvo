@@ -14,6 +14,9 @@ const scene = vm.compileFunction([
     .map(prefix => lines.find(line => line.startsWith(prefix))),
   read('environment/owners.js'),
   game.slice(game.indexOf('class Batch {'), game.indexOf('// deterministic randomness')),
+  game.slice(game.indexOf('const WALLS ='),game.indexOf('function mixHex(')),
+  lines.find(line=>line.startsWith('const pick =')),
+  game.slice(game.indexOf('function makeStyle('),game.indexOf('let SOLIDS =')),
   game.slice(game.indexOf('function face(id,'), game.indexOf('const FLOWERS =')),
   game.slice(roof, game.indexOf('\n}', roof) + 2),
   oldTown.slice(oldTown.indexOf('function vellaraHeight(')),
@@ -34,12 +37,32 @@ const scene = vm.compileFunction([
     draw(wall,0,4.7,"#3b3f40",{stone:"#ddcfaa",shutter:"#677454",cornice:"#ede4d4"});
     return BK;
   }
-  return {group, BK, skyline, lots:vellaraFarmLots(), height:rivieraHeight, original:vellaraHeight};
+  function blocks(quality){
+    // Classic starts at rng32(7). Houses, markets, trees and washing
+    // have consumed 5,589 draws at the start of this settlement.
+    RND=rng32(7);
+    rivieraAdvance(5589);
+    qLevel=quality;
+    const draw=vellaraSkylineJoinery();
+    BK={};
+    for(const k of ['stone','roof','metal','plaster','valeTimber','plain'])BK[k]=new Batch();
+    const ends=vellaraSkylineBlocks(draw).map(({f,h,rise,style})=>{
+      BK={plain:new Batch(),stone:new Batch(),valeTimber:new Batch(),vellaraStone:new Batch()};
+      const windows=[];
+      vellaraStreetEnd(f,h,rise,style,(f,u,y,tint,s)=>{
+        draw(f,u,y,tint,s);
+        windows.push([u,y]);
+      });
+      return {f,h,rise,windows,batches:BK};
+    });
+    return {ends,next:RND()};
+  }
+  return {group, BK, skyline, blocks, lots:vellaraFarmLots(), height:rivieraHeight, original:vellaraHeight};
   `
 ].join('\n'), ['THREE', 'MAT', 'HALF', 'MAPID', 'qLevel', 'RND']);
 // Only painting of the DOM-based textures is skipped.
 const piazzaCrown=new THREE.MeshBasicMaterial();
-const {group, BK, skyline, lots, height, original} = scene(THREE, {
+const {group, BK, skyline, blocks, lots, height, original} = scene(THREE, {
   piazzaCrown,
   groveLeaf: new THREE.MeshBasicMaterial(), rivieraMeadow: new THREE.MeshBasicMaterial()
 }, 30, 0, 3, () => assert.fail('Horizon shifted the shared scenery seed'));
@@ -119,5 +142,42 @@ for(const [distance,budget] of [[36,160],[68,55]]){
   assert(box.min.z>=-distance&&box.max.z<=.15-distance&&box.max.z>.14-distance);
   const relief=new THREE.Box3().setFromArray(wood.data.position.subarray(0,wood.count*3));
   assert(relief.max.z-relief.min.z>.035,'missing shutter relief');
+}
+// Use the generated faces, including the +Z end missed when X faces win
+// the first match. Check the upper row against foreground roof heights
+// on the sightlines from the west and east gates (district views 18, 17).
+for(const quality of [0,3]){
+  const {ends,next}=blocks(quality);
+  assert.equal(next,.8423436158336699,'skyline shifted the scenery seed');
+  assert.equal(ends.length,4,'missing visible return or dressing a party wall');
+  for(const [x,z,eyeZ,ridgeY] of [[-23.52,-47.42,23.54,9.66],[30.44,41.33,-22.41,6.64]]){
+    const site=ends.find(({f})=>Math.hypot(f.cx-x,f.cz-z)<.01);
+    assert(site&&site.f.nz*z<0,'missing gate facade');
+    const t=(Math.sign(z)*34-eyeZ)/(site.f.cz-eyeZ);
+    assert(site.windows.some(([u,y])=>Math.abs(site.f.cx+site.f.tx*u)<30&&
+      1.62+t*(y-.72-1.62)>ridgeY),'top course behind foreground roof');
+  }
+  let triangles=0;
+  for(const {f,h,rise,windows,batches} of ends){
+    assert.equal(windows.length,Math.round(f.W/2.2)*(quality?2:1));
+    assert(windows.every(([u,y])=>Math.abs(u)+.53<f.W/2&&y+.78<h&&y-.73>7));
+    let crest=false,blades=false;
+    for(const [name,batch] of Object.entries(batches)){
+      assert(batch.used&&!batch.hasBid,'missing or movable street-end trim');
+      triangles+=batch.used/3;
+      for(let j=0;j<batch.count;j++){
+        const x=batch.data.position[3*j],y=batch.data.position[3*j+1],z=batch.data.position[3*j+2];
+        const u=Math.abs(x-f.cx),out=(z-f.cz)*f.nz;
+        assert(Math.max(Math.abs(x),Math.abs(z))>40,'trim entered lighting bake');
+        const roof=h+rise*(1-2*u/f.W);
+        assert(u<=f.W/2+.351&&y<=roof+.0001&&out<=.211,'altered roof silhouette');
+        if(name==='plain'&&u<.01&&y>h+rise-.01)crest=true;
+        if(name==='valeTimber'&&u<.3&&y>h+.3&&y<h+rise*.61)blades=true;
+      }
+    }
+    assert.equal(crest,!!rise,'misaligned rake');
+    assert.equal(blades,!!rise,'missing attic louvres');
+  }
+  assert(triangles<=(quality?6600:3800),'street end triangle budget exceeded');
 }
 console.log('Vellara horizon:', lots.length, 'grounded hillside houses, clear basilica skyline');

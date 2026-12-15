@@ -23,6 +23,8 @@ The [Blender recipe](../tools/studio/ewer.py) sweeps the wheel profile back into
 
 The [runtime paint](../src/environment/vellara-washstand.js) adds blue cinquefoils, pear motifs, small checks and lines hand-drawn around the wheel. The two new designs share one 1024 × 1024 sheet. The [paint seam](../src/environment/props.js) isolates the unpatterned lining and preserves the [Foil atlas](studio-stack.md#foil-and-pitcher-occlusion) for occlusion. Close views use the existing fine glaze cracks. The original jug measures 278 mm from foot to spout. Heights, colours, shop use and shelf dimensions are design choices for Vellara.
 
+Each painted band has a 12-pixel repeat margin to keep adjacent paint out of the handle join. The [square page sampler](../src/environment/vellara-pages.js) selects mip levels from the original continuous UVs across tile boundaries. Look at the shoulder below the spout in the `carafe` view. The petals should run unbroken through the middle of the texture.
+
 ### Photographic references
 
 These photographs informed proportions, grouping and decoration. The game contains no pixels or mesh data from them.

@@ -346,39 +346,46 @@ function vellaraCabinet(room,p,S) {
 // staggered butt joint. Never darken a whole texture edge to imply depth.
 function vellaraBoards(){
   if(!MAT.vellaraBoards){
-    const map=canvasTex(1024,1024,(g,w,h)=>{
-      const rnd=rng32(438611),im=g.createImageData(w,h),d=im.data;
-      const row=64;
+    // Sixteen 150 mm courses across the 2.4 m floor repeat. Keep the
+    // knots, crowns and saw cuts in the original 64-unit design space.
+    const map=canvasTex(1280,1280,(g,w,h)=>{
+      const rnd=rng32(438611),grain=rng32(820443),im=g.createImageData(w,h),d=im.data;
+      const row=h/16,scale=row/64;
       for(let y=0;y<h;y+=row){
-        const start=Math.floor(w*rnd()),split=rnd()<.33?390+Math.floor(228*rnd()):w;
-        for(const at of split===w?[0]:[0,split]){
-          const n=at?w-at:split,phase=rnd()*9,base=(rnd()-.5)*25;
-          const crown=row*(rnd()*1.75-.38),honey=rnd()*11-6;
+        const start=Math.round(scale*Math.floor(1024*rnd()));
+        const split=rnd()<.33?390+Math.floor(228*rnd()):1024;
+        for(const at of split===1024?[0]:[0,split]){
+          const n=at?1024-at:split,phase=rnd()*9,base=(rnd()-.5)*25;
+          const crown=64*(rnd()*1.75-.38),honey=rnd()*11-6;
           const knotX=n*(.18+.64*rnd()),knotY=13+38*rnd(),size=rnd()<.56?4+6*rnd():0;
           const fibre=Float32Array.from({length:256},()=>rnd()*15-7.5);
-          for(let i=0;i<n;i++){
-            const x=(i+start+at)%w,q=i-knotX;
+          const left=Math.round(at*scale),width=Math.round((at+n)*scale)-left;
+          for(let u=0;u<width;u++){
+            const i=u/scale,x=(u+start+left)%w,q=i-knotX;
             const drift=phase+3*Math.sin(.012*i+phase)+.91*Math.sin(.028*i+phase);
             const wind=1.6*Math.sin(i*.008-phase);
             const pull=size*Math.exp(-q*q/1120);
             const wear=4.5*Math.cos(phase+.016*i)+2.3*Math.cos(.047*i);
-            for(let j=0;j<row;j++){
-              const v=j-knotY;
-              const s=j+drift+wind*(j/row-.5)-pull*v/(8+Math.abs(v));
+            for(let t=0;t<row;t++){
+              const j=t/scale,v=j-knotY;
+              const s=j+drift+wind*(t/row-.5)-pull*v/(8+Math.abs(v));
               const arc=(s-crown)*.054;
               const ring=Math.sin(Math.sqrt(arc*arc+1.2)*17+phase);
               const pores=fibre[(s*2+i*.0015|0)&255];
               const r2=ring*ring,r4=r2*r2;
-              let tone=base+wear+pores+4*ring-11*r4*r4*r2+16*(rnd()-.5);
+              // Preserve the old seed sequence (one sample per design
+              // unit), with a separate stream for sub-unit fibres.
+              const noise=u<n&&t<64?rnd():grain();
+              let tone=base+wear+pores+4*ring-11*r4*r4*r2+16*(noise-.5);
               if(size && Math.abs(v)<2*size && Math.abs(q)<4*size){
                 const r=Math.sqrt(.24*q*q+v*v)/size;
                 if(r<1.9)tone+=(8*Math.cos(22*r)-25*(1.9-r))*(1.9-r);
               }
               // Worn arrises catch a narrow highlight beside a 2–3 mm joint.
-              if(!i||!j)tone-=61;
-              else if(i===1||j===1)tone+=17;
-              else if(j===row-1||i===n-1)tone-=12;
-              const k=4*((y+j)*w+x);
+              if(!u||!t)tone-=61;
+              else if(u===1||t===1)tone+=17;
+              else if(t===row-1||u===width-1)tone-=12;
+              const k=4*((y+t)*w+x);
               d[k]=171+tone+honey;d[k+1]=132+tone;d[k+2]=96+.93*tone-honey;d[k+3]=255;
             }
           }
@@ -387,7 +394,7 @@ function vellaraBoards(){
       g.putImageData(im,0,0);
       for(let j=0;j<9200;j++){
         g.fillStyle=j%3?"#582a1522":"#ffe8b742";
-        g.fillRect(w*rnd(),h*rnd(),1+21*rnd()**3,.35+.8*rnd());
+        g.fillRect(w*rnd(),h*rnd(),scale*(1+21*rnd()**3),.35+.8*rnd());
       }
     });
     const r=reliefMaps(map,.29,.60,.94);

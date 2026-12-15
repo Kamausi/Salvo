@@ -177,11 +177,12 @@
         "Rob Tuytel": "All"
       },
       "source": "https://polyhaven.com/a/plastered_wall_03",
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_03/plastered_wall_03_diff_1k.jpg",
-      "sourceSHA256": "3d60687bae1d9cd2c14a46c4b2673e0fe753cf4b5eb82c22cc399271e16d8d5b",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/plastered_wall_03/plastered_wall_03_diff_2k.jpg",
+      "sourceSHA256": "a5eb39f681f98bcf691d8611ea5388307cef67de074877dd04c738c90fb9e5a9",
       "file": "plastered_wall_03_diff.webp",
-      "quality": 88,
-      "sha256": "00e0c4378ed07d8dc51050bd710c778db36c7c9887f61d3ad0d50bf9c31f7256"
+      "sha256": "5e9b184ae799157e25d8fa5140b1d26fa5135d42cb9d144da5480e4b562e9bbb",
+      "resolution": 2048,
+      "quality": 89
     },
     {
       "name": "plastered_wall_03",
@@ -190,11 +191,12 @@
         "Rob Tuytel": "All"
       },
       "source": "https://polyhaven.com/a/plastered_wall_03",
-      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_03/plastered_wall_03_nor_gl_1k.jpg",
-      "sourceSHA256": "c913b9c5f04e499b11f5f5a0214c0a388038f850ccf1084ca84087e1c59dd304",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/plastered_wall_03/plastered_wall_03_nor_gl_2k.jpg",
+      "sourceSHA256": "80c40341147f960479e0be4f61a7f5d770e63e7c4a5aa4b4b961cf25a81222a1",
       "file": "plastered_wall_03_nor_gl.webp",
-      "quality": 88,
-      "sha256": "61e916ce7629fe48bc2f492e60348ebe84099f9a5634c602630f3e061d56765a"
+      "sha256": "3bd2c2033fa816edeee18f5388c2c1eaf7a66fb7ddb0e0fbe684656d850f105f",
+      "resolution": 2048,
+      "quality": 100
     }
   ]
 }

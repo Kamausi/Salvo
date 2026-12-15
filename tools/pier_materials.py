@@ -84,8 +84,50 @@ def read_capture(folder, entry):
     return report
 
 
+def district_scans(s, compact=False):
+    """Check actual WebGL uploads, including the extra samplers used by pasted paper."""
+    textures = {t['id']: t for t in s['textures']}
+    slots = {m['name']: m['slots'] for m in s['materials']}
+    sizes = {'valeLime': 2048, 'rivieraPlaster': 2048, 'valeTimber': 1024, 'wood': 1024,
+             'vellaraWashCoat': 2048, 'vellaraBoards': 1280, 'rivieraCobble': 1536,
+             'vellaraStone': 2560, 'rivieraFlag': 2560, 'vellaraAshlar': 2048}
+    if compact:
+        sizes = {'valeLime': 512, 'rivieraPlaster': 512, 'valeTimber': 512, 'wood': 256}
+    for name, size in sizes.items():
+        channels = ['map']
+        if name != 'valeTimber':
+            channels.append('normalMap')
+        if name in ('wood', 'vellaraBoards'):
+            channels.append('roughnessMap')
+        for channel in channels:
+            tex = textures[slots[name][channel]]
+            space = 'srgb' if channel == 'map' else 'raw'
+            if (not tex['uploaded'] or tex['uploadSizeEstimate'] != [size, size]
+                    or tex['colorSpace'] != space):
+                raise ValueError(f"Wrong {name} {channel} upload on map {s['map']}")
+
+    lime, coat = slots['valeLime'], slots['rivieraPlaster']
+    if (lime['coating'] != coat['map'] or lime['coatRelief'] != coat['normalMap']
+            or lime['valePaint'] != coat['map']):
+        raise ValueError("Cached limewash references a different coat")
+    if compact:
+        return
+    bound = {'uLimeBase': lime['map'], 'uLimeGrain': lime['normalMap'],
+             'uStoneBase': slots['valeStone']['map'], 'uStoneGrain': slots['valeStone']['normalMap'],
+             'uSurfacePaint': coat['map'], 'uValeCoatRelief': coat['normalMap']}
+    for name, material in slots.items():
+        for key, expected in bound.items():
+            if key in material and material[key] != expected:
+                raise ValueError(f"Stale wall scan on {name} {key}")
+    for key in ('map', 'normalMap'):
+        if (slots['vellaraAshlar'][key] != lime[key] or
+                slots['rivieraFlag'][key] != slots['vellaraStone'][key]):
+            raise ValueError("Masonry no longer shares the room scans")
+
+
 def room_finishes(s):
     """Check the material channels and the actual batched rug coordinates."""
+    district_scans(s)
     surfaces = {t['id']: t for t in s['textures']}
     by_name = {m['name']: m for m in s['materials']}
     for name, size in [('vellaraBedspread', (2304, 2304)), ('vellaraDamask', (1024, 1024)),
@@ -107,13 +149,12 @@ def room_finishes(s):
     if any(not 1000 <= r.get('detailTexelsPerMetre', 0) <= 1050 for r in rugs):
         raise ValueError('Runner pile should keep a half-metre repeat through the folds')
     gaps = {g['material']: g['segments'] for g in s['gaps']}
-    overlays = {m['name'] for m in s['materials'] if 'pier' in m and
-                min(m['pier']['axisTexelsPerMetre']) >= 512}
-    missing = gaps.keys() - overlays - {'vellaraWeave'}
-    if missing:
-        raise ValueError(f'Check base UV scale or missing fine texture on {sorted(missing)}')
-    print(f"{len(rugs)} runners. Of the groups under 512 base texels/m, "
-          f"{gaps.get('vellaraWeave', 0)} use wool and {sum(gaps.get(m, 0) for m in overlays)} use Pier detail.")
+    # Count base pigment independently of the fine shader layers. Those
+    # should never conceal a downsampled plaster or timber source.
+    if gaps.keys() - {'vellaraWeave'} or gaps.get('vellaraWeave', 0) > 27:
+        raise ValueError(f'Check base UV scale and room image resolution: {gaps}')
+    print(f"{len(rugs)} runners. {gaps.get('vellaraWeave', 0)} room groups under "
+          "512 base texels/m, all with a separate woven surface.")
 
 
 def round_trip(folder, entry):
@@ -122,6 +163,7 @@ def round_trip(folder, entry):
     if [m['id'] for m in report['maps']] != [0, 4, 0]:
         raise ValueError('Expected Old Town, Kestrel, Old Town')
     first, other, last = report['maps']
+    district_scans(other['surfaces'], compact=True)
     a, b = first['views'][0], last['views'][0]
     if a['path'] == b['path'] or any(a[k] != b[k] for k in ('eye', 'target', 'fov', 'width', 'height')):
         raise ValueError('The two visits need distinct captures at the same pose')
@@ -131,6 +173,8 @@ def round_trip(folder, entry):
 
     if layers(other) or len(layers(first)) != 12 or layers(first) != layers(last):
         raise ValueError('Pier layers leaked into Kestrel or changed on return')
+    if first['surfaces']['counts']['surfaceTextures'] != last['surfaces']['counts']['surfaceTextures']:
+        raise ValueError('A change of district left extra or missing surface textures on return')
     for district in (first, last):
         room_finishes(district['surfaces'])
         active = {slot for t in district['surfaces']['textures'] if t['uploaded'] for slot in t['slots']}

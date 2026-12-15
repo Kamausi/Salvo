@@ -14,7 +14,9 @@ PROPS = Path('src/assets/props/vellara')
 # MAPID 0 uses a subset of the shared facade, paving and packing materials.
 SURFACES = {
     'campane': {'plaster_stone_wall_02'},
-    'riviera': {'clay_roof_tiles_02', 'worn_cracked_plaster', 'monastery_stone_floor',
+    'fontana': {'rough_plaster_broken', 'cobblestone_square', 'worn_cracked_plaster',
+                'monastery_stone_floor'},
+    'riviera': {'clay_roof_tiles_02', 'worn_cracked_plaster',
                 'cobblestone_square', 'plastered_wall_03'},
     'oasis': {'rough_plaster_broken', 'plaster_stone_wall_02'},
     'common': {'weathered_brown_planks', 'plywood'},
@@ -23,7 +25,7 @@ SURFACES = {
 ATLASES = {
     'prints': (91, 'dd7decf8e6adbc8f85c8f798ce532c0807b1423d6af55bc5dcf1af4fc9ab3eac'),
     'spall': (92, '5ed3f1e5eccfe363090f3fd7843c0c199690a7077a1727c0ee3b4eeb9b113008'),
-    'weave': (88, '061331c1e107902ec1e98956ec34b15bf1aae9d7c1851247ef997706b7bc2db0'),
+    'weave': (96, '061331c1e107902ec1e98956ec34b15bf1aae9d7c1851247ef997706b7bc2db0'),
     'travel': (87, 'bd6866089a2e1682fdd9e693e3dd9eaab14e2bb84c7b68ce180337ab73ddf338'),
 }
 

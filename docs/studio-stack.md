@@ -310,7 +310,7 @@ sha256sum "$probe/bookseller.rgbe" src/assets/props/vellara/bookseller.rgbe
 node tools/test_vellara_skies.cjs
 ```
 
-Compare the counter and both exits with the [bookshop reference](old-town-bookseller.md) before adopting a new capture. The committed 128 × 64 probe has SHA-256 `92f66ada637bc03d3646b774a7eff4c7f398c4318b4a2952cff9ab09f73db660`. Capture pixels can vary between renderers.
+Compare the counter and both exits with the [bookshop reference](old-town-bookseller.md) before adopting a new capture. The committed 128 × 64 probe has SHA-256 `ec752ffe971f33934a642f31c03616378088a0f197a56f0053ea719ab388028d`. Capture pixels can vary between renderers.
 
 ## Old Town plants
 

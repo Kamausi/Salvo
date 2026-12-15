@@ -103,6 +103,13 @@ function checkLimewash({finish,wash,outside,compile,BK},hash){
     assert(sh.fragmentShader.includes('texture2D(uLimeGrain')&&sh.fragmentShader.includes('vDmg'));
     assert(sh.uniforms.uLimeBase.value===outside.material.map);
     assert(sh.uniforms.uLimeGrain.value===outside.material.normalMap);
+    for(const [field,binding] of [['map',sh.uniforms.uLimeBase],['normalMap',sh.uniforms.uLimeGrain]]){
+      const original=outside.material[field];
+      outside.material[field]=new THREE.Texture();
+      assert.equal(binding.value,outside.material[field],'wrong map after a return to Old Town');
+      outside.material[field]=original;
+      assert.equal(binding.value,original);
+    }
     assert(sh.uniforms.uSkyField.value.isTexture);
   }
   finish();

@@ -59,6 +59,8 @@ jobs:
           echo "CHROMIUM=$CHROMIUM" >> "$GITHUB_ENV"
       - name: Compare the projected ring and pin to their analytic silhouettes
         run: python3 tools/test_shutter_shadow.py
+      - name: Check filtered texture seams against continuous artwork
+        run: xvfb-run -a python3 tools/test_vellara_filter.py
       - name: Walk all twelve stops in WebGL 2
         env:
           WIDTH: ${{ inputs.width || '1920' }}

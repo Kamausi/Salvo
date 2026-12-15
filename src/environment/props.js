@@ -139,8 +139,22 @@ function ferroDockGear(f,u){
 // thumb-pulled lip, hollow interior and strap handle use the Blender mesh.
 // The glaze follows the wheel profile across the seam. Paint in texture
 // space with an independent seed so dressing never advances the street RNG.
+// The two ends of the painted circumference meet beside the handle.
+// Repeat twelve columns from each end across the join before deriving
+// relief. This keeps the slip and handle out of the rim's mip footprints.
+const vellaraWheel={size:800,margin:12,width:1024};
+function vellaraGlazeWrap({data,width,height}){
+  const {size,margin}=vellaraWheel;
+  if(width!==vellaraWheel.width)throw Error("Wrong Well Street paint chart");
+  for(let j=0;j<height;j++){
+    const at=j*width*4,cut=margin*4,length=size*4;
+    data.copyWithin(at+cut,at,at+length);
+    data.copyWithin(at,at+length,at+length+cut);
+    data.copyWithin(at+cut+length,at+cut,at+cut*2);
+  }
+}
 function vellaraMaiolica(g,w,h){
-  const r=rng32(0x52a911),wrap=w*.79,scale=h/256;
+  const r=rng32(0x52a911),wrap=vellaraWheel.size,scale=h/256;
   const cream=g.createLinearGradient(0,0,0,h);
   for(const [at,col] of [[0,"#b8a17e"],[.09,"#ffeac3"],[.53,"#f4e3c2"],[.82,"#dbc49b"],[1,"#844025"]])
     cream.addColorStop(at,col);
@@ -194,6 +208,7 @@ function vellaraMaiolica(g,w,h){
       for(let c=0;c<3;c++)im.data[k+c]+=v;
     }
   }
+  vellaraGlazeWrap(im);
   g.putImageData(im,0,0);
 }
 
@@ -232,8 +247,14 @@ function vellaraSlipChart(g){
     g.setAttribute(key,expanded);
   }
   const paint=g.attributes.uv;
-  for(let i=0;i<paint.count;i++)if(i>=p.count||inner[i])
-    paint.setXY(i,.907+.085*paint.getX(i),.941-.90*g.attributes.position.getY(i)/.27);
+  const {size,margin,width}=vellaraWheel;
+  for(let i=0;i<paint.count;i++){
+    const u=paint.getX(i);
+    if(i>=p.count||inner[i])
+      paint.setXY(i,.907+.085*u,.941-.90*g.attributes.position.getY(i)/.27);
+    else if(u<.8)
+      paint.setX(i,(margin+size*u/.79)/width);
+  }
   return g;
 }
 
@@ -301,7 +322,7 @@ function vellaraEwerGlaze(m,paired=false){
         // The two companion patterns occupy separate half-pages. Untile
         // only for the glaze, so all three pitchers crack at the same scale.
         float height=${paired?"(fract(vMapUv.y*2.)-.015625)/.96875":"vMapUv.y"};
-        vec2 wheel=vec2(vMapUv.x,height)*vec2(32./.79,17.);
+        vec2 wheel=vec2((vMapUv.x*${vellaraWheel.width}.-${vellaraWheel.margin}.)/${vellaraWheel.size}.,height)*vec2(32.,17.);
         vec2 px=fwidth(wheel);
         // Leave the separate handle chart and the bare foot untouched.
         float glaze=(1.-step(.805,vMapUv.x))*(1.-smoothstep(.908,.964,height));

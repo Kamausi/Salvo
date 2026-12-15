@@ -90,7 +90,9 @@ Use **WASD**, **Shift** and the mouse or arrows. **M** toggles a steady camera. 
 
 **Press F for [La Fonte on Well Street](docs/old-town-la-fonte.md).** Two water shops have hand-painted pitchers, hanging cups and striped linen under the windows. Look into a spout, then turn toward the stairs and fountain. Along the street, the bookshop, bakery and produce displays now keep their goods clear of brackets and crate rails.
 
-**Press B in the walk to visit the East Little Square bookshop.** Step behind the green lamp, look down at the account book and turn toward the Piazzetta. The district includes [twelve repeatable views of the shop](docs/old-town-bookseller.md), a [42-texture rebuild](docs/old-town-textures.md) and [lighting bakes for three stages of roof and floor damage](docs/old-town-daylight.md).
+**Look down the [West Gate street in sun and rain](docs/old-town-guide.md#along-the-gate-streets).** Shuttered attic windows now rise above the lower roofs. Follow the cobbles indoors to compare worn limewash, stairs and woven floors. The [texture review](docs/visual-targets/README.md) checks the actual WebGL uploads, including the joins in the painted ceramics.
+
+**Press B in the walk to visit the East Little Square bookshop.** Step behind the green lamp, look down at the account book and turn toward the Piazzetta. The district includes [twelve repeatable views of the shop](docs/old-town-bookseller.md), a [48-texture rebuild](docs/old-town-textures.md) and [lighting bakes for three stages of roof and floor damage](docs/old-town-daylight.md).
 
 [Shopfronts at eye height](docs/old-town-joinery.md) covers all 60 folded panels. Walk up to the ring pull and look for the screw slots and the shadow over the stepped moulding. Compare the broken plaster beside the notice with the stone underneath. Inside, watch the sunlight cross the green glass inlays. Grit catches in chipped joints near the doors. The leaves beside the jamb cast individual shadows from their curled tips. The [photographs and concept](docs/old-town-joinery.md#concept-and-photographic-references) are study references. All pictures in the table below are game captures.
 
@@ -215,7 +217,7 @@ The project history records **Kamausi, Blake Harris and Claude** as Git authors.
 
 | Contribution | Credit |
 | --- | --- |
-| Environment art | [Poly Haven](https://polyhaven.com/) artists, CC0. See [Ferro models](src/assets/props/ferro/CREDITS.txt), [common surfaces](src/assets/environment/common/CREDITS.txt), [Riviera](src/assets/environment/riviera/CREDITS.txt), [Campane](src/assets/environment/campane/CREDITS.txt) and [Oasis](src/assets/environment/oasis/CREDITS.txt). |
+| Environment art | [Poly Haven](https://polyhaven.com/) artists, CC0. See [Ferro models](src/assets/props/ferro/CREDITS.txt), [common surfaces](src/assets/environment/common/CREDITS.txt), [Riviera](src/assets/environment/riviera/CREDITS.txt), [Campane](src/assets/environment/campane/CREDITS.txt), [Old Town plaster and paving](src/assets/environment/fontana/CREDITS.txt) and [Oasis](src/assets/environment/oasis/CREDITS.txt). |
 | Adapted wood and icons | Logs adapted from the [Stylized Wood Pack](https://sketchfab.com/3d-models/stylized-wood-pack-4859a76994cc49e2ba451d204e24574d) by **Pasindu.Anjana**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Recolored paths from [Game Icons](https://game-icons.net/) by **Lorc, Delapouite and contributors**, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). |
 | Posters, models and type | Enrico Lionne and Achille Lucien Mauzan, [Vellara prints and records](licenses/Vellara-Prints.json). MakeHuman contributors. [Big Shoulders Display, Chivo and JetBrains Mono](licenses/fonts/), SIL OFL 1.1. |
 | Rendering and dynamics | [Three.js contributors](licenses/THREE_LICENSE.txt), [Dimforge Rapier 3D](licenses/Rapier-LICENSE), [meshoptimizer](licenses/meshoptimizer-LICENSE.md) and [gokayfem’s Shader Skills](licenses/Shader-Skills.txt). |

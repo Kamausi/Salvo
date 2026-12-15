@@ -135,7 +135,7 @@ const stage=vm.runInNewContext([
    vellaraEwer();vellaraEwer();
    const m=MAT.vellaraEwer;
    vellaraPages.bind(new THREE.Mesh(propSources.get('vellaraEwer'),m),0);
-   ({m,compile(rain){
+   ({m,vellaraGlazeWrap,compile(rain){
      WEATHER=rain;
      const sh={fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
      m.onBeforeCompile(sh);
@@ -144,6 +144,15 @@ const stage=vm.runInNewContext([
 ].join('\n'),{THREE,Batch,atob});
 assert.equal(stage.m.envMapIntensity,.46);
 assert.equal(stage.m.aoMap.channel,2);
+// Two independently coloured rows, including both edges of the wheel
+// and the untouched charts to the right. Exercise overlap of copy ranges.
+const scratch=Uint8ClampedArray.from({length:1024*2*4},(_,i)=>i%251);
+const sourcePixels=scratch.slice();
+stage.vellaraGlazeWrap({width:1024,height:2,data:scratch});
+for(let row=0;row<2;row++)for(let x=0;x<1024;x++){
+  const from=x<824?(x+800-12)%800:x;
+  for(let c=0;c<4;c++)assert.equal(scratch[4*(row*1024+x)+c],sourcePixels[4*(row*1024+from)+c]);
+}
 for(const rain of [0,1,0]){
   const {uniforms,fragmentShader:code}=stage.compile(rain);
   assert.match(stage.m.customProgramCacheKey(),new RegExp('wet'+rain+'\\|maiolica\\|town-pages'));
@@ -151,7 +160,7 @@ for(const rain of [0,1,0]){
   assert.equal(code.split('vec3 ewerFissure(').length,2,'duplicated glaze');
   assert.equal(code.includes('uniform float uWet;'),!!rain);
   assert(code.indexOf('fwidth(wheel)')<code.indexOf('if(closeUp>0.)'));
-  assert(code.includes('wheel=vec2(vMapUv.x,height)*')&&code.includes('float height=vMapUv.y;')&&
+  assert(code.includes('wheel=vec2((vMapUv.x*1024.-12.)/800.,height)*')&&code.includes('float height=vMapUv.y;')&&
     code.includes('read_roughnessMap('));
   assert(code.includes('vAoMapUv'),'lost baked occlusion');
 }

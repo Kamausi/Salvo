@@ -1,26 +1,41 @@
 # Verify the Old Town texture bake
 
-Run [the offline verifier](../tools/studio/old_town_textures.py) to reconstruct the 42 static WebPs used by Vellara and compare each one byte for byte with its game asset. It stages the existing cookers in a temporary tree without any shipped WebPs. Only a successful run publishes the rebuilt files and a checksum list. The checkout stays unchanged.
+Run [the offline verifier](../tools/studio/old_town_textures.py) to reconstruct the 48 static WebPs used by the Vellara material cache and compare each one byte for byte with its game asset. It stages the existing cookers in a temporary tree without any shipped WebPs. Only a successful run publishes the rebuilt files and a checksum list. The checkout stays unchanged.
 
 Seven WebPs keep their rectangular layouts. These are the three pan maps, the poster and album sheets, the damp tread mask and the open ledger. The renderer handles square WebGL pages separately. This command excludes runtime procedural materials, reflection captures and the C++ lighting bake.
 
 ## Inputs
 
-Put these 34 files in one local directory. Keep the private originals outside Git. The verifier never downloads assets.
+Put these 40 files in one local directory. Keep the private originals outside Git. The verifier never downloads assets.
 
 | Count | Files | Source |
 | ---: | --- | --- |
-| 5 | `album.png`, `prints.png`, `spall.png`, `travel.png`, `weave.png` | Original project PNGs, held separately from the game. The four 1254 × 1254 sheets encode at quality 91, 92, 87 and 88 respectively. The album keeps its 1536 × 1024 dimensions. |
+| 5 | `album.png`, `prints.png`, `spall.png`, `travel.png`, `weave.png` | Original project PNGs, held separately from the game. The four 1254 × 1254 sheets encode at quality 91, 92, 87 and 96 respectively. The album keeps its 1536 × 1024 dimensions. |
 | 4 | `ledger-left.png`, `ledger-right.png`, `covers.png`, `distemper.png` | Four original 1254 × 1254 paintings for the bookseller and interior walls. The verifier checks each file against its pinned SHA-256. |
 | 1 | `shutter.png` | Original 1254 × 1254 painted timber image. Keep both the grain and the exposed wood. [Recipe and SHA-256 hashes](../src/assets/props/vellara/shutter.json) |
 | 2 | `credito.jpg`, `sconto-original.jpg` | [Print sources and checksums](../licenses/Vellara-Prints.json) |
 | 2 | `detail_wet_sole_print.png`, `ARTWORK-LICENSE.txt` | [Pinned DetailKit starter artwork](https://github.com/LucasQ520/DetailKit/tree/adc11a9ee81156b11ce890cf0db8a7b491633bb9/extension/decals/starter) |
 | 2 | `plaster_stone_wall_02` at 4K | [Campane manifest](../src/assets/environment/campane/materials.json) |
-| 10 | `clay_roof_tiles_02`, `worn_cracked_plaster`, `monastery_stone_floor`, `cobblestone_square`, `plastered_wall_03` at 1K | [Riviera manifest](../src/assets/environment/riviera/materials.json) |
+| 8 | `clay_roof_tiles_02`, `worn_cracked_plaster` and `cobblestone_square` at 1K, `plastered_wall_03` at 2K | [Riviera manifest](../src/assets/environment/riviera/materials.json) |
+| 8 | `rough_plaster_broken`, `worn_cracked_plaster` and `cobblestone_square` at 2K, `monastery_stone_floor` at 4K | [Old Town manifest](../src/assets/environment/fontana/materials.json) |
 | 4 | `rough_plaster_broken`, `plaster_stone_wall_02` at 1K | [Oasis manifest](../src/assets/environment/oasis/materials.json) |
 | 4 | `weathered_brown_planks`, `plywood` at 1K | [Common manifest](../src/assets/environment/common/materials.json) |
 
-For each of the last four rows, use both original JPEGs per surface. Keep the filename at the end of each manifest's `url` field, including `_diff_` or `_nor_gl_` and the resolution suffix. The checkout supplies the Pier 07 material PNGs, plane tree foliage, ewer mesh and Blender recipes.
+For each of the last five rows, use both original JPEGs per surface. Keep the filename at the end of each manifest's `url` field, including `_diff_` or `_nor_gl_` and the resolution suffix. The checkout supplies the Pier 07 material PNGs, plane tree foliage, ewer mesh and Blender recipes.
+
+### Plaster, stone and timber
+
+The wall and street scans share the original UV registration. A darker limewash covers parts of the broken plaster. The relief beneath glued notices comes from the same pair of scans and the same wall coordinates. The [material binder](../src/environment/vellara-surfaces.js) switches colour, normal and coating together when leaving Old Town. The rebuild also checks the compact originals that initialise these shared materials. Sublevel Five keeps its own original stone floor.
+
+| Surface | Original JPEG pair | Square in-game pair | OpenGL normal encoding |
+| --- | ---: | ---: | --- |
+| Interior wall finish | 2048 | 2048 | Lossless |
+| Worn exterior coat | 2048 | 2048 | Lossless |
+| Exposed plaster | 2048 | 2048 | Quality 95 |
+| Cobbles | 2048 | 1536 | Quality 95 |
+| Dressed stone | 4096 | 2560 | Quality 95 |
+
+The five colour maps use quality 89. On the plaster and topcoat, a lossless normal encode preserves small changes in slope at grazing angles. Large stone blocks and paving use filtered scans. The game builds its walnut and trim at 1024 × 1024. Upstairs it draws 16 courses of floorboards at 1280 × 1280, one 150 mm course per 80 pixels. No extra geometry is needed for these finishes.
 
 ### Bookseller and wall finishes
 

@@ -123,8 +123,8 @@ def owner(f, verts):
     return matches[0]
 
 
-def finish(name):
-    root = Path(__file__).resolve().parents[2]/'src/assets/environment/riviera'
+def finish(name, region):
+    root = Path(__file__).resolve().parents[2]/'src/assets/environment'/region
     table = json.loads((root/'materials.json').read_bytes())['textures']
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -275,7 +275,8 @@ if not check_only:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.world = bpy.data.worlds.new('Overcast fill')
-    lime, limestone = finish('plastered_wall_03'), finish('monastery_stone_floor')
+    lime = finish('plastered_wall_03', 'riviera')
+    limestone = finish('monastery_stone_floor', 'fontana')
     trim = {}
     for room in survey['rooms']:
         collection = bpy.data.collections.new(room['name'])

@@ -105,6 +105,7 @@ def check(cache=None, repack=False):
         if game.count(token) != 1:
             raise ValueError(f"Expected one entry for {module.name} in game.js")
     code = "\n".join(m.read_text() for m in modules)
+    sublevel = (SRC / "modes/sublevel-five/environment.js").read_text()
     foliage(code, repack)
     household(code)
     packed = set()
@@ -120,7 +121,13 @@ def check(cache=None, repack=False):
                     raise ValueError(f"Unexpected texture {filename}")
                 path = manifest.parent / filename
                 relative = path.relative_to(SRC).as_posix()
-                if path in packed or code.count(f"@@SALVO_ASSET:{relative}@@") != 1:
+                token = f"@@SALVO_ASSET:{relative}@@"
+                # Both entries are bundled in Classic. Embedding the Old Town
+                # floor in Sublevel Five too would decode it a second time.
+                compact = item['name'] == 'monastery_stone_floor' and manifest.parent.name == 'riviera'
+                if item['name'] == 'monastery_stone_floor' and sublevel.count(token) != int(compact):
+                    raise ValueError(f"Wrong floor for Sublevel Five: {relative}")
+                if path in packed or code.count(token) != (0 if compact else 1):
                     raise ValueError(f"Missing or duplicated {relative}")
                 if digest(path) != item["sha256"]:
                     raise ValueError(f"Texture hash mismatch in {relative}")

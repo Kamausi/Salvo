@@ -73,6 +73,16 @@ const vellaraPages=(()=>{
   }
   function sampler(key,source,shape){
     const {w,h,cols,rows,tile,side}=shape;
+    // Some drivers still derive anisotropy from neighbouring fragments'
+    // page coordinates even with explicit gradients. A quad straddling
+    // a page boundary then samples a distant mip in a dotted line.
+    // Only those footprints need explicit LOD. Keep normal filtering in
+    // the interior and use the copied neighbours in the 16 px border.
+    const edges=[];
+    for(const [axis,count,wrap] of [['x',cols,source.wrapS],['y',rows,source.wrapT]]){
+      if(count===1&&wrap!==THREE.RepeatWrapping)continue;
+      edges.push(`min(local.${axis},min(${tile}. - local.${axis},extent.${axis} - pos.${axis})) <= span.${axis}`);
+    }
     // Derivatives come from the continuous original UVs. Differentiating
     // fract() or the layer selection would blur a line across every seam.
     return `
@@ -81,9 +91,22 @@ const vellaraPages=(()=>{
         const vec2 extent=vec2(${w}.,${h}.);
         vec2 pos=extent*vec2(${wrapUV('uv.x',source.wrapS)},${wrapUV('uv.y',source.wrapT)});
         vec2 cell=min(floor(pos/${tile}.),vec2(${cols-1}.,${rows-1}.));
-        vec2 coord=(pos-cell*${tile}.+${border}.)/${side}.;
-        return textureGrad(town_${key},vec3(coord,cell.x+cell.y*${cols}.),
-                           dx*extent/${side}.,dy*extent/${side}.);
+        vec2 local=pos-cell*${tile}.;
+        vec3 at=vec3((local+${border}.)/${side}.,cell.x+cell.y*${cols}.);
+        vec2 sx=dx*extent,sy=dy*extent;
+        vec2 span=abs(sx)+abs(sy);
+        if(${edges.join(' || ')||'false'}){
+          float xx=dot(sx,sx),yy=dot(sy,sy);
+          float major=max(xx,yy),minor=min(xx,yy);
+          if(major>4.*max(1.,minor)){
+            vec2 tap=(xx>yy?sx:sy)*(.25/${side}.);
+            float lod=.5*log2(.25*major);
+            return .5*(textureLod(town_${key},at+vec3(tap,0.),lod)
+                     + textureLod(town_${key},at-vec3(tap,0.),lod));
+          }
+          return textureLod(town_${key},at,.5*log2(max(1.,major)));
+        }
+        return textureGrad(town_${key},at,sx/${side}.,sy/${side}.);
       }
       vec4 read_${key}(vec2 uv){
         return read_${key}(uv,dFdx(uv),dFdy(uv));

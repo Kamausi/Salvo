@@ -247,6 +247,20 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     g.setAttribute("tileTraffic",new THREE.BufferAttribute(film,1,true));
   }
 
+  // The same paths that flatten the hem also press the pile. Keep this
+  // history separate from furniture shadows and lamp changes during replays.
+  function wornPile(g,runs){
+    const p=g.attributes.position,wear=new Uint8Array(p.count);
+    for(const run of runs){
+      if(!run.wearAt)continue;
+      const start=g.index?run.vertex:run.index;
+      const end=start+(g.index?run.vertices:run.indices);
+      for(let i=start;i<end;i++)
+        wear[i]=Math.round(255*run.wearAt(p.getX(i),p.getZ(i)));
+    }
+    g.setAttribute("woolWear",new THREE.BufferAttribute(wear,1,true));
+  }
+
   function vellaraDeckLighting(group){
     const decks=[];
     for(const m of group.children){
@@ -258,6 +272,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
         separateBounce(m.material);
         g.setAttribute("deckTint",new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count*4),4,true));
       }
+      if(m.material===MAT.vellaraWeave&&!g.attributes.woolWear)wornPile(g,runs);
       if(m.material===MAT.entryTiles&&!g.attributes.tileContact){
         m.material.userData.bindWindfall?.(runs.find(run=>run.windfall)?.windfall);
         g.setAttribute("tileContact",new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count),1,true));
@@ -394,7 +409,8 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     for(let i=0;i<p.count;i++){
       const px=xs[i%xs.length],pz=zs[zs.length-1-Math.floor(i/xs.length)];
       p.setXYZ(i,px,0,pz);
-      uv.setXY(i,(x+px)*.24,(z+pz)*.24);
+      // Four metres per 2K limewash scan, continuous with the wall scale.
+      uv.setXY(i,(x+px)*.25,(z+pz)*.25);
     }
     const lamps=lighting(storey,plan?.pendant,storey.floor);
     const feet=room.parts.filter(o=>o.role==="wall"&&o.y0<top&&o.h>=top-.025);

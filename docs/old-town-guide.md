@@ -56,6 +56,14 @@ At the **West Gate**, follow the cobbles to the grocery. Look below the shutters
 
 [Repeat the 15 eye-height views and walk the seven routes](visual-targets/README.md#gate-streets).
 
+Look over the low roof at the end of the street. The shutters, projecting sills and five blades of the little round attic vent sit at different depths. Four visible end walls outside the walkable district gained joinery. Their footprints, roof heights and the positions of the hills remain the same.
+
+| Clear weather | Rain |
+| --- | --- |
+| ![A green-shuttered gable beyond the West Gate shopfronts](visual-targets/frames/vellara-street-end-clear.webp) | ![Wet cobbles and the same roofline in rain](visual-targets/frames/vellara-street-end-rain.webp) |
+
+Both are captures from the same eye position. To repeat the pair, use the sixth ground mark in the [material tour](old-town-textures.md).
+
 ## Old Town daylight
 
 When a roof falls, the light on the walls and floor follows the opening. A surviving landing still casts shade. The [lighting guide](old-town-daylight.md) covers the Pier 07 bakes, optional WebGPU computation and offline Rust fallback.

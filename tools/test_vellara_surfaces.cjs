@@ -9,12 +9,27 @@ const queues=[],rects=[],SHARED_TEX=new Set(),SHARED_MATS=new Set();
 const tex=()=>new THREE.Texture();
 const FOLIAGE_DEPTH=new THREE.MeshDepthMaterial({map:tex()});
 const std=opts=>new THREE.MeshStandardMaterial({vertexColors:true,...opts});
-const MAT={valeStone:std({map:tex()}),valeLime:std({map:tex()}),
+const finish=()=>std({map:tex(),normalMap:tex()});
+const MAT={valeStone:finish(),valeLime:finish(),valeTimber:std({map:tex()}),
+  rivieraPlaster:finish(),rivieraCobble:finish(),
   vellaraWeave:std({map:tex()}),
   wood:std({map:tex(),normalMap:tex(),roughnessMap:tex()}),
   foliage:std({map:FOLIAGE_DEPTH.map})};
 const original={stone:MAT.valeStone.map,wood:MAT.wood.map,normal:MAT.wood.normalMap,rough:MAT.wood.roughnessMap,leaf:MAT.foliage.map};
-const BK={};
+const BK={},cuts=[],scans=[];
+MAT.valeLime.userData.coating=MAT.rivieraPlaster.map;
+MAT.valeLime.userData.coatRelief=MAT.rivieraPlaster.normalMap;
+const bindings=()=>[MAT.valeLime,MAT.rivieraCobble,MAT.rivieraPlaster,MAT.valeTimber].flatMap(m=>[m.map,m.normalMap]).filter(Boolean);
+const compact=bindings();
+function canvasTex(w,h,draw){
+  cuts.push([w,h,draw.name]);
+  return tex();
+}
+function loadSurfaceTexture(path,normal=false){
+  assert.equal(path.endsWith('_nor_gl.webp@@'),normal);
+  scans.push(path);
+  return tex();
+}
 class Image {
   constructor(){this.width=1254;queues.push(this);}
 }
@@ -31,10 +46,11 @@ const ctx={
 };
 const kit=vm.runInNewContext([read('pier-layers'),read('vellara-surfaces'),'vellaraSurfaces'].join('\n'),
   {THREE,Image,MAT,BK,SHARED_TEX,SHARED_MATS,FOLIAGE_DEPTH,std,console,rng32,
-   Batch:class {},canvasTex:tex,loadSurfaceTexture:tex,reliefMaps:()=>({n:tex(),r:tex()}),
+   Batch:class {},canvasTex,valeTimberCut:function valeTimberCut(){},loadSurfaceTexture,reliefMaps:()=>({n:tex(),r:tex()}),
    document:{createElement:()=>({getContext:()=>ctx})}});
 const compile=m=>{
-  const sh={fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
+  const {vertexShader,fragmentShader}=THREE.ShaderLib.standard;
+  const sh={vertexShader,fragmentShader,uniforms:{}};
   m.onBeforeCompile(sh);
   return sh;
 };
@@ -48,6 +64,15 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(queues.length,2);
   assert(!kit.ready());
   const varnish=MAT.wood.map;
+  const detailed=bindings();
+  assert(detailed.every((slot,i)=>slot!==compact[i]));
+  assert.deepEqual(cuts,[[1024,1024,'walnut'],[1024,1024,'valeTimberCut'],[512,512,'sprig']]);
+  assert.equal(scans.filter(file=>file.includes('/fontana/')).length,6);
+  // A second layout can introduce the parapet after the first bind.
+  MAT.vellaraAshlar=finish();
+  kit.bind(0);
+  assert.equal(MAT.vellaraAshlar.map,MAT.valeLime.map);
+  assert.equal(MAT.vellaraAshlar.normalMap,MAT.valeLime.normalMap);
   const wool=MAT.vellaraWeave.normalMap;
   assert.equal(wool,MAT.vellaraWeave.aoMap);
   assert.notEqual(wool,MAT.vellaraWeave.map);
@@ -127,11 +152,22 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   for(const map of [6,0,4,0]){
     kit.bind(map);
     assert.equal(wool,MAT.vellaraWeave.normalMap);
-    assert.equal(compile(MAT.vellaraWeave).fragmentShader.split('vec4 wool=').length,2);
+    const rug=compile(MAT.vellaraWeave);
+    assert.equal(MAT.vellaraWeave.defaultAttributeValues.woolWear[0],0);
+    assert.equal(rug.vertexShader.split('attribute float woolWear;').length,2);
+    assert(rug.vertexShader.includes('vWoolWear=woolWear;'));
+    assert.equal(rug.fragmentShader.split('vec4 wool=').length,2);
+    assert(rug.fragmentShader.includes('1.-.35*vWoolWear'));
+    assert(rug.fragmentShader.includes('wool.g-.045*vWoolWear,nap'));
     assert.equal(compile(MAT.valeLime).fragmentShader.includes('#define VELLARA_LIME'),map===0);
     assert.equal(compile(MAT.valeLime).fragmentShader.includes(minLod),map===0);
     const sh=compile(MAT.wood);
-    assert(!sh.fragmentShader.includes(minLod));
+    assert.equal(sh.fragmentShader.includes(minLod),map===0);
+    const expected=map===0?detailed:compact;
+    assert(bindings().every((slot,i)=>slot===expected[i]));
+    assert.equal(MAT.valeLime.userData.coating,MAT.rivieraPlaster.map);
+    assert.equal(MAT.valeLime.userData.coatRelief,MAT.rivieraPlaster.normalMap);
+    assert.equal(scans.length,8,'reloaded the same scan');
     assert(!sh.fragmentShader.includes('#define VELLARA_LIME'));
     assert.equal((sh.fragmentShader.match(/vec2 pierSlope=/g)||[]).length,map===0?1:0);
     assert.equal(sh.uniforms.uPierPictures.value,pic);

@@ -97,8 +97,8 @@ const vellaraLimewash=(()=>{
       prior.call(this,sh,renderer);
       // Use the same mineral scans as the shell. The stationary atmospheric
       // noise tile is already bound by atmosphereSurface, even in clear air.
-      sh.uniforms.uLimeBase={value:MAT.valeLime.map};
-      sh.uniforms.uLimeGrain={value:MAT.valeLime.normalMap};
+      sh.uniforms.uLimeBase={get value(){return MAT.valeLime.map;}};
+      sh.uniforms.uLimeGrain={get value(){return MAT.valeLime.normalMap;}};
       sh.vertexShader='attribute vec4 pictureArea; varying vec4 vPicture; attribute vec4 limeWear; varying vec4 vLimeWear;\n'+
         sh.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\n vPicture=pictureArea; vLimeWear=limeWear;');
       sh.fragmentShader='varying vec4 vPicture; uniform sampler2D uLimeBase,uLimeGrain; varying vec4 vLimeWear;\n'+

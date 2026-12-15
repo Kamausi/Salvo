@@ -63,14 +63,15 @@ function valeMaterials(){
   // Separate scales for the surface coat and the eroded undercoat. A broad,
   // irregular erosion mask leaves quiet patches between exposed sections.
   const wall=MAT.valeLime,standard=wall.onBeforeCompile,key=wall.customProgramCacheKey;
-  const coating=loadSurfaceTexture(RIVIERA_DATA.worn_cracked_plaster_diff);
-  wall.userData.coating=coating;
+  wall.userData.coating=loadSurfaceTexture(RIVIERA_DATA.worn_cracked_plaster_diff);
   wall.userData.coatRelief=loadSurfaceTexture(RIVIERA_DATA.worn_cracked_plaster_nor_gl,true);
   wall.customProgramCacheKey=()=>key.call(wall)+'|vale-lime';
   wall.onBeforeCompile=(sh,renderer)=>{
     standard.call(wall,sh,renderer);
-    sh.uniforms.valePaint={value:coating};
-    sh.uniforms.uValeCoatRelief={value:wall.userData.coatRelief};
+    // r187 can reuse this uniform table across programs after a district
+    // switch. Resolve the pair at upload, even if the program was cached.
+    sh.uniforms.valePaint={get value(){return wall.userData.coating;}};
+    sh.uniforms.uValeCoatRelief={get value(){return wall.userData.coatRelief;}};
     sh.fragmentShader=VALE_FINISH_GLSL+'uniform sampler2D valePaint;\n'+sh.fragmentShader.replace('#include <map_fragment>',`
       vec4 pigment=valeSurface(map,valePaint,vMapUv);
       float valeCover=pigment.a;
@@ -86,7 +87,16 @@ function valeMaterials(){
   };
   // Long exposed fibres, hairline splitting, flecks of the previous coat,
   // and dark cut ends. This atlas is independent of the world layout seed.
-  const timber=canvasTex(512,512,(g,w,h)=>{
+  const timber=canvasTex(512,512,valeTimberCut);
+  MAT.valeTimber=std({map:timber,roughness:.77});
+  SHARED_TEX.add(timber);SHARED_MATS.add(MAT.valeTimber);BK.valeTimber=new Batch();
+}
+function valeTimberCut(g,width,height){
+    // Keep the long strokes and scars in their original coordinates.
+    // The 1K Old Town scan rasterises finer fibres between them.
+    const w=512,h=512;
+    g.save();
+    if(width!==w||height!==h)g.scale(width/w,height/h);
     const rnd=rng32(734625);
     g.fillStyle='#ccc9c2';g.fillRect(0,0,w,h);
     for(let i=0;i<9100;i++){
@@ -103,12 +113,21 @@ function valeMaterials(){
         g.fillStyle=j%3?'#563e2596':'#f7dfc799';g.fillRect(u,v,.2+3*rnd(),2+5*rnd());
       }
     }
+    if(width>w){
+      const fibre=rng32(384117);
+      for(let i=0;i<13800;i++){
+        const x=fibre()*w,y=fibre()*h,d=1+fibre()**2*22;
+        g.strokeStyle=i%3?'#44312632':'#fffbe663';
+        g.lineWidth=.26+fibre()*.29;
+        g.beginPath();g.moveTo(x,y);
+        g.quadraticCurveTo(x+.3*Math.sin(x*.172),y+.39*d,x+.43*Math.sin(y*.028),y+d);
+        g.stroke();
+      }
+    }
     const edge=g.createLinearGradient(0,0,0,h);
     for(const [t,c] of [[0,'#1c180eb6'],[.08,'#342c1d00'],[.85,'#342c1d00'],[1,'#171e1484']])edge.addColorStop(t,c);
     g.fillStyle=edge;g.fillRect(0,0,w,h);
-  });
-  MAT.valeTimber=std({map:timber,roughness:.77});
-  SHARED_TEX.add(timber);SHARED_MATS.add(MAT.valeTimber);BK.valeTimber=new Batch();
+    g.restore();
 }
 
 // Local limewash, dark pine shutters and successive coats of marine paint.

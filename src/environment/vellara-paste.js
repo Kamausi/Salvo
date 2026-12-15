@@ -13,10 +13,10 @@ const vellaraPaste=(()=>{
       const lime=MAT.valeLime,stone=MAT.valeStone;
       Object.assign(sh.uniforms,{
         uPaperRows:{value:m===MAT.vellaraLoan?1:2},
-        uLimeBase:{value:lime.map},uLimeGrain:{value:lime.normalMap},
-        uStoneBase:{value:stone.map},uStoneGrain:{value:stone.normalMap},
-        uSurfacePaint:{value:lime.userData.coating},
-        uValeCoatRelief:{value:lime.userData.coatRelief},
+        uLimeBase:{get value(){return lime.map;}},uLimeGrain:{get value(){return lime.normalMap;}},
+        uStoneBase:{get value(){return stone.map;}},uStoneGrain:{get value(){return stone.normalMap;}},
+        uSurfacePaint:{get value(){return lime.userData.coating;}},
+        uValeCoatRelief:{get value(){return lime.userData.coatRelief;}},
         uLimeRelief:{value:lime.normalScale},uStoneRelief:{value:stone.normalScale}
       });
       sh.vertexShader="attribute vec4 paste; varying vec4 vPaste;\n"+

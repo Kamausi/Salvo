@@ -115,11 +115,23 @@ function checkSpace(room,item,label){
 
 // Permanent rugs must retain their wall-lamp owners. Replaying a collapse
 // and seeking back must restore the exact colour of every lit vertex.
-function checkLight(room,batch){
+function checkLight(room,batch,expanded){
   if(!batch?.count)return;
   const group=new THREE.Group(),mesh=batch.mesh(MAT.vellaraWeave);
+  if(expanded)mesh.geometry=mesh.geometry.toNonIndexed();
   group.add(mesh);
   const update=api.lighting(group),color=mesh.geometry.attributes.color.array;
+  const {position,woolWear}=mesh.geometry.attributes;
+  assert(woolWear.normalized&&woolWear.array instanceof Uint8Array);
+  assert.equal(woolWear.array.byteLength,position.count);
+  for(const run of batch.vellaraRanges){
+    const start=expanded?run.index:run.vertex,end=start+(expanded?run.indices:run.vertices);
+    for(let i=start;i<end;i++){
+      const expected=run.wearAt(position.getX(i),position.getZ(i));
+      assert(Math.abs(woolWear.getX(i)-expected)<=.5/255,room.name+' pile drifted off the traffic path');
+    }
+  }
+  const wear=woolWear.array.slice();
   const before=color.slice(),removed=new Set();
   for(const range of batch.vellaraRanges)for(const {owner} of range.lamps){
     assert(owner>=0,room.name+' lost a lamp owner on the rug');
@@ -130,6 +142,9 @@ function checkLight(room,batch){
   assert(color.some((v,i)=>v<before[i]),room.name+' stale light after lamp removal');
   update(new Set());
   assert.deepEqual(color,before,room.name+' stale light after reset');
+  api.lighting(group);
+  assert.equal(mesh.geometry.attributes.woolWear,woolWear);
+  assert.deepEqual(woolWear.array,wear,room.name+' replay changed the flattened pile');
 }
 
 const details={
@@ -158,7 +173,8 @@ function inspect(room,hash,totals){
     }
     assert(corners>2000,'Missing masonry or incorrect divider ownership');
   }
-  checkLight(room,batches.vellaraWeave);
+  checkLight(room,batches.vellaraWeave,false);
+  checkLight(room,batches.vellaraWeave,true);
   assert.equal(entries.length,expected.length,room.name+' lost a prop in buildRoom');
   for(const [index,item] of expected.entries()){
     const {type,level}=item,label=room.name+' L'+level+' '+type;

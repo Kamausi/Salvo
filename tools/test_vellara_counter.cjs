@@ -34,7 +34,7 @@ function paint({w,h,draw}){
     createLinearGradient:gradient,createRadialGradient:gradient,
     createImageData(){return {data:pixels};},
     // Stand in for painted clay to isolate the glaze grain from Canvas rasterization.
-    getImageData(){pixels.fill(128);return {data:pixels};},
+    getImageData(){pixels.fill(128);return {data:pixels,width:w,height:h};},
     putImageData(image){trace.pixels=image.data;},
     fillRect(x,y,width,height){
       if(y===-234||y===-228)trace.ticks.push(height);
@@ -65,6 +65,10 @@ for(const key of ['ewerBrass','ewerMarble','vellaraEwer']){
   if(key==='vellaraEwer'){
     assert.equal(first.petals,60);
     assert.ok(first.handle,'preserve the cobalt UV strip for the handle');
+    for(let y=0;y<map.h;y++){
+      const k=4*y*map.w;
+      assert.deepEqual(p.subarray(k,k+96),p.subarray(k+3200,k+3296),'wheel and its two gutters must repeat');
+    }
   }
 }
 console.log('Old Town counter, balance dial, alarm clock and painted ewer passed native grain and UV detail checks');
