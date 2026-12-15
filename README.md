@@ -90,7 +90,7 @@ Use **WASD**, **Shift** and the mouse or arrows. **M** toggles a steady camera. 
 
 **Press B in the walk to visit the East Little Square bookshop.** Step behind the green lamp, look down at the account book and turn toward the Piazzetta. The district includes [twelve repeatable views of the shop](docs/old-town-bookseller.md), a [42-texture rebuild](docs/old-town-textures.md) and [lighting bakes for three stages of roof and floor damage](docs/old-town-daylight.md).
 
-[Shopfronts at eye height](docs/old-town-joinery.md) covers all 60 folded door panels in Old Town. Walk up to the brass pull, follow the paint wear across the lower rail, then turn around from inside. The HDR pass preserves the inlaid tile pattern in direct sun. The [photographic references](docs/old-town-joinery.md#concept-and-photographic-references) sit beside a separate set of in-engine views.
+[Shopfronts at eye height](docs/old-town-joinery.md) covers all 60 folded door panels in Old Town. Walk up to the brass pull to see the shadow behind the ring, then check how the grain of the plaster carries through the paper notices. Turn around from inside to see the square. The HDR pass preserves the inlaid tile pattern in direct sun. The [photographic references](docs/old-town-joinery.md#concept-and-photographic-references) sit beside a separate set of in-engine views.
 
 | From the square | Back toward the street |
 | --- | --- |

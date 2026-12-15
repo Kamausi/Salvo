@@ -255,5 +255,8 @@ timber.onBeforeCompile(shader);
 assert(shader.vertexShader.includes('vJoinery=uv2'));
 assert(shader.fragmentShader.includes('roughnessFactor*=detail.z'));
 assert(shader.fragmentShader.includes('detail.xy*255.-128.'));
+assert(shader.fragmentShader.includes('vec2 loopP=vec2(x,y-1.0715)'));
+assert(shader.fragmentShader.includes('length(loopP)-.036'));
+assert(shader.fragmentShader.includes('diffuseColor.rgb*=1.-min(.82,occlusion)'));
 
 console.log('Vellara folded doors: 60 leaves on 34 entrances, clear openings, stable wall ownership, grain and hardware checked.');

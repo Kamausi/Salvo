@@ -22677,6 +22677,18 @@ const vellaraShutters=(()=>{
             vec3 oak=vec3(1.46,1.06,.78);
             diffuseColor.rgb*=mix(oil,oak,bare)*grain;
             diffuseColor.rgb*=1.-.38*(1.-smoothstep(.002,.014,edge));
+            // Fixed hardware occlusion in leaf metres, independent of the
+            // moving light. The plate is flush, the tilted loop stands
+            // farther out at the pivot, closer to the wood at the foot.
+            vec2 loopP=vec2(x,y-1.0715);
+            float plate=length(vec2(x,(y-1.107)*.82));
+            float catchD=length(vec2(x,y-1.035));
+            float gap=clamp(.0245+.21*loopP.y,.017,.032);
+            float band=abs(length(loopP)-.036);
+            float occlusion=.67*(1.-smoothstep(.026,.046,plate))
+              +.72*(1.-smoothstep(.012,.023,catchD))
+              +(.009/gap)*(1.-smoothstep(.002,gap*1.19,band));
+            diffuseColor.rgb*=1.-min(.82,occlusion);
             // A sill band and two narrow oxide trails from the keeper pins.
             float overhang=(y>.866 ? 2.228 : (y>.237 ? .755 : .237))-y;
             diffuseColor.rgb*=1.-.53*(1.-smoothstep(.002,.043,overhang))*step(0.,overhang)*smoothstep(.04,.059,abs(x));
@@ -22857,7 +22869,13 @@ const VALE_FINISH_GLSL=`
   vec2 valeCoatUV(vec2 coord){return coord*vec2(1.96,2.07);}
   vec2 valeRelief(vec2 coord,vec2 grain,float cover){
     vec2 fine=texture2D(uValeCoatRelief,valeCoatUV(coord)).rg*2.-1.;
-    return mix(1.45*grain,.29*grain+1.85*fine,cover);
+    // Aggregate in the final coat. Filter the slope to its own footprint
+    // before fading it out, including through paper on this same wall.
+    vec2 gritUv=valeCoatUV(coord)*3.71+vec2(.31,.69);
+    vec2 grit=texture2D(uValeCoatRelief,gritUv).rg*2.-1.;
+    vec2 span=fwidth(gritUv)*vec2(textureSize(uValeCoatRelief,0));
+    float nearWeight=1.-smoothstep(2.,10.,max(span.x,span.y));
+    return mix(1.45*grain,.29*grain+1.85*fine,cover)+grit*(1.56*nearWeight);
   }
   #endif
   vec4 valeSurface(sampler2D mineral,sampler2D valePaint,vec2 coord){
@@ -45778,7 +45796,14 @@ const vellaraSurfaces=(()=>{
             roughnessFactor=pierField.z;
           `:`
             // Local high-pass keeps the previous pigment and GI under the grain.
-            vec3 low=texture(uPierPictures,pierCoord,3.).rgb;
+            // A positive LOD bias alone can clamp both samples to mip 0
+            // at arm's length. Keep at least an eight-texel average for
+            // the mineral finish and follow the footprint beyond it.
+            ${['valeLime','valeStone','vellaraWashCoat','vellaraStone'].includes(name)?`
+              vec2 span=fwidth(pierUV)*vec2(textureSize(uPierPictures,0).xy);
+              float lowMip=3.+log2(max(1.,max(span.x,span.y)));
+              vec3 low=textureLod(uPierPictures,pierCoord,lowMip).rgb;
+            `:`vec3 low=texture(uPierPictures,pierCoord,3.).rgb;`}
             float intensity=${strength.toFixed(3)}*(1.-smoothstep(5.,16.,length(vViewPosition)));
             vec3 tint=clamp((pierTex-low)/max(low,vec3(.23)),vec3(-.55),vec3(.5));
             diffuseColor.rgb*=1.+intensity*tint;

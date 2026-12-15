@@ -119,12 +119,19 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
   assert(shader.indexOf('vec3 chisel')>shader.indexOf('#include <normal_fragment_maps>'));
   assert(shader.indexOf('vec3 chisel')<shader.indexOf('#include <lights_physical_fragment>'));
   assert(!floor.fragmentShader.includes('#include <map_fragment>'));
+  // Low and high taps must not both hit the magnified mineral base level.
+  const minLod='3.+log2(max(1.,max(span.x,span.y)))';
+  assert(shader.includes(minLod));
+  assert(shader.includes('textureLod(uPierPictures,pierCoord,lowMip)'));
+  assert(!floor.fragmentShader.includes(minLod));
   for(const map of [6,0,4,0]){
     kit.bind(map);
     assert.equal(wool,MAT.vellaraWeave.normalMap);
     assert.equal(compile(MAT.vellaraWeave).fragmentShader.split('vec4 wool=').length,2);
     assert.equal(compile(MAT.valeLime).fragmentShader.includes('#define VELLARA_LIME'),map===0);
+    assert.equal(compile(MAT.valeLime).fragmentShader.includes(minLod),map===0);
     const sh=compile(MAT.wood);
+    assert(!sh.fragmentShader.includes(minLod));
     assert(!sh.fragmentShader.includes('#define VELLARA_LIME'));
     assert.equal((sh.fragmentShader.match(/vec2 pierSlope=/g)||[]).length,map===0?1:0);
     assert.equal(sh.uniforms.uPierPictures.value,pic);

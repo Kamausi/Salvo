@@ -42,6 +42,18 @@ const vellaraShutters=(()=>{
             vec3 oak=vec3(1.46,1.06,.78);
             diffuseColor.rgb*=mix(oil,oak,bare)*grain;
             diffuseColor.rgb*=1.-.38*(1.-smoothstep(.002,.014,edge));
+            // Fixed hardware occlusion in leaf metres, independent of the
+            // moving light. The plate is flush, the tilted loop stands
+            // farther out at the pivot, closer to the wood at the foot.
+            vec2 loopP=vec2(x,y-1.0715);
+            float plate=length(vec2(x,(y-1.107)*.82));
+            float catchD=length(vec2(x,y-1.035));
+            float gap=clamp(.0245+.21*loopP.y,.017,.032);
+            float band=abs(length(loopP)-.036);
+            float occlusion=.67*(1.-smoothstep(.026,.046,plate))
+              +.72*(1.-smoothstep(.012,.023,catchD))
+              +(.009/gap)*(1.-smoothstep(.002,gap*1.19,band));
+            diffuseColor.rgb*=1.-min(.82,occlusion);
             // A sill band and two narrow oxide trails from the keeper pins.
             float overhang=(y>.866 ? 2.228 : (y>.237 ? .755 : .237))-y;
             diffuseColor.rgb*=1.-.53*(1.-smoothstep(.002,.043,overhang))*step(0.,overhang)*smoothstep(.04,.059,abs(x));

@@ -84,7 +84,14 @@ const vellaraSurfaces=(()=>{
             roughnessFactor=pierField.z;
           `:`
             // Local high-pass keeps the previous pigment and GI under the grain.
-            vec3 low=texture(uPierPictures,pierCoord,3.).rgb;
+            // A positive LOD bias alone can clamp both samples to mip 0
+            // at arm's length. Keep at least an eight-texel average for
+            // the mineral finish and follow the footprint beyond it.
+            ${['valeLime','valeStone','vellaraWashCoat','vellaraStone'].includes(name)?`
+              vec2 span=fwidth(pierUV)*vec2(textureSize(uPierPictures,0).xy);
+              float lowMip=3.+log2(max(1.,max(span.x,span.y)));
+              vec3 low=textureLod(uPierPictures,pierCoord,lowMip).rgb;
+            `:`vec3 low=texture(uPierPictures,pierCoord,3.).rgb;`}
             float intensity=${strength.toFixed(3)}*(1.-smoothstep(5.,16.,length(vViewPosition)));
             vec3 tint=clamp((pierTex-low)/max(low,vec3(.23)),vec3(-.55),vec3(.5));
             diffuseColor.rgb*=1.+intensity*tint;

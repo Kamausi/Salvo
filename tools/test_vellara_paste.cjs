@@ -140,6 +140,11 @@ function review(mode){
       assert(compile(lime,weather).uniforms.uValeCoatRelief.value===lime.userData.coatRelief);
       assert(fragmentShader.includes('#define VELLARA_LIME'));
       assert(fragmentShader.includes('valeRelief(coord,limeN.xy,plaster.a)'));
+      const coatProgram=compile(lime,weather).fragmentShader;
+      for(const code of [fragmentShader,coatProgram]){
+        assert(code.includes('texture2D(uValeCoatRelief,gritUv)'));
+        assert(code.includes('fwidth(gritUv)*vec2(textureSize(uValeCoatRelief,0))'));
+      }
       for(const [key,wall] of [['Lime',lime],['Stone',stone]]){
         assert.equal(uniforms['u'+key+'Base'].value,wall.map);
         assert.equal(uniforms['u'+key+'Grain'].value,wall.normalMap);

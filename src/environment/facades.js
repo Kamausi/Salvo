@@ -9,7 +9,13 @@ const VALE_FINISH_GLSL=`
   vec2 valeCoatUV(vec2 coord){return coord*vec2(1.96,2.07);}
   vec2 valeRelief(vec2 coord,vec2 grain,float cover){
     vec2 fine=texture2D(uValeCoatRelief,valeCoatUV(coord)).rg*2.-1.;
-    return mix(1.45*grain,.29*grain+1.85*fine,cover);
+    // Aggregate in the final coat. Filter the slope to its own footprint
+    // before fading it out, including through paper on this same wall.
+    vec2 gritUv=valeCoatUV(coord)*3.71+vec2(.31,.69);
+    vec2 grit=texture2D(uValeCoatRelief,gritUv).rg*2.-1.;
+    vec2 span=fwidth(gritUv)*vec2(textureSize(uValeCoatRelief,0));
+    float nearWeight=1.-smoothstep(2.,10.,max(span.x,span.y));
+    return mix(1.45*grain,.29*grain+1.85*fine,cover)+grit*(1.56*nearWeight);
   }
   #endif
   vec4 valeSurface(sampler2D mineral,sampler2D valePaint,vec2 coord){
