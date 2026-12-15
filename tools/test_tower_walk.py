@@ -10,6 +10,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from build_old_town_walk import archive_walk
+from offline import archive
 import tower_walk as walk
 
 
@@ -20,9 +21,13 @@ class WalkDelivery(unittest.TestCase):
             page = b'<!doctype html><title>Old Town</title>'
             notice = root/'licenses/fonts/license.txt'
             credit = root/'src/assets/environment/campane/CREDITS.txt'
-            for path in (notice, credit):
+            prop = root/'src/assets/props/ferro/CREDITS.txt'
+            pier = root/'modes/pier-07/vendor/THREE-LICENSE'
+            register = root/'docs/credits.md'
+            for path in (notice, credit, prop, pier, register):
                 path.parent.mkdir(parents=True)
                 path.write_bytes(path.name.encode())
+            register.write_text('[Log](../src/assets/props/ferro/CREDITS.txt) [Font](../licenses/fonts/license.txt)')
             package, repeat = root/'walk.zip', root/'repeat.zip'
             archive_walk(root, package, page)
             notice.touch()
@@ -33,6 +38,15 @@ class WalkDelivery(unittest.TestCase):
                 self.assertEqual(z.read('SALVO-Old-Town-Walk.html'), page)
                 self.assertEqual(z.read('licenses/fonts/license.txt'), notice.read_bytes())
                 self.assertEqual(z.read('licenses/environment/campane.txt'), credit.read_bytes())
+            archive(root, repeat, 'index.html', page)
+            for path, entry in ((package, 'SALVO-Old-Town-Walk.html'), (repeat, 'index.html')):
+                with ZipFile(path) as z:
+                    self.assertEqual([n for n in z.namelist() if n.endswith('.html')], [entry])
+                    self.assertEqual(z.read(entry), page)
+                    self.assertEqual(z.read('licenses/props/ferro.txt'), prop.read_bytes())
+                    self.assertEqual(z.read('licenses/Pier-THREE.txt'), pier.read_bytes())
+                    self.assertEqual(z.read('CREDITS.md'),
+                                     b'[Log](licenses/props/ferro.txt) [Font](licenses/fonts/license.txt)')
 
 
 class TowerWalk(unittest.TestCase):

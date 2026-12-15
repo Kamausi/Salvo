@@ -48,6 +48,12 @@ def build_walk(root):
     return page + (HERE / "old-town-walk.js").read_text("utf-8") + "\n</script>\n</body>\n</html>\n"
 
 
+def archive_walk(root, out, page):
+    """Keep the walk export API and use the same notices as Classic."""
+    from offline import archive
+    archive(root, out, "SALVO-Old-Town-Walk.html", page)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=HERE.parent)
@@ -59,8 +65,7 @@ def main():
     page = build_walk(root).encode("utf-8")
     out.parent.mkdir(parents=True, exist_ok=True)
     if out.suffix.lower() == ".zip":
-        from offline import archive
-        archive(root, out, "SALVO-Old-Town-Walk.html", page)
+        archive_walk(root, out, page)
     else:
         out.write_bytes(page)
     print(f"{out} ({out.stat().st_size:,} bytes)")
