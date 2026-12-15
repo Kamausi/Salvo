@@ -152,7 +152,7 @@ function roomFront(f,room,S) {
       // The lowest flower-box brace reaches .445 m below the sill. Fit the
       // entire hood between that brace and the top brass rail of the sign.
       const roller=Math.min(top+.975,upstairs.bottom-.494);
-      const trade=room.name.includes("Market")?2:room.name.includes("Bakers")?0:3;
+      const trade=vellaraShopId(room);
       const [x,z]=fpoint(f,u,.157);
       rivieraFacadeAtlas();
       FerroOwners.withId(FerroOwners.at(x,top+.3,z),()=>{
@@ -169,9 +169,7 @@ function roomFront(f,room,S) {
       // An exterior enamel sign would stick out through the upper skirting.
       if(!exposed(...fpoint(f,u,.21)))continue;
       rivieraFacadeAtlas();
-      const district=room.name,trade=district.includes("Wine")?1:district.includes("Arcade")?3:
-        district.includes("Market")?2:0;
-      rivieraSign(f,u,top+.474,Math.min(2.27,w+.19),trade);
+      rivieraSign(f,u,top+.474,Math.min(2.27,w+.19),vellaraShopId(room));
     } else if(f.W>3.5){
       wallLamp(f,u,top+.38);
     }
@@ -235,7 +233,9 @@ function buildRoom(room,S) {
     box("metal",onX?w-.042:.022,.007,onX?.022:d-.042,x-ox*lip,h-.001,z-oz*lip,"#aa8552");
   });
   if(household){
-    vellaraFurnishings(room,S,vellaraRoomFinish(room,S),household.tables,household.items);
+    const layout=vellaraRoomFinish(room,S);
+    vellaraFurnishings(room,S,layout,household.tables,household.items);
+    if(room.id===15)vellaraReturns(room,layout,household.items);
     vellaraDressFloors(room,household.items);
   }
 }
@@ -312,7 +312,8 @@ function vellaraCabinet(room,p,S) {
         piece("metal",x,y0+y,.001,.013,.013,.002,"#493d32");
     }
   }
-  piece("valeTimber",0,h-.046,.2,1.82,.092,.4,oak);
+  if(MAPID===0&&room.id===15&&!up)vellaraAccounts.desk(inner,h,oak);
+  else piece("valeTimber",0,h-.046,.2,1.82,.092,.4,oak);
   piece("wood",0,y0+.101,.191,1.8,.097,.379,paint);
   for(let j=-1;j<=1;j++){
     const cx=.582*j;

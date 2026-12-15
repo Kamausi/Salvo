@@ -182,7 +182,8 @@ const capture=vm.runInNewContext([
 });
 const {SKY,filterRGBE}=capture;
 assert.throws(()=>filterRGBE('AAAA'),/RGBE dimensions/);
-for(const token of [...SKY.maps,'@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@']){
+for(const token of [...SKY.maps,'@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@',
+                    '@@SALVO_ASSET:assets/props/vellara/bookseller.rgbe@@']){
   const filename=token.match(/^@@SALVO_ASSET:(.+)@@$/)[1];
   const raw=fs.readFileSync(path.join(__dirname,'../src',filename));
   const tex=filterRGBE(raw.toString('base64'));

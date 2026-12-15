@@ -155,7 +155,8 @@ def check(entry, out, width):
         look(0,139)
         needle=capture('needle')
         assert abs(needle['eye'][0]+8.5)<.2 and -26.3<needle['eye'][2]<-25.8
-        for key,name,x,z in [('9','arcade',1.25,7.51),('0','tree-bed',-5.75,-4.71)]:
+        for key,name,x,z in [('9','arcade',1.25,7.51),('0','tree-bed',-5.75,-4.71),
+                             ('B','bookseller',9.65,-22.53)]:
             page.keyboard.press(key)
             px,py,pz=capture(name)['eye']
             assert math.hypot(px-x,pz-z)<.025 and abs(py-1.62)<.001

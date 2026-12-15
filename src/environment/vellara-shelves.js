@@ -148,8 +148,26 @@ const vellaraShopShelves=(()=>{
       for(let i=0;i<n;i++){
         if(i&&i<n-1&&rand()<.23)continue;
         const dx=x+(i+.5-n*.5)*step;
-        const tint=colors[(choice+Math.floor(i/3))%4];
+        // Well Street sells the same MINERALE glass as the water counter.
+        const tint=id===4?"#233731":colors[(choice+Math.floor(i/3))%4];
         vellaraStock(add,dx,y,.121+.029*(rand()-.5),jar?"jar":"bottle",tint,rand);
+      }
+    }
+    function tailoring(x,y,width,reels){
+      const n=Math.max(1,Math.floor((width-.04)/.112)),step=(width-.04)/n;
+      for(let i=0;i<n;i++){
+        const dx=x+(i+.5-n*.5)*step,z=.126+.026*(rand()-.5),ink=rand()*6|0;
+        if(reels){
+          vellaraBobbin(f,u+dx,y,z,bookCloth[ink]);
+          continue;
+        }
+        // Alternate the short maple bobbins with upright rolls cut from
+        // the six actual swatches in the tailoring workshop.
+        const h=.242+.083*rand();
+        const cloth=tailorPrint(new THREE.CylinderGeometry(.045,.045,h,16,1,true),ink);
+        add("vellaraTailorPrint",cloth,dx,y+h*.5,z,"#fff7de",{ry:rand()});
+        add("wood",new THREE.RingGeometry(.012,.045,16),dx,y+h,z,"#dac59c",{rx:-Math.PI/2});
+        add("plain",new THREE.CircleGeometry(.012,16),dx,y+h-.002,z,"#492f1a",{rx:-Math.PI/2});
       }
     }
     function books(x,y,width,stack){
@@ -180,7 +198,8 @@ const vellaraShopShelves=(()=>{
       }
     }
 
-    const side=w/2-.044,rows=id===3?4:3;
+    const side=w/2-.044,rows=id===3?4:3,bottled=id===1||id===4;
+    if(id===5)vellaraTailorMaterials();
     const start=.806,top=2.276,pitch=(top-start)/rows;
     // Bakes arrive in batches. Move whole courses to different heights
     // and use wider trays for country loaves than for jars and flour.
@@ -239,9 +258,10 @@ const vellaraShopShelves=(()=>{
       for(let j=0;j<cells;j++){
         const x=span*(j+.5-cells*.5),width=span-.013;
         if(id===3){books(x,y,width,(row+j)%4===1);continue;}
+        if(id===5){tailoring(x,y,width,(row+j)%2);continue;}
         const jar=id===2&&row===2;
-        if(!jar&&id!==1)crate(x,y,width);
-        if(id===1||jar)bottles(x,y,width,jar);
+        if(!jar&&!bottled)crate(x,y,width);
+        if(bottled||jar)bottles(x,y,width,jar);
         else{
           const kind=["apple","lemon","citrus"][(row+j)%3];
           const n=Math.floor((width-.055)/.091),step=(width-.055)/n;
@@ -253,7 +273,7 @@ const vellaraShopShelves=(()=>{
           }
         }
       }
-      if(id===1){
+      if(bottled){
         // Restrained by a narrow brass rail below the bottle labels.
         box("metal",0,y+.039,.196,w-.08,.011,.014,brass);
         for(const s of [-1,1])bolt(s*side,y+.039,.205);

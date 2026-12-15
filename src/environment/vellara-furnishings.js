@@ -352,6 +352,74 @@ const vellaraFurnishings=(()=>{
       }
     }
 
+    // The account books lie flat. Reuse the cloth, page grain and six spine
+    // stamps from the standing books. A rubbed corner exposes the lighter
+    // weave underneath the dye, while each sewn signature catches the light.
+    function folioShape(){
+      const outline=new THREE.Shape(),a=.1834,b=.1264,r=.005;
+      outline.moveTo(-a+r,-b);outline.lineTo(a-r,-b);
+      outline.quadraticCurveTo(a,-b,a,-b+r);outline.lineTo(a,b-r);
+      outline.quadraticCurveTo(a,b,a-r,b);outline.lineTo(-a+r,b);
+      outline.quadraticCurveTo(-a,b,-a,b-r);outline.lineTo(-a,-b+r);
+      outline.quadraticCurveTo(-a,-b,-a+r,-b);
+      const board=new THREE.ExtrudeGeometry(outline,{depth:.002,curveSegments:3,
+        bevelThickness:.0006,bevelSize:.0006,bevelSegments:1});
+      board.translate(0,0,-.001).rotateX(-tau/4);
+      const {position:p,uv}=board.attributes,dye=board.userData.roomRadiance=new Float32Array(3*p.count);
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),z=p.getZ(i),h=p.getY(i);
+        uv.setXY(i,(192+1000*x)/512,(128-930*z)/512);
+        const wear=Math.max(0,1-120*(a+b-Math.abs(x)-Math.abs(z)));
+        const light=h<0?.56:h<.0015?1.22:1;
+        dye.set([light+1.4*wear,light+.67*wear,light+.28*wear],i*3);
+      }
+      const leaves=new THREE.BoxGeometry(1,1,1,1,18,1);
+      const {position:q,uv:grain}=leaves.attributes,k=leaves.userData.hearthLight=new Float32Array(q.count);
+      for(let i=0;i<q.count;i++){
+        const x=q.getX(i),y=q.getY(i)+.5,z=q.getZ(i),row=Math.round(y*18);
+        const seam=row%3===0;
+        q.setXYZ(i,x*(seam?.997:1),y-.5,z*(seam?.994:1));
+        grain.setXY(i,(391+114*y)/512,(256+238*x+221*z)/512);
+        k[i]=(seam?.62:1)*(.64+.36*Math.sin(Math.PI*y));
+      }
+      leaves.computeVertexNormals();
+      return {board,leaves};
+    }
+
+    function closedLedgers(){
+      const mat="vellaraBindings",{backs}=stock.books;
+      const {board,leaves}=stock.folios??=folioShape();
+      for(let j=0;j<4;j++){
+        // Preserve both stock draws. Turn two books fore-edge out.
+        const shift=rand(),x=.574+shift*.044,y=.018+j*.036,slot=rand()*spines.length|0;
+        const w=[.368,.359,.351,.363][j],d=[.264,.255,.261,.248][j];
+        const ry=[.025,tau/2-.066,tau/2+.018,-.083][j]+.025*(shift-.5);
+        const s=Math.sin(ry),c=Math.cos(ry);
+        const place=(g,dx,dy,dz,tint,o)=>add(mat,g,x+c*dx+s*dz,y+dy,.202+c*dz-s*dx,tint,{...o,ry});
+        for(const side of [-1,1])
+          place(board,0,side*.0164,-.005,spines[slot],{sx:w/.368,sz:(d-.01)/.254});
+        place(leaves,0,0,-.003,["#f5ca91","#fff4d6","#e5b683","#fff7e6"][j],
+          {sx:w-.007,sy:.0296,sz:d-.014});
+        const {g,cap}=backs[slot],z=d*.5-.010-.35*.064;
+        const pose={sx:.036,sy:w,sz:.064,rz:-tau/4};
+        place(g,-w/2,0,z,"#ffffff",pose);
+        place(cap,w/2,0,z,"#ffffff",pose);
+        place(cap,-w/2,0,z,"#ffffff",{...pose,rz:tau/4});
+        if(j===3){
+          // Gilt rules either side of the dark hinge and a matching title
+          // ticket on the exposed cover. Keep the lettering upright.
+          for(const dz of [.078,.081,.085])
+            place(stock.books.board,0,.0183,dz,dz===.081?"#271810":"#ddb371",
+              {sx:w-.006,sy:.0006,sz:dz===.081?.003:.0011});
+          const label=new THREE.PlaneGeometry(.067,.045).rotateX(-tau/4);
+          const uv=label.attributes.uv;
+          for(let i=0;i<uv.count;i++)
+            uv.setXY(i,(64*slot+10+44*uv.getX(i))/512,1-(99-42*uv.getY(i))/512);
+          place(label,0,.01825,-.023,"#fff2db",{});
+        }
+      }
+    }
+
     // Soft contact shade on the two exposed timber faces. Work in shelf
     // space while the actual product positions are known, including gaps
     // and the change in diameter at the shoulder of each bottle.
@@ -645,19 +713,10 @@ const vellaraFurnishings=(()=>{
 
     function account(){
       books(-.809,0,.175,6);
-      for(let j=0;j<4;j++){
-        const x=.574+rand()*.044,h=j*.036;
-        block(x,h+.018,.202,.368,.036,.264,choose(spines),"fabric");
-        block(x,h+.018,.337,.35,.022,.007,ivory,"plain");
-      }
-      // Open ledger, inkstand, pen and an adjustable library lamp.
-      for(const s of [-1,1]){
-        block(s*.101,.016,.256,.196,.031,.238,ivory,"plain",s*.027);
-        for(let i=0;i<6;i++)block(s*.111,.034,.19+.026*i,.137,.002,.003,"#937c68","plain",s*.027);
-      }
-      post(.302,.028,.211,.047,.055,ink);
-      diagonal(.302,.043,.36,.225,.211,.008,bronze);
-      vellaraLedgerLamp(f,u-.311,base,.176);
+      closedLedgers();
+      const {lamp}=vellaraAccounts;
+      vellaraAccounts.set(f,u,base);
+      vellaraLedgerLamp(f,u+lamp.x,base,lamp.z);
     }
 
     // West bakery. A pocket transistor set stands in the narrow clear
@@ -1008,7 +1067,7 @@ const vellaraFurnishings=(()=>{
       for(const y of [-.17,-.145,.055,.08])
         add(alloy,stock.ring,cx*s,(cy+y)*s,.087,edge,{sx:.045*s,sy:.045*s,sz:.045*s,rx:tau/4});
     }
-    return {shelves,counter,clock};
+    return {shelves,counter,clock,books};
   }
 
   // Reserve the exact mounted prints, signs and sconces. Keep wall racks
@@ -1277,6 +1336,7 @@ const vellaraFurnishings=(()=>{
         }
       }
       const bays=wallSpace(storey);
+      if(room.id===15&&!level)vellaraBookseller.display(room,storey,bays,fittings);
       const ok=(p&&bays.find(b=>b.f.id===p.face&&b.w>1.05&&
         Math.abs(b.u-((p.x0+p.x1)*.5-b.f.cx)*b.f.tx-((p.z0+p.z1)*.5-b.f.cz)*b.f.tz)<1.25));
       const primary=ok||bays[0];

@@ -323,9 +323,9 @@ function vellaraLedgerLamp(f,u,y,out){
     const alloy=MAT[vellaraAlloySurface("vellaraLedgerBrass")];
     alloy.normalScale.setScalar(.34);
     alloy.metalness=.79;
-    shopFinish(alloy,1.28);
+    shopFinish(alloy,1.65,"bookseller");
     const shade=MAT.vellaraLedgerShade=std({roughness:.18,emissive:lin("#10b679")});
-    shopFinish(shade,.92);
+    shopFinish(shade,1.64,"bookseller");
     // Backlit cased glass. The optical path grows toward grazing angles.
     // Keep the core in shade coordinates, independent of room orientation.
     shade.defines.USE_UV="";
@@ -334,9 +334,25 @@ function vellaraLedgerLamp(f,u,y,out){
     shade.onBeforeCompile=function(sh,renderer){
       prior.call(this,sh,renderer);
       sh.fragmentShader=sh.fragmentShader.replace("#include <emissivemap_fragment>",`#include <emissivemap_fragment>
-        vec2 lampOffset=(vUv-vec2(.5,.48))*vec2(3.8,3.2);
+        // Low-frequency variation in the drawn glass. Use the tangent
+        // frame from the surface derivatives to keep the ripple fixed
+        // as the observer moves. Damp it near the poles of the mesh.
+        vec2 glassPos=vUv*vec2(38.,24.);
+        float thickness=.013*cos(glassPos.x+1.7*sin(glassPos.y))
+          +.007*sin(4.3*glassPos.y-.35*glassPos.x);
+        vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+        vec3 tx=cross(dy,normal),ty=cross(normal,dx);
+        float jacobian=dot(dx,tx);
+        vec3 ripple=dFdx(thickness)*tx+dFdy(thickness)*ty;
+        normal=normalize(normal-sign(jacobian)*ripple*
+          min(.00052/max(abs(jacobian),1e-10),.023/max(length(ripple),1e-8)));
+        roughnessFactor=clamp(roughnessFactor+thickness*1.4,.114,.205);
+        vec2 lampOffset=(vUv-vec2(.5,.48))*vec2(3.5,3.15);
         float lampFacing=abs(dot(normal,normalize(vViewPosition)));
-        totalEmissiveRadiance*=(.04+exp(-dot(lampOffset,lampOffset)))*smoothstep(.05,.91,lampFacing);
+        float bright=exp(-dot(lampOffset,lampOffset));
+        vec3 path=vec3(1.25,.48,.82)*max(0.,1./max(.18,lampFacing)-1.);
+        totalEmissiveRadiance*=(.055+1.15*bright)*exp(-path)*(1.+thickness);
+        diffuseColor.rgb*=mix(.51,.91,lampFacing);
       `);
     };
     const opal=MAT.vellaraLedgerOpal=std({roughness:.32,emissive:lin("#ffca7d")});

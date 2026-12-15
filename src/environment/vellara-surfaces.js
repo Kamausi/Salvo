@@ -4,7 +4,7 @@ const vellaraSurfaces=(()=>{
   const assignments={
     // layer, repeats per metre, amount of the fine layer
     valeStone:[1,1.22,.67],vellaraStone:[1,1.51,.53],
-    valeLime:[0,1.16,.66],vellaraWashCoat:[1,1.23,.76],rivieraPlaster:[0,1.18,.51],
+    valeLime:[0,1.16,.66],vellaraDistemper:[0,1.16,.37],vellaraWashCoat:[1,1.23,.76],rivieraPlaster:[0,1.18,.51],
     valeTimber:[5,1.45,.72],wood:[5,1.43,.48],vellaraBoards:[5,1.4,.49],
     rivieraCobble:[1,1.63,.54],rivieraFlag:[1,1.58,.59],
     vellaraPavers:[9,1,1]

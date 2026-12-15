@@ -66,6 +66,9 @@ node tools/test_vellara_bays.cjs
 node tools/test_vellara_shelves.cjs
 node tools/test_vellara_bench.cjs
 node tools/test_vellara_books.cjs
+node tools/test_vellara_ledger_light.cjs
+node tools/test_vellara_returns.cjs
+node tools/test_vellara_pages.cjs
 node tools/test_vellara_bread.cjs
 node tools/test_vellara_household.cjs
 node tools/studio/test_material.cjs
@@ -110,4 +113,4 @@ python3 tools/build_old_town_walk.py --out dist/SALVO-Old-Town-Walk.html
 node tools/test_old_town_walk.cjs . dist/SALVO-Old-Town-Walk.html
 ```
 
-Follow the [body-camera capture procedure](visual-targets/README.md#old-town-body-camera) for the ten stops, exposure checks and paired views. Return to Classic for rain and structural tests.
+Follow the [body-camera capture procedure](visual-targets/README.md#old-town-body-camera) for the eleven stops, exposure checks and paired views. Return to Classic for rain and structural tests.

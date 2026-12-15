@@ -79,6 +79,23 @@ TARGETS = {
 
 # One uninterrupted collapse per district. Reuse the same marks at every
 # phase, with simulation-derived eye heights. Each tuple ends in vertical FOV.
+# East Little Square, ground floor, standing eye. Labels and lens angles
+# stay fixed between lighting passes. The rear mark faces the way out.
+BOOKSELLER = [
+    ('entry', [9.65, -22.53, 8.8, 1.35, -28.8], 62),
+    ('return', [6.88, -29.1, 8.63, 1.19, -23.58], 65),
+    ('counter', [6.97, -28.602, 6.402, .983, -28.577], 61),
+    ('spines', [7.87, -28.14, 6.38, 1.22, -28.77], 60),
+    ('case', [10.49, -28.16, 10.787, 1.239, -29.702], 59),
+    ('prints', [10.29, -28.895, 10.8, 1.47, -29.705], 52),
+    ('orders', [10.61, -28.836, 10.73, .89, -29.536], 53),
+    ('parcels', [10.431, -24.84, 11.439, .245, -26.116], 49),
+    ('apron', [9.36, -25.35, 12.475, 1.35, -23.132], 73),
+    ('exit', [11.15, -23.649, 11.7, 1.854, -22.18], 50),
+    ('threshold', [8.28, -25.83, 6.33, .497, -25.47], 66),
+    ('street', [8.2, -17.81, 9.42, 1.54, -29.53], 43),
+]
+
 COLLAPSE_VIEWS = {
     'ferro': [('', [-14.7,-23.3,-22.1,2.25,-26.4], 56),
               ('side-', [-16.9,-28.65,-21.9,1.74,-26.75], 63),
@@ -428,9 +445,13 @@ def main():
     parser.add_argument('--last-side', action='store_true',
                         help='Keep one wall standing during the Old Town collapse check')
     parser.add_argument('--breakables', action='store_true', help='Audit damage stages and reset')
-    parser.add_argument('--shop-probe', action='store_true', help='Capture the Vellara counter reflection in linear RGBE')
+    probes = parser.add_mutually_exclusive_group()
+    probes.add_argument('--shop-probe', action='store_const', const='well-street', help='Capture the Well Street counter in linear RGBE')
+    probes.add_argument('--bookseller-probe', action='store_const', dest='shop_probe', const='bookseller',
+                        help='Capture the Little Square glass reflection in linear RGBE')
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
+    parser.add_argument('--bookseller', action='store_true', help='Visit the Little Square bookshop at twelve fixed camera marks')
     parser.add_argument('--inscriptions', action='store_true', help='Walk the Old Town graffiti and loan bills')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
     parser.add_argument('--coverage', action='store_true',
@@ -455,6 +476,9 @@ def main():
     upstairs = args.landing or args.room
     if args.surface_audit and (args.shop_probe or args.export_light):
         parser.error('--surface-audit requires a camera capture, which exports skip')
+    if args.bookseller and (args.maps!=['vellara'] or args.view or upstairs or args.targets or args.inscriptions
+                           or args.coverage or args.export_light or args.collapse or args.shop_probe):
+        parser.error('Use --bookseller with --map vellara and no other camera or export options')
     if args.inscriptions and (args.maps!=['vellara'] or args.view or upstairs or args.targets
                               or args.coverage or args.export_light or args.collapse or args.shop_probe):
         parser.error('Use --inscriptions with --map vellara and no other camera or export options')
@@ -474,7 +498,7 @@ def main():
     if args.shop_probe and (args.maps!=['vellara'] or args.rain or args.tier!=3 or
                             args.export_light or args.collapse or args.view or upstairs or
                             args.targets or args.coverage or args.portals or args.breakables or args.bloom_check):
-        parser.error('Use --shop-probe with --map vellara --tier 3 and no camera options')
+        parser.error('Use a reflection probe option with --map vellara --tier 3 and no camera options')
     if args.export_light and (args.rain or args.tier!=3):
         parser.error('Export the static clear-sky geometry with --tier 3 and no --rain')
     if args.source:
@@ -547,12 +571,12 @@ def main():
                     record['views'] = []
                     if args.shop_probe:
                         script = (ROOT/'tools/export_shop_probe.js').read_text()
-                        capture = page.evaluate('('+script+')')
+                        capture = page.evaluate('('+script+')',args.shop_probe)
                         raw = base64.b64decode(capture.pop('data'), validate=True)
                         if len(raw)!=128*64*4:
                             raise ValueError('Unexpected shop probe resolution')
                         record['shopProbe'] = dict(**capture, sha256=sha256(raw).hexdigest())
-                        (args.out/'well-street.rgbe').write_bytes(raw)
+                        (args.out/(args.shop_probe+'.rgbe')).write_bytes(raw)
                         output.write_text(json.dumps(report, indent=2)+'\n')
                         continue
                     if args.export_light:
@@ -572,6 +596,8 @@ def main():
                         lens, *target = TARGETS[key]
                         poses = [('target', *target)]
                     plan = [(label,coords,lens) for label,*coords in poses]
+                    if args.bookseller:
+                        plan = BOOKSELLER
                     if args.coverage:
                         angle,x,z,tx,ty,tz=TARGETS[key]
                         yaw = math.atan2(tx-x,tz-z)

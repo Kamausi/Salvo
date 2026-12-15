@@ -129,14 +129,14 @@ def round_trip(folder, entry):
     def layers(district):
         return {m['name']: m['pier'] for m in district['surfaces']['materials'] if 'pier' in m}
 
-    if layers(other) or len(layers(first)) != 11 or layers(first) != layers(last):
+    if layers(other) or len(layers(first)) != 12 or layers(first) != layers(last):
         raise ValueError('Pier layers leaked into Kestrel or changed on return')
     for district in (first, last):
         room_finishes(district['surfaces'])
         active = {slot for t in district['surfaces']['textures'] if t['uploaded'] for slot in t['slots']}
         if not {'uPierProfiles', 'uPierPictures', 'uWriting'} <= active:
             raise ValueError('Missing surface layers or painted wall atlas')
-    print('Old Town → Kestrel → Old Town passed. All 11 layered materials returned.')
+    print('Old Town → Kestrel → Old Town passed. All 12 layered materials returned.')
 
 
 def review(folder, entry):
@@ -166,14 +166,18 @@ def review(folder, entry):
     surfaces = {t['id']: t for t in art}
     by_name = {m['name']: m for m in s['materials']}
     sources = set()
-    for key, size in [('vellaraTailorPrint', 1024), ('vellaraWeave', 1254), ('vellaraRoomPrint', 2048)]:
+    for key, size in [('vellaraTailorPrint', 1024), ('vellaraWeave', 1254), ('vellaraRoomPrint', 2048),
+                      ('vellaraAccounts', 1024), ('vellaraCovers', 1024), ('vellaraLetterpress', 1024),
+                      ('vellaraDistemper', 1024)]:
         material = by_name[key]
         tex = surfaces[material['slots']['map']]
         if tex['source'] in sources or min(tex['width'], tex['height']) < size or not material['triangles']:
             raise ValueError('Check household atlas binding for ' + key)
+        if key == 'vellaraAccounts' and (tex['depth'] != 2 or tex.get('page', {}).get('tile') != 1024):
+            raise ValueError('The two Little Square pages must keep separate square layers')
         sources.add(tex['source'])
     details = {m['name']: m['pier'] for m in s['materials'] if 'pier' in m}
-    for name in ('vellaraPavers', 'valeStone', 'vellaraWashCoat', 'valeLime', 'vellaraBoards', 'valeTimber'):
+    for name in ('vellaraPavers', 'valeStone', 'vellaraWashCoat', 'vellaraDistemper', 'valeLime', 'vellaraBoards', 'valeTimber'):
         if min(details[name]['axisTexelsPerMetre']) < 512:
             raise ValueError(f'Check {name} layer scale')
     if details['vellaraPavers']['layer'] != 9:
@@ -210,7 +214,7 @@ def matched_surfaces(clear, rain, entry):
                         or not (p['rows']-1)*p['tile'] < p['h'] <= p['rows']*p['tile']):
                     raise ValueError(f"Truncated texture {t['id']}")
             textures[t['id']] = (size, t['depth'], t['colorSpace'], t['channel'], t['sha256'])
-        expected = 147 + int(wet)
+        expected = 153 + int(wet)
         if len(textures) != expected:
             raise ValueError(f'Expected {expected} Old Town surface bindings, found {len(textures)}')
         # Keep material/slot identity. Equal hash totals can hide swapped sheets.
@@ -221,7 +225,7 @@ def matched_surfaces(clear, rain, entry):
     tread = [row for row in wet if row[:2] == ('entryTiles', 'uDampPrint')]
     if len(tread) != 1 or dry != [row for row in wet if row not in tread]:
         raise ValueError('Weather changed the Old Town surface pixels or material bindings')
-    print('147 shared surfaces verified across dry and rain, plus the wet tread mask')
+    print('153 shared surfaces verified across dry and rain, plus the wet tread mask')
 
 
 if __name__ == '__main__':

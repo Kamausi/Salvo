@@ -32,7 +32,7 @@ function ticks(count,right,forward,fast=false) {
 const review = JSON.parse(fs.readFileSync(path.join(root,'docs/visual-targets/vellara-views.json'),'utf8'));
 const square = new Map([[3,'Fountain Square'],[8,'Opposite arcade'],[9,'Stone tree beds']]);
 const landings = [[1.295,0,18.69],[-.99,3.2,19.75],[-.99,6.4,20.06],[-1.25,0,-7.51],[-20.36,2.72,-25.89],[-1.15,6.4,20.99],
-  [-8.64,0,-27.56],[-21.7,0,10.9],[1.25,0,7.51],[-5.75,0,-4.71]];
+  [-8.64,0,-27.56],[-21.7,0,10.9],[1.25,0,7.51],[-5.75,0,-4.71],[9.65,0,-22.53]];
 for (const [i,[x,y,z]] of landings.entries()) {
   w.visit(i);
   assert.ok(m[26] && m[6] && !m[7] && Math.abs(m[8]-1.8)<.001,'grounded and standing');
@@ -90,14 +90,14 @@ for(const fast of [true,false]) {
 assert.equal(sim.sim_tick_count(),0);
 assert.equal(sim.sim_ent_count(),1);
 assert.equal(sim.sim_event_count(),0);
-console.log('Old Town walk passed all ten destinations, movement, collision and camera tests.');
+console.log('Old Town walk passed all eleven destinations, movement, collision and camera tests.');
 
 if (process.argv[3]) {
   const html=fs.readFileSync(process.argv[3],'utf8');
   const nav=html.match(/<nav id="walkPlaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  const keys=Array.from(nav.matchAll(/<button type="button"><b>([0-9])<\/b>/g),m=>m[1]);
+  const keys=Array.from(nav.matchAll(/<button type="button"><b>([0-9B])<\/b>/g),m=>m[1]);
   assert.equal(keys.length,landings.length);
-  assert.equal(keys.join(''),'1234567890');
+  assert.equal(keys.join(''),'1234567890B');
   assert.ok(html.includes('data-old-town-walk') && html.includes('connect-src data: blob:'));
   assert.ok(html.includes("STATE='walk'") && html.includes('id="walkGate"'));
   assert.ok(!html.includes('localStorage.') && !html.includes('fetch(shell,'));

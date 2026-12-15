@@ -79,6 +79,7 @@ const {rooms,inspect}=vm.runInNewContext([
    }
    ({rooms:SalvoRooms,inspect})`
 ].join('\n'),{THREE,MAPID:0,LAMPS:[],submit,freightMaterial,
+  MAT:{vellaraDistemper:new THREE.MeshStandardMaterial()},BK:{vellaraDistemper:{}},
   mark(foot){record.foot=foot;fixture=true;}});
 const sim=new WebAssembly.Instance(new WebAssembly.Module(read('assets/sim.wasm'))).exports;
 for(const fracture of [undefined,2,rooms.fractureVersion(0)]){

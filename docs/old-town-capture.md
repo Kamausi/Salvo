@@ -1,6 +1,10 @@
-# Recording the Old Town walk
+# Old Town walk · 4K capture
 
-The reel follows five four-second routes in the [playable walk](../README.md#walk-old-town-with-a-body-camera). Each cut starts at a normal destination. The [input script](../tools/walk_moves.py) operates the keyboard and locked mouse. The [recorder](../tools/film_old_town.py) advances the walk loop one frame at a time and reads the WebGL canvas at its native dimensions. The game still computes movement, eye position, inertia, lighting and exposure. The walk has one actor and no combat.
+The completed **20-second reel** shows the [playable browser walk](../README.md#walk-old-town-with-a-body-camera) from [build 23997f4](https://github.com/Kamausi/Salvo/commit/23997f4d0fff383022b288e76bbc86df6f9f70a6). It predates later changes to the lighting, materials and props. All 480 frames came from the game at 3840 × 2160. The footage shows exploration with one actor and no combat.
+
+![Six game frames showing the fountain, market scales, upstairs bedroom, tower window, clock gears and opposite arcade](visual-targets/frames/vellara-walk-reel.webp)
+
+*Read left to right, then down. These are reduced copies of the canvas captures at 0, 6, 9, 14, 15.96 and 18 seconds. The middle-right and bottom-left views show the same turn inside the clock tower.*
 
 | Time | Key | What to check |
 | --- | --- | --- |
@@ -10,7 +14,20 @@ The reel follows five four-second routes in the [playable walk](../README.md#wal
 | 12–16 s | 3 | Turn 180° at the chart shelf and step toward the gears. |
 | 16–20 s | 9 | Cross the opposite arcade and face the square. |
 
-The 4K setting captures 3840 × 2160 pixels at 24 frames per second of **film time**. Offline stepping allows a software renderer to take several seconds per frame. These timings cannot establish real-time performance. The MP4 contains the game's tone-mapped SDR output, even when the intermediate framebuffer supports HDR.
+Each four-second cut starts at a normal destination. The [input script](../tools/walk_moves.py) operates the keyboard and locked mouse. The [recorder](../tools/film_old_town.py) advances the walk loop one frame at a time and reads the WebGL canvas. The game computes movement, eye position, inertia, lighting and exposure. The camera travelled 10.98 m horizontally, excluding jumps between destinations.
+
+## Verified review copy
+
+The separate `SALVO-Old-Town-4K.mp4` review file is 81,977,826 bytes. The complete file decoded without errors. Its SHA-256 is `24065a48a1a3c73f69fd82da9c6726bd79f71ca9024c1e2b951b17bfd29cfad6`.
+
+| Check | Result |
+| --- | --- |
+| Video | H.264, 3840 × 2160, 480 frames at 24 fps, 20.000 s. The game rendered through an HDR framebuffer and delivered tone-mapped SDR. |
+| Capture | All 25 retained JPEG hashes matched the frame logs. Every frame reported WebGL error zero. |
+| Replay | All 480 input records matched the route script. The native simulation reproduced every logged eye position and rotation. |
+| Audio | Stereo AAC, 48 kHz, 20.000 s. The original 16-bit WAV contained 960,000 stereo sample frames. The PCM hash matched the mix report. |
+
+**24 fps describes playback.** The software renderer took several seconds per frame. This capture cannot establish real-time performance.
 
 ## Choose a build
 
@@ -25,7 +42,7 @@ film="$work/film"
 python3 tools/build_old_town_walk.py --out "$entry"
 ```
 
-The original recording used [23997f4](https://github.com/Kamausi/Salvo/commit/23997f4d0fff383022b288e76bbc86df6f9f70a6), before later lighting, material and prop changes. To reproduce that input, use the following block instead. Keep the capture tools from the current checkout. The original run used Chromium 156.0.8078.79, Playwright 1.62.0 and FFmpeg 7.1.5 on Linux with Mesa software rendering.
+To reproduce the original input, use the following block instead. Keep the capture tools from the current checkout. The original run used Chromium 156.0.8078.79, Playwright 1.62.0 and FFmpeg 7.1.5 on Linux with Mesa software rendering.
 
 ```sh
 work=$(mktemp -d)
@@ -66,7 +83,7 @@ python3 tools/film_sound.py "$entry" "$film"
 
 The soundtrack comes from SALVO's own wind and room loops, enclosure probes, convolution reverb and material-specific footstep synthesis. The game's step tracker decides when contacts occur. Short movements may produce no steps. The mix uses a seeded choice of step variation, an eight-millisecond fade at each cut boundary and one gain adjustment across the reel to a sample peak of −3 dBFS. The recorder adds no music or field recordings.
 
-Check `walk-audio.json` for all five cuts, 96 matched frames per cut, surface names, cue times and the PCM digest. The WAV contains 960,000 stereo sample frames at 48 kHz and 16 bits. The first shot of the original recording produced two contacts at 1.125 and 2.25 seconds. Use `--shots 1 --trace-only` to inspect just the first completed log.
+Check `walk-audio.json` for five cuts, 96 matched frames per cut, material names, cue times and the PCM digest. Replaying the original inputs produced four concrete contacts at 1.125, 2.250, 5.958 and 17.542 seconds. The shorter movements in the bedroom and clock tower produced no footfalls. The original PCM SHA-256 was `511ab0595338d411e72651e8bf2cd9fde304b60eb5831248187a60303ac311c7`, measured on the samples without the WAV header. Use `--shots 1 --trace-only` to inspect just the first completed log.
 
 ## Deliver and verify
 

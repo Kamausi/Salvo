@@ -10,9 +10,9 @@ const game=read('game.js').toString();
 const section=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
 const {SalvoRooms,ferroAssembly,facesOf,draw}=new Function('THREE','assetBytes',[
   section('const COLC =','const SUN ='),section('const DUMMY =','const FLOWERS ='),
-  ...['floorplan','owners','piazza','stairs','facades','vellara-furnishings','vellara-stock','vellara-shelves']
+  ...['floorplan','owners','piazza','stairs','facades','vellara-furnishings','vellara-stock','vellara-tailor','vellara-shelves']
     .map(name=>read('environment/'+name+'.js')),
-  `const MAPID=0,MAT={metal:{envMap:null},fabric:{},plain:{},valeTimber:{}},LAMPS=[];
+  `const MAPID=0,MAT={metal:{envMap:null},fabric:{},plain:{},valeTimber:{},wood:{},vellaraTailorPrint:{}},LAMPS=[];
    const SHARED_TEX=new Set(),SHARED_MATS=new Set(),canvasTex=()=>({}),reliefMaps=()=>({n:{},r:{}});
    const std=p=>new THREE.MeshStandardMaterial(p);
    const draw=(f,u,sp,w,id)=>{
@@ -27,7 +27,8 @@ const {SalvoRooms,ferroAssembly,facesOf,draw}=new Function('THREE','assetBytes',
 const X=new WebAssembly.Instance(new WebAssembly.Module(read('assets/sim.wasm'))).exports;
 X.sim_set_map(0);X.sim_set_mode(0);X.sim_init(1123,0,1,1,10000);
 const {rooms}=SalvoRooms.install(X,{map:0,floorplan:SalvoRooms.revision,fracture:SalvoRooms.fractureVersion(0)});
-const visits=[0,0,0,0],materials=['vellaraCrust','vellaraBottle','shelfSkin','fabric'];
+const materials=['vellaraCrust','vellaraBottle','shelfSkin','fabric','vellaraBottle','vellaraTailorPrint'];
+const visits=materials.map(()=>0);
 // Classify actual fixtures, independently of the seed and layout code.
 // A texture or crust-colour change alone cannot satisfy this variation test.
 const courses=new Set(),traySpans=new Set();
@@ -57,7 +58,7 @@ for(const room of rooms.values())ferroAssembly(room,()=>{
     for(let j=0;j<n;j++){
       const u=sp*(j+.5)-f.W/2,w=Math.min(sp-.55,2.27);
       const blocked=f.openings.some(d=>(d.height||d.bottom<2.38)&&Math.abs(d.u-u)<(d.width+sp)/2+.12);
-      for(let id=0;id<4;id++){
+      for(let id=0;id<materials.length;id++){
         const bk=draw(f,u,sp,w,id);
         if(blocked){
           assert(Object.values(bk).every(b=>!b.count),'rack fitted across a portal');
@@ -68,6 +69,13 @@ for(const room of rooms.values())ferroAssembly(room,()=>{
         assert(bk[materials[id]].count>0,'missing stock '+label);
         assert(bk.vellaraBoards.count>0,'missing shelf '+label);
         if(id===0)bakery(bk,f);
+        if(id===4){
+          const {count,data:{uv}}=bk.vellaraPaper;
+          assert(count>0);
+          for(let i=0;i<count;i++)if(uv[2*i+1]>.61)
+            assert(uv[2*i]>.75,'non-mineral bottle in Well Street window');
+        }
+        if(id===5)assert(!bk.vellaraBottle.count&&!bk.vellaraCrust.count,'food on the tailor rack');
         const ids=new Set();
         for(const [key,batch] of Object.entries(bk)){
           if(!batch.count)continue;

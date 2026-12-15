@@ -475,7 +475,11 @@ const RIVIERA_SHOPS=[
   ["PANIFICIO","FORNO A LEGNA","#79372a","#ad4331"],
   ["ENOTECA","VINI  •  OLIO","#51263a","#66374b"],
   ["ALIMENTARI","FRUTTA  E  VERDURA","#205048","#3b7963"],
-  ["LIBRERIA","LIBRI  •  STAMPE","#22435d","#335f76"]
+  ["LIBRERIA","LIBRI  •  STAMPE","#22435d","#335f76"],
+  // Old Town has two additional sign plates. Share the blue and claret
+  // canopy rolls with the bookseller and wine merchant respectively.
+  ["LA FONTE","ACQUA MINERALE","#216061"],
+  ["SARTORIA","ABITI  •  SU MISURA","#6d402d"]
 ];
 // Only signs, address plates and valances are decals in Old Town. Use a
 // distinct cache entry so a map switch cannot restore the older window art.
@@ -549,8 +553,19 @@ function rivieraFacadeAtlas() {
       }
       g.fillStyle="#e7f8ff5c";g.beginPath();g.moveTo(94,0);g.lineTo(140,0);g.lineTo(0,H);g.lineTo(-45,H);g.fill();g.restore();
     }
+    function plate(i,wear){
+      const [name,tag,ink]=RIVIERA_SHOPS[i];
+      g.save();g.translate((i%2)*512,448+128*(i>>1));
+      rect(0,0,512,128,ink);
+      for(const n of [6,10]){g.strokeStyle="#daa969";g.lineWidth=n===6?2:1;g.strokeRect(n,n,512-2*n,128-2*n);}
+      g.textAlign="center";g.font="bold 61px Georgia, serif";g.fillStyle="#fff0cf";g.fillText(name,256,74,456);
+      g.font="bold 21px sans-serif";g.fillStyle="#e9bf80";g.fillText(tag,256,104,280);
+      for(const x of [20,492])for(const y of [20,108])oval(x,y,3,3,"#e3ce97");
+      for(let k=0;k<300;k++)rect(wear()*509,wear()*125,1+wear()*4,1.1,k%2?"#ffe8b74e":"#1421214c");
+      g.restore();
+    }
     for(let i=0;i<4;i++){
-      const [name,tag,ink,canvas]=RIVIERA_SHOPS[i];
+      const canvas=RIVIERA_SHOPS[i][3];
       if(!enamel){
         g.save();g.translate(256*i,0);g.beginPath();g.rect(0,0,256,448);g.clip();
         rect(0,0,256,448,"#332116");shade(9,12,238,415,"#1f1711","#9a5724");
@@ -575,14 +590,7 @@ function rivieraFacadeAtlas() {
         g.fillText(String(i*4+j+1),x+32,30);
       }
       // Sign-writer's enamel with small brass fasteners and rub-through.
-      g.save();g.translate((i%2)*512,448+128*(i>>1));
-      rect(0,0,512,128,ink);
-      for(const n of [6,10]){g.strokeStyle="#daa969";g.lineWidth=n===6?2:1;g.strokeRect(n,n,512-2*n,128-2*n);}
-      g.textAlign="center";g.font="bold 61px Georgia, serif";g.fillStyle="#fff0cf";g.fillText(name,256,74,456);
-      g.font="bold 21px sans-serif";g.fillStyle="#e9bf80";g.fillText(tag,256,104,280);
-      for(const x of [20,492])for(const y of [20,108])oval(x,y,3,3,"#e3ce97");
-      for(let k=0;k<300;k++)rect(rng()*509,rng()*125,1+rng()*4,1.1,k%2?"#ffe8b74e":"#1421214c");
-      g.restore();
+      plate(i,rng);
       if(!enamel){
         // Four different sets of room curtains and aged casements.
         g.save();g.translate(256*i,704);g.beginPath();g.rect(0,0,256,256);g.clip();
@@ -607,6 +615,12 @@ function rivieraFacadeAtlas() {
         rect(x,960,1.5,64,"#5d422534");
       }
     }
+    // The enamel sheet has no painted windows. Use the first 128 px of
+    // that vacant row without changing grain on the original four plates.
+    if(enamel){
+      const wear=rng32(913228);
+      for(let i=4;i<RIVIERA_SHOPS.length;i++)plate(i,wear);
+    }
     const data=g.getImageData(0,0,w,h),px=data.data;
     for(let i=0;i<px.length;i+=4){
       const d=(rng()-.5)*21;px[i]+=d;px[i+1]+=d;px[i+2]+=d;
@@ -628,6 +642,7 @@ function rivieraPanel(f,u,y,out,w,h,x0,y0,dx,dy,scallop=false){
   fput(rivieraAtlasKey(),p,f,u,y,out,"#ffffff");
 }
 function rivieraShade(f,u,y,w,id){
+  if(MAPID===0)id=id===4?3:id===5?1:id;
   // Vellara shop hoods. The cloth starts clear of the string moulding.
   // Keep the lowest scallop within .19 m of the roller, even on a flat
   // view across the square where perspective cannot lift it off the sign.
@@ -833,19 +848,15 @@ function vellaraEntries(f,b,S){
   }
 }
 
-// Assign a trade to each street address. Other shop bays keep the seeded
-// assortment. Don't add a canopy directly through an upper balcony.
+// Entrances and display bays use the same ground-floor trade on every face.
+// Only perimeter addresses without interiors keep the seeded assortment.
 function rivieraFront(f,b,S) {
   rivieraFacadeAtlas();
   const [px,pz]=fpoint(f,0,.24);
   const street=exposed(px,pz);
+  const room=MAPID===0&&f.openings?floorplan.rooms.get(b.i):null;
   if (MAPID===0) {
-    if (f.nz && (b.i===4||b.i===5)) f.trade=1;
-    else if (f.nz && (b.i===8||b.i===9)) f.trade=2;
-    else if (f.nz && (b.i===10||b.i===11)) f.trade=0;
-    else if (f.nx && (b.i===16||b.i===17)) f.trade=2;
-    else if (b.i===18||b.i===19) f.trade=3;
-    else if (b.i===20||b.i===21) f.trade=0;
+    if(room)f.trade=vellaraShopId(room);
     f.awning=b.h<6.7;
   } else {
     f.trade=MAPID===4?1:0;
@@ -858,7 +869,6 @@ function rivieraFront(f,b,S) {
   if(street&&MAPID===4){parishService(f,b);parishFooting(f,817*b.i+7*f.nx+f.nz);}
   if (!street && f.W<4.5) return;
   const trim=mixHex(S.trim,S.wall,.48);
-  const room=MAPID===0&&f.openings?floorplan.rooms.get(b.i):null;
   vellaraWallStrip(room,f,b.h-.232,-f.W/2,f.W/2,(l,r)=>{
     fbox("valeLime",f,(l+r)*.5,b.h-.232,.055,r-l,.109,.117,trim,{tu:1.5});
   });
@@ -913,6 +923,18 @@ function rivieraFront(f,b,S) {
       fbox("valeLime",f,x-s*(k%2)*.054,.782+k*.369,.048,k%2?.391:.293,.343,.113,k%2?S.stone:trim,{tu:.78});
   }
 
+}
+
+// Same name keys as vellaraFurnishings. The Arcade and Market Street both
+// sell produce. The two Little Square houses have ledger counters.
+function vellaraShopId(room){
+  const name=room.name;
+  if(name.includes("Bakers"))return 0;
+  if(name.includes("Wine"))return 1;
+  if(name.includes("Market")||name.includes("Arcade"))return 2;
+  if(name.includes("Well"))return 4;
+  if(name.includes("Tanners"))return 5;
+  return 3;
 }
 function rivieraPane(f,u,yb,S,tall,h=tall?2.15:1.45){
   if(MAPID===0){

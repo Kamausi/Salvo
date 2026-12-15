@@ -27,12 +27,22 @@ ATLASES = {
     'travel': (87, 'bd6866089a2e1682fdd9e693e3dd9eaab14e2bb84c7b68ce180337ab73ddf338'),
 }
 
+# Original 1254 x 1254 paintings in paper.sh argument order. Page position
+# matters even when the two images have the same dimensions.
+BOOKSELLER = (
+    ('ledger-left.png', 'bc77420acdcedcbb914dba6bea01fd4128bcb7f02c76632ca7fde09871dba0e5'),
+    ('ledger-right.png', '46f024b653fcbeb8099ab671ce7df729bfbf4c82680a82fe84c36ea5414960ed'),
+    ('covers.png', 'e9b8fe318cdb5893e2c208baaac1d0c08339e4a9a6bc662e32851cb31e3477df'),
+    ('distemper.png', 'c91ecf7fe8c5de70715399dc3cd40e63c765aac8de3d490f4770431a6a472d19'),
+)
+PAPER = Path('tools/studio/ledger-lamp/paper.sh')
+
 
 def stage(work):
     # Several original cookers resolve their destination relative to __file__.
     # Give them a private source tree containing inputs only, never shipped WebPs.
     files = ['tools/environment_assets.py', 'tools/pier_materials.py', 'tools/cook_props.py',
-             'tools/studio/*.py', 'tools/studio/damp.cjs', 'licenses/Vellara-Prints.json',
+             'tools/studio/*.py', 'tools/studio/damp.cjs', str(PAPER), 'licenses/Vellara-Prints.json',
              'art/foliage/manifest.json', 'art/foliage/plane.png', 'modes/pier-07/src/surfaces.mjs',
              'modes/pier-07/assets/harbor.png', 'modes/pier-07/assets/paving.png',
              str(PROPS/'ewer.bin'), str(PROPS/'household.json')]
@@ -55,6 +65,10 @@ def cook(work, originals, foil):
         subprocess.run(args, cwd=work, check=True)
 
     props = work/PROPS
+    for name, expected in BOOKSELLER:
+        if assets.digest(originals/name) != expected:
+            raise ValueError(f'Wrong original {originals/name}')
+    run('sh', PAPER, *(originals/name for name, _ in BOOKSELLER))
     for name, (quality, expected) in ATLASES.items():
         source = originals/f'{name}.png'
         if assets.digest(source) != expected:

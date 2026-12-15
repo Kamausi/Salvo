@@ -50,7 +50,7 @@ const {cloth,rooms,build,ferroAssembly,facesOf,vellaraRoomLayout,vellaraWainscot
    }
    ({cloth:SalvoCloth,rooms:SalvoRooms,build,ferroAssembly,facesOf,vellaraRoomLayout,
      vellaraWainscot,vellaraDrain,BK,Batch,vellaraDuck,vellaraGingham})`
-].join('\n'),{THREE,Math,canvasTex,WORLD_EXTRA:world,LAMPS:[],MAT,SHARED_TEX:new Set(),SHARED_MATS:new Set(),
+].join('\n'),{THREE,Math,canvasTex,loadSurfaceTexture:()=>new THREE.Texture(),WORLD_EXTRA:world,LAMPS:[],MAT,SHARED_TEX:new Set(),SHARED_MATS:new Set(),
   std:options=>new THREE.MeshStandardMaterial({vertexColors:true,...options})});
 const sim=new WebAssembly.Module(fs.readFileSync(path.join(__dirname,'../src/assets/sim.wasm')));
 function layout(fracture){
@@ -63,7 +63,7 @@ const plan=layout(rooms.fractureVersion(0));
 // leaving a 6.64 m strip in mid-air. Check the actual vertex ownership on
 // every wall, including both possible return positions of each downpipe.
 let drains=0,trimVertices=0;
-for(const key of ['plaster','wood','metal','vellaraStone'])BK[key]=new Batch();
+for(const key of ['plaster','wood','metal','vellaraStone','vellaraDistemper','valeTimber'])BK[key]=new Batch();
 for(const room of plan.rooms.values())ferroAssembly(room,()=>{
   const walls=new Map(room.parts.filter(p=>p.role==='wall').map(p=>[p.i+1,p]));
   for(const floor of vellaraRoomLayout(room))for(const side of floor.sides){

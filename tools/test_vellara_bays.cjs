@@ -15,7 +15,7 @@ function part(from,to){
 const sim=new WebAssembly.Module(read('assets/sim.wasm'));
 const noop=()=>{};
 class Batch {static omit=false;}
-const MAT={},bands=[[0,40],[448,704],[960,1024]]; // Numbers, signs, valances
+const MAT={},bands=[[0,40],[448,832],[960,1024]]; // Numbers, six signs, valances
 const onEnamel=(top,bottom)=>bands.some(([a,b])=>top>=a&&bottom<=b);
 
 // Observe atlas paint before any sampling. Record the full-height backgrounds
@@ -37,25 +37,40 @@ function canvasTex(width,height,paint){
   }
   if(width!==1024||height!==1024)return map;
   const stack=[];
-  let offset=0;
+  let left=0,offset=0;
+  map.signs=new Map();
   const gradient=()=>({addColorStop:noop});
   paint({
-    save(){stack.push(offset);},restore(){offset=stack.pop();},translate(x,y){offset+=y;},
+    save(){stack.push([left,offset]);},restore(){[left,offset]=stack.pop();},translate(x,y){left+=x;offset+=y;},
     fillRect(x,y,w,h){
       if(h<4)return; // Distress flecks may overhang a sign by one texel.
       y+=offset;
       if(y<448&&y+h>40)map.painted.add('stock');
-      if(y<960&&y+h>704)map.painted.add('curtains');
+      // The two new enamel plates share only the upper half of the old
+      // curtain strip. Any other fill here is scenery.
+      const extraPlate=y===704&&w===512&&h===128&&(x+left===0||x+left===512);
+      if(y<960&&y+h>704&&!extraPlate)map.painted.add('curtains');
     },
     createLinearGradient:gradient,createRadialGradient:gradient,getImageData:()=>({data:[]}),
     scale:noop,beginPath:noop,clip:noop,rect:noop,ellipse:noop,fill:noop,strokeRect:noop,
-    fillText:noop,lineTo:noop,moveTo:noop,quadraticCurveTo:noop,putImageData:noop
+    fillText(text,x,y){
+      if(x===256&&y===74)map.signs.set(left+','+offset,text);
+    },
+    lineTo:noop,moveTo:noop,quadraticCurveTo:noop,putImageData:noop
   },width,height);
   return map;
 }
 
 const cases=new Set(),sheets=new Set(),visited=new Set();
 const wineInteriors=new Map(),wineSigns=[];
+const address=new WeakMap(),signs=[],goods=[];
+// Independently classify the stock placed by vellaraFurnishings on the
+// ground floor. Inspect the UVs and the actual paint at each draw.
+const trades=[
+  ['Wine','ENOTECA',1],['Bakers','PANIFICIO',0],['Market','ALIMENTARI',2],
+  ['Well','LA FONTE',4],['Little','LIBRERIA',3],['Arcade','ALIMENTARI',2],
+  ['Tanners','SARTORIA',5]
+];
 let decals=0,legacy=0;
 const layer=f=>f.openings?'house':'perimeter';
 function submit(material,f,x,y,out,box,options={},geometry){
@@ -75,6 +90,12 @@ function submit(material,f,x,y,out,box,options={},geometry){
       top=Math.min(top,row);bottom=Math.max(bottom,row);
     }
     assert(onEnamel(top,bottom),'Scenery UVs on the enamel batch');
+    if(top>=448&&bottom<=832&&address.has(f)){
+      const room=address.get(f),[district,trade]=trades.find(([key])=>room.name.includes(key));
+      const key=Math.round(1024*uv.getX(0)-2)+','+Math.round(top-2);
+      assert.equal(MAT.vellaraEnamel.map.signs.get(key),trade,room.name+' '+f.id+' at '+x);
+      signs.push([room.id,f.id,district]);
+    }
     decals++;
   }
   if(!f.openings?.length&&material!=='ferroCasement')return;
@@ -136,8 +157,13 @@ const ctx=vm.createContext({
   canvasTex,std:o=>new THREE.MeshStandardMaterial(o),fbox,fput,put:noop,box:noop,
   townVerge:{joint:noop,tower:noop},oasisWaterSkin:noop,rivieraSurfaces:noop,vellaraStreet:noop,
   vellaraStreetPlate:noop,vellaraDrain:noop,vellaraEaves:noop,gableRoof:noop,
-  vellaraShopShelves(f,u,w){
+  vellaraShopShelves(f,u,w,id){
     if(Batch.omit)return;
+    if(address.has(f)){
+      const room=address.get(f);
+      assert.equal(id,trades.find(([key])=>room.name.includes(key))[2],'wrong display at '+room.name);
+      goods.push(room.id);
+    }
     cases.add(layer(f)+'.shop');
     fbox('shelf footprint',f,u,1.212,.115,w,2.42,.23);
   }
@@ -170,6 +196,7 @@ for(const map of [4,6]){
 }
 assert.equal(legacy,4);
 assert.deepEqual(MAT.rivieraGlass.map.painted,new Set(['stock','curtains']));
+assert.equal(MAT.rivieraGlass.map.signs.size,4);
 ctx.MAPID=1;
 ctx.terminalCasementMaterials();
 const yardGlass=MAT.ferroCasement.map;
@@ -192,6 +219,7 @@ ctx.vellaraSash=(f,room,d,wood)=>{
   frames++;
 };
 ctx.roomFront=function(f,room,style){
+  address.set(f,room);
   for(const d of f.openings)visited.add(d);
   const start=decals;
   front(f,room,style);
@@ -217,12 +245,19 @@ for(const fracture of new Set([2,ctx.rooms.fractureVersion(0)])){
   assert.equal(doors.length,42);
   frames=0;decals=0;cases.clear();sheets.clear();visited.clear();
   wineInteriors.clear();wineSigns.length=0;
+  signs.length=goods.length=0;
   for(const {name,box:b,thickness:t,ceiling} of rooms)if(name.includes('Wine Street')){
     wineInteriors.set(name,new THREE.Box3(new THREE.Vector3(b.x0+t,b.y0,b.z0+t),
       new THREE.Vector3(b.x1-t,ceiling,b.z1-t)));
   }
   const before=X.sim_checksum();
   ctx.build(rooms.map(r=>r.box));
+  assert.equal(vm.runInContext('RND()',ctx),.9761141026392579,'Town dressing stream shifted');
+  assert.equal(signs.length,fracture===3?36:39);
+  assert.equal(goods.length,fracture===3?16:19);
+  assert.equal(signs.filter(([id])=>id===15).length,4);
+  assert(signs.some(([id,face])=>id===15&&face==='+z'),'Little Square south entrance lost');
+  assert.equal(MAT.vellaraEnamel.map.signs.size,6);
   assert.deepEqual(wineSigns.sort(),['4-x','4-z','5+x','5+z','6+x','7-x'],'Keep the six street-facing signs');
   assert.equal(X.sim_checksum(),before);
   assert.equal(frames,windows.length);
@@ -233,7 +268,7 @@ for(const fracture of new Set([2,ctx.rooms.fractureVersion(0)])){
   assert.deepEqual(sheets,new Set(windows.map(w=>w.i)));
   for(const site of ['house','perimeter'])for(const type of ['shop','ground','upper','loft','balcony'])
     assert(cases.has(site+'.'+type),'Unexercised bay '+site+'.'+type);
-  console.log(`Vellara v${fracture}: ${cases.size} bay paths, ${decals} enamel pieces, ${sheets.size} panes, ${doors.length} clear doorways`);
+  console.log(`Vellara v${fracture}: ${cases.size} bay paths, ${decals} enamel pieces, ${signs.length} shop signs, ${goods.length} displays, ${sheets.size} panes, ${doors.length} clear doorways`);
 }
 const glass=MAT.ferroCasement;
 assert(glass.transparent&&glass.opacity>0&&glass.opacity<=.32&&!glass.depthWrite&&glass.side===THREE.DoubleSide);

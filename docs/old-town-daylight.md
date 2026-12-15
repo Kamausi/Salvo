@@ -24,6 +24,10 @@ The [exporter](../tools/export_lighting.js) writes the scene, sky and a parallel
 | `roof.rgba` | Roof removed, decks present | 16,515,072 |
 | `open.rgba` | Roof, decks and landings removed | 16,515,072 |
 
+### Bookshop task light
+
+At the East Little Square desk, the exporter keeps the 104 triangles of the tilted opal lens. Its 26 downward faces emit over 0.02732 m². The rim and back absorb light. This exception matters because a normal size cutoff would remove the entire light. The [lamp test](../tools/test_vellara_ledger_light.cjs) checks area, tilt, hidden geometry and deck ownership. The district bake captures the diffuse bounce. A separate three-strip approximation adds the local pool of light across the worktop and paper vertices. The counter, lamp and pool share the same destruction ID. Removing the cabinet removes the local pool. The small, indirect lamp contribution in the district bake persists until the level resets.
+
 ## At runtime
 
 The [controller](../src/environment/daylight/sky.js) uses room coordinates and current native part IDs. The first roof loss saves the original atlas. Each room reads from fixed reference data, so reversing a change restores the original bytes without cumulative rounding. The shader samples the existing RGBA8 texture, including the directional component. Validity weights do not change.

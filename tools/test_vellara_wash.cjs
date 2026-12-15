@@ -13,6 +13,13 @@ const wash=['vellaraMajolica','ewerMarble','ewerBrass'];
 const keys=wash.concat(['vellaraStone','wood','valeTimber','valeStone','metal','plaster']);
 const MAT=Object.fromEntries(keys.map(k=>[k,new THREE.MeshStandardMaterial({vertexColors:true})]));
 MAT.ewerBrass.envMap={shop:true};
+const SHARED_MATS=new Set();
+function loadSurfaceTexture(token){
+  const file='assets/props/vellara/distemper.webp';
+  assert.equal(token,'@@SALVO_ASSET:'+file+'@@');
+  assert.equal(read(file).toString('ascii',8,12),'WEBP');
+  return new THREE.Texture();
+}
 let paints=0;
 function freightMaterial(k,w,h,paint,relief,metal,rough){
   assert.equal(k,wash[0]);
@@ -45,7 +52,8 @@ const kit=vm.runInNewContext([
      return {storey,get:k=>BK[k].mesh(MAT[k])?.geometry};
    }
    ({build,rooms:SalvoRooms})`
-].join('\n'),{THREE,MAT,keys,freightMaterial,vellaraCounterMaterials(){}});
+].join('\n'),{THREE,MAT,keys,freightMaterial,vellaraCounterMaterials(){},
+  SHARED_MATS,loadSurfaceTexture,std:options=>new THREE.MeshStandardMaterial(options)});
 const v=new THREE.Vector3();
 for(const fracture of [undefined,2,kit.rooms.fractureVersion(0)]){
   const X=new WebAssembly.Instance(sim).exports;
@@ -54,6 +62,7 @@ for(const fracture of [undefined,2,kit.rooms.fractureVersion(0)]){
   const before=X.sim_checksum();
   for(const id of [12,13]){
     const room=plan.rooms.get(id),{storey,get}=kit.build(room);
+    assert(get('vellaraDistemper')?.index.count,'stair return missing its distemper');
     const {f,bays}=storey.sides.find(s=>s.f.id===room.edge);
     const wall=room.parts.find(p=>p.role==='wall'&&p.face===f.id);
     assert.equal(bays.length,0,'wash wall contains an opening');
@@ -104,3 +113,5 @@ for(const fracture of [undefined,2,kit.rooms.fractureVersion(0)]){
   assert.equal(X.sim_checksum(),before);
 }
 assert.equal(paints,1);
+assert(SHARED_MATS.has(MAT.vellaraDistemper));
+assert.equal(SHARED_MATS.size,1,'reloaded the stair finish between rooms');

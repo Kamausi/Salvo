@@ -299,6 +299,19 @@ python3 tools/test_environments.py --source --map vellara --tier 3 --shop-probe 
 
 Check `shopProbe` in `environments.json`, including the eye coordinates and SHA-256. Review the room and highlight placement before replacing `src/assets/props/vellara/well-street.rgbe` with the new 32,768-byte file. Rebundle and repeat the Well Street view.
 
+## Little Square reflection
+
+The bookshop's [separate linear RGBE capture](../src/assets/props/vellara/bookseller.rgbe) is centred inside the green lamp at (6.356, 1.243, −28.634) metres. Its six views exclude the glass, opal diffuser, inkstand and lamp brass. This keeps the probe free of self-reflection. The live shade shader varies the optical path through glass with viewing angle. The lamp metal and inkstand use the filtered capture too. The reflection is static through changes in weather or structure.
+
+```sh
+probe=$(mktemp -d)
+python3 tools/test_environments.py --source --map vellara --tier 3 --bookseller-probe --out "$probe"
+sha256sum "$probe/bookseller.rgbe" src/assets/props/vellara/bookseller.rgbe
+node tools/test_vellara_skies.cjs
+```
+
+Compare the counter and both exits with the [bookshop reference](old-town-bookseller.md) before adopting a new capture. The committed 128 × 64 probe has SHA-256 `bc1c647d05328f5b304ae9da49fda812405f9c863fb530421de80b3e987b0d81`. Capture pixels can vary between renderers.
+
 ## Old Town plants
 
 The [plant cooker](../tools/studio/weeds.mjs) calls `getPlantData` from [WeedsJS 0.15.0](https://github.com/maxliebscher/WeedsJS/tree/5c34b7bf8db015abe195578842bc20dd0d61504c). Keep the [MIT notice](../licenses/WeedsJS.txt) with the generated assets. The cooker stages hash-checked source files and Three.js r187 in a temporary directory before importing either package. Only the cooked geometry and vertex data ship in the game.

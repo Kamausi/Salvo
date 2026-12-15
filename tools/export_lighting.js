@@ -15,10 +15,18 @@
   // Sidecar indices use the native owners, so the same rows can be
   // traced with the roof missing or with the upper decks missing too.
   // Keep the original scene and its byte hash independent of this index.
-  const rows=[],supports={roof:[],deck:[]},layers=new Map();
+  const rows=[],supports={roof:[],deck:[]},layers=new Map(),upperCabinets=new Set();
   if(MAPID===0)for(const r of floorplan.rooms.values()){
     for(const p of r.roofs||[])layers.set(p.i+1,supports.roof);
-    for(const p of r.parts)if(p.role==='floor'||p.role==='landing')layers.set(p.i+1,supports.deck);
+    const slabs=r.parts.filter(p=>p.role==='floor'||p.role==='landing');
+    for(const p of slabs)layers.set(p.i+1,supports.deck);
+    // A desk lamp belongs to the cabinet batch. Only an upper cabinet
+    // standing on a removable slab loses its light in the open variant.
+    for(const p of r.parts)if(p.role==='cabinet'){
+      const x=(p.x0+p.x1)/2,z=(p.z0+p.z1)/2;
+      if(slabs.some(s=>s.h===p.y0&&s.x0<=x&&x<=s.x1&&s.z0<=z&&z<=s.z1))
+        upperCabinets.add(p.i+1);
+    }
   }
   const fmt=values=>values
     .map(v=>Number(v.toFixed(5))).join(' ');
@@ -118,6 +126,8 @@
     for(const p of r.roofs||[r.box])decks.add(p.i+1);
   }
   const movable=tag=>tag>0&&!floorplan.shellIds.has(tag-1)&&!floorplan.rooms.has(tag-1);
+  // Match vellaraAccounts' warm transfer at the tracer's radiance ceiling.
+  const taskLight=[12,12*.654,12*.316],dark=[0,0,0];
   worldGroup.updateMatrixWorld(true);
   worldGroup.traverseVisible(obj=>{
     const m=obj.material,g=obj.geometry;
@@ -125,6 +135,7 @@
        !m?.isMeshStandardMaterial||m.transparent||m.alphaTest||m.userData.blades||m===MAT.vellaraLinen)return;
     const {position,bid,color}=g.attributes;
     const albedo=pigment(m),emission=m.emissive.toArray().map(v=>v*m.emissiveIntensity);
+    const opal=MAPID===0&&m===MAT.vellaraLedgerOpal;
     // The top and underside grids have small triangles by design. Keep
     // both, using known slab IDs to exclude small props in the same batch.
     const grid=MAPID===0&&(m===MAT.vellaraBoards||m===MAT.vellaraPavers||m===MAT.valeStone||m===MAT.valeLime);
@@ -142,15 +153,22 @@
          Math.min(a.z,b.z,c.z)>edge||Math.max(a.z,b.z,c.z)<-edge)continue;
       // Omit sub-decimetre detail. Its shadows belong to the live renderer.
       const area=e.subVectors(b,a).cross(f.subVectors(c,a)).lengthSq();
-      if(area<.007&&!(grid&&bid&&decks.has(bid.getX(i))&&e.y*e.y>.999*area&&area>.000001))continue;
+      let le=emission;
+      if(opal){
+        // The tilted diffuser is smaller than the usual export threshold.
+        // Only its downward cap emits. Keep the back and bevel opaque since
+        // the tracer samples emission from either side of each triangle.
+        if(area<1e-18)continue;
+        le=e.y<0&&e.y*e.y>.81*area?taskLight:dark;
+      }else if(area<.007&&!(grid&&bid&&decks.has(bid.getX(i))&&e.y*e.y>.999*area&&area>.000001))continue;
       const kd=albedo.map((v,ch)=>{
         const tint=color && m.vertexColors ?
           (color.array[3*i+ch]+color.array[3*j+ch]+color.array[3*k+ch])/3 : 1;
         return Math.max(.008,Math.min(.86,v*tint*(1-.75*m.metalness)));
       });
-      const support=bid?layers.get(bid.getX(i)):null;
+      const support=bid?(opal&&upperCabinets.has(bid.getX(i))?supports.deck:layers.get(bid.getX(i))):null;
       if(support) support.push(rows.length);
-      rows.push(fmt([a.x,a.y,a.z,-1,-1,b.x,b.y,b.z,-1,-1,c.x,c.y,c.z,-1,-1,...kd,...emission,0]));
+      rows.push(fmt([a.x,a.y,a.z,-1,-1,b.x,b.y,b.z,-1,-1,c.x,c.y,c.z,-1,-1,...kd,...le,0]));
     }
   });
   if(rows.length<128)throw Error('Missing opaque geometry in lighting export');

@@ -57,6 +57,16 @@ for(const shape of [[2048,512,true,R,C],[512,2048,false,C,R],[1152,1024,true,C,C
   [1024,512,true,C,C],[512,1024,true,C,C],[1536,512,true,R,R],[2048,1024,true,R,R]])
   verify(...shape);
 
+// The ledger's two facing pages meet at the centre of a clamped spread.
+// Its companion covers and wall paint already occupy square textures.
+for(const [name,expectedWidth] of [['accounts',2048],['bookseller',1024],['distemper',1024]]){
+  const bytes=fs.readFileSync(__dirname+'/../src/assets/props/vellara/'+name+'.webp');
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8 ',name);
+  const w=bytes.readUInt16LE(26)&0x3fff,h=bytes.readUInt16LE(28)&0x3fff;
+  assert.deepEqual([w,h],[expectedWidth,1024],name);
+  if(w!==h)verify(w,h,true,C,C);
+}
+
 const map=new THREE.DataTexture(new Uint8Array(2*2*4),2,2);
 const mat=new THREE.MeshStandardMaterial({map,metalnessMap:map,roughnessMap:map});
 const base=new THREE.Group();

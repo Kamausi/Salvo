@@ -86,7 +86,15 @@ Training and Practice leave progression untouched. Career records, challenge his
 
 [Build the offline walk](#build-and-test) or use the camera review artifact. Start in the clock room. Look down at the woven runner, follow the brass gear train up, then turn toward the tide chart. The walk uses the same district and movement simulation with clear weather, a stopped match clock and isolated storage.
 
-Use **WASD**, **Shift** and the mouse or arrows. **M** toggles a steady camera. **Esc** pauses. Jump to the **4** fountain, **5** bedroom, **7** tailor, **8** fruit counter or **9** opposite arcade. [The illustrated guide](docs/old-town-guide.md) has all ten shortcuts, before-and-after views, shop windows, upper rooms, gate streets and landmarks.
+Use **WASD**, **Shift** and the mouse or arrows. **M** toggles a steady camera. **Esc** pauses. Jump to the **4** fountain, **5** bedroom, **7** tailor, **8** fruit counter or **9** opposite arcade. [The illustrated guide](docs/old-town-guide.md) has all eleven shortcuts, before-and-after views, shop windows, upper rooms, gate streets and landmarks.
+
+**Press B in the walk to visit the East Little Square bookshop.** Step behind the green lamp, look down at the account book and turn toward the Piazzetta. The district includes [twelve repeatable views of the shop](docs/old-town-bookseller.md), a [40-texture rebuild](docs/old-town-textures.md) and [lighting bakes for three stages of roof and floor damage](docs/old-town-daylight.md).
+
+| From the square | Back toward the street |
+| --- | --- |
+| ![Display case, account desk and stairs](docs/visual-targets/frames/vellara-book-entry.webp) | ![Two open exits, stair parcels and tiled floor](docs/visual-targets/frames/vellara-book-return.webp) |
+
+[See six frames from the 20-second 4K walk and how it was recorded](docs/old-town-capture.md). The walk uses the game renderer. The recording predates the bookshop pass.
 
 ### Structural damage in Old Town and Ferro Yard
 
@@ -155,7 +163,7 @@ The [bundler](tools/bundle.py) expands `@@SALVO_INCLUDE:path@@`, `@@SALVO_ASSET:
 | `make check-source` | Compile the recovered C++ layout code and compare maps, rosters, objectives, assets and simulation traces. Requires G++ and Node 22 or newer. |
 | `make check-native` | Build server and directory, run the source comparison, exercise real guests and verify child processes stop. |
 | `SALVO_ALL_MODES=1 SALVO_FULL_MATCH=1 make check-all` | Include all 16 guest modes, a timed 3,600-tick round, 120 replay checkpoints and the next round. |
-| `make walk` | Build the camera-only review and check all ten Old Town destinations. |
+| `make walk` | Build the camera-only review and check all eleven Old Town destinations. |
 | `python3 tools/test_pier_launch.py --out dist/pier-check` | Exercise the Classic selector, 4v4 match, replay and switch back to Old Town. Requires Playwright and Chromium. |
 | `python3 services/test_browser.py` | After `make online`, check the lobby, guest API and live snapshots in Chromium. |
 

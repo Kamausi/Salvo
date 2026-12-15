@@ -14,6 +14,8 @@ The nine locations cover all eight Classic maps and Sublevel Five in Zombies. Us
 | Varn Crossing | Arch and waterwheel, dappled banks, boat | [Channel](frames/varn.webp) |
 | Sublevel Five | Tile band, damp floor, corroded doors, overhead fixtures | [Transfer](frames/transfer.webp) |
 
+[East Little Square](../old-town-bookseller.md) compares the [two-view bookshop reference](vellara-bookseller.webp) against the finished room from both directions. Use `--bookseller` for the twelve native camera positions.
+
 [Coast board](coast.webp) covers Vellara old town, Ferro, Kessa and Harra in reading order. [Inland board](inland.webp) covers Kestrel, Qarat, Varn and Sublevel Five. [Pier 07](../../modes/pier-07/references/target.png) has its own full frame. These boards and the Old Town and Ferro studies below are original image-generation outputs. They remain in the documentation and are excluded from the game bundles.
 
 ## Capture protocol
@@ -108,7 +110,7 @@ The sampler occupies 104 KiB, including 8 KiB reserved for both towers. The [man
 
 ### Old Town body camera
 
-Use the [illustrated walk guide](../old-town-guide.md#walk-old-town-with-a-body-camera) for movement controls, all ten shortcuts and a route through the rooms. Use a new local Classic match for rain and structural damage.
+Use the [illustrated walk guide](../old-town-guide.md#walk-old-town-with-a-body-camera) for movement controls, all eleven shortcuts and a route through the rooms. Use a new local Classic match for rain and structural damage.
 
 **Reference study.** The [interior of Giotto’s tower](https://commons.wikimedia.org/wiki/File:Florence,_Italy,_Inside_Giotto%27s_Bell_Tower.jpg) gives the scale of a narrow landing. Compare the [worn treads and cool window light](https://commons.wikimedia.org/wiki/File:Campanile_di_giotto,_scalini_inetrni.JPG) with the [warm stair fixtures](https://commons.wikimedia.org/wiki/File:Campanile_di_santa_maria_del_fiore,_interno.JPG). The [bronze at the opening](https://commons.wikimedia.org/wiki/File:Interior_of_Giotto%27s_Bell_Tower-3.jpg) has a dusty body and a much brighter lip. Use those differences to judge metal, stone and the transition outdoors. These photographs informed the design. The walk draws its own geometry and materials.
 
@@ -199,9 +201,9 @@ Stand on the tower runner and look across the first stair return. The paving cou
 
 The baseline is [bffe07e](https://github.com/Kamausi/Salvo/commit/bffe07e9cd73ed2705432f939b4801d68a59d573). These two frames use the same 73° field of view, fixed exposure and simulated stair route. No reference photograph is drawn behind a window.
 
-**Source materials.** [The mirror tool](../../tools/pier_materials.py) repacks both 1254 × 1254 PNG sheets as lossless WebP. It checks every decoded RGBA byte and extracts the packing routine from [Pier 07](../../modes/pier-07/src/surfaces.mjs). Run it without flags after editing Pier’s inputs. Regeneration requires ImageMagick with WebP support. The normal offline check uses the [recorded hashes](../../src/assets/pier/sheets.json). Classic can rebuild from its own source directory.
+**Source materials.** [The mirror tool](../../tools/pier_materials.py) repacks both 1254 × 1254 PNG sheets as lossless WebP. It checks every decoded RGBA byte and extracts the packing routine from [Pier 07](../../modes/pier-07/src/surfaces.mjs). Run it without flags after editing Pier’s inputs. Regeneration requires ImageMagick with WebP support. The normal offline check uses the [recorded hashes](../../src/assets/pier/sheets.json). The Classic build also uses [Pier’s checked-in scene modules](../../tools/studio/pier_classic.py).
 
-Both scenes crop the same three-pixel borders, blend a twelve-pixel seam, flip once and pack wrapped slopes, roughness and height. Each array has ten 512 × 512 runtime slices. Pier resamples nine 412 × 412 harbour crops and one 1248 × 1248 paving crop to that size. The two arrays total 20 MiB before mipmaps. The relief is estimated from luminance. Eleven Old Town materials use these layers. The top faces of stone landings use the paving directly. Plaster and timber retain their original finish under the fine grain.
+Both scenes crop the same three-pixel borders, blend a twelve-pixel seam, flip once and pack wrapped slopes, roughness and height. Each array has ten 512 × 512 runtime slices. Pier resamples nine 412 × 412 harbour crops and one 1248 × 1248 paving crop to that size. The two arrays total 20 MiB before mipmaps. The relief is estimated from luminance. Twelve Old Town materials use these layers, including the mottled lower walls. The top faces of stone landings use the paving directly. Plaster and timber retain their original finish under the fine grain.
 
 **At arm’s length.** Compare the wall at the right edge of the [clock mechanism](frames/vellara-walk-gearwork.webp) to the grout [under the runner](frames/vellara-walk-underfoot.webp). The wall uses [Charlotte Baglioni’s Plaster Stone Wall 02](https://polyhaven.com/a/plaster_stone_wall_02) under the fine layer. Both the diffuse and OpenGL normal maps were filtered from the original 4K scans to 2048 × 2048. The [manifest](../../src/assets/environment/campane/materials.json) pins the sources and conversion settings. Other districts retain their previous stone maps.
 
@@ -229,10 +231,10 @@ python3 tools/pier_materials.py --round-trip "$work/return"
 
 | Check | Result |
 | --- | --- |
-| High in rain, 1280 × 720 | 148 of 148 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
-| Low in dry weather, 640 × 360 | 147 of 147 meet it on both visits. The wet print mask only appears in rain. |
-| Active materials with Pier detail, in visit order | 11 in Old Town, 0 in Kestrel, 11 back in Old Town |
-| Base colour density | 256 of 789 room groups fall below 512 texels/m. Of those, 229 use a Pier detail layer and 27 use a separate wool surface. |
+| High in rain, 1280 × 720 | 154 of 154 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
+| Low in dry weather, 640 × 360 | 153 of 153 meet it on both visits. The wet print mask only appears in rain. |
+| Active materials with Pier detail, in visit order | 12 in Old Town, 0 in Kestrel, 12 back in Old Town |
+| Base colour density | 255 of 837 room groups fall below 512 texels/m. Of those, 228 use a Pier detail layer and 27 use a separate wool surface. |
 
 Density describes two different things here. The ornament on a large runner can have as few as 281 base texels/m. The wool surface underneath uses a 512 × 512 tile per half metre. Its fine shadows and slopes follow the folded edges, even where a rug runs across the landing. This adds texture to the wool without inventing more detail in the printed design.
 

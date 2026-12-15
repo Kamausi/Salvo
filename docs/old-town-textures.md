@@ -1,16 +1,17 @@
 # Verify the Old Town texture bake
 
-Run [the offline verifier](../tools/studio/old_town_textures.py) to reconstruct the 37 static WebPs used by Vellara and compare each one byte for byte with its game asset. It stages the existing cookers in a temporary tree without any shipped WebPs. Only a successful run publishes the rebuilt files and a checksum list. The checkout stays unchanged.
+Run [the offline verifier](../tools/studio/old_town_textures.py) to reconstruct the 40 static WebPs used by Vellara and compare each one byte for byte with its game asset. It stages the existing cookers in a temporary tree without any shipped WebPs. Only a successful run publishes the rebuilt files and a checksum list. The checkout stays unchanged.
 
-The six rectangular source textures keep their native proportions. The renderer handles square WebGL pages separately. This command excludes runtime procedural materials, reflection captures and the C++ lighting bake.
+Seven WebPs keep their rectangular layouts. These are the three pan maps, the poster and album sheets, the damp tread mask and the open ledger. The renderer handles square WebGL pages separately. This command excludes runtime procedural materials, reflection captures and the C++ lighting bake.
 
 ## Inputs
 
-Put these 29 files in one local directory. Keep the private originals outside Git. The verifier never downloads assets.
+Put these 33 files in one local directory. Keep the private originals outside Git. The verifier never downloads assets.
 
 | Count | Files | Source |
 | ---: | --- | --- |
 | 5 | `album.png`, `prints.png`, `spall.png`, `travel.png`, `weave.png` | Original project PNGs, held separately from the game. The four 1254 × 1254 sheets encode at quality 91, 92, 87 and 88 respectively. The album keeps its 1536 × 1024 dimensions. |
+| 4 | `ledger-left.png`, `ledger-right.png`, `covers.png`, `distemper.png` | Four original 1254 × 1254 paintings for the bookseller and interior walls. The verifier checks each file against its pinned SHA-256. |
 | 2 | `credito.jpg`, `sconto-original.jpg` | [Print sources and checksums](../licenses/Vellara-Prints.json) |
 | 2 | `detail_wet_sole_print.png`, `ARTWORK-LICENSE.txt` | [Pinned DetailKit starter artwork](https://github.com/LucasQ520/DetailKit/tree/adc11a9ee81156b11ce890cf0db8a7b491633bb9/extension/decals/starter) |
 | 2 | `plaster_stone_wall_02` at 4K | [Campane manifest](../src/assets/environment/campane/materials.json) |
@@ -19,6 +20,10 @@ Put these 29 files in one local directory. Keep the private originals outside Gi
 | 4 | `weathered_brown_planks`, `plywood` at 1K | [Common manifest](../src/assets/environment/common/materials.json) |
 
 For each of the last four rows, use both original JPEGs per surface. Keep the filename at the end of each manifest's `url` field, including `_diff_` or `_nor_gl_` and the resolution suffix. The checkout supplies the Pier 07 material PNGs, plane tree foliage, ewer mesh and Blender recipes.
+
+### Bookseller and wall finishes
+
+The verifier runs [paper.sh](../tools/studio/ledger-lamp/paper.sh) in its temporary tree. Each master is converted to sRGB, stripped of alpha and metadata, and scaled to 1024 × 1024. The left and right pages are joined in reading order to make `accounts.webp` at 2048 × 1024 and WebP quality 92. The cover sheet and distemper paint become `bookseller.webp` and `distemper.webp` at 1024 × 1024 and quality 94. All three use WebP method 6. Keep the two pages in their original order. A swapped page fails verification before encoding.
 
 ## Run offline
 
@@ -34,15 +39,16 @@ python3 tools/studio/old_town_textures.py \
 (cd ../old-town-rebuilt && sha256sum --check SHA256SUMS)
 ```
 
-The output mirrors `src/assets/` and includes diffuse and OpenGL normal pairs, foliage, Pier 07 sheets, posters, household atlases, tread wetness, brass PBR textures and ewer ambient occlusion. A mismatch fails the run. Check the named source, recipe and tool versions before replacing any production assets.
+The output mirrors `src/assets/` and includes diffuse and OpenGL normal pairs, foliage, Pier 07 sheets, posters, household atlases, ledger pages, book covers, wall paint, tread wetness, brass PBR textures and ewer ambient occlusion. A mismatch fails the run. Check the named source, recipe and tool versions before replacing any production assets.
 
 ## Optional private backup
 
-Keep a separate copy of the five original project PNGs. This command packs only those masters, without the third-party inputs or executables. Keep the archive private and outside the checkout.
+Keep a separate copy of the nine original project PNGs. This command packs only those masters, without the third-party inputs or executables. Keep the archive private and outside the checkout.
 
 ```sh
 (cd ../old-town-originals && python3 -m zipfile -c ../old-town-private-masters.zip \
-  album.png prints.png spall.png travel.png weave.png)
+  album.png prints.png spall.png travel.png weave.png \
+  ledger-left.png ledger-right.png covers.png distemper.png)
 ```
 
 ## Square textures in the renderer
@@ -51,7 +57,7 @@ Old Town keeps the original printed sheet, normal, roughness and packed channel 
 
 The normal pass, weather shaders and materials with packed channels use the same page layout as their matching colour maps. The tracer, original authoring files, shadow cutouts and non-art data retain their own layouts. The 128 × 64 RGBE panorama has a spherical projection. Making that image square would change how it maps to a direction. Texture aspect ratio is separate from physical texel density, which still depends on the type and scale of each surface.
 
-Run the [offline page test](../tools/test_vellara_pages.cjs) with Node. It compares 18,322,688 pixels, including the seams, both row orientations and the extra rows of uneven sheets. It also checks that one packed map serves all three material slots and that leaving the district restores the original program.
+Run the [offline page test](../tools/test_vellara_pages.cjs) with Node. It checks the packed dimensions of the three bookseller and wall textures. It compares 20,552,960 texels, including the clamped ledger spread, seams, both row orientations and the extra rows of uneven sheets. It also checks that one packed map serves all three material slots and that leaving the district restores the original program.
 
 ```sh
 node tools/test_vellara_pages.cjs
@@ -75,7 +81,7 @@ done
 python3 tools/pier_materials.py --review "$work/rain" --dry "$work/clear"
 ```
 
-The browser harness requires [Playwright and Chromium](visual-targets/README.md). Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The wet view has 148 square surface textures, including the two ten-layer Pier 07 arrays. Of these, 53 use 132 square layers for rectangular designs. The other 95 already have square dimensions. The 147 common bindings must agree between weather states. Only the damp tread mask is rain-specific.
+The browser harness requires [Playwright and Chromium](visual-targets/README.md). Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The wet view has 154 square surface textures, including the two ten-layer Pier 07 arrays. Of these, 54 use 134 square layers for rectangular designs. The other 100 already have square dimensions. The 153 common bindings must agree between weather states. Only the damp tread mask is rain-specific.
 
 The review excludes character textures, post-processing targets, simulation lookups and lighting atlases. Use the [tracer and probe instructions](studio-stack.md) to rebuild the lighting independently.
 

@@ -99,6 +99,8 @@ jobs:
       - run: node tools/test_vellara_shelves.cjs
       - run: node tools/test_vellara_bench.cjs
       - run: node tools/test_vellara_books.cjs
+      - run: node tools/test_vellara_ledger_light.cjs
+      - run: node tools/test_vellara_returns.cjs
       - run: node tools/test_vellara_bread.cjs
       - run: node tools/test_vellara_household.cjs
       - run: node tools/test_vellara_beds.cjs

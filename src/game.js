@@ -644,6 +644,9 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-bench.js@@
 @@SALVO_INCLUDE:environment/vellara-patterns.js@@
 @@SALVO_INCLUDE:environment/vellara-alloy.js@@
+@@SALVO_INCLUDE:environment/vellara-ledger.js@@
+@@SALVO_INCLUDE:environment/vellara-bookseller.js@@
+@@SALVO_INCLUDE:environment/vellara-returns.js@@
 @@SALVO_INCLUDE:environment/vellara-furnishings.js@@
 @@SALVO_INCLUDE:environment/vellara-light.js@@
 @@SALVO_INCLUDE:environment/vellara-baggage.js@@
@@ -3053,12 +3056,13 @@ function filterRGBE(source) {
   return env;
 }
 function skyEnv(i) { return filterRGBE(SKY.maps[i]); }
-// A single local capture shared by the shop counters. Keep it separate from
-// the outdoor weather cache so setSkyEnv never replaces it with sky lighting.
-let shopReflection;
-function shopFinish(m, gain) {
-  if(!shopReflection)shopReflection=filterRGBE("@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@");
-  m.envMap=shopReflection;
+// Prefilter each interior once. Neither probe belongs to the outdoor
+// weather cache, so setSkyEnv cannot exchange it for a bright sky.
+let shopReflection,booksellerReflection;
+function shopFinish(m,gain,site="well-street") {
+  m.envMap=site==="bookseller"
+    ? (booksellerReflection??=filterRGBE("@@SALVO_ASSET:assets/props/vellara/bookseller.rgbe@@"))
+    : (shopReflection??=filterRGBE("@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@"));
   m.envMapIntensity=gain;
 }
 const ENV_T = [];

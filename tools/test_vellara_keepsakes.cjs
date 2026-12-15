@@ -44,7 +44,7 @@ const kit=vm.runInNewContext([
      BK.vellaraWallPaperStock=new Batch();
      return ghost;
    };
-   const vellaraBench={underShelf(){}},vellaraCellar={casework(){},dress(){}};
+   const vellaraBookseller={display(){}},vellaraBench={underShelf(){}},vellaraCellar={casework(){},dress(){}};
    let rows,active,railContext;
    const assembly=ferroAssembly,site=vellaraRailSite;
    ferroAssembly=(room,draw)=>{active=room;return assembly(room,draw);};

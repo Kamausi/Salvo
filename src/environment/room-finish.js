@@ -38,7 +38,7 @@ function vellaraRoomLayout(room) {
       });
       // A wall can span several storeys. Split a strip only where its own
       // vertical range meets an opening. Keep continuous trim under sills.
-      function runs(low,high,margin=0,avoidStairs=false){
+      function runs(low,high,margin=0,avoidStairs=false,finishReturn=false){
         const cuts=[];
         for(const d of bays){
           if(d.top+(d.door ? .235 : .11)<=low||d.bottom-.1>=high)continue;
@@ -49,7 +49,16 @@ function vellaraRoomLayout(room) {
           }
           cuts.push([a,z]);
         }
-        if(stairEdge&&stairEdge.depth<(avoidStairs ? .45 : .001)){
+        // The ground approach has a flat apron before the first riser.
+        // Let the low trim turn the corner onto that end wall, keeping
+        // the reserved stair volume for art, lighting and upper landings.
+        const foot=finishReturn&&level===0&&room.routes?.[0]?.[0];
+        const clear=foot&&f.id[1]!==room.edge?.[1]&&
+          (foot.x-f.cx)*f.nx+(foot.z-f.cz)*f.nz<2&&
+          !room.parts.some(p=>p.role==="step"&&
+            Math.abs((.5*(p.x0+p.x1)-f.cx)*f.nx+(.5*(p.z0+p.z1)-f.cz)*f.nz)<
+              .05+.5*(f.nx?p.x1-p.x0:p.z1-p.z0));
+        if(stairEdge&&!clear&&stairEdge.depth<(avoidStairs ? .45 : .001)){
           const {u,half}=stairEdge;
           const clearance=half+(avoidStairs ? .16 : 0);
           cuts.push([u-clearance,u+clearance]);
@@ -507,6 +516,49 @@ function vellaraWallStrip(room,f,y,left,right,draw){
   }
 }
 
+// Worn stencilled distemper on lime. The pigment follows the surface, so
+// the same pattern crosses the panel joints and continues up stair returns.
+function vellaraDistemper(){
+  const key="vellaraDistemper";
+  if(!MAT[key]){
+    const map=loadSurfaceTexture("@@SALVO_ASSET:assets/props/vellara/distemper.webp@@");
+    map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping;
+    const m=MAT[key]=std({map,roughness:.88},{roomLight:true});
+    const compile=m.onBeforeCompile,cache=m.customProgramCacheKey;
+    m.customProgramCacheKey=()=>cache.call(m)+"|stencil";
+    m.onBeforeCompile=function(sh,renderer){
+      compile.call(this,sh,renderer);
+      // Fade dry pigment to a lighter, chalkier finish at chipped edges.
+      sh.fragmentShader=sh.fragmentShader.replace("#include <map_fragment>",`
+        vec3 chalk=texture2D(map,vMapUv).rgb;
+        float wear=clamp((chalk.g-.683)*1.82,-.44,.43);
+        diffuseColor.rgb*=vec3(1.04,1.02,.99)*(1.+wear);
+      `).replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor+.34*wear,.53,1.);
+      `);
+    };
+    SHARED_MATS.add(m);
+  }
+  if(!BK[key])BK[key]=new Batch();
+  return key;
+}
+
+// An ogee below the dado, a fine bead over the stone and a rubbed upper
+// edge catch the grazing light. Clip the whole profile to its owning wall.
+function vellaraMoulding(f,a,z,y,profile,tint){
+  const width=z-a,mid=(a+z)/2;
+  const g=new THREE.PlaneGeometry(width,1,1,profile.length-1);
+  const {position:p,uv}=g.attributes,shade=g.userData.hearthLight=[];
+  for(let i=0;i<p.count;i++){
+    const [h,d,k]=profile[i>>1];
+    p.setXYZ(i,p.getX(i),h,d);
+    uv.setXY(i,(p.getX(i)+mid)/1.38,(h+.067)/.36);
+    shade[i]=k;
+  }
+  g.computeVertexNormals();
+  fput("valeTimber",g,f,mid,y,0,tint);
+}
+
 // Lower limewash, scuffed stone plinth and timber chair rail. A continuous
 // UV phase across breaks makes this read as one painted wall. Soft occlusion
 // below the ledge and along the skirting is local to this floor.
@@ -514,13 +566,24 @@ function vellaraWainscot(room,{f,runs},{floor,top,rail},color,trim){
   const plinth=.143;
   function lower(a,z){
     const x=(a+z)*.5,w=z-a;
-    const paint=new THREE.PlaneGeometry(w,rail-plinth,1,4);
-    const {uv}=paint.attributes;
-    for(let i=0;i<uv.count;i++)uv.setXY(i,(a+w*uv.getX(i))/2.1,(plinth+(rail-plinth)*uv.getY(i))/2.1);
-    paint.userData.hearthLight=[.67,.67,1,1,1,1,.94,.94,.55,.55];
-    fput("plaster",paint,f,x,floor+.5*(plinth+rail),.005,color);
+    const paint=new THREE.PlaneGeometry(w,rail-plinth,Math.max(1,Math.ceil(w/.224)),7);
+    const {uv}=paint.attributes,light=paint.userData.hearthLight=[];
+    for(let i=0;i<uv.count;i++){
+      const u=a+w*uv.getX(i),v=uv.getY(i);
+      const corner=Math.max(0,f.W/2-Math.abs(u));
+      const cove=1-.42*Math.exp(-6*corner);
+      const patina=.965+.052*Math.cos(u*4.1+f.cx)+.045*Math.sin(u*14.7-f.cz);
+      light[i]=cove*(1-.44*Math.exp(-8*v)-.46*Math.exp(-15*(1-v)))*patina;
+      uv.setXY(i,(u+f.cx*.23)/.91,(floor+plinth+(rail-plinth)*v)/.91);
+    }
+    fput(vellaraDistemper(),paint,f,x,floor+.5*(plinth+rail),.005,color);
     fbox("vellaraStone",f,x,floor+plinth*.5,.012,w,plinth,.024,"#937c62",{tu:1.55});
     fbox("wood",f,x,floor+rail,.012,w,.066,.024,trim,{tu:1.77});
+    vellaraMoulding(f,a,z,floor+rail,[[.012,.024,.8],[.009,.032,1.19],
+      [.004,.035,1.22],[-.003,.034,.93],[-.01,.026,.61],[-.028,.025,.94],
+      [-.031,.027,.82],[-.036,.024,.67],[-.046,.012,.46],[-.05,.005,.38]],trim);
+    vellaraMoulding(f,a,z,floor+plinth,[[.012,.005,.62],[.01,.018,1],
+      [.006,.026,1.17],[-.001,.028,.84],[-.01,.026,.62],[-.013,.023,.46]],"#a68560");
     fbox("metal",f,x,floor+rail+.022,.025,w,.013,.012,"#b58b55");
   }
   function upper(a,z){
@@ -528,7 +591,7 @@ function vellaraWainscot(room,{f,runs},{floor,top,rail},color,trim){
     fbox("plaster",f,x,top-.055,.015,z-a,.109,.03,trim,{tu:1.6});
     fbox("wood",f,x,top-.114,.021,z-a,.024,.041,"#dbc8af",{tu:1.33});
   }
-  for(const [a,z] of runs(floor,floor+rail+.034,.119))
+  for(const [a,z] of runs(floor,floor+rail+.034,.119,false,true))
     vellaraWallStrip(room,f,floor+rail*.5,a,z,lower);
   for(const [a,z] of runs(top-.126,top,.16))
     vellaraWallStrip(room,f,top-.063,a,z,upper);
@@ -711,10 +774,10 @@ function vellaraRoomRail(f,u0,y0,u1,y1,color){
   const {position:p,uv}=paint.attributes;
   for(let i=0;i<p.count;i++){
     const v=p.getY(i)+p.getX(i)*dy/dx;
-    p.setY(i,v);uv.setXY(i,(p.getX(i)+x)/2.1,(v+y+.435)/2.1);
+    p.setY(i,v);uv.setXY(i,(p.getX(i)+x+f.cx*.23)/.91,(v+y+.435)/.91);
   }
   paint.userData.hearthLight=[.63,.63,.97,.97,1,1,.91,.91,.46,.46];
-  fput("plaster",paint,f,x,y+.435,.005,color);
+  fput(vellaraDistemper(),paint,f,x,y+.435,.005,color);
   const lower=dx>0?y0:y1,upper=dx>0?y1:y0;
   vellaraRakingBoard(f,x,.016,Math.abs(dx),.032,lower+.21,upper+.21,.21,"vellaraStone","#bc9e7d");
   vellaraRakingBoard(f,x,.022,Math.abs(dx),.036,lower+.212,upper+.212,.027,"vellaraStone","#dfc7a5");

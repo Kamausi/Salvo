@@ -16,7 +16,7 @@ const world=[...plan.rooms.values()];
 const parts=new Map(world.flatMap(r=>r.parts.map(p=>[p.i,p])));
 const wash=['vellaraMajolica','ewerMarble','ewerBrass'];
 const fruit=['counterSkin','counterReed','counterLeaf'],outdoor=['marketSkin','marketReed','marketLeaf'];
-const keys=[...wash,...fruit,'vellaraSieve','vellaraStone','vellaraSpall','plain','valeStone','wood','valeTimber','metal','plaster','vellaraTrades','vellaraRoomPrint','ferroCasement'];
+const keys=[...wash,...fruit,'vellaraSieve','vellaraStone','vellaraSpall','plain','valeStone','wood','valeTimber','metal','plaster','vellaraDistemper','vellaraTrades','vellaraRoomPrint','ferroCasement'];
 const MAT=Object.fromEntries([...keys,...outdoor].map(k=>[k,new THREE.MeshStandardMaterial({vertexColors:true})]));
 Object.assign(MAT.ferroCasement,{map:{image:{width:256,height:512}},transparent:true,
   side:THREE.DoubleSide,opacity:.2,depthWrite:false});

@@ -13,7 +13,12 @@ from omnicad import dxf, intake, oqa, records
 # Reviewed limits, independent of the GLB. +X towards ledger, +Z towards reader.
 # vellara-furnishings.js account(), shelves() and tools/test_vellara_books.cjs.
 U, Z = -311, 176
-BOOK, LEDGER = -390 - U, -203 - U  # round ledger's rotated edge outwards
+BOOK, LEDGER = -390 - U, -203 - U  # approved stock envelopes
+# vellara-ledger.js set() and paper(), checked on the rendered desk vertices
+# by test_vellara_books.cjs. The raised sheet defines the vertical envelope.
+BOARD = -101 - 99 - 1  # centre, board half-width and bevel
+PAGE = -.6 - 194       # gutter and sheet width
+LEDGER_HEIGHT = 42.375
 LIP = 1433 + 24 - 13 - 6 - 910
 SOURCE = "Harp Gallery 39110 (9 in shade, 15 in height), adapted Construct ledger lamp"
 ROOM = "Vellara account counter and book envelope, tools/test_vellara_books.cjs"
@@ -111,11 +116,11 @@ def measure(p, theta):
     check("shelf_rest", LIP-rest[:, 1].max(), 147)
     check("worst_books", base[:, 0].min()-BOOK, 6.5)
     check("ledger_limit", LEDGER-base[:, 0].max(), 35.5)
-    ledger = -101 - 98*math.cos(.027) - 15.5*math.sin(.027)
-    require(ledger >= LEDGER+U, "Ledger outside approved envelope")
+    require(LEDGER+U <= BOARD < PAGE, "Ledger outside approved envelope")
     high, low = 337+peak(dy, -dz), 337-peak(-dy, dz)
     gaps = dict(shelf=LIP-high, reader=400-Z-peak(dz, dy), wall_reveal=Z-46-peak(-dz, -dy),
-                book_side=moving[:, 0].min()-BOOK, above_ledger=low-36, ledger_page=ledger-U-base[:, 0].max())
+                book_side=moving[:, 0].min()-BOOK, above_ledger=low-LEDGER_HEIGHT,
+                ledger_board=BOARD-U-base[:, 0].max(), ledger_page=PAGE-U-base[:, 0].max())
     require(min(gaps.values()) > 0, "Counter clearance failed")
     return dict(measured=checks, sweep_clearance_mm={k:round(float(v), 4) for k,v in gaps.items()})
 

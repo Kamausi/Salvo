@@ -1,15 +1,31 @@
 // Static, indirect specular reference for the small Vellara shop interiors.
 // Read linear colour before post-processing. Omit the surfaces that will use
 // this capture so updating the probe never feeds its reflection back into it.
-()=>{
+(site="well-street")=>{
   const w=128,h=64,n=112,vec=(...a)=>new THREE.Vector3(...a);
   if(MAPID!==0||WEATHER||!renderer.extensions.has("EXT_color_buffer_float"))
     throw Error("Capture the sunny Vellara shop on a floating-point WebGL 2 renderer");
-  const room=floorplan.rooms.get(12);
+  const ledger=site==="bookseller";
+  const room=floorplan.rooms.get(ledger?15:12);
   const cabinet=room.parts.find(p=>p.role==="cabinet"&&p.y0===room.box.y0);
   const eye=vec((cabinet.x0+cabinet.x1)/2,cabinet.h+.485,(cabinet.z0+cabinet.z1)/2);
-  const hidden=worldGroup.children.filter(m=>m.visible&&
-      [MAT.balance_weight,MAT.balance_pan,MAT.ewerBrass,MAT.vellaraEwer].includes(m.material));
+  // Centre this capture inside the shade, beside the light. Hide the
+  // diffuser too, or its white liner would fill the lower hemisphere.
+  if(ledger){
+    const {lamp}=vellaraAccounts;
+    const {f}=vellaraRoomLayout(room)[0].sides.find(s=>s.f.id===cabinet.face);
+    const u=(eye.x-f.cx)*f.tx+(eye.z-f.cz)*f.tz;
+    const [x,z]=fpoint(f,u+lamp.x+lamp.reach,lamp.z);
+    eye.set(x,cabinet.h+.333,z);
+  }
+  const exclude=ledger?[MAT.vellaraLedgerBrass,MAT.vellaraLedgerShade,MAT.vellaraLedgerOpal,MAT.vellaraInk]
+    :[MAT.balance_weight,MAT.balance_pan,MAT.ewerBrass,MAT.vellaraEwer];
+  const hidden=[];
+  worldGroup.traverseVisible(m=>{
+    if(m.isMesh&&exclude.includes(m.material))hidden.push(m);
+  });
+  if(ledger&&new Set(hidden.map(m=>m.material)).size!==exclude.length)
+    throw Error("The ledger glass, light, metal or inkstand is missing");
   const rt=new THREE.WebGLRenderTarget(n,n,{type:THREE.FloatType,format:THREE.RGBAFormat,
      minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
   const previous=renderer.getRenderTarget(),tone=renderer.toneMapping;
