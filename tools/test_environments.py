@@ -190,6 +190,69 @@ def bakers_interiors():
     return plan
 
 
+def vellara_rooms():
+    """Close studies from the stalls, stair returns and furnished upper floors."""
+    from upper_review import BEDROOM_VIEWS, REVERSE_VIEWS
+    # Each upper mark supplies the landing and destination on the same floor.
+    # The game verifies the route and obtains the eye from the standing pose.
+    plan = bakers_interiors()
+    for m in BEDROOM_VIEWS.values():
+        if m.building in (4, 5, 8, 9, 10, 11, 12, 13, 20, 21):
+            plan.append((f'room-bed-{m.building}', [m.building, m.level, *m.waypoints, *m.target], 64))
+    for m in REVERSE_VIEWS.values():
+        if m.building in (12, 13):
+            plan.append((f'room-landing-{m.building}', [m.building, m.level, *m.waypoints, *m.target], 64))
+    for offset, side in [(0, -1), (1, 1)]:
+        i = 10 + offset
+        plan.extend([
+            (f'room-rail-{i}', [i, 1, 20*side, 13.9*side, 20.82*side, 10.22*side,
+                                22.54*side, 4.61, 7.26*side], 37),
+            (f'room-herbs-{i+2}', [i+2, 1, 19*side, 28.26*side, 20.36*side, 25.89*side,
+                                   23.76*side, 4.26, 24.40*side], 41),
+            (f'packing-{i-2}', [21.93*side, -14.11*side, 23.73*side, 1.626, -14.68*side], 42),
+            (f'plates-{i+2}', [17.47*side, 28.09*side, 17.45*side, 1.594, 29.75*side], 50),
+            (f'water-{i+2}', [19.34*side, 26.88*side, 16.96*side, .83, 25.16*side], 47),
+        ])
+    return plan
+
+
+def vellara_landings():
+    """Eight paired cupboard angles and both directions in the remaining bedrooms."""
+    from upper_review import BEDROOM_VIEWS, REVERSE_VIEWS
+    plan = []
+    for i, x, z, a, b in [(13, 18.12, 27.87, 16.4, 27.19), (5, 20.5, -26.8, 19.325, -28.6),
+                          (11, 20.2, 11.94, 18.4, 12.67), (21, 9.73, 11.11, 11.6, 10.89)]:
+        for j, side in enumerate((1, -1)):
+            plan.append((f'drop-{i-j}', [x*side, z*side, a*side, .94, b*side], 53))
+    for prefix, views in [('bed', BEDROOM_VIEWS), ('landing', REVERSE_VIEWS)]:
+        for m in views.values():
+            if m.building in (14, 15, 16, 17, 18, 19, 22, 23):
+                plan.append((f'room-{prefix}-{m.building}', [m.building, m.level, *m.waypoints, *m.target], 64))
+    return plan
+
+
+def vellara_crafts():
+    """Near studies of the weave, crust, reflected light and wall fittings."""
+    from upper_review import BEDROOM_VIEWS
+    plan = [
+        ('crust', [18.67, 7.96, 18.912, 1.483, 7.26], 28),
+        ('scores', [19.09, 11.44, 18.61, .537, 11.15], 25),
+        ('binding', [20.68, 9.91, 21.30, .026, 10.78], 25),
+        ('medallion', [-20.84, -9.97, -20.94, .026, -11.45], 31),
+        ('well-lamp', [18.14, 26.37, 16.45, .537, 25.75], 43),
+        ('spring-lamp', [-18.33, -26.03, -16.45, .537, -25.75], 43),
+    ]
+    for m in BEDROOM_VIEWS.values():
+        i = m.building
+        if i not in (4, 5, 8, 9, 20, 21):
+            continue
+        side = 1 if i % 2 else -1
+        x, y, z, lens = {4: (23.74, 4.61, -24.81, 28), 8: (21.66, 4.1, -15.72, 27),
+                         20: (6.24, 4.52, 11.81, 27)}[i - i % 2]
+        plan.append((f'room-study-{i}', [i, 1, *m.waypoints, side*x, y, side*z], lens))
+    return plan
+
+
 # One uninterrupted collapse per district. Reuse the same marks at every
 # phase, with simulation-derived eye heights. Each tuple ends in vertical FOV.
 COLLAPSE_VIEWS = {
@@ -554,6 +617,9 @@ def main():
                         help='Capture the Little Square glass reflection in linear RGBE')
     probes.add_argument('--tailor-probe', dest='shop_probe', choices=('tanners-west','tanners-east'),
                         help='Capture one Tanners’ Lane workbench')
+    counters = ('well-street', 'bookseller', 'tanners-west', 'tanners-east')
+    probes.add_argument('--counter-probes', action='store_const', dest='shop_probe', const='counters',
+                        help='Capture Well Street, the bookshop and both Tanners’ Lane counters in one load')
     deliveries = tuple(f'{name}-{side}' for name in ('wine','fruit','well') for side in ('west','east'))
     probes.add_argument('--delivery-probe', dest='shop_probe', choices=deliveries+('all',),
                         help='Capture the six shop deliveries together, or select a location')
@@ -561,6 +627,14 @@ def main():
                         help='Write static transport inputs in place of camera captures')
     parser.add_argument('--joinery', action='store_true', help='Check Old Town shop fronts and the light at the threshold')
     parser.add_argument('--la-fonte', action='store_true', help='Review both La Fonte ceramic displays from twelve floor marks')
+    parser.add_argument('--vellara-landings', action='store_true',
+                        help='Inspect the cupboards and both sides of eight upstairs rooms')
+    parser.add_argument('--vellara-crafts', action='store_true',
+                        help='Inspect wool, crust, bottles and six upstairs wall fittings at standing height')
+    parser.add_argument('--vellara-rooms', action='store_true',
+                        help='Review bakery walls, loaves, rugs, bedrooms, packing and spring-house details')
+    parser.add_argument('--vellara-details', action='store_true',
+                        help='Inspect the market, rear shops, east courtyard and side doors from 32 standing positions')
     parser.add_argument('--bakers-row', action='store_true', help='Review the bakery and both worktops from sixteen floor marks')
     parser.add_argument('--bakers-interiors', action='store_true', help='Compare the two bakery interiors and upstairs rooms')
     parser.add_argument('--tanners-lane', action='store_true', help='Review the two tailors from sixteen standing positions')
@@ -599,7 +673,8 @@ def main():
         parser.error('--restore-check requires a High Old Town camera capture')
     routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte, args.bakers_row,
               args.tanners_lane, args.deliveries, args.shop_stock, args.shelves, args.alleys, args.trade_route,
-              args.highlights, args.pane_cycle, args.bakers_interiors]
+              args.highlights, args.pane_cycle, args.bakers_interiors, args.vellara_details, args.vellara_rooms,
+              args.vellara_landings, args.vellara_crafts]
     if any(routes) and (sum(routes)>1 or args.maps!=['vellara'] or args.view or upstairs or args.targets
                         or args.coverage or args.export_light or args.collapse or args.shop_probe):
         parser.error('Choose a single Old Town route with --map vellara and no other camera or export options')
@@ -698,7 +773,10 @@ def main():
                     record['views'] = []
                     if args.shop_probe:
                         script = (ROOT/'tools/export_shop_probe.js').read_text()
-                        sites = deliveries if args.shop_probe=='all' else (args.shop_probe,)
+                        # Both sets restore hidden surfaces after each capture. Only the delivery
+                        # set needs its stock omitted when the static room batches are built.
+                        groups = {'all': (deliveries, 'deliveryProbes'), 'counters': (counters, 'counterProbes')}
+                        sites, group = groups.get(args.shop_probe, ((args.shop_probe,), None))
                         for site in sites:
                             capture = page.evaluate('('+script+')',site)
                             raw = base64.b64decode(capture.pop('data'), validate=True)
@@ -711,8 +789,8 @@ def main():
                                 raise ValueError(f'{site} lacks an above-white HDR sample (peak {peak})')
                             probe = dict(**capture, peak=peak, sha256=sha256(raw).hexdigest())
                             print(site, probe, flush=True)
-                            if args.shop_probe == 'all':
-                                record.setdefault('deliveryProbes', {})[site] = probe
+                            if group:
+                                record.setdefault(group, {})[site] = probe
                             else:
                                 record['shopProbe'] = probe
                             file = args.out/(site+'.rgbe')
@@ -744,6 +822,8 @@ def main():
                         plan = JOINERY
                     if args.la_fonte:
                         plan = LA_FONTE
+                    if args.vellara_details:
+                        plan = json.loads((ROOT / 'docs/visual-targets/vellara-detail-views.json').read_text())
                     if args.bakers_row:
                         plan = BAKERS_ROW
                     if args.tanners_lane:
@@ -776,7 +856,15 @@ def main():
                         plan.extend((label,coords,67) for label,*coords in VIEWS[key])
                     if args.bakers_interiors:
                         plan = bakers_interiors()
-                    idle = page.evaluate(IDLE_MOVE) if upstairs or args.bakers_interiors else None
+                    if args.vellara_rooms:
+                        plan = vellara_rooms()
+                    if args.vellara_crafts:
+                        plan = vellara_crafts()
+                    if args.vellara_landings:
+                        plan = vellara_landings()
+                    staged = (upstairs or args.bakers_interiors or args.vellara_rooms or
+                              args.vellara_crafts or args.vellara_landings)
+                    idle = page.evaluate(IDLE_MOVE) if staged else None
                     for n,(building,level,tx,ty,tz) in enumerate(args.landing or [],1):
                         plan.append((f'landing-{building:g}-{level:g}-{n}',[building,level,tx,ty,tz],lens))
                     for n,coords in enumerate(args.room or [],1):

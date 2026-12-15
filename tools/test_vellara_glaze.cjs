@@ -59,6 +59,14 @@ material.onBeforeCompile(sh);
 assert(sh.uniforms.indirect&&sh.vertexShader.includes('vTileContact=tileContact;'));
 assert(sh.fragmentShader.includes('1.-vTileContact')&&sh.fragmentShader.includes('wax*visible*visible'));
 assert.equal(material.defaultAttributeValues.tileContact[0],0);
+assert(material.defaultAttributeValues.tileFoot.every(v=>v===0));
+assert(sh.vertexShader.includes('tileFoot.w<0.?127./6.:127./20.'));
+const glaze=sh.fragmentShader;
+assert(glaze.includes('vec2(abs(vTileFoot.x)-vTileFoot.z,vTileFoot.y)'));
+assert(glaze.includes('if(vTileFoot.w<-.99)')&&glaze.includes('dot(sole,sole)'));
+assert(glaze.includes('directSpecular*=glint*glint')&&glaze.includes('indirectSpecular*=glint'));
+assert(glaze.indexOf('float contact=')>glaze.indexOf('#include <lights_fragment_end>'));
+assert(glaze.indexOf('float contact=')<glaze.indexOf('float visible=(1.-vTileContact)*(1.-contact)'));
 let seams=0,glass=0,clay=0;
 for(let i=0;i<n*n;i++){
   const k=i*4;

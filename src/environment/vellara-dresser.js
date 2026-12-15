@@ -5,7 +5,7 @@ function vellaraDresser(f,u,top,seed){
   const wash=seed%3!==1,shift=rand()*.034-.017,deck=.013;
   vellaraCounterMaterials();
   freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
-  const brass="ewerBrass",cloth="vellaraDuck",glaze=vellaraBottleMaterial();
+  const brass="ewerBrass",cloth="vellaraDuck",glaze=vellaraBottleMaterial(true);
   const china="#ffeed4",gold="#ffe6af",navy="#213853";
   const faience=wash?vellaraWashMaterial():null,paint=wash?navy:"#225851";
   const ink=["#384e5c","#624032","#505437","#733e33"][seed%4];

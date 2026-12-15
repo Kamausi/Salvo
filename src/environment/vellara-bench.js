@@ -195,17 +195,129 @@ const vellaraBench=(()=>{
     }
   }
 
+  // A rolled brass reflector on two arms attached to the cornice. The
+  // glass hangs forward of the shelf noses so it can light the paper on
+  // the lower bottles. The whole fitting leaves with the case's wall.
+  function showcase(f,u,base,width,step,rows,wine){
+    if(!CUR_BID||Batch.omit)return;
+    const top=base+.024+rows*step,half=width*.348;
+    const y=top+(wine?.032:.012),out=wine?.314:.283;
+    mounts.push({f,u,y,out,half,support:CUR_BID-1,counter:CUR_BID-1,
+      base,stile:width*.5,top,step});
+    const brass=wine?"#b47d43":"#aa9261",lip="#e9c18b";
+    const shade=wine?"#633829":"#355555";
+    const spun=(x,h,v,r0,r1,len,col,axis="x",mat="metal")=>{
+      const g=new THREE.CylinderGeometry(r0,r1,len,16);
+      fput(mat,g,f,u+x,h,v,col,axis==="x"?{rz:Math.PI/2}:{rx:Math.PI/2});
+    };
+    for(const sign of [-1,1]){
+      const x=sign*half*.78,foot=wine?.158:.15,reach=out-foot;
+      // Drilled escutcheons sit on the board, never on the stonework.
+      spun(x,y,foot+.003,.022,.022,.008,brass,"z");
+      spun(x,y,foot+.011,.012,.017,.009,lip,"z");
+      spun(x,y,foot+reach/2,.008,.009,reach,brass,"z");
+      for(const side of [-1,1])
+        spun(x+.014*side,y,foot+.008,.0021,.0021,.003,"#654627","z");
+      spun(x,y,out-.056,.012,.009,.021,lip,"z");
+      spun(sign*(half+.014),y,out,.044,.044,.012,brass);
+      spun(sign*(half+.021),y,out,.023,.023,.004,lip);
+      spun(sign*(half+.029),y,out,.009,.009,.013,brass);
+    }
+    // The open sector is centred on -Y after the quarter turn. A small
+    // inside wall and two wired edges give the enamel a visible thickness.
+    for(const [r,side] of [[.043,false],[.04,true]]){
+      const shell=new THREE.CylinderGeometry(r,r,2*half+.022,24,1,true,-.55,Math.PI+1.1);
+      if(side){
+        const a=shell.index.array;
+        for(let i=0;i<a.length;i+=3)[a[i],a[i+2]]=[a[i+2],a[i]];
+        shell.computeVertexNormals();
+      }
+      fput("metal",shell,f,u,y,out,side?"#ffe5ab":shade,{rz:Math.PI/2});
+    }
+    for(const d of [-1,1])spun(0,y-.022,out+.036*d,.003,.003,2*half+.022,lip);
+    spun(0,y,out,.017,.017,2*half,"#ffe5ba","x","lamp");
+  }
+
+  // Project the ray to the underside of the nearest shelf above a
+  // receiver. The brass nose cuts a shadow into the recess. The 34 mm
+  // width of the opal tube softens its edge towards the backing.
+  function shelfTransmission(l,y,v){
+    if(v>.177)return 0;
+    const dy=l.y-y;
+    const shelf=l.top-l.step*Math.max(0,Math.floor((l.top-y-.016)/l.step))-.016;
+    if(shelf>=l.top-.017)return 1;
+    const t=Math.max(0,Math.min(1,(shelf-y)/dy));
+    const gap=v+(l.out-v)*t-.153;
+    const q=Math.min(1,Math.max(0,.5+gap/(.009+.034*t)));
+    return .12+.88*q*q*(3-2*q);
+  }
+
+  // The shaded guide sits entirely on the side of one stone tread.
+  // Only its support drives the on/off state. The bottles stay grounded.
+  function guide(room,layout,items){
+    if(room.map!==0||![12,13].includes(room.id)||Batch.omit)return;
+    const plot=vellaraDeliveryPlots(room,layout,items).find(p=>p.kind==="well");
+    if(!plot)return;
+    // Move up one tread. The sloping stringer dips by the full rise
+    // before it reaches the low corner of each panel.
+    const {riser,base}=plot;
+    const p=room.parts.find(q=>q.role==="step"&&q.y0===riser.y0&&q.h>riser.h&&
+      (Math.abs(q.z0-riser.z1)<.001||Math.abs(q.z1-riser.z0)<.001));
+    if(!p)return;
+    const f=facesOf(p).find(f=>f.nx===plot.f.nx&&f.nz===plot.f.nz);
+    const y=Math.min(base+.942,riser.h-.278),half=.103,out=.089;
+    if(!f||f.W<.306||y<base+.801)return;
+    FerroOwners.withId(p.i+1,()=>{
+      if(!CUR_BID)return;
+      mounts.push({f,u:0,y,out,half,base,support:p.i,counter:p.i,guide:room});
+      // Pressed bronze backplate, rolled visor and two slotted screws.
+      const bar=(x,h,z,w,b,d,col)=>fbox("metal",f,x,y+h,z,w,b,d,col);
+      bar(0,0,.008,.286,.154,.016,"#463024");
+      bar(0,0,.016,.277,.129,.008,"#7a4c26");
+      bar(0,.029,.073,.257,.023,.117,"#38291f");
+      bar(0,.012,.131,.268,.019,.012,"#986739");
+      bar(0,.02,.137,.27,.006,.006,"#e6ad5e");
+      for(const s of [-1,1]){
+        bar(s*.117,.001,.07,.027,.058,.099,"#774426");
+        fput("metal",new THREE.CylinderGeometry(.021,.021,.008,16),
+          f,s*.106,y,out,"#d9a669",{rz:Math.PI/2});
+        for(const h of [-.045,.047]){
+          fput("metal",new THREE.SphereGeometry(.006,10,6),
+            f,s*.129,y+h,.021,"#f6c581",{sz:.49});
+          bar(s*.129,h,.024,.008,.0018,.001,"#493224");
+        }
+      }
+      fput("lamp",new THREE.CylinderGeometry(.017,.017,2*half,20),
+        f,0,y,out,"#ffe0a0",{rz:Math.PI/2});
+      // The riser is already in the slab's contact list. This adds a
+      // small pool on the tiles and uses that same invalidation key.
+      const run=BK.entryTiles?.vellaraRanges?.find(r=>r.feet.some(o=>o.i===p.i));
+      if(run){
+        const [x,z]=fpoint(f,0,out);
+        run.lamps.push({x,z,owner:p.i,invRadius:3.23,power:.72});
+      }
+    });
+  }
+
   // Compute this once per map build, after any index expansion. Resetting a
   // replay must restore the exact Float32 values, without repeated scaling.
-  function finish(group){
+  function finish(group,receivers){
     const runs=[],byId=[];
-    for(const l of mounts)byId[l.counter+1]=l;
-    for(const m of group.children){
+    for(const l of mounts){
+      byId[l.counter+1]=l;
+      // A single patch of light can span several breakable tread faces.
+      // The fitting's support controls them together. The light cone
+      // falls to zero before it reaches the next flight or the floor.
+      if(l.guide)for(const p of l.guide.parts){
+        if(p.role==="step"&&p.i>=0&&p.y0<l.base&&p.h<2.48)byId[p.i+1]=l;
+      }
+    }
+    function shade(m,guide,first,last){
       const {position,normal,color,bid}=m.geometry.attributes;
-      if(!bid||!color||!normal)continue;
+      if(!color||!normal||(!guide&&!bid))return;
       const records=new Map();
-      for(let i=0;i<bid.count;i++){
-        const l=byId[bid.getX(i)];
+      for(let i=first;i<last;i++){
+        const l=guide||byId[bid.getX(i)];
         if(!l)continue;
         const y=position.getY(i);
         if(y<l.base-.013||y>=l.y)continue;
@@ -213,8 +325,23 @@ const vellaraBench=(()=>{
         const nx=normal.getX(i),nz=normal.getZ(i);
         const u=dx*f.tx+dz*f.tz;
         if(l.stile&&Math.abs(u-l.u)>l.stile)continue;
-        const power=irradiance(l,u,y,dx*f.nx+dz*f.nz,
+        const v=dx*f.nx+dz*f.nz;
+        let power=irradiance(l,u,y,v,
           nx*f.tx+nz*f.tz,normal.getY(i),nx*f.nx+nz*f.nz);
+        if(guide){
+          // The short reflector throws a narrow cone along the face of
+          // the flight. Include a little soft fill from the tiled floor.
+          const radius=1.18*Math.max(.19,l.y-y);
+          const cone=1/(1+(u*u+(v-l.out)**2)/(radius*radius));
+          power=Math.min(4.1,7.34*power*cone);
+        }
+        if(!guide&&l.guide){
+          const cross=Math.abs(u)/(.18+.67*(l.y-y));
+          const q=Math.max(0,(Math.abs(u)-.68)/.39);
+          power*=2.05*Math.max(0,1-q*q)/(1+cross*cross);
+          power=Math.min(4.7,power);
+        }
+        if(l.step)power*=shelfTransmission(l,y,v);
         if(power<.01)continue;
         let r=records.get(l);
         if(!r)records.set(l,r={at:[],values:[]});
@@ -224,6 +351,15 @@ const vellaraBench=(()=>{
       }
       for(const [l,r] of records)runs.push({color,support:l.support,on:false,
         at:Uint32Array.from(r.at),values:Float32Array.from(r.values)});
+    }
+    for(const m of group.children)shade(m,null,0,m.geometry.attributes.position.count);
+    // As with the window term, select only this delivery's recorded
+    // spans. A batch can also contain bottles in unrelated shops.
+    for(const l of mounts)if(l.guide){
+      for(const {mesh,span} of receivers.goods(group,l.guide)){
+        const indexed=!!mesh.geometry.index;
+        shade(mesh,l,indexed?span.vertex:span.index,indexed?span.end:span.stop);
+      }
     }
     function update(removed){
       for(const r of runs){
@@ -246,5 +382,5 @@ const vellaraBench=(()=>{
     update?.();
     return update;
   }
-  return {begin,door,underShelf,toolLight,finish,lighting,emitters:group=>active.get(group)?.mounts||[]};
+  return {begin,door,underShelf,toolLight,showcase,guide,finish,lighting,emitters:group=>active.get(group)?.mounts||[]};
 })();

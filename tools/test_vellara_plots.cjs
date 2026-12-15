@@ -18,6 +18,7 @@ const api=new Function('THREE',[
   `const MAPID=0,LAMPS=[],MAT=new Proxy({},{get:()=>({})});
    const SHARED_MATS=new Set(),SHARED_TEX=new Set();
    function vellaraCounterMaterials(){} function oasisWaterSkin(){} function freightMaterial(){}
+   function vellaraOak(){}
    function vellaraPatterns(){} function vellaraBakeware(){} function vellaraDuck(){} function vellaraEwer(){}
    const SalvoCloth={pattern(){}},MarketProduce={tray(){}};
    const bounds=[];

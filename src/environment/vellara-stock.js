@@ -78,7 +78,21 @@ function vellaraStockPrint(g){
 
 // A fruit breakfast still needs glazed china even when no bottle or
 // preserve jar has created the shared glass batch on this visit.
-function vellaraBottleMaterial(){
+function vellaraBottleMaterial(enamel=false){
+  // The white enamel on upstairs cups and ewers shows the room's
+  // indirect light. Keep the sharper sky lobe for bottle necks.
+  if(enamel){
+    if(!MAT.vellaraPorcelain){
+      const m=MAT.vellaraPorcelain=std({roughness:.239,metalness:.014,
+        envMap:MAT.metal.envMap,envMapIntensity:.26});
+      const inject=m.onBeforeCompile,key=m.customProgramCacheKey;
+      m.customProgramCacheKey=()=>key.call(m)+"|vellara-enamel";
+      m.onBeforeCompile=(sh,r)=>{inject.call(m,sh,r);atmosphereSurface(sh);};
+      SHARED_MATS.add(m);
+    }
+    if(!BK.vellaraPorcelain)BK.vellaraPorcelain=new Batch();
+    return "vellaraPorcelain";
+  }
   if(!MAT.vellaraBottle){
     const glass=std({roughness:.145,metalness:.035,
       envMap:MAT.metal.envMap,envMapIntensity:.83});

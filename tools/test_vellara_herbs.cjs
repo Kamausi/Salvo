@@ -11,6 +11,7 @@ const {build,rooms,layout}=vm.runInNewContext([
   ...['floorplan','owners','room-finish','vellara-cellar'].map(env),
   env('vellara-furnishings').split('  return function vellaraFurnishings(')[0]+'stock=kit();return rafters;})();',
   `const MAPID=0,LAMPS=[],MAT={metal:{}},SHARED_MATS=new Set(),std=m=>m;
+   function vellaraOak(){BK.vellaraOak??=new Batch();}
    function build(room,s){
      BK=Object.fromEntries(['metal','valeTimber','lamp','wood','plain'].map(k=>[k,new Batch()]));
      ferroAssembly(room,()=>vellaraFurnishings(room,s,'#976438'));

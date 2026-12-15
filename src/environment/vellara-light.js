@@ -58,16 +58,49 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     const x=Math.max(0,Math.min(1,.5+v*1.92));
     return x*x*(3-2*x);
   }
-  function shade(run,positions,colors,indexed,feet,lamps,contact,pigment){
+  function shade(run,positions,colors,indexed,feet,lamps,contact,pigment,foot){
     const {holes,tint}=run;
     const start=indexed?run.vertex:run.index,end=start+(indexed?run.vertices:run.indices);
     const sunlight=run.rain ? .08 : 1;
+    if(foot)foot.fill(0,start*4,end*4);
     for(let i=start;i<end;i++){
       const j=i*3,x=positions[j],z=positions[j+2];
       let dist2=1,warm=0,sky=0,sun=0;
       for(let k=0;k<feet.length;k++){
         const o=feet[k];
         const dx=Math.max(o.x0-x,0,x-o.x1),dz=Math.max(o.z0-z,0,z-o.z1);
+        if(foot&&o.trestle){
+          // Fold about the long axis here. The middle of the trough is
+          // several cells clear of either pair of legs. Fold across the
+          // narrow gap in the shader so a single triangle can span it.
+          const {f,along,across,w,d}=o.trestle,a=x-f.cx,b=z-f.cz;
+          const u=a*f.nx+b*f.nz,v=Math.abs(a*f.tx+b*f.tz)-along;
+          if(Math.abs(v)<.29&&Math.abs(u)<across+.29){
+            // Six units per half-width. Negative W marks square feet.
+            foot[i*4]=Math.round(u*12/d);
+            foot[i*4+1]=Math.round(v*12/w);
+            foot[i*4+2]=Math.round(across*12/d);
+            foot[i*4+3]=-127;
+          }
+        }
+        if(o.foot){
+          if(dx>1||dz>1)continue;
+          const f=o.foot,a=x-f.x,b=z-f.z;
+          const u=f.ux*a+f.uz*b,v=f.vx*a+f.vz*b;
+          const r2=(Math.abs(u)-f.span)**2+v*v;
+          dist2=Math.min(dist2,(Math.max(0,Math.sqrt(r2)-1)*f.radius)**2);
+          // The 14 cm floor grid is coarser than the foot of a water jar.
+          // Interpolate signed coordinates instead of a sampled silhouette.
+          // Four radii include a guard cell beyond the last visible shadow.
+          // At 20 units/radius even the far jar edge fits in a signed byte.
+          if(foot&&r2<16){
+            foot[i*4]=Math.round(u*20);
+            foot[i*4+1]=Math.round(v*20);
+            foot[i*4+2]=Math.round(f.span*20);
+            foot[i*4+3]=127;
+          }
+          continue;
+        }
         // Loose chips cast a shallow, elliptical contact shadow within
         // the reserved envelope. Only solid furniture darkens the full box.
         if(o.type==="chips"||o.type==="garment"){
@@ -276,6 +309,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
       if(m.material===MAT.entryTiles&&!g.attributes.tileContact){
         m.material.userData.bindWindfall?.(runs.find(run=>run.windfall)?.windfall);
         g.setAttribute("tileContact",new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count),1,true));
+        g.setAttribute("tileFoot",new THREE.BufferAttribute(new Int8Array(g.attributes.position.count*4),4,true));
         traffic(g,runs);
       }
       // Use the owner's actual top-face vertices. The shell and all other
@@ -300,7 +334,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
     function update(removed){
       for(const deck of decks){
         const {runs,geometry}=deck;
-        const {position,color,tileContact,deckTint}=geometry.attributes;
+        const {position,color,tileContact,tileFoot,deckTint}=geometry.attributes;
         let dirty=false;
         for(const run of runs){
           let changed=deck.first||run.rain!==WEATHER;
@@ -315,7 +349,8 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
           // replay seeks and for both indexed and expanded geometry.
           const feet=removed?run.feet.filter(p=>!removed.has(p.i)):run.feet;
           const lamps=removed?run.lamps.filter(l=>!removed.has(l.owner)):run.lamps;
-          run.paint(run,position.array,color.array,!!geometry.index,feet,lamps,tileContact?.array,deckTint?.array);
+          run.paint(run,position.array,color.array,!!geometry.index,feet,lamps,
+            tileContact?.array,deckTint?.array,tileFoot?.array);
           dirty=true;
         }
         deck.first=false;
@@ -323,6 +358,7 @@ const {vellaraSlab,vellaraSoffit,vellaraDeckLighting,vellaraLitRunner}=(()=>{
           color.needsUpdate=true;
           if(deckTint)deckTint.needsUpdate=true;
           if(tileContact)tileContact.needsUpdate=true;
+          if(tileFoot)tileFoot.needsUpdate=true;
         }
       }
     }

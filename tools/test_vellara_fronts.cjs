@@ -170,7 +170,7 @@ function checkWriting({graffiti,sites,wash,outside,stone,compile,shared},walls,X
       if(tile&&triangle.setFromAttributeAndIndices(mark,a,b,c).containsPoint(center.set(0,0,tile)))tiles.add(tile);
     }
   }
-  assert.deepEqual(tiles,new Set([1,2,3,4,5,6,7,8]),'Missing painted wall triangles');
+  assert.deepEqual(tiles,new Set([1,2,3,4,5,6,7,8,9]),'Missing painted wall triangles');
 
   // Both shared exterior materials must shed the attribute and sampler
   // requirements on other maps, then reuse their single atlas on return.
@@ -191,10 +191,12 @@ function checkWriting({graffiti,sites,wash,outside,stone,compile,shared},walls,X
         assert(sh.uniforms.uSkyField.value.isTexture&&frag.includes('uniform sampler2D uSkyField'));
         assert(sh.vertexShader.includes('uBoxState')&&frag.includes('vDmg'));
         assert.equal(frag.includes('uShelter'),!!weather);
-        assert.equal(frag.includes('valeCover'),mesh===outside);
+        assert.equal(frag.includes('float valeCover='),mesh===outside);
         if(active){
           atlas??=sh.uniforms.uWriting.value;
           assert(shared.has(atlas)&&atlas===sh.uniforms.uWriting.value);
+          assert.deepEqual([atlas.image.width,atlas.image.height],[2560,2560]);
+          assert(frag.includes('density*=mix(.37,.83,valeCover)'));
           assert.equal(frag.match(/uniform sampler2D uWriting/g).length,1);
         }
       }

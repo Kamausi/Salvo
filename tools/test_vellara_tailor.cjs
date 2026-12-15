@@ -36,6 +36,29 @@ function checkArm(g){
   }
 }
 checkArm(arm);
+// Check the actual shelf templates without building the rest of the room.
+const fittings=fs.readFileSync(path.join(__dirname,'../src/environment/vellara-furnishings.js'),'utf8');
+const hanging=[];
+const rack=vm.runInNewContext(fittings.split('  return function vellaraFurnishings(')[0]+
+  'stock=kit();return fittings;})();vellaraFurnishings',{
+    THREE,fbox(){},vellaraSwatches(){},vellaraBobbin(){},
+    fput(m,g,f,x,y,z,c,o){
+      if(m!=='metal'||y>=0)return;
+      const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+      mesh.position.set(x,y,z);mesh.rotation.x=o.rx||0;
+      mesh.scale.set(o.sx,o.sy,o.sz);mesh.updateMatrixWorld();
+      hanging.push(mesh);
+    }
+  });
+rack(f,0,0,()=>.5).shelves(1.52,'thread',2);
+const peg=hanging.find(m=>m.position.x===0&&m.geometry.type==='CylinderGeometry');
+const eye=hanging.find(m=>m.geometry.type==='TorusGeometry'&&Math.abs(m.position.x)<.001);
+assert(eye&&peg,'missing centre peg or hanging eye');
+const pegBounds=new THREE.Box3().setFromObject(peg);
+assert(pegBounds.min.z<.001&&pegBounds.max.z>eye.position.z,'peg must reach from plaster through handle');
+const ray=new THREE.Raycaster(eye.position,new THREE.Vector3(0,1,0));
+const underside=ray.intersectObject(eye,false)[0].point.y;
+assert(Math.abs(underside-pegBounds.max.y)<.0006,'handle must bear on the peg');
 // The small fittings must meet their supports in the actual generated
 // shapes. These probes run in cutting-board coordinates, before batching.
 const parts=[];

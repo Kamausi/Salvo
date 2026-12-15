@@ -120,9 +120,13 @@ function markPaving(material) {
   const key=material.customProgramCacheKey.bind(material);
   const apron=material===MAT.workingApron;
   const town=material===MAT.rivieraFlag||material===MAT.rivieraCobble||material.userData.civic;
-  material.customProgramCacheKey=()=>key()+(apron?'|apron':town?'|piazza':'|paving');
+  const court=()=>material.userData.court&&MAPID===0?material.userData.court:null;
+  material.customProgramCacheKey=()=>key()+(apron?'|apron':town?'|piazza':'|paving')+
+    (court()?'|court-'+court().uLeafCentres.value.length:'');
   material.onBeforeCompile=function(sh,r){
     compile.call(this,sh,r);
+    const field=court();
+    if(field)Object.assign(sh.uniforms,field);
     if(town)Object.assign(sh.uniforms,townContactUniforms,SalvoShelter.uniforms,{
       uSpouts:vellaraRills.impact,uRunning:vellaraRills.live,uOutletSlope:vellaraRills.waves(),
       // Changing quality mid-match reuses the same compiled material.
@@ -136,6 +140,15 @@ function markPaving(material) {
       uniform sampler2D uRunoff,uPavingReflection;
       uniform vec3 uOvercast;
       uniform float uFountain,uStandingWater,uPavingValid,uSeconds,uGateDrain;
+      ${field?`
+        #define COURT_EDDIES ${field.uLeafCentres.value.length}
+        uniform vec4 uCourtCross,uCourtLeg;
+        uniform highp sampler2DArray uLeafMask;
+        uniform vec2 uLeafCentres[COURT_EDDIES];
+        float plinthEdge(vec2 pos,vec4 plinth){
+          return length(max(abs(pos-plinth.xy)-plinth.zw,vec2(0.)));
+        }
+      `:''}
       ${apron?ferroDrainageGLSL:''}
       ${town?`
         ${townContactGLSL}
@@ -176,6 +189,35 @@ function markPaving(material) {
       // the actual drop's landing XZ, stopping at the base of the wall.
       vec2 wake=vec2(0.);
       float rainSpace=1.;
+      ${field?`
+      vec2 leaves=vec2(0.),courtDx=dFdx(xz),courtDy=dFdy(xz);
+      // Damp stones at the foot of the parapet. Only allow a broken
+      // strip of pooled water on the inner side, where the wind drops.
+      if(uFountain>.5&&abs(xz.x-uCourtCross.x)<4.&&abs(xz.y)<4.){
+        float stone=min(plinthEdge(xz,uCourtCross),plinthEdge(xz,uCourtLeg));
+        float gap=stone+.16*(flow.g-.5)+.12*(edges.b-.5);
+        float contact=1.-smoothstep(0.,.086,stone);
+        float stain=1.-smoothstep(.02,.27+.22*edges.g,gap);
+        vec2 corner=vec2(xz.x-uCourtLeg.x-uCourtLeg.z,uCourtCross.y-uCourtCross.w-xz.y);
+        float inside=smoothstep(-.04,.21,min(corner.x,corner.y));
+        float pocket=1.-smoothstep(.27,1.49,length(corner*vec2(.74,1.))+.36*(edges.b-.5));
+        float pool=inside*pocket;
+        float seep=max(.52*stain,.93*pool);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.47,.50,.38),stain*(.68+.32*edges.g));
+        diffuseColor.rgb*=1.-.33*contact;
+        pockets+=pool*.088+stain*.033;
+        run=max(run,seep);
+        for(int j=0;j<COURT_EDDIES;j++){
+          vec2 q=xz-uLeafCentres[j];
+          if(max(abs(q.x),abs(q.y))<.5){
+            leaves=max(leaves,textureGrad(uLeafMask,vec3(q+.5,float(j)),courtDx,courtDy).rg);
+          }
+        }
+        // Ambient contact tightens beneath a leaf. The offset shadow
+        // projected onto the cobbles fades away under cloud cover.
+        diffuseColor.rgb*=1.-.51*leaves.r-.33*leaves.g*(1.-uStandingWater);
+      }
+      `:''}
       if(uFountain>.5&&abs(groundPos.y)<.04){
         for(int j=0;j<4;j++){
           vec2 p=xz-uSpouts[j].xy,n=uSpouts[j].zw;
@@ -206,6 +248,7 @@ function markPaving(material) {
       `:''}
       float wet=damp*smoothstep(.28,.48,pockets);
       float mirror=wet*smoothstep(.425,.538,pockets+.05*(edges.b-.5));
+      ${field?'mirror*=1.-leaves.r;':''}
       ${town?`
       // A deep film bridges the grout, suppressing sharp normal-map
       // highlights while preserving the ripples in the reflected view.

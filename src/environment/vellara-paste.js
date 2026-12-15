@@ -32,7 +32,7 @@ const vellaraPaste=(()=>{
           vec4 plaster=valeSurface(uLimeBase,uSurfacePaint,coord);
           vec3 masonry=texture2D(uStoneBase,coord).rgb;
           vec3 wall=mix(plaster.rgb,masonry,vPaste.z);
-          vec3 limeN=texture2D(uLimeGrain,coord).xyz*2.-1.;
+          vec3 limeN=valeMineral(uLimeGrain,coord)*2.-1.;
           limeN.xy=uLimeRelief*valeRelief(coord,limeN.xy,plaster.a);
           vec3 rockN=texture2D(uStoneGrain,coord).xyz*2.-1.;
           rockN.xy*=uStoneRelief;
@@ -65,7 +65,7 @@ const vellaraPaste=(()=>{
           float luminance=dot(wall,vec3(.299,.587,.114));
           // Sun-bleached lime has much less contrast than exposed stone.
           // Normalize around the measured midtones of the two scans.
-          float mineral=texture2D(uLimeBase,coord).r;
+          float mineral=valeMineral(uLimeBase,coord).r;
           float limeWash=(luminance-.262)*5.15+(mineral-.325)*.94;
           float ridge=clamp(mix(limeWash,(luminance-.30)*2.15,vPaste.z),-.69,.68);
           float crease=smoothstep(mix(.032,.08,vPaste.z),mix(.22,.46,vPaste.z),length(relief.xy));

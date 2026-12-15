@@ -202,35 +202,6 @@ function vellaraReturns(room,layout,items){
     plate.computeVertexNormals();
     fput(print,plate,f,0,base,0,"#fff1dc");
   }
-  // Dry plane leaves carried in from Little Square. The mesh starts at
-  // the broken end of the petiole and widens into an asymmetric, cupped
-  // blade. Keep the square's branching vein texture but no live wind sway.
-  function fallenLeaf(length,r){
-    const lobed=r()<.67,phase=r()*6.28,tilt=.92*r()-.46,curl=.045+.135*r();
-    const rows=[-.20,-.11,-.05,0,.055,.11,.17,.255,.31,.40,.51,.59,.66,.73,.815,.89,.95,1];
-    const lobes=[0,0,0,0,.22,.37,.34,.52,.29,.37,.48,.30,.18,.23,.12,.095,.04,0];
-    const ribs=[-1,-.54,-.042,0,.042,.54,1];
-    const g=new THREE.PlaneGeometry(1,1,ribs.length-1,rows.length-1);
-    const {position:p,uv}=g.attributes,k=g.userData.hearthLight=[];
-    for(let j=0;j<rows.length;j++){
-      const t=rows[j],vein=.04*Math.sin(phase+5*t),blade=Math.max(0,t);
-      const width=lobed?lobes[j]:.265*Math.sin(Math.PI*blade)**.82;
-      const sides=[.76+.25*r(),.77+.24*r()];
-      for(let a=0;a<ribs.length;a++){
-        const i=j*ribs.length+a,s=ribs[a],tip=Math.abs(s);
-        const wave=Math.sin(18*t+phase+s);
-        const spread=s*(.009+width*sides[s<0?0:1]*(1+.09*wave));
-        const fold=Math.abs(spread)*(.24+tilt*s*.35+.09*Math.sin(18*t+phase));
-        const y=fold+.042*(t-.31)**2+curl*blade**6+(tip===0?.003:0);
-        const sweep=Math.abs(spread)*(.11+tilt*s*.082);
-        p.setXYZ(i,length*(spread+vein),length*y,length*(t-.44+sweep));
-        uv.setXY(i,.5+spread*.82,.045+.915*blade);
-        // Dark, brittle edges and an elevated paler midrib.
-        k[i]=(t<=0?.45:.62+.57*r())*(1-.51*tip**3)*(tip===0?1.42:1);
-      }
-    }
-    return g;
-  }
   function tornSlip(length,r){
     const g=new THREE.PlaneGeometry(1,1,9,6);
     const {position:p,uv}=g.attributes,k=g.userData.hearthLight=[];
@@ -259,7 +230,7 @@ function vellaraReturns(room,layout,items){
         const [x,z]=fpoint(f,edge+side*along,out);
         if(placed.some(a=>Math.hypot(x-a.x,z-a.z)<a.radius+radius))continue;
         if(items.some(a=>!a.level&&x+radius>a.x0&&x-radius<a.x1&&z+radius>a.z0&&z-radius<a.z1))continue;
-        const g=isPaper?tornSlip(length,r):fallenLeaf(length,r);
+        const g=isPaper?tornSlip(length,r):vellaraFallenLeaf(length,r);
         g.computeBoundingBox();
         g.translate(0,-g.boundingBox.min.y,0);
         g.computeVertexNormals();

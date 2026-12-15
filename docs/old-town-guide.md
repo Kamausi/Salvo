@@ -1,6 +1,8 @@
 # Vellara Old Town · Illustrated guide
 
-[Back to SALVO](../README.md) · [Camera shortcuts](#walk-old-town-with-a-body-camera) · [Bedrooms](#upstairs-in-vellara-old-town) · [Shop windows](#old-town-through-the-shop-window) · [District review](#vellara-old-town)
+[Back to SALVO](../README.md) · [Matched 4K stills](old-town-benchmark.md) · [Camera shortcuts](#walk-old-town-with-a-body-camera) · [Bedrooms](#upstairs-in-vellara-old-town) · [Shop windows](#old-town-through-the-shop-window) · [District review](#vellara-old-town)
+
+**In the stills**, compare the cobalt dish rack at Well Street with the copper tools on Bakers’ Row. In the bedrooms, look for the silk fans over the headboards and the different vines on the Wine Street hangings. The two tailors keep their cutting diagrams beside the light switches. Upstairs on Little Square, look for the bell tower in the harbour print. The [detail views](old-town-benchmark.md) show the scored bread, knotted rug ends and shaded bottle crates at player height.
 
 **For a match**, open the top-level [index.html](../index.html) and choose **Multiplayer → Standard → Custom match → Vellara → Deploy locally**. Select rain in the weather options to see the wet streets. Use a new local match for [structural damage](environment-checks.md#structural-damage-in-old-town-and-ferro-yard).
 
@@ -105,7 +107,7 @@ On the wine bench, look for a red tower on the 1936 vintage and green sails on t
 
 On Wine Street, Well Street and Bakers’ Row, look for the [terracotta jugs and ochre bowls from Kogus](../src/assets/props/vellara/kogus/kogus.json). Six oak shelves carry the pottery. Each shelf has its own baked shadows under the vessels. In a local match, the crockery follows its shelf when the wall gives way. The crates and benches stand on the ground and stay in place if the stairs fall.
 
-[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. On High, the [material check](../tools/pier_materials.py) compares 174 shared surface textures between clear skies and rain, plus the wet footprint mask.
+[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. On High, the [material check](../tools/pier_materials.py) compares 184 shared surface textures between clear skies and rain, plus the wet footprint mask.
 
 | Well Street scales | Upstairs key cabinet |
 | --- | --- |
@@ -183,7 +185,7 @@ Visit the four tree beds by the fountain and the ivy along the limestone walls. 
 
 The [studio guide](studio-stack.md) explains how to reproduce the meshes, unwrap lighting UVs with Foil, bake materials in Blender, and verify them offline. The [SALVO studio skill](../.agents/skills/salvo-studio/SKILL.md) covers the optional local Blender bridge. Artists can [inspect a local Fab or Megascans cache](studio-stack.md#review-a-local-fab-cache) without connecting the game to Fab. The authoring tools and asset caches stay outside the game.
 
-**Visual review is still open.** Old Town has yet to match the waterfront across the entire walk. Check both gates, stall details, rear courts and rooms after damage. Traversal, collision and collapse tests are separate from the art review.
+**Visual review is still open.** Compare the [matched views](old-town-benchmark.md#pier-07-comparison) of both gates and the two Well Street approaches. Rain breaks up the long paving runs. In sunlight the entrances still have less depth than the Pier 07 lane. The original courtyard view keeps the vehicle in front of the lower shopfront. The nearer views show the fishmonger’s sign, door and stone wall.
 
 **Street windows.** The Old Town menu preview uses the same layout as a new local match. Deploy in Old Town and visit Bakers’ Row, Well Street or Market Street. Each has an east and west window at street height. Sidestep beside the frame to see the actual counter and room, then look back out onto the street. All 28 panes are transparent. Breaking a pane leaves the timber frame and brass fittings attached to the surrounding masonry. Solid walls carry closed timber shutters or open shelves with modelled goods. See the [window checks](vertical-access.md#old-town-window-checks).
 

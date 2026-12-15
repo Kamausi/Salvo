@@ -677,10 +677,11 @@ const MarketProduce = (() => {
 
   // The three high-density materials belong only to this stand. Keeping
   // each stand's bounding sphere local lets the renderer cull it as a unit.
-  function finish(id){
+  function finish(id,fit){
     for(const k of batches){
       const mesh=BK[k].mesh(MAT[k]);
       if(!mesh)continue;
+      if(fit)fit(mesh,k);
       mesh.name='Vellara / market '+id+' / '+k;
       WORLD_EXTRA.push(mesh);
       BK[k]=new Batch();
@@ -1110,47 +1111,137 @@ function vellaraMarketRoof(b){
     span,depth,seed,phase,roof,heightAt};
 }
 
-// The pitched awning and its four valances meet on one curved seam. Keep the
-// hem above the original clearance and the folds within the old overhang.
-function vellaraAwning(frame,yaw,style,{span,depth,phase,roof}){
-  const {L,D,pt,solid}=frame,sin=Math.sin;
-  function cloth(stripes,rows,point){
-    const geo=new THREE.PlaneGeometry(1,1,stripes*6,rows);
-    const {position:P,uv}=geo.attributes,shade=geo.userData.hearthLight=new Float32Array(P.count);
-    for(let i=0;i<P.count;i++){
-      const a=uv.getX(i),t=1-uv.getY(i);
-      const [u,h,v,light]=point(a,t);
-      P.setXYZ(i,u,h,v);
-      uv.setXY(i,a*stripes/16,1-(style*128+2+124*t)/512);
-      shade[i]=light;
-    }
-    geo.computeVertexNormals();
-    const p=pt(0,0,0);
-    put("vellaraCanvas",geo,p.x,0,p.z,"#ffffff",{ry:yaw});
+// Keep each stand in its original three culling batches. The awning scatters
+// light over the stock, but the same fruit on an open cart or in a shop sees
+// a different sky. Share the source pixels, not the material instances.
+function vellaraStallLight(mesh,key,canopy){
+  const skin=key==='marketSkin',leaf=key==='marketLeaf';
+  const name=key.replace('market','vellaraStall');
+  const g=mesh.geometry,p=g.attributes.position;
+  const opening=new Uint8Array(p.count);
+  // Project the solar ray to the hem. Use a broad soft edge for the
+  // scattered component and keep the actual shadow test on the mesh.
+  for(let i=0;i<p.count;i++){
+    const t=(2.31-p.getY(i))/SUN.y;
+    const x=p.getX(i)+SUN.x*t,z=p.getZ(i)+SUN.z*t;
+    const gap=Math.max(canopy.x0-x,x-canopy.x1,canopy.z0-z,z-canopy.z1);
+    opening[i]=Math.round(255*smooth(Math.min(1,Math.max(0,(gap+.36)/.72))));
   }
-  cloth(16,16,(u,v)=>[(u-.5)*span,roof(u,v),(v-.5)*depth,1]);
-  solid("wood",span-.076,.048,.061,0,2.53,0,"#855734");
-  for(const s of [-1,1]){
-    // The short ends follow the rake of the roof, including the ridge.
-    for(const end of [false,true]){
-      const stripes=end?10:16;
-      cloth(stripes,6,(a,t)=>{
-        const u=end?.5+s*.5:a, v=end?a:.5+s*.5;
-        const wave=sin(stripes*Math.PI*a), pocket=Math.abs(wave)**.58;
-        const pleat=sin(stripes*Math.PI*a+.7*t+phase)*t;
-        const drop=t*(.123+.023*pocket+.005*sin(15*a+phase));
-        const out=s*wave*(.007*pleat+.004*sin(t*Math.PI));
-        return [(u-.5)*span+(end?out:0),roof(u,v)-drop,(v-.5)*depth+(end?0:out),
-          .68+.27*t+.10*pocket+.052*pleat];
-      });
-    }
-    cloth(16,6,(a,t)=>{
-      const wave=sin(16*Math.PI*a);
-      return [(a-.5)*(L-.054),.813-t*(.586+.034*Math.abs(wave)),
-        s*(D/2-.024+.013*sin(t*2.9)*wave),.51+.47*sin(t*2.36)];
-    });
-    for(const u of [-L/2+.06,L/2-.06])seg("wood",pt(u,2.519,0),pt(u,2.387,s*(depth/2-.034)),.043,"#734727");
+  g.setAttribute('marketOpen',new THREE.BufferAttribute(opening,1,true));
+  if(!MAT[name]){
+    const {map,normalMap,roughnessMap,side}=MAT[key];
+    const m=std({map,normalMap,roughnessMap,side,roughness:skin?1:leaf?.63:.89});
+    if(skin)m.normalScale.setScalar(.76);
+    const base=m.onBeforeCompile,program=m.customProgramCacheKey;
+    m.customProgramCacheKey=()=>program.call(m)+'|'+name;
+    m.onBeforeCompile=function(sh,renderer){
+      base.call(this,sh,renderer);
+      sh.vertexShader='attribute float marketOpen; varying float vMarketOpen;\n'+
+        sh.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          vMarketOpen=marketOpen;
+        `);
+      sh.fragmentShader='varying float vMarketOpen;\n'+sh.fragmentShader
+        .replace('#include <aomap_fragment>',`
+          // A warm diffuse underside and the open sides both fill the
+          // shadows. Use the directional light's actual colour and energy
+          // so filtered light falls with the sun under an overcast sky.
+          #if NUM_DIR_LIGHTS > 0
+            vec3 marketN=normal*mat3(viewMatrix);
+            float sky=.5+.5*marketN.y;
+            float reach=.5+.5*dot(marketN,uSkySun);
+            float shade=1.-vMarketOpen;
+            float spread=(.038+.094*shade)*(.22+.51*sky+.27*reach);
+            ${leaf?'spread+=.11*(1.-reach);':''}
+            ${skin?'spread+=.049*shade*(.48+.52*sky);':''}
+            ${skin?`
+              // An open hem can still face the shadow of the upper storey.
+              // Three has already tested the sun against the live walls.
+              // Compare it to the available skylight before filtering either.
+              if(vMapUv.x>.5 && vMapUv.y>.5){
+                vec3 weights=vec3(.56,.34,.10);
+                float blocked=marketShade(dot(reflectedLight.directDiffuse,weights),
+                                          dot(reflectedLight.indirectDiffuse,weights));
+                // Red wax reflects a broad patch of pale canvas high on
+                // the cheek. Let the original contact tint close the lobe
+                // against neighbouring fruit and the bottom of the basket.
+                float up=dot(reflect(-geometryViewDir,normal),viewMatrix[1].xyz);
+                float wax=blocked*smoothstep(.61,.98,up)*(.58+.42*vMarketOpen);
+                float source=reflectedLight.indirectDiffuse.r/max(.34,material.diffuseContribution.r);
+                reflectedLight.indirectSpecular+=material.specularColor*vec3(1.,.84,.67)*(wax*source);
+                // Outside the canopy's projected shade the opening returns
+                // sky light instead. The normal room probe still applies.
+                reflectedLight.indirectDiffuse*=1.+vec3(.88,.63,.43)*(blocked*vMarketOpen*sky*sky);
+              }
+            `:''}
+            vec3 canvas=vec3(1.,.82,.61)*directionalLights[0].color;
+            reflectedLight.indirectDiffuse+=canvas*material.diffuseContribution*(spread/PI);
+            reflectedLight.directDiffuse*=mix(.31,.62,vMarketOpen);
+            reflectedLight.directSpecular*=mix(.21,.56,vMarketOpen);
+            ${skin?'reflectedLight.directSpecular*=vec3(1.24,1.12,.96);':''}
+          #endif
+          #include <aomap_fragment>
+        `);
+      if(!skin)return;
+      // At the stall a shopper can see both poles of the fruit. Grow the
+      // blush in three dimensions so the mottles keep a constant physical
+      // scale around the stem and never pinch together at the UV poles.
+      sh.fragmentShader=`
+        float marketShade(float direct,float indirect){
+          return 1.-smoothstep(.44,1.84,direct/max(indirect,.0001));
+        }
+        float marketHash(vec2 p){
+          vec3 q=fract(p.xyx*vec3(.1031,.1137,.1379));
+          q+=dot(q,q.yzx+19.19);
+          return fract((q.x+q.y)*q.z);
+        }
+        float marketSlice(vec2 p){
+          vec2 c=floor(p),f=fract(p);
+          f=f*f*(3.-2.*f);
+          return mix(mix(marketHash(c),marketHash(c+vec2(1,0)),f.x),
+            mix(marketHash(c+vec2(0,1)),marketHash(c+1.),f.x),f.y);
+        }
+        float marketMottle(vec3 p){
+          vec2 stepY=vec2(17.,37.);
+          vec2 q=p.xz+floor(p.y)*stepY;
+          return mix(marketSlice(q),marketSlice(q+stepY),smoothstep(0.,1.,fract(p.y)));
+        }
+      `+sh.fragmentShader.replace('#include <map_fragment>',`
+        #include <map_fragment>
+        vec3 orchard=(-vViewPosition-viewMatrix[3].xyz)*mat3(viewMatrix);
+        float ripe=marketMottle(orchard*35.)-.5;
+        float grain=marketMottle(orchard*163.)-.5;
+        if(vMapUv.x<.5){
+          // Keep the pigment variation per piece from the vertex colour
+          // and leave a little of the original green around the calyx.
+          vec3 lemon=vec3(.629,.361,.018)+ripe*vec3(-.14,.092,.004);
+          vec3 orange=vec3(.565,.157,.010)+ripe*vec3(-.074,.101,.002);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vMapUv.y<.5?lemon:orange,.73);
+        }else if(vMapUv.y>.5){
+          diffuseColor.rgb+=vec3(.023,.018,.005)*(2.-vMarketOpen);
+        }
+        diffuseColor.rgb*=1.+.092*grain+.071*ripe;
+      `).replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        vec2 peel=fract(vMapUv*2.);
+        vec2 cells=peel*vec2(126.,64.);
+        float resolved=1.-smoothstep(.34,1.22,length(fwidth(cells)));
+        if(vMapUv.x<.5){
+          float dimple=smoothstep(.61,.704,roughnessFactor);
+          vec2 slot=floor(cells),local=fract(cells)-.5;
+          vec2 pit=local+.39*(vec2(marketHash(slot),marketHash(slot+23.))-.5);
+          float pore=resolved*(1.-smoothstep(.04,.31,length(pit)));
+          float spot=step(.954,marketHash(slot+77.))*pore;
+          diffuseColor.rgb*=1.-.16*dimple-.31*pore-.42*spot;
+          roughnessFactor+=.03*pore;
+        }
+        roughnessFactor=max(.46,mix(roughnessFactor,.80-.325*vMarketOpen,.66));
+      `);
+    };
+    MAT[name]=m;
+    SHARED_MATS.add(m);
   }
+  mesh.material=MAT[name];
 }
 
 function stall(b){
@@ -1159,29 +1250,78 @@ function stall(b){
   const style=(b.cx>0?1:0)+(b.cz>0?2:0);
   const awning=pick(AWNINGS), canopy=vellaraMarketRoof(b),seed=canopy.seed, random=rng32(seed);
   const spacing=(L-.1)/n;
-  // The actual oak grain runs the length of each board. Darken the table
-  // directly under the basket feet, including when the canopy blocks the sun.
+  vellaraOak();
+  // Keep the original six supports and their level top. Turn the grain
+  // around each edge on the continuous oak map, with rounded, worn corners
+  // and the last few millimetres picked out by the light.
   function timber(w,h,d,u,y,v,tint,top=false){
-    const g=top?new THREE.BoxGeometry(w,h,d,64,1,6):new THREE.BoxGeometry(w,h,d);
+    const size=[w,h,d],steps=top?[102,3,12]:[3,Math.ceil(h/.08)+2,3];
+    const g=new THREE.BoxGeometry(w,h,d,...steps);
     const {position:P,uv,normal:N}=g.attributes;
     const shade=g.userData.hearthLight=new Float32Array(P.count),shift=random();
+    const offset=new THREE.Vector3(),point=offset.clone(),r=top?.007:.004;
+    const coords=[0,0,0],inside=[0,0,0],axis=top?0:1;
+    const fade=t=>smooth(Math.min(1,Math.max(0,t)));
     for(let i=0;i<P.count;i++){
-      const x=P.getX(i),z=P.getZ(i),dy=P.getY(i);
-      const length=top?x:dy,across=N.getX(i)?z:top?(N.getY(i)?z:dy):x;
-      uv.setXY(i,shift+across*2.56,.5+.94*length/(top?w:h));
-      shade[i]=.82+.18*Math.min(1,(y+dy)*3);
-      if(top&&N.getY(i)>0){
-        const dist=Math.hypot(x-Math.round(x/spacing)*spacing,Math.abs(z+v)-.27);
-        shade[i]=.32+.68*smooth(Math.min(1,Math.max(0,(dist-.116)/.115)));
-        const contact=Math.hypot(Math.abs(x)-(L/2-.096),z+v-Math.sign(x)*.014);
-        shade[i]*=.16+.84*smooth(Math.min(1,contact/.076));
+      const face=N.getX(i)?0:N.getY(i)?1:2;
+      for(let j=0;j<3;j++){
+        const t=P.getComponent(i,j),end=size[j]/2;
+        // Concentrate two rings on each bevel and weld the corner
+        // positions mathematically across the three UV islands.
+        const s=Math.round((t/size[j]+.5)*steps[j]);
+        coords[j]=s===0?-end:s===steps[j]?end:(2*(s-1)/(steps[j]-2)-1)*(end-r);
+        inside[j]=Math.min(end-r,Math.max(-end+r,coords[j]));
       }
+      offset.fromArray(coords).sub(point.fromArray(inside));
+      const corner=offset.lengthSq()>1.1*r*r;
+      const chip=Math.sin(62*coords[axis]+29*shift)*Math.sin(19*coords[axis]+shift);
+      offset.normalize();
+      point.addScaledVector(offset,r*(corner?.78+.21*chip:1));
+      const {x,y:dy,z}=point;
+      P.setXYZ(i,x,dy,z);
+      N.setXYZ(i,offset.x,offset.y,offset.z);
+      const along=face===axis?(face+1)%3:axis;
+      uv.setXY(i,shift+point.getComponent(along)/2.4,
+        .35+shift*.8+point.getComponent(3-face-along)/2.4);
+      let light=(.57+.43*fade((y+dy)/.19))*(corner?1.19+.19*chip:1);
+      if(top&&N.getY(i)>0){
+        // The first course of willow is on a 152 mm radius. Trace the
+        // ring on all six planks, including the two meeting under a tray.
+        const dist=Math.hypot(x-Math.round(x/spacing)*spacing,Math.abs(z+v)-.27);
+        const edge=dist-.152;
+        light*=.105+.43*fade((edge+.024)/.047)+.465*fade(edge/.12);
+        const fruit=Math.hypot(Math.abs(x)-(L/2-.096),z+v-Math.sign(x)*.014);
+        const post=Math.hypot(Math.abs(x)-(L/2-.065),Math.abs(z+v)-(D/2-.046));
+        light*=.085+.915*fade((Math.min(fruit,post-.015)-.012)/.068);
+        light*=1-.23*fade((Math.abs(z)-d*.5+.015)/.013);
+      }else if(!top){
+        light*=.61+.39*fade(Math.min(Math.abs(y+dy-.942),Math.abs(y+dy-2.395))/.11);
+      }
+      shade[i]=light;
     }
     const p=pt(u,y,v);
-    put("valeTimber",g,p.x,y,p.z,tint,{ry:yaw});
+    put("vellaraOak",g,p.x,y,p.z,tint,{ry:yaw});
   }
   for(let i=0;i<6;i++){
-    timber(L,.105,D/6-.002,0,.898,(i-2.5)*D/6,mixHex('#65472f','#956e4c',random()),true);
+    timber(L,.105,D/6-.002,0,.898,(i-2.5)*D/6,mixHex('#b79b80','#eacda8',random()),true);
+  }
+  // Forged pins sit in a darker countersink near the two feet. A pair
+  // of ferrules protects the lower posts from the splash off the street.
+  for(const sign of [-1,1]){
+    for(const side of [-1,1]){
+      const u=sign*(L/2-.065),v=side*(D/2-.046);
+      solid("metal",.093,.096,.092,u,.053,v,"#423b32");
+      for(const y of [.014,.095])solid("metal",.097,.008,.096,u,y,v,"#75624a");
+      for(const y of [.046,.794,2.358]){
+        const p=pt(u,y,v+side*(y<.1?.047:.043));
+        put("metal",new THREE.CylinderGeometry(.014,.015,.003,12),p.x,y,p.z,"#44372a",{ry:yaw,rx:Math.PI/2});
+      }
+    }
+    for(let i=0;i<6;i++){
+      const p=pt(sign*(L/2-.046),.9505,(i-2.5)*D/6);
+      put("metal",new THREE.CylinderGeometry(.009,.012,.002,12),p.x,p.y,p.z,"#513a29");
+      put("metal",new THREE.CylinderGeometry(.006,.008,.0025,7),p.x,p.y+.001,p.z,"#9b8765");
+    }
   }
   for(const side of [-1,1]){
     const v=side*(D/2-.046);
@@ -1189,8 +1329,8 @@ function stall(b){
     solid("wood",L,.047,.061,0,2.412,v,"#634328");
     for(const s of [-1,1]){
       const u=s*(L/2-.065);
-      timber(.09,.86,.089,u,.428,v,"#66432c");
-      timber(.066,1.511,.066,u,1.68,v,"#805836");
+      timber(.09,.86,.089,u,.428,v,"#987959");
+      timber(.066,1.511,.066,u,1.68,v,"#c2a380");
       solid("metal",.078,.072,.079,u,2.362,v,"#876334");
       seg("wood",pt(u,2.166,v),pt(u-.242*s,2.407,v),.043,"#6e4f32");
       for(const h of [.797,2.358]){
@@ -1199,7 +1339,7 @@ function stall(b){
       }
     }
   }
-  vellaraAwning(frame,yaw,style,canopy);
+  vellaraMarketCloth(frame,yaw,style,canopy);
   for(const s of [-1,1]){
     const sign=new THREE.PlaneGeometry(.724,.362),uv=sign.attributes.uv;
     for(let i=0;i<4;i++)uv.setXY(i,(style%2+uv.getX(i))*.5,1-((style>>1)+1-uv.getY(i))*.5);
@@ -1247,7 +1387,7 @@ function stall(b){
     MarketProduce.sprig(t=>pt(u+s*.032*Math.sin(4*t),h-.35*t*t,
       v+s*(.039+.307*t)),k+45,14);
   }
-  MarketProduce.finish(b.i);
+  MarketProduce.finish(b.i,(mesh,key)=>vellaraStallLight(mesh,key,canopy));
 }
 function cart(b){
   vellaraMarket();

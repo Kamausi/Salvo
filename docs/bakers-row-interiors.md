@@ -1,5 +1,7 @@
 # Bakers’ Row interiors
 
+These stills record the first pass at `e2bba56`. The [wider Old Town comparison](old-town-benchmark.md) returns to the same cameras after the work on the market, rear interiors and upper rooms.
+
 Both bakeries use the long wall opposite the flour delivery. The east shop keeps the copper moulds above the order books. In the west shop one rolling pin is missing from the rack. Compare the pattern of the tile border, the chalked baking times and the tins in each cupboard.
 
 The images below are reduced copies of the Classic framebuffer. The left column uses main at `542f7ef`. Both sides use the same player eye, aim, field of view, weather and graphics settings. The camera hides the actors and HUD.

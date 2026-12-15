@@ -170,3 +170,26 @@ function check(bedrooms){
 check();
 assert.equal(check(1),check(1),'unstable dresser batch');
 console.log('Old Town dresser variants passed 16 cabinets, 14 night tables, five bedside arrangements, dial support, atlas, clearance, ownership and legacy checks');
+
+// Initialisation order varies between room previews and a full map.
+// The painted shop signs already own vellaraEnamel and its colour atlas.
+const enamel={map:new THREE.Texture()},MAT={metal:{envMap:new THREE.Texture()},vellaraEnamel:enamel};
+const BK={},shared=new Set();
+const material=new Function('THREE','MAT','BK','SHARED_MATS',`
+  const std=o=>new THREE.MeshStandardMaterial(o);
+  class Batch {}
+  function atmosphereSurface(sh){sh.indirect=true;}
+  ${env('vellara-stock')}
+  return vellaraBottleMaterial;
+`)(THREE,MAT,BK,shared);
+assert.equal(material(true),'vellaraPorcelain');
+assert.equal(material(),'vellaraBottle');
+assert.equal(material(true),'vellaraPorcelain');
+assert.equal(shared.size,2);
+assert.equal(MAT.vellaraEnamel,enamel);
+assert(!BK.vellaraEnamel);
+assert(MAT.vellaraPorcelain.envMapIntensity<MAT.vellaraBottle.envMapIntensity);
+assert(MAT.vellaraPorcelain.roughness>MAT.vellaraBottle.roughness);
+const shader={};
+MAT.vellaraPorcelain.onBeforeCompile(shader);
+assert(shader.indirect);

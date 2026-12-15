@@ -183,9 +183,15 @@ function vellaraDeliveries(room,layout,items){
         fput(mat==="vellaraBoards"?"vellaraOak":mat,g,f,x,base+y,z,c,
           mat.startsWith("vellara")||mat==="counterSkin"||mat==="counterLeaf"?
             {...o,lightRoom:room,lightItems:items}:o),kind,east);
-      if(run)for(const {x,z,w,d} of feet){
+      if(run)for(const toe of feet){
+        const {x,z,w,d}=toe;
         const [cx,cz]=fpoint(f,x,z),dx=(f.nx?d:w)/2,dz=(f.nx?w:d)/2;
-        run.feet.push({x0:cx-dx,x1:cx+dx,z0:cz-dz,z1:cz+dz,i:-1});
+        const mark={x0:cx-dx,x1:cx+dx,z0:cz-dz,z1:cz+dz,i:-1};
+        // Keep the four individual boxes for broad floor bounce. One
+        // symmetric profile resolves all four flat soles on the tiles.
+        if(kind==="trough"&&toe===feet[0])
+          mark.trestle={f,along:Math.abs(x),across:Math.abs(z),w,d};
+        run.feet.push(mark);
       }
     });
   }

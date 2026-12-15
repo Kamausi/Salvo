@@ -9,14 +9,16 @@ const env=f=>file('environment/'+f+'.js').toString();
 const game=file('game.js').toString();
 const X=new WebAssembly.Instance(new WebAssembly.Module(file('assets/sim.wasm'))).exports;
 const layout=vm.runInNewContext(env('floorplan')+'\nSalvoRooms');
+// The previous layout cuts the straps at a different rivet.
+for(const fracture of [2,layout.fractureVersion(0)]){
 X.sim_set_map(0);X.sim_set_mode(0);X.sim_spectate(0);X.sim_set_rules(0);
 X.sim_init(1123,0,1,1,10000);
-const plan=layout.install(X,{map:0,fracture:layout.fractureVersion(0),cascade:1,floorplan:layout.revision});
+const plan=layout.install(X,{map:0,fracture,cascade:1,floorplan:layout.revision});
 const world=[...plan.rooms.values()];
 const parts=new Map(world.flatMap(r=>r.parts.map(p=>[p.i,p])));
 const wash=['vellaraMajolica','ewerMarble','ewerBrass'];
 const fruit=['counterSkin','counterReed','counterLeaf'],outdoor=['marketSkin','marketReed','marketLeaf'];
-const keys=[...wash,...fruit,'vellaraSieve','vellaraStone','vellaraSpall','plain','valeStone','wood','valeTimber','metal','plaster','vellaraDistemper','vellaraTrades','vellaraRoomPrint','ferroCasement'];
+const keys=[...wash,...fruit,'vellaraOak','vellaraSieve','vellaraStone','vellaraSpall','plain','valeStone','wood','valeTimber','metal','plaster','vellaraDistemper','vellaraTrades','vellaraRoomPrint','ferroCasement'];
 const MAT=Object.fromEntries([...keys,...outdoor].map(k=>[k,new THREE.MeshStandardMaterial({vertexColors:true})]));
 Object.assign(MAT.ferroCasement,{map:{image:{width:256,height:512}},transparent:true,
   side:THREE.DoubleSide,opacity:.2,depthWrite:false});
@@ -38,6 +40,7 @@ const script=[
   env('owners'),env('vellara-wash'),env('vellara-sieves'),env('room-finish'),env('vellara-damage'),
   between(env('terminal'),'function terminalPanel(','function terminalBoard('),
   between(env('terminal'),'function ferroCasement(','function terminalOfficeLights('),
+  between(env('vellara-deliveries'),'function vellaraOak(','let vellaraGoods;'),
   between(furniture,'  const brass=','  const spines='),
   between(furniture,'  function tradePrints(','  // Align the beams'),
   `for(const k in MAT)BK[k]=new Batch();
@@ -75,6 +78,16 @@ for(const id of [8,9]){
     tiles:id===8?[3,0,2,1]:[1,2,3,0],bins:[0,0,0,0],lips:new Set()});
 }
 const group=new THREE.Group(),seen=new Map();
+// The four shop pairs have three different stair widths. Check both
+// leaves and the two hinge barrels on each against their individual cuts.
+const cupboards=new Map();
+for(const id of [4,5,10,11,12,13,20,21]){
+  const room=plan.rooms.get(id),axis=room.edge[1]==='x'?'z':'x';
+  const steps=room.parts.filter(p=>p.role==='step'&&p.y0===0&&p.h>=1.81);
+  const mid=(Math.min(...steps.map(p=>p[axis+0]))+Math.max(...steps.map(p=>p[axis+1])))/2;
+  const site={axis,mid,steps,oak:new Set(),hinges:new Set(),pulls:new Set(),seams:new Map(),pairs:0};
+  for(const p of steps)cupboards.set(p.i,site);
+}
 let triangles=0;
 for(const key of keys){
   const m=BK[key].mesh(MAT[key]);
@@ -115,6 +128,29 @@ for(const key of keys){
     }
     if(role==='step'){
       assert(Math.max(dx,dz)<.061&&y<=h+.008&&y>=Math.max(-.001,y0-.306),'stair clearance '+id);
+      const site=cupboards.get(id);
+      if(key==='vellaraOak')assert(site,'cupboard on another stair');
+      if(site&&(key==='vellaraOak'||key==='metal')){
+        const {axis,mid,oak,hinges,pulls,seams}=site,d=Math.max(dx,dz);
+        const t=axis==='x'?x:z,sign=Math.sign(t-mid);
+        const gap=Math.min(t-part[axis+0],part[axis+1]-t);
+        assert(gap>-.00001&&d<.05701&&y>.186&&y<1.45,'cupboard crosses riser '+id);
+        if(key==='vellaraOak'){
+          oak.add(id);
+          if(gap<.00001&&Math.abs(d-.026)<.00001&&Math.abs(y-.818)<.565&&
+            Math.abs(axis==='x'?a.normal.getZ(i):a.normal.getX(i))>.99){
+            const k=[x,y,z].join(),uv=[a.uv.getX(i),a.uv.getY(i)];
+            if(seams.has(k)){
+              assert.deepEqual(uv,seams.get(k),'broken grain at riser '+id);
+              site.pairs++;
+            }
+            else seams.set(k,uv);
+          }
+        }else if(d>.05){
+          if(Math.abs(y-.818)>.36)hinges.add(sign*(y>.818?2:1));
+          if(y>.74&&y<.77)pulls.add(sign);
+        }
+      }
       if(key==='vellaraStone'&&y>h+.001&&a.normal.getY(i)>.93)tags.add('tread');
       if(key==='wood'&&y<y0-.03)tags.add('stringer');
       if(key==='valeStone'&&y>.18)tags.add('side');
@@ -133,6 +169,12 @@ for(const key of keys){
       }
     }
   }
+}
+for(const {steps,oak,hinges,pulls,seams,pairs} of new Set(cupboards.values())){
+  assert.equal(oak.size,steps.length,'missing oak leaf section');
+  assert.equal(hinges.size,4,'missing knuckle');
+  assert.equal(pulls.size,2,'missing drop ring');
+  assert(pairs>0&&seams.size===pairs,'missing plank cut');
 }
 for(const [id,rack] of racks){
   assert.equal(rack.lips.size,2,'missing shelf lip on wall '+id);
@@ -161,4 +203,5 @@ const portals=vm.compileFunction('return ('+test+')();',
 // This isolated pass has the glass and stairs, without the separate counter props.
 const count=portals(THREE,0,MAT,{rooms:plan.rooms,destructible:false},group,facesOf,fpoint);
 assert.equal(count,world.reduce((sum,r)=>sum+r.windows.length+r.doors.length,0));
-console.log('Vellara stairs verified, '+treads+' treads, '+open+' open steps, '+count+' openings, '+triangles+' triangles.');
+console.log('Vellara stairs verified, 8 cupboards, '+treads+' treads, '+open+' open steps, '+count+' openings, '+triangles+' triangles.');
+}

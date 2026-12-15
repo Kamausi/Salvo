@@ -1,5 +1,5 @@
-// Vellara street writing. Each design is a separate set of brush gestures
-// on a 200 x 100 field. No font, new surface, offset polygon or extra draw.
+// Vellara street writing. Eight sets of brush gestures and the remains
+// of a painted bakery advertisement, all on the existing wall faces.
 const vellaraGraffiti=(()=>{
   // Building, face, offset to the right as seen from the street, height,
   // span, rise, slope. Reachable stretches of the *outer* wall only.
@@ -11,12 +11,79 @@ const vellaraGraffiti=(()=>{
     [21,"-x", .01,1.56,1.46,.87,.026],
     [ 8,"+x",1.39,1.21,1.15,.69,-.035],
     [ 9,"-x",-1.43,1.54,1.22,.72,.085],
-    [24,"+x", .18,1.28,1.54,.80,-.04]
+    [24,"+x", .18,1.28,1.54,.80,-.04],
+    [10,"-z",-1.21,4.77,3.77,.94,-.008] // west oven, above the string course
   ];
+
+  // The sign painter ruled this panel directly on the plaster. Use opaque
+  // pigments with distinct wear on the light undercoat and the red shadow.
+  function oven(g){
+    const rand=rng32(12047),chalk="#fff0bf",umber="#732518",blue="#213739";
+    g.save();
+    g.translate(1024,2304);
+    g.textAlign="center";
+    g.lineJoin="round";
+    function rect(w,h,c,line){
+      g.lineWidth=line;g.strokeStyle=c;
+      g.strokeRect(-w/2,-h/2,w,h);
+    }
+    function line(x,y,x1,y1,w,c){
+      g.lineWidth=w;g.strokeStyle=c;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x1,y1);g.stroke();
+    }
+    g.fillStyle="#f1d498";g.fillRect(-994,-228,1988,456);
+    rect(1988,456,umber,17);
+    rect(1930,406,blue,6);
+    for(const s of [-1,1]){
+      g.save();g.scale(s,1);
+      // Three ears with overlapping grains and fine awns.
+      for(const [x,y,a] of [[815,29,-.37],[862,-4,.32],[838,0,-.05]]){
+        g.save();g.translate(x,y);g.rotate(a);
+        line(0,165,0,-135,5,umber);
+        for(let j=0;j<7;j++)for(const d of [-1,1]){
+          const v=43-24*j+d*4;
+          g.fillStyle=umber;g.beginPath();
+          g.ellipse(14*d,v,9,22,.62*d,0,Math.PI*2);g.fill();
+          line(24*d,v-14,34*d,v-48,3,umber);
+        }
+        g.restore();
+      }
+      line(792,116,896,109,11,blue);
+      line(794,130,890,122,5,blue);
+      line(675,120,399,120,7,umber);
+      line(628,134,425,134,3,umber);
+      for(const y of [-176,176]){
+        g.fillStyle=blue;g.beginPath();g.arc(940,y,15,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
+    g.font="bold 264px serif";
+    for(const [x,y,c] of [[9,54,umber],[-4,43,chalk],[-7,39,blue]]){
+      g.fillStyle=c;g.fillText("PANIFICIO",x,y,1408);
+    }
+    g.fillStyle=umber;g.font="bold 87px serif";g.fillText("FORNO A LEGNA",0,153,749);
+    g.restore();
+    // Eroded patches cross the type as well as the border. Keep these
+    // strokes within the last 512 rows, away from the original artwork.
+    g.save();
+    g.beginPath();g.rect(0,2048,2048,512);g.clip();
+    g.globalCompositeOperation="destination-out";
+    for(let j=0;j<14300;j++){
+      const big=j<430;
+      const x=rand()*2048,y=2048+rand()*512;
+      const r=big?9+41*rand():.5+rand()**4*6;
+      g.globalAlpha=big?.09+rand()*.32:.35+rand()*.58;
+      for(let k=0;k<(big?8:1);k++){
+        g.beginPath();g.ellipse(x+(rand()-.5)*r*2,y+(rand()-.5)*r*2,
+          .5+r*.52,.4+r*.32,rand()*3,0,Math.PI*2);g.fill();
+      }
+    }
+    g.restore();
+  }
 
   function paint(ctx,w,h){
     const rand=rng32(301948);
-    ctx.scale(w/400,h/400);
+    ctx.save();ctx.scale(w/500,h/500);
     // Drag a bundle of uneven bristles across each path. The irregular
     // ends and separate strands read as a brush, even right against the wall.
     function brush(ink,size,d){
@@ -104,7 +171,8 @@ const vellaraGraffiti=(()=>{
       }
       if(i<4)brush(coal,2.6,`M${x-6} ${y+31}l31 -23`);
     }
-    ctx.restore();
+    ctx.restore();ctx.restore();
+    oven(ctx);
   }
 
   let atlas;
@@ -112,7 +180,7 @@ const vellaraGraffiti=(()=>{
   function enable(m,on){
     if(on&&!coated.has(m)){
       if(!atlas){
-        atlas=canvasTex(2048,2048,paint);
+        atlas=canvasTex(2560,2560,paint);
         atlas.wrapS=atlas.wrapT=THREE.ClampToEdgeWrapping;
         SHARED_TEX.add(atlas);
       }
@@ -129,13 +197,14 @@ const vellaraGraffiti=(()=>{
           sh.fragmentShader.replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
           {
             vec2 paper=vWriting.xy+0.5;
-            vec2 pixel=vec2(.5,.25);
+            bool signboard=vWriting.z>8.5;
+            vec2 pixel=vec2(signboard?.8:.4,.2);
             vec2 dx=dFdx(paper)*pixel,dy=dFdy(paper)*pixel;
             vec2 ax=dFdx(vMapUv),ay=dFdy(vMapUv);
             if(vWriting.z>.5 && all(lessThan(abs(vWriting.xy),vec2(.5)))){
               // Round the interpolated id before taking the atlas column.
               float tile=floor(vWriting.z-.5);
-              vec2 corner=vec2(mod(tile,2.),3.-floor(tile*.5));
+              vec2 corner=signboard?vec2(0.):vec2(mod(tile,2.),4.-floor(tile*.5));
               vec3 grit=textureGrad(map,vMapUv,ax,ay).rgb;
               float flake=textureGrad(uSkyField,vMapUv*3.2,ax*3.2,ay*3.2).g;
               vec2 uv=paper+vec2(.003,.007)*(grit.rg-.3);
@@ -146,6 +215,14 @@ const vellaraGraffiti=(()=>{
               float density=ink.a*(.23+.7*tooth);
               vec3 pigment=mix(ink.rgb*.87,vec3(.05),.16);
               vec3 painted=min(diffuseColor.rgb*3.,diffuseColor.rgb*pigment+.29*pigment);
+              #ifdef VELLARA_LIME
+              if(signboard){
+                // The oldest lettering has lost paint where the lime fell
+                // away. Even the brightest remaining chalk carries wall grain.
+                density*=mix(.37,.83,valeCover);
+                painted=diffuseColor.rgb*(.14+pigment*1.74)+pigment*.37;
+              }
+              #endif
               diffuseColor.rgb=mix(diffuseColor.rgb,painted,density);
               roughnessFactor=mix(roughnessFactor,.97,density*.48);
             }

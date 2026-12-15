@@ -732,10 +732,13 @@ function vellaraTread(p,wall,dir,depth,width){
 
 // Lime-mortar jamb under the closed flight. The diagonal cornice and the
 // thin contact line at the plinth are split at the actual step boundaries.
-function vellaraStepCheek(f,s,rise,dir,floor){
+function vellaraStepCheek(f,s,rise,dir,floor,guide=false){
   const {u,half,h}=s,w=2*half,lo=dir>0?h-rise:h,hi=dir>0?h:h-rise;
   const height=h-floor-.023;
-  const geo=new THREE.PlaneGeometry(w,height,1,Math.max(2,Math.ceil(height/.17)));
+  // The two Well Street lamps fall across several adjacent risers.
+  // Sample the masonry on both sides of the seams at the same scale.
+  const geo=new THREE.PlaneGeometry(w,height,guide?Math.ceil(w/.044):1,
+    Math.max(2,Math.ceil(height/(guide?.038:.17))));
   const {position:p,uv}=geo.attributes,gain=[];
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i)+height/2;
@@ -930,7 +933,8 @@ function vellaraRoomStairs(room,storey,color){
     for(const s of flight)FerroOwners.withId(s.p.i+1,()=>{
       vellaraTread(s.p,wall,dir,s.half*2,s.width);
       if(divider)vellaraStepCarriage(host,s,rise,dir,base);
-      else vellaraStepCheek(side,s,rise,dir,floor);
+      else vellaraStepCheek(side,s,rise,dir,floor,room.map===0&&level===0&&
+        (room.id===12||room.id===13)&&s.h<2.48);
     });
     const at=inner?divider:room.parts.find(p=>p.role==="wall"&&p.face===room.edge);
     const foot=first.u-dir*first.half;

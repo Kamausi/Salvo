@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.join(__dirname,'..');
 const source=p=>fs.readFileSync(path.join(root,'src',p));
 const local=source('environment/vellara-openings.js').toString();
-const {build,sample}=new Function(local+';return vellaraOpenings')();
+const {build,sample,tiles,returnLight}=new Function(local+';return vellaraOpenings')();
 const near=(x,y,tol=1e-9)=>assert(Math.abs(x-y)<tol,x+' vs '+y);
 const face={id:'-z',cx:0,cz:0,tx:1,tz:0,nx:0,nz:1,W:8};
 const door={u:0,width:2,bottom:0,top:2,door:true};
@@ -71,6 +71,12 @@ for(const mode of [0,15]){
       const inward=probe(f.nx,0,f.nz),rear=probe(-f.nx,0,-f.nz);
       if(process.env.VERBOSE&&mode===0)console.log(room.id,kind,inward[1].toFixed(4),rear[1].toFixed(4));
       assert(inward[1]>0,kind);
+      const bounce=new Float32Array(18);
+      returnLight(tiles(field,room,items),f.cx,.25,f.cz,bounce);
+      assert(bounce.every(c=>Number.isFinite(c)&&c>=0&&c<.5));
+      assert.deepEqual(Array.from(bounce.slice(6,9)),dark,'floor lights an upward-facing surface');
+      assert(bounce[10]>0,kind+' has no return from the tiles');
+      if(process.env.VERBOSE&&mode===0)console.log('  reflected',bounce[10].toFixed(5));
       for(const normal of dirs)assert(probe(...normal).every(c=>c>=0&&c<=1));
       count++;
     }
@@ -78,6 +84,27 @@ for(const mode of [0,15]){
   assert.equal(sim.sim_checksum(),checksum);
 }
 assert.equal(count,24);
+{
+  // A single patch to the right. A solid between the two points must cut
+  // the return without affecting the camera or the direct aperture query.
+  const light=boxes=>{
+    const source={patches:[1,0,.1,.08,.06],y:0,r2:.04,boxes};
+    const out=new Float32Array(18);
+    returnLight(source,0,1,0,out);
+    return out;
+  };
+  const v=light([]);
+  near(v[0],.004/(2.04*2.04));
+  assert.equal(v[0],v[9]);assert(v[1]<v[0]&&v[1]>v[2]);
+  assert(v.slice(3,9).every(x=>x===0)&&v.slice(12).every(x=>x===0));
+  assert(light([.4,.6,-.1,.1,0,.8]).every(x=>x===0));
+  assert.deepEqual(light([.4,.6,-.1,.1,0,.28]),v);
+  const lot={box:{x0:-2,x1:2,z0:0,z1:4}},top=scene();
+  assert.equal(tiles(scene({bays:[]}),lot,[]),null);
+  const clear=tiles(top,lot,[]),wool=tiles(top,lot,[{type:'rug',...lot.box}]);
+  assert(wool.patches.length&&clear.patches.length===wool.patches.length);
+  assert(wool.patches.every((x,i)=>i%5<2?x===clear.patches[i]:x<clear.patches[i]));
+}
 console.log('Daylight apertures, opaque solids, pane loss and all 24 shipment sites passed.');
 
 // The actual room hook must survive rematches, replay seeks (including

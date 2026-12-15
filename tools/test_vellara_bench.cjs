@@ -175,8 +175,11 @@ console.log('Jar and bottle shade follows occupied slots on both faces. Cabinet 
 if(process.argv[2]){
   const rows=fs.readFileSync(process.argv[2],'utf8').split('\n')
     .filter(s=>s.endsWith(' 8.8 5.24 2.24 0')).map(s=>s.split(' ').map(Number));
-  const emitters=[...kit.bench.emitters(indexed),...require('./test_vellara_forno.cjs')];
-  assert.equal(emitters.length,10);
+  const emitters=[...kit.bench.emitters(indexed),...require('./test_vellara_forno.cjs'),
+    ...require('./test_vellara_showcase.cjs'),...require('./test_vellara_provisions.cjs'),
+    ...require('./test_vellara_cantina.cjs'),...require('./test_vellara_guide.cjs')];
+  assert.equal(emitters.length,22);
+  assert.equal(new Set(emitters.map(l=>l.counter)).size,emitters.length,'overlapping light receivers');
   assert.equal(rows.length,2*emitters.length);
   const owners=new Map();
   for(const row of rows){
@@ -196,5 +199,5 @@ if(process.argv[2]){
   }
   assert.equal(owners.size,emitters.length);
   for(const points of owners.values())assert(points.length===6&&new Set(points).size===4);
-  console.log('All ten baked emitters match the runtime positions and face down.');
+  console.log('All 22 baked emitters match the runtime positions and face down.');
 }

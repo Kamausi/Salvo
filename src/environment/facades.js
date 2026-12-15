@@ -6,6 +6,31 @@ const VALE_FINISH_GLSL=`
   // cracks are much finer and must track the same UVs on pasted paper.
   #ifdef VELLARA_LIME
   uniform sampler2D uValeCoatRelief;
+  // A single distinctive scar in the mineral scan can otherwise appear
+  // four times on one pier. Offset a shared patch at each lattice point.
+  // Both halves of an edge use identical samples and weights there. The
+  // derivatives follow the scan, never the offset at a triangle boundary.
+  vec2 valePatch(vec2 p){
+    vec3 v=fract(vec3(p.x,p.y,p.x)*vec3(.1031,.103,.0973));
+    v+=dot(v,v.yzx+33.33);
+    return fract((v.xx+v.yz)*v.zy);
+  }
+  vec3 valeMineral(sampler2D sheet,vec2 coord){
+    vec2 cell=mat2(1.51,-.31,-.61,1.78)*coord+vec2(.27,.63);
+    vec2 v=floor(cell),f=fract(cell);
+    float upper=step(1.,f.x+f.y);
+    vec3 weight=vec3(abs(1.-f.x-f.y),abs(f-vec2(upper)));
+    weight*=weight;
+    weight*=weight;
+    weight/=weight.x+weight.y+weight.z;
+    vec2 a=coord+valePatch(v+vec2(upper));
+    vec2 b=coord+valePatch(v+vec2(1.-upper,upper));
+    vec2 c=coord+valePatch(v+vec2(upper,1.-upper));
+    vec2 dx=dFdx(coord),dy=dFdy(coord);
+    return weight.x*textureGrad(sheet,a,dx,dy).rgb
+          +weight.y*textureGrad(sheet,b,dx,dy).rgb
+          +weight.z*textureGrad(sheet,c,dx,dy).rgb;
+  }
   vec2 valeCoatUV(vec2 coord){return coord*vec2(1.96,2.07);}
   vec2 valeRelief(vec2 coord,vec2 grain,float cover){
     vec2 fine=texture2D(uValeCoatRelief,valeCoatUV(coord)).rg*2.-1.;
@@ -25,7 +50,11 @@ const VALE_FINISH_GLSL=`
       vec2 coatUv=coord*vec2(.85,.92);
       #endif
       vec3 coat=texture2D(valePaint,coatUv).rgb*vec3(1.29,1.18,1.);
+      #ifdef VELLARA_LIME
+      vec3 chip=valeMineral(mineral,coord);
+      #else
       vec3 chip=texture2D(mineral,coord).rgb;
+      #endif
       vec2 drift=vec2(coord.x*.95+coord.y*.63,coord.y-coord.x*.6);
       // The flake threshold was authored on the sRGB red channel.
       // Only that mask needs the encoded value. Albedo samples are linear.
@@ -79,6 +108,7 @@ function valeMaterials(){
     `).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace(
       'mapN.xy *= normalScale;', `
       #ifdef VELLARA_LIME
+        mapN=valeMineral(normalMap,vMapUv)*2.-1.;
         mapN.xy=normalScale*valeRelief(vMapUv,mapN.xy,valeCover);
       #else
         mapN.xy *= normalScale * (1.-.76*valeCover);
@@ -196,6 +226,8 @@ function vellaraFinishWall(g,room,face,x,y,z,tint){
     }
     put(finish?"vellaraWashCoat":"valeLime",panel,x,y,z,finish?mixHex(tint,"#f3e4c9",.27):tint,
         finish?{lightRoom:room}:undefined);
+    if(!finish&&g.userData.serviceShade)
+      vellaraService.plaster(g,lo,hi,tint,facesOf(room.box).find(f=>f.id===face));
   }
   range(0,inside,false);
   range(inside,inside+1,true);
@@ -221,8 +253,9 @@ function rivieraShell(b,S,w,h,d,x,z,room){
   for(const p of pieces) {
     const W=p.x1-p.x0,H=p.h-p.y0,D=p.z1-p.z0;
     const fixture=fittings?.get(p.i),fine=fixture&&fixture.kind!=="line";
-    const pitch=fine?.242:tile;
-    const g=new THREE.BoxGeometry(W,H,D,Math.ceil(W/pitch),Math.ceil(H/(fine?.235:.44)),Math.ceil(D/pitch));
+    const entrance=room&&MAPID===0&&vellaraService.paint(room.id,p.face);
+    const pitch=entrance?.172:fine?.242:tile;
+    const g=new THREE.BoxGeometry(W,H,D,Math.ceil(W/pitch),Math.ceil(H/(entrance?.15:fine?.235:.44)),Math.ceil(D/pitch));
     const X=(p.x0+p.x1)*.5,Y=(p.y0+p.h)*.5,Z=(p.z0+p.z1)*.5;
     rivieraPigment(g,X,Y,Z,x,z,h,repeat,lights,p.face,MAPID===0?room:null,fixture);
     FerroOwners.withId(p.i+1,()=>finish
@@ -235,6 +268,7 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room,fixture){
   const gain=new Float32Array(v.count*3);
   const holes=room&&face?[...room.doors,...room.windows].filter(d=>d.face===face):null;
   const edge=holes?(face.endsWith("x")?room.box.d:room.box.w)*.5:0;
+  const service=room&&vellaraService.paint(room.id,face);
   for(let i=0;i<v.count;i++){
     const X=v.getX(i)+cx,Y=v.getY(i)+cy,Z=v.getZ(i)+cz;
     const nx=n.getX(i),nz=n.getZ(i);
@@ -267,6 +301,34 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room,fixture){
           stain=Math.max(stain,(.24+.19*rain)*Math.exp(-5*spill-.91*(d.bottom-Y)));
         }
       }
+      if(room.id===19&&face==="+x"){
+        // Oxide red on the outer face of the fishmonger's return.
+        gain[3*i]*=.92;gain[3*i+1]*=.47;gain[3*i+2]*=.38;
+        // Contact under the zinc roof, deposits under the three wall
+        // straps and warm bounce from the three opal shades.
+        const along=Math.abs(u+.89);
+        const bay=Math.max(0,Math.min(1,(1.98-along)/.39));
+        shade+=.38*bay*Math.exp(-2.43*Math.abs(Y-3.23));
+        const du=Math.min(Math.abs(along-1.56),along);
+        if(Y<3.35)stain+=.18*Math.exp(-6*du+.79*(Y-3.35));
+        const lamp=Math.min(Math.abs(along-1.11),along);
+        const pool=.69*Math.exp(-3.6*lamp*lamp-2.9*(Y-2.08)**2);
+        gain[3*i]+=pool;gain[3*i+1]+=.44*pool;gain[3*i+2]+=.12*pool;
+      }
+      if(room.id===11&&face==="-z"){
+        // Planter above the old register, with a short trail of runoff
+        // under its feet. The doorway lamp lights the two jambs.
+        const end=Math.abs(u+2.17);
+        shade+=.49*Math.exp(-7*Math.max(0,end-.57)-6*Math.abs(Y-3.13));
+        if(Y<3.1)stain+=.21*Math.exp(-8*Math.abs(end-.522)+1.1*(Y-3.1));
+        const pool=1.08*Math.exp(-2.51*u*u-2.78*(Y-2.5)**2);
+        gain[3*i]+=pool;gain[3*i+1]+=.48*pool;gain[3*i+2]+=.13*pool;
+      }
+      if(service){
+        const post=Math.abs(Math.abs(u)-.68);
+        shade+=.47*Math.exp(-10*post-12*Math.abs(Y-2.87));
+        stain+=.16*Math.exp(-6*post-3*Math.abs(Y-2.58));
+      }
       if(fixture){
         const {l,r,u:anchor,y,kind,meter}=fixture;
         if(kind==="vine"){
@@ -285,6 +347,13 @@ function rivieraPigment(g,cx,cy,cz,x,z,h,repeat,lights,face,room,fixture){
         }
       }
       const light=Math.max(.42,1-shade-stain-runoff-.19*Math.exp(-Math.abs(Y-.62)*5.4));
+      if(service){
+        const pool=vellaraService.spill(u,Y,0);
+        if(pool>0){
+          (g.userData.serviceShade??=[]).push(i,gain[3*i]*light,gain[3*i+1]*light,gain[3*i+2]*light);
+          gain[3*i]+=2.66*pool;gain[3*i+1]+=1.39*pool;gain[3*i+2]+=.48*pool;
+        }
+      }
       gain[3*i]*=light;gain[3*i+1]*=light;gain[3*i+2]*=light;
     }
     if(face && (face.endsWith("x")?nx:nz)*(face[0]==="+"?1:-1)<0) {
@@ -894,21 +963,181 @@ function vellaraPlinth(f,b,S) {
           scar.attributes.normal.setXYZ(j+5,0,0,1);
         }
         fput(lime?"valeLime":"valeStone",scar,f,0,0,0,lime?S.wall:S.plinth);
+        if(scar.userData.serviceShade)vellaraService.plaster(scar,0,coords.count,S.wall,f,gain);
       }
     });
   }
 }
 
+// The rear doors of the leather shop and bakery have paired shade lamps.
+// Use the same lamp position for the stonework and the folded panels.
+const vellaraService=(()=>{
+  const arm=.68,wick=2.746,reach=.528;
+  function paint(id,side){
+    if(id===23&&side==="-x")return "#46aaa2";
+    if(id===20&&side==="-z")return "#51b2d9";
+    return null;
+  }
+  function spill(u,y,out){
+    const drop=wick-y,z=reach-out;
+    // The rolled rim cuts off light above the glass. Below it, soften
+    // the inverse square near the globe and taper to zero at two metres.
+    const cone=Math.max(0,Math.min(1,(drop+.21)*4.7));
+    let sum=0;
+    for(const x of [-arm,arm]){
+      const d2=(u-x)**2+drop*drop+z*z;
+      sum+=Math.max(0,1-d2*.25)**2/(.31+d2);
+    }
+    return cone*sum;
+  }
+  // Both shades are fixed to the lintel. The plaster and timber on either
+  // side keep their own masonry IDs, so they can outlive the light source.
+  function support(f,u=0){
+    const [x,z]=fpoint(f,u,0);
+    return FerroOwners.at(x,wick,z);
+  }
+  function record(batch,owner,j,r,g,b){
+    if(!owner||owner===CUR_BID)return;
+    const sources=batch.serviceLights??=new Map();
+    let run=sources.get(owner-1);
+    if(!run)sources.set(owner-1,run={at:[],dark:[]});
+    run.at.push(j);
+    run.dark.push(r,g,b);
+  }
+  function plaster(g,lo,hi,tint,f,profile){
+    const owner=support(f),batch=BK.valeLime;
+    const start=batch.count-(hi-lo),c=lin(tint),v=g.userData.serviceShade;
+    // Match the Float32 wall pigment, including a second pass if the
+    // spalled edge was folded and shaded after the flat coat was baked.
+    function shade(i,value){
+      const flat=Math.fround(value);
+      return profile?Math.fround(flat*profile[i]):flat;
+    }
+    for(let k=0;k<v.length;k+=4){
+      const i=v[k];
+      if(i<lo||i>=hi)continue;
+      record(batch,owner,3*(start+i-lo),c.r*shade(i,v[k+1]),c.g*shade(i,v[k+2]),c.b*shade(i,v[k+3]));
+    }
+  }
+  function bind(group,batch,geometry){
+    const color=geometry.attributes.color,updates=group.serviceLights??=[];
+    for(const [id,run] of batch.serviceLights){
+      const at=Uint32Array.from(run.at),other=Float32Array.from(run.dark);
+      let on=true;
+      updates.push(removed=>{
+        const active=!removed?.has(id);
+        if(active===on)return;
+        // Swap exact colors in place to avoid drift on replay. Each run is
+        // in batch order, so a transition uploads only the affected span.
+        const a=color.array;
+        for(let i=0,k=0;i<at.length;i++)for(let j=at[i];j<at[i]+3;j++,k++){
+          const old=a[j];a[j]=other[k];other[k]=old;
+        }
+        color.addUpdateRange(at[0],at[at.length-1]+3-at[0]);
+        color.needsUpdate=true;
+        on=active;
+      });
+    }
+  }
+  function lightBoards(f,first){
+    // Preserve the UVs, contact shadows, wear and shaded mouldings
+    // already stamped into the leaf. Only its own new vertices receive light.
+    const b=BK.vellaraShutter,owner=support(f);
+    for(let i=first;i<b.count;i++){
+      const {position:p,normal:n,color:c}=b.data,j=3*i;
+      const x=p[j]-f.cx,z=p[j+2]-f.cz;
+      const out=f.nx*x+f.nz*z,u=x*f.tx+z*f.tz;
+      const facing=.3+.7*Math.max(0,n[j]*f.nx+n[j+2]*f.nz);
+      const pool=vellaraService.spill(u,p[j+1],out)*facing;
+      // Damp timber at the foot, with a higher tide mark by the hinge.
+      const rail=.37+.13*Math.max(0,1-Math.abs(u)*.7);
+      const damp=1-.55*Math.max(0,1-p[j+1]/rail)**2;
+      if(pool>0)record(b,owner,j,c[j]*(damp*1.54),c[j+1]*(damp*1.97),c[j+2]*(damp*1.84));
+      c[j]*=damp*(1.54+4.7*pool);
+      c[j+1]*=damp*(1.97+2.52*pool);
+      c[j+2]*=damp*(1.84+.83*pool);
+    }
+  }
+  // A cut stone eyebrow sits on the existing lintel. The return of
+  // each block reaches behind its outer face. The cap casts a drip edge.
+  function casing(f,u,y,id){
+    const put=(mat,g,x,h,d,c,o)=>fput(mat,g,f,u+x,h,d,c,o);
+    const brass="#bd8a51",iron="#443831",enamel=id===23?"#316b5f":"#374d69";
+    const base=y-.38;
+    function stone(x,h,d,w,height,depth,splay,c){
+      const g=new THREE.BoxGeometry(w,height,depth,Math.ceil(w/.07),2,2);
+      const {position:p,uv,normal:n}=g.attributes;
+      const rgb=g.userData.roomRadiance=[];
+      for(let i=0;i<p.count;i++){
+        const t=p.getY(i)/height+.5,offset=p.getX(i)*(1+splay*t);
+        p.setX(i,offset);
+        const X=x+offset,Y=h+p.getY(i),D=d+p.getZ(i);
+        uv.setXY(i,(Math.abs(n.getX(i))>.5?D:X)/1.46,(Math.abs(n.getY(i))>.5?D:Y)/1.46);
+        const exposure=.78+.22*Math.max(0,n.getZ(i));
+        const k=exposure*(1-.34*t**4);
+        const pool=spill(X,Y,D)*exposure;
+        rgb.push(k+1.84*pool,k+1.07*pool,k+.36*pool);
+      }
+      g.computeVertexNormals();
+      put("valeLime",g,x,h,d,c);
+    }
+    for(let j=-3;j<=3;j++){
+      const c=j%2?"#d5ba94":"#ead2ac";
+      stone(j*.279,base+.082,j?.142:.156,.274,.151,.098,0,c);
+    }
+    stone(0,base+.178,.17,2.06,.054,.167,0,"#977451");
+    stone(0,base+.221,.16,2.104,.041,.212,.011,"#e0c6a4");
+    for(const s of [-1,1]){
+      const x=s*arm;
+      const disk=(r,h,d,length,c)=>put("metal",new THREE.CylinderGeometry(r,r,length,20),
+        x,h,d,c,{rx:Math.PI/2});
+      disk(.127,2.875,.025,.052,iron);
+      disk(.103,2.875,.058,.018,brass);
+      disk(.091,2.875,.067,.024,enamel);
+      for(const h of [2.802,2.948])disk(.012,h,.086,.015,brass);
+      const path=[[x,2.875,.069],[x,2.875,.147],[x,2.979,.282],
+        [x,2.997,.42],[x,2.944,reach-.012],[x,2.869,reach]];
+      vellaraBend(f,path.map(([x,h,d])=>[x+u,h,d]),.024,iron,20);
+      put("metal",new THREE.TorusGeometry(.045,.008,6,20),x,2.911,.289,brass,{ry:Math.PI/2});
+      vellaraBend(f,[[x+u,2.843,.067],[x+u,2.841,.19],
+        [x+u,2.878,.352],[x+u,2.991,.419]],.01,iron,14);
+      // Spun enamel, a brass collar and a liner catching the hot glass.
+      function lathe(mat,profile,c){
+        const g=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),24);
+        g.userData.hearthLight=Array.from({length:g.attributes.position.count},(_,i)=>profile[i%profile.length][2]);
+        put(mat,g,x,wick,reach,c);
+      }
+      lathe("metal",[[.058,.104,.48],[.059,.153,1],[.042,.169,1.31],[.021,.168,1]],brass);
+      lathe("metal",[[.227,.021,.52],[.226,.039,1.26],[.172,.058,1],[.102,.081,1.14],
+        [.069,.119,1],[.044,.129,.88]],enamel);
+      lathe("lamp",[[.042,.115,1.82],[.083,.077,1.4],[.147,.049,.91],
+        [.218,.023,.34]],"#ffbf72");
+      put("metal",new THREE.TorusGeometry(.222,.009,8,24),x,wick+.024,reach,brass,{rx:Math.PI/2});
+      const globe=new THREE.SphereGeometry(.086,18,14),p=globe.attributes.position;
+      const color=globe.userData.roomRadiance=[];
+      for(let i=0;i<p.count;i++){
+        const hot=1-.73*(p.getY(i)/.086)**2;
+        color.push(1.78+3.7*hot,.73+2.7*hot,.41+1.09*hot);
+      }
+      put("lamp",globe,x,wick,reach,"#ffe1a1",{sy:1.18});
+    }
+  }
+  return {paint,spill,support,lightBoards,casing,plaster,bind};
+})();
+
 // A shop shutter folded flat against the street wall. The paired doors
 // open outwards, leaving the full native opening clear even at the hinge.
-function vellaraFoldedDoor(f,side,jamb,width,h,paint,age){
+function vellaraFoldedDoor(f,side,jamb,width,h,paint,age,service){
+  const first=service?BK.vellaraShutter?.count??0:0;
   vellaraShutters.leaf(f,side,jamb,width,h,paint,age);
+  if(service)vellaraService.lightBoards(f,first);
 }
 
 function vellaraEntries(f,b,S){
   const n=Math.max(1,Math.floor(f.W/2.5)),spacing=f.W/n;
   const wear=hash3(f.cx,f.nz,f.cz,b.i);
-  const paint=mixHex(S.door,["#416355","#6b8176","#85513c","#586669"][b.i%4],.67);
+  const service=vellaraService.paint(b.i,f.id);
+  const paint=service||mixHex(S.door,["#416355","#6b8176","#85513c","#586669"][b.i%4],.67);
   for(const d of f.openings){
     if(!d.height)continue;
     for(const side of [-1,1]){
@@ -929,7 +1158,7 @@ function vellaraEntries(f,b,S){
       const owner=FerroOwners.at(x,1.24,z);
       FerroOwners.withId(owner,()=>{
         if(span>leaf+.064 && leaf>.4 && exposed(...fpoint(f,jamb+side*leaf,.19))){
-          vellaraFoldedDoor(f,side,jamb,leaf,d.height,paint,wear);
+          vellaraFoldedDoor(f,side,jamb,leaf,d.height,paint,wear,service);
         }else{
           // Narrow service entrances have only a hooded letter slot and
           // enamel house number on the masonry beside the portal.
@@ -954,6 +1183,7 @@ function rivieraFront(f,b,S) {
   const room=MAPID===0&&f.openings?floorplan.rooms.get(b.i):null;
   if (MAPID===0) {
     if(room)f.trade=vellaraShopId(room);
+    if(room?.id===19&&f.id==="+x")f.fishShop=true;
     f.awning=b.h<6.7;
   } else {
     f.trade=MAPID===4?1:0;
@@ -1038,7 +1268,7 @@ function rivieraPane(f,u,yb,S,tall,h=tall?2.15:1.45){
     // This bay is a piece of structural masonry. Only roomFront, which
     // consumes the simulation openings, may emit a glazed pane here.
     const y=yb+h*.5;
-    const ink=S.shutter,patina=mixHex(ink,"#7b694c",.26);
+    const ink=f.fishShop?"#24746b":S.shutter,patina=mixHex(ink,"#7b694c",.26);
     fbox("valeTimber",f,u,y,.029,.952,h,.058,patina,{tu:.85});
     for(const side of [-1,1]){
       vellaraShutter(f,u+side*.229,y,h-.031,0,ink,.085);
@@ -1111,9 +1341,13 @@ function flowerBox(fa, u, yb, ww) {
 function windowAt(fa, u, yb, S, tall, ground) {
   const wh = tall ? 2.15 : 1.45, ww = 0.95, yc = yb + wh / 2;
   rivieraPane(fa,u,yb,S,tall);
-  fbox("plain", fa, u, yb + wh + 0.04, 0.05, ww + 0.16, 0.08, 0.1, S.trim);
-  fbox("plain", fa, u - ww / 2 - 0.04, yc, 0.05, 0.08, wh + 0.08, 0.1, S.trim);
-  fbox("plain", fa, u + ww / 2 + 0.04, yc, 0.05, 0.08, wh + 0.08, 0.1, S.trim);
+  // The limestone reveal has the same finish and light falloff as its
+  // projecting drip edge. Keep the opening and every layout draw intact.
+  const reveal=MAPID===0?"valeLime":"plain";
+  const colour=MAPID===0?mixHex(S.trim,S.stone,.62):S.trim;
+  fbox(reveal, fa, u, yb + wh + 0.04, 0.05, ww + 0.16, 0.08, 0.1, colour);
+  fbox(reveal, fa, u - ww / 2 - 0.04, yc, 0.05, 0.08, wh + 0.08, 0.1, colour);
+  fbox(reveal, fa, u + ww / 2 + 0.04, yc, 0.05, 0.08, wh + 0.08, 0.1, colour);
   fbox("valeLime", fa, u, yb + wh + 0.17, 0.06, ww + 0.4, 0.18, 0.12, S.stone, { tu: 1.2 });
   if (!tall) fbox("valeLime", fa, u, yb - 0.04, 0.1, ww + 0.32, 0.08, 0.22, S.stone, { tu: 1.2 });
   // Keep this legacy draw even on closed panels. Later addresses, balconies
@@ -1166,11 +1400,14 @@ function vellaraLantern(f,u,y){
 }
 
 // Lanterns and closed timber doors are wall details, never open passages.
-function wallLamp(f,u,y){
+function wallLamp(f,u,y,roomId){
   if(MAPID===0){
     // Some street plates already have a lamp directly beside the doorway.
     if(f.lampLocations?.some(x=>Math.abs(x-u)<1.42))return;
     (f.lampLocations??=[]).push(u);
+    if(vellaraService.paint(roomId,f.id)){
+      return FerroOwners.withId(vellaraService.support(f,u),()=>vellaraService.casing(f,u,y,roomId));
+    }
   }
   const iron="#34332d",bronze="#8e6a42";
   fbox("metal",f,u,y,.03,.092,.314,.08,iron);
@@ -1306,7 +1543,7 @@ function doorAt(f,u,S){
   const h=arched?2.134:2.29, stain=mixHex(S.door,'#342d23',.32);
   const bell=MAPID===0&&S.tower;
   if(bell)vellaraBellDoor(f,u);
-  const paint=bell?(f.cz>0?'#355a5e':'#576147')
+  const paint=f.fishShop?"#366959":bell?(f.cz>0?'#355a5e':'#576147')
     :f.vines&&MAPID===4?mixHex(S.door,'#98beaa',.93)
     :mixHex(S.door,aged>.61?'#8c694b':'#759481',.41);
   fbox("plain",f,u,h*.5,.022,1.11,h,.063,"#211d17");

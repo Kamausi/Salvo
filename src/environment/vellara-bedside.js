@@ -24,7 +24,7 @@ function vellaraBedside(f,u,floor,seed){
   const rand=rng32(51807*seed),pi=Math.PI,bronze="ewerBrass",timber="valeTimber";
   const pale="#f5dfa6",oak=["#9c6442","#8c5330","#ab7851"][seed%3],edge="#c89562";
   const patina="#b38856",ink="#362e29",enamel=["#254340","#6b3424","#3f4650"][seed%3];
-  const top=.704,mid=.23,shelf=.1385,glaze=vellaraBottleMaterial();
+  const top=.704,mid=.23,shelf=.1385,glaze=vellaraBottleMaterial(true);
   const scene=seed%5,sign=seed%4<2?-1:1;
   const lamp=scene===0,stack=scene===2,tea=scene===3;
   const cx=.103*sign,vx=-.104*sign,cz=stack?.231:.17,vz=stack?.236:.168;

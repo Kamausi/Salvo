@@ -10,7 +10,7 @@ const sim=new WebAssembly.Module(read('assets/sim.wasm'));
 const kit=new Function('THREE',[
   part('const COLC =','const SUN ='),part('const DUMMY =','const FLOWERS ='),
   ...['floorplan','owners','room-finish','vellara-keepsakes','vellara-household','vellara-damage',
-    'vellara-baggage','vellara-washshelf','vellara-regulator','vellara-bakers-rooms'].map(n=>String(read('environment/'+n+'.js'))),
+    'vellara-baggage','vellara-patterns','vellara-washshelf','vellara-regulator','vellara-bakers-rooms'].map(n=>String(read('environment/'+n+'.js'))),
   `const MAPID=0,LAMPS=[];
   function freightMaterial(){} function vellaraBottleMaterial(){}
   function vellaraCounterMaterials(){} function vellaraWashMaterial(){return "vellaraMajolica"}
@@ -18,7 +18,7 @@ const kit=new Function('THREE',[
   function batches(room){
     const {items}=vellaraHousehold(room),s=vellaraRoomLayout(room)[1];
     const names=['metal','wood','plain','vellaraDuck','vellaraBottle','valeTimber','vellaraBoards',
-      'vellaraMajolica','vellaraTidePaper'];
+      'vellaraMajolica','vellaraTidePaper','vellaraDamask'];
     BK=Object.fromEntries(names.map(name=>[name,Object.assign(new Batch(),{name})]));
     ferroAssembly(room,()=>vellaraLandingFixtures(room,s,items));
     return Object.values(BK).filter(b=>b.count);
@@ -77,8 +77,10 @@ for(const [room,make] of [[4,kit.clock],[13,kit.shelf]]){
 // Measure each fitting from its own native wall and the tread beneath it.
 function bakers(room,batches){
   const west=room.id===10,sign=west?1:-1;
-  const faces=west?['-z','+x']:['+z','-x'];
-  const panels=faces.map(face=>room.parts.find(p=>p.role==='wall'&&p.face===face));
+  const faces=west?['-z','+x','+z']:['+z','-x','-z'];
+  const at=room.box.cx-sign*2.409;
+  const panels=faces.map((face,j)=>room.parts.find(p=>p.role==='wall'&&p.face===face&&
+    (j!==2||p.x0<at&&p.x1>at&&p.h>room.levels[1]+2.1)));
   const boxes=faces.map(()=>new THREE.Box3()),point=new THREE.Vector3();
   const steps=room.parts.filter(p=>p.role==='step');
   const landing=room.routes[0].at(-1);
@@ -110,7 +112,8 @@ function bakers(room,batches){
     }
     for(let i=0;i<count;i++){
       const edge=bid[i]===panels[1].i+1;
-      const panel=panels[Number(edge)];
+      const morning=bid[i]===panels[2].i+1;
+      const panel=panels[morning?2:Number(edge)];
       assert.equal(bid[i],panel.i+1,'lost supporting wall');
       assert(Math.abs(point.fromArray(normal,i*3).length()-1)<1e-5,'invalid face normal');
       assert(point.fromArray(color,i*3).toArray().every(x=>Number.isFinite(x)&&x>0));
@@ -122,7 +125,17 @@ function bakers(room,batches){
       const x=p[i*3],z=p[i*3+2],y=p[i*3+1];
       const d=edge?sign*((west?panel.x0:panel.x1)-x):sign*(z-(west?panel.z1:panel.z0));
       const u=sign*(edge?z-(panel.z0+panel.z1)/2:x-(panel.x0+panel.x1)/2);
-      boxes[Number(edge)].expandByPoint(point.set(u,y-room.levels[1],d));
+      if(morning){
+        const gap=sign*((west?panel.z0:panel.z1)-z);
+        const v=sign*(room.box.cx-x);
+        assert(v>1.73&&v<3.10&&gap>-.00001&&gap<.17,'window, faded mark or bed');
+        assert(x>panel.x0&&x<panel.x1,'fixture crosses the end of the panel');
+        boxes[2].expandByPoint(point.set(v,y-room.levels[1],gap));
+        if(name==='vellaraDamask'){
+          const a=uv[2*i],b=uv[2*i+1];
+          assert(b>.501&&b<.999&&a>.001&&a<.999&&west===(a>.5),'wrong silk swatch');
+        }
+      }else boxes[Number(edge)].expandByPoint(point.set(u,y-room.levels[1],d));
       assert(y>room.levels[1]+.78&&y<room.ceiling-.2);
       assert(Math.hypot(landing.x-x,landing.z-z)>.73,'crowded stair exit');
       if(edge){
@@ -135,12 +148,14 @@ function bakers(room,batches){
   const [lamp,stairs]=boxes;
   assert(lamp.min.x>-2.5&&lamp.max.x<-.24,'dresser or light obstructed');
   assert(stairs.min.x>-1.25&&stairs.max.x<1.6,'sign or plaster damage obscured');
+  assert(materials.has('vellaraDamask'));
+  assert(boxes[2].min.y>.91&&boxes[2].max.y<1.92, JSON.stringify(boxes[2]));
   for(const {min,max} of boxes){
     assert(Math.abs(min.z)<.00001&&max.z<.21,'wall fixing detached or protruding');
-    assert(max.x-min.x>1.1&&max.y-min.y>.79,'missing display');
+    assert(max.x-min.x>1.1&&max.y-min.y>(min.x>1.7?.67:.79),'missing display');
   }
   assert(materials.has(west?'vellaraMajolica':'vellaraTidePaper'));
-  assert(total>10000&&total<32000);
+  assert(total>20000&&total<52000);
   counts.set(room.id,total);
   return digest.digest('hex');
 }
@@ -173,4 +188,4 @@ for(const bedrooms of [undefined,1]){
   assert.deepEqual(seen,bedrooms?[4,10,11,13]:[]);
   assert.equal(X.sim_checksum(),before);
 }
-console.log('Old Town upper returns,', ...counts.values(), 'vertices across six native wall panels.');
+console.log('Old Town upper returns,', ...counts.values(), 'vertices across eight native wall panels.');

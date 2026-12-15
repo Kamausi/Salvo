@@ -97,7 +97,6 @@ const vellaraMountLight=(()=>{
   function bake(receiver,objects,size=side){
     const {panels,rows,scale}=layout(receiver,size);
     for(const m of objects)if(m.isMesh&&m.geometry!==receiver)project(m,panels,scale);
-    const {position,bid}=receiver.attributes,uv=new Float32Array(position.count*2);
     const data=new Uint8Array(size*size);
     let count=0;
     for(const p of rows){
@@ -116,43 +115,66 @@ const vellaraMountLight=(()=>{
       count++;
       p.room=p.sky=null;
     }
-    for(let i=0;i<position.count;i++){
-      const p=panels[bid.getX(i)];
-      if(!p)continue;
-      uv[2*i]=(p.x+.5+scale*(position.array[3*i+2-p.j]-p.l))/size;
-      uv[2*i+1]=(p.y+.5+scale*(position.getY(i)-p.b))/size;
-    }
-    return {data,uv,scale,count,panels:rows.length};
+    return {data,uv:coordinates(receiver,panels,size,scale),scale,count,panels:rows.length,charts:panels};
   }
 
-  function finish(group,material,size=side){
+  // The wallpaper sits 6.5 mm in front of the plaster. Share the same
+  // chart, but let a torn edge lose contact as it curls into the room.
+  function coordinates(g,charts,size,scale,paper=false){
+    const {position,bid}=g.attributes,step=paper?3:2,uv=new Float32Array(position.count*step);
+    for(let i=0;i<position.count;i++){
+      const p=charts[bid.getX(i)];
+      if(!p)continue;
+      const x=scale*(position.array[3*i+2-p.j]-p.l),y=scale*(position.getY(i)-p.b);
+      uv[i*step]=(p.x+.5+Math.max(0,Math.min(p.w-1,x)))/size;
+      uv[i*step+1]=(p.y+.5+Math.max(0,Math.min(p.h-1,y)))/size;
+      if(paper){
+        const d=(position.array[3*i+p.j]-p.plane)*p.sign;
+        uv[i*step+2]=.84*Math.max(0,1-Math.max(0,d-.007)/.023);
+      }
+    }
+    return uv;
+  }
+
+  function connect(material,field,paper){
+    if(bindings.get(material)===field)return;
+    bindings.set(material,field);
+    const previous=material.onBeforeCompile,key=material.customProgramCacheKey;
+    const type=paper?'vec3':'vec2',coord=paper?'vMountUV.xy':'vMountUV';
+    material.customProgramCacheKey=()=>key.call(material)+'|mount-light-'+type;
+    material.onBeforeCompile=function(shader,renderer){
+      previous.call(this,shader,renderer);
+      shader.uniforms.uMountContact={value:field};
+      shader.vertexShader=`attribute ${type} mountUV; varying ${type} vMountUV;\n`+
+        shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vMountUV=mountUV;');
+      shader.fragmentShader=`uniform sampler2D uMountContact; varying ${type} vMountUV;\n`+
+        shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+          reflectedLight.indirectDiffuse*=1.-texture2D(uMountContact,${coord}).r${paper?'*vMountUV.z':''};
+        `);
+    };
+    material.needsUpdate=true;
+  }
+
+  function finish(group,material,size=side,lining=null){
     const mesh=group.children.find(m=>m.material===material);
     if(!mesh||!mesh.geometry.attributes.bid||mesh.geometry.attributes.mountUV)return;
-    const {data,uv,scale,count,panels}=bake(mesh.geometry,group.children,size);
+    const {data,uv,scale,count,panels,charts}=bake(mesh.geometry,group.children,size);
     mesh.geometry.setAttribute('mountUV',new THREE.BufferAttribute(uv,2));
     let field=bindings.get(material);
     if(!field){
       field=new THREE.DataTexture(data,size,size,THREE.RedFormat);
       field.name="Vellara wall contact";
       field.magFilter=field.minFilter=THREE.LinearFilter;
-      bindings.set(material,field);
       SHARED_TEX.add(field);
-      const previous=material.onBeforeCompile,key=material.customProgramCacheKey;
-      material.customProgramCacheKey=()=>key.call(material)+'|mount-light';
-      material.onBeforeCompile=function(shader,renderer){
-        previous.call(this,shader,renderer);
-        shader.uniforms.uMountContact={value:field};
-        shader.vertexShader='attribute vec2 mountUV; varying vec2 vMountUV;\n'+
-          shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vMountUV=mountUV;');
-        shader.fragmentShader='uniform sampler2D uMountContact; varying vec2 vMountUV;\n'+
-          shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
-            reflectedLight.indirectDiffuse*=1.-texture2D(uMountContact,vMountUV).r;
-          `);
-      };
-      material.needsUpdate=true;
+      connect(material,field,false);
     }else field.image.data=data;
     field.userData.coverage={scale,count,panels};
     field.needsUpdate=true;
+    const paper=lining&&group.children.find(m=>m.material===lining)?.geometry;
+    if(paper?.attributes.bid){
+      paper.setAttribute('mountUV',new THREE.BufferAttribute(coordinates(paper,charts,size,scale,true),3));
+      connect(lining,field,true);
+    }
   }
   return {finish,bake};
 })();

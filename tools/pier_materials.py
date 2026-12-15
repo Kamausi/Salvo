@@ -9,7 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 PIER = ROOT / 'modes/pier-07'
 SRC = ROOT / 'src'
-DRY_SURFACES = 174
+DRY_SURFACES = 184
 
 
 def mirrors():
@@ -144,6 +144,18 @@ def prop_uploads(surfaces, by_name):
         ('vellaraWeave', 'map', 2560, 'weave.webp'),
         ('vellaraWeave', 'normalMap', 512, None),
     ]
+    printed = {
+        'vellaraErbario': (1024, {12, 13}),
+        'vellaraBottega': (1536, {8, 9, 12, 13}),
+        'vellaraRicamo': (1536, {4, 5, 8, 9}),
+        'vellaraVedute': (1536, {14, 15}),
+        'vellaraCartamodelli': (1536, {16, 17}),
+        'vellaraTickingStripe': (1024, set()),
+    }
+    for name, (size, rooms) in printed.items():
+        if set(by_name.get(name, {}).get('rooms', [])) != rooms:
+            raise ValueError('Wrong room assignment for '+name)
+        bindings.append((name, 'map', size, None))
     for part, rooms in [('Jug', {4, 5, 12, 13}), ('Bowl', {4, 13, 20, 21})]:
         name = 'vellara'+part
         base = 'kogus/'+part.lower()
@@ -212,6 +224,14 @@ def room_finishes(s):
             site = aisle+'-'+side.lower()
             if not receiver.get('triangles') or not receiver.get('compiled') or receiver.get('shopProbe') != site:
                 raise ValueError(f'Missing or mismatched indoor reflection for {site}')
+    for side, room in [('West', 4), ('East', 5)]:
+        cup = by_name['vellaraGoblet' + side]
+        if (not cup['compiled'] or set(cup['rooms']) != {room}
+                or cup.get('shopProbe') != 'wine-' + side.lower()):
+            raise ValueError(f'Check the tasting glass reflection in room {room}')
+    if ('map' not in by_name['vellaraEnamel']['slots'] or 'map' in by_name['vellaraPorcelain']['slots']
+            or not by_name['vellaraPorcelain']['compiled']):
+        raise ValueError('Keep the sign artwork separate from the bedroom porcelain')
     # Silvery trim uses no diffuse map. The gilt arm shares the yardage
     # atlas but both batches must reflect their own room on the live map.
     for side, room in [('West', 22), ('East', 23)]:
@@ -230,11 +250,13 @@ def room_finishes(s):
             or mount['roles'] != ['lighting/state'] or mount['colorSpace'] != 'raw'
             or mount['format'] != 'data' or mount['uploadSizeEstimate'] != [3072, 3072]
             or wall['id'] not in mount['materials']
+            or by_name['vellaraWallPaperStock']['slots'].get('uMountContact') != mount['id']
             or mount.get('coverage') != {'panels': 196, 'count': 196, 'scale': 52}):
         raise ValueError('Check the 196 wall contact charts on the Old Town limewash')
     for name, size in [('vellaraBedspread', (2304, 2304)), ('vellaraDamask', (1024, 1024)),
                        ('vellaraLavagna', (1536, 1536)), ('vellaraMajolica', (768, 768)),
-                       ('vellaraTrades', (2048, 1368)),
+                       ('vellaraBottega', (1536, 1536)), ('vellaraTickingStripe', (1024, 1024)),
+                       ('vellaraPescheria', (2048, 512)), ('vellaraTrades', (2048, 1368)),
                        ('ferroCasement', (1152, 1024))]:
         image = surfaces[by_name[name]['slots']['map']]
         native = (image['page']['w'], image['page']['h']) if 'page' in image else (image['width'], image['height'])
@@ -244,6 +266,34 @@ def room_finishes(s):
     if set(by_name['vellaraLavagna']['rooms']) != {10, 11}:
         raise ValueError('Check the two Bakers’ Row chalkboards and tile borders')
 
+    for name, rooms, dims, extra in [
+            ('vellaraRicamo', {4, 5, 8, 9}, [1536, 1536], []),
+            ('vellaraErbario', {12, 13}, [1024, 1024], []),
+            ('vellaraBottega', {8, 9, 12, 13}, [1536, 1536], ['normalMap', 'roughnessMap']),
+            ('vellaraTickingStripe', set(), [1024, 1024], ['normalMap']),
+            ('vellaraPescheria', {19}, [544, 544, 4], [])]:
+        material = by_name[name]
+        if not material['compiled'] or not material['triangles'] or set(material['rooms']) != rooms:
+            raise ValueError(f'Check the {name} material assignments')
+        for key in ['map', *extra]:
+            image = surfaces[material['slots'][key]]
+            space = 'srgb' if key == 'map' else 'raw'
+            if (not image['uploaded'] or not image['handle'] or image['colorSpace'] != space or
+                    image['uploadSizeEstimate'] != dims or material['id'] not in image['materials']):
+                raise ValueError(f'Check the {name} {key} upload')
+    cobble = by_name['rivieraCobble']
+    contact = surfaces[cobble['slots']['uLeafMask']]
+    if (not contact['uploaded'] or contact['roles'] != ['lighting/state'] or
+            contact['colorSpace'] != 'raw' or contact['uploadSizeEstimate'] != [256, 256, 4] or
+            cobble['id'] not in contact['materials']):
+        raise ValueError('Check the four leaf contact patches on the east courtyard paving')
+
+    writing = surfaces[by_name['valeLime']['slots']['uWriting']]
+    if (not writing['uploaded'] or writing['uploadSizeEstimate'] != [2560, 2560] or
+            by_name['valeStone']['slots']['uWriting'] != writing['id']):
+        raise ValueError('Check the shared street writing and bakery lettering')
+    if set(by_name['vellaraDamask']['rooms']) != {10, 11, 16, 17}:
+        raise ValueError('Check Market Street cloth and the Bakers’ Row scarves')
     slots = by_name['vellaraWeave']['slots']
     if slots['aoMap'] != slots['normalMap'] or not surfaces[slots['normalMap']]['packed']:
         raise ValueError('The wool pile must share ambient occlusion and normal data')
@@ -297,7 +347,7 @@ def round_trip(folder, entry):
 
 
 def review(folder, entry):
-    """Check a real High-tier walk, including the rain-only surface masks."""
+    """Check High-tier in-game captures, including the rain-only surface masks."""
     report = read_capture(folder, entry)
     district = next(m for m in report['maps'] if m['id'] == 0)
     if report['tier'] != 3 or district.get('portals') != 70 or not district['weather']:

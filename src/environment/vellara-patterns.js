@@ -105,8 +105,12 @@ const vellaraPatterns=(()=>{
     return g;
   }
 
-  function shelf(f,u,y,east){
+  function material(){
     freightMaterial(fabric,1024,1024,weave,.12,0,.87);
+    return fabric;
+  }
+  function shelf(f,u,y,east){
+    material();
     const add=(m,g,x,h,z,c,o)=>fput(m,g,f,u+x,y+h,z,c,o);
     const plank=new THREE.BoxGeometry(1.44,.039,.209,61,1,10);
     const {position:p,uv}=plank.attributes,light=plank.userData.hearthLight=[];
@@ -151,7 +155,7 @@ const vellaraPatterns=(()=>{
     }
   }
 
-  return function vellaraPatterns(room,{level,floor,sides}){
+  function vellaraPatterns(room,{level,floor,sides}){
     if(room.map!==0||level!==1||room.id!==16&&room.id!==17)return;
     for(const {f,bays,stairEdge} of sides)for(const bay of bays){
       if(bay.door||bay.width<1.50||bay.bottom-floor<.84)continue;
@@ -162,5 +166,6 @@ const vellaraPatterns=(()=>{
       if(!sill)continue;
       FerroOwners.withId(sill.i+1,()=>shelf(f,bay.u,floor+.422,room.id===17));
     }
-  };
+  }
+  return Object.assign(vellaraPatterns,{material});
 })();

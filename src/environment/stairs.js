@@ -174,7 +174,7 @@ function roomFront(f,room,S) {
       rivieraFacadeAtlas();
       rivieraSign(f,u,top+.474,Math.min(2.27,w+.19),vellaraShopId(room));
     } else if(f.W>3.5){
-      wallLamp(f,u,top+.38);
+      wallLamp(f,u,top+.38,room.id);
     }
   }
 }
@@ -240,10 +240,18 @@ function buildRoom(room,S) {
     const layout=vellaraRoomFinish(room,S);
     vellaraFurnishings(room,S,layout,household.tables,household.items,vellaraCrockery,vellaraMerchant(room,layout));
     if(layout[1])vellaraLandingFixtures(room,layout[1],household.items);
+    if(layout[1]&&[4,5,8,9].includes(room.id))vellaraNeedlework(room,layout[1]);
+    if(layout[1]&&(room.id===12||room.id===13))vellaraHerbariumWall(room,layout[1]);
+    if(layout[1]&&(room.id===14||room.id===15))vellaraVedute(room,layout[1]);
+    if(layout[1]&&(room.id===16||room.id===17))vellaraDrafting(room,layout[1]);
+    if(layout[1]&&(room.id===20||room.id===21))vellaraBarometer(room,layout[1]);
     if(room.id===15)vellaraReturns(room,layout,household.items);
     if(room.id===10||room.id===11)vellaraFornoWall(room,layout[0]);
     if(room.id===12||room.id===13)vellaraWashstand(room,layout[0]);
+    if([8,9,12,13].includes(room.id))vellaraProvisions(room,layout[0]);
+    if(room.id===8||room.id===9)vellaraPackingWall(room,layout[0]);
     vellaraDeliveries(room,layout,household.items);
+    if(room.id===12||room.id===13)vellaraBench.guide(room,layout,household.items);
     vellaraDressFloors(room,household.items);
   }
 }

@@ -310,7 +310,7 @@ sha256sum "$probe/bookseller.rgbe" src/assets/props/vellara/bookseller.rgbe
 node tools/test_vellara_skies.cjs
 ```
 
-Compare the counter and both exits with the [bookshop reference](old-town-bookseller.md) before adopting a new capture. The committed 128 × 64 probe has SHA-256 `3269b5fa267a63af303cef23994d1dde8b1b0b81a640f7183b201c2d2fb3dab9`. Capture pixels can vary between renderers.
+Compare the counter and both exits with the [bookshop reference](old-town-bookseller.md) before adopting a new capture. The [panorama check](old-town-textures.md#capture-the-ten-panoramas) compares the 128 × 64 captures with the files shipped in Classic. Capture pixels can vary between renderers.
 
 ## Tanners’ Lane reflections
 

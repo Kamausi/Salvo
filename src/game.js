@@ -667,6 +667,8 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-sieves.js@@
 @@SALVO_INCLUDE:environment/vellara-bakeware.js@@
 @@SALVO_INCLUDE:environment/vellara-forno.js@@
+@@SALVO_INCLUDE:environment/vellara-provisions.js@@
+@@SALVO_INCLUDE:environment/vellara-packing-wall.js@@
 @@SALVO_INCLUDE:environment/vellara-bins.js@@
 @@SALVO_INCLUDE:environment/vellara-damage.js@@
 @@SALVO_INCLUDE:environment/room-finish.js@@
@@ -674,6 +676,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-stock.js@@
 @@SALVO_INCLUDE:environment/vellara-shelves.js@@
 @@SALVO_INCLUDE:environment/vellara-cellar.js@@
+@@SALVO_INCLUDE:environment/vellara-cantina.js@@
 @@SALVO_INCLUDE:environment/vellara-tailor.js@@
 @@SALVO_INCLUDE:environment/vellara-taglio.js@@
 @@SALVO_INCLUDE:environment/vellara-bench.js@@
@@ -682,6 +685,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-ledger.js@@
 @@SALVO_INCLUDE:environment/vellara-bookseller.js@@
 @@SALVO_INCLUDE:environment/vellara-windfall.js@@
+@@SALVO_INCLUDE:environment/vellara-court.js@@
 @@SALVO_INCLUDE:environment/vellara-returns.js@@
 @@SALVO_INCLUDE:environment/vellara-plots.js@@
 @@SALVO_INCLUDE:environment/vellara-openings.js@@
@@ -716,6 +720,11 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-regulator.js@@
 @@SALVO_INCLUDE:environment/vellara-washshelf.js@@
 @@SALVO_INCLUDE:environment/vellara-bakers-rooms.js@@
+@@SALVO_INCLUDE:environment/vellara-herbarium-wall.js@@
+@@SALVO_INCLUDE:environment/vellara-needlework.js@@
+@@SALVO_INCLUDE:environment/vellara-vedute.js@@
+@@SALVO_INCLUDE:environment/vellara-drafting.js@@
+@@SALVO_INCLUDE:environment/vellara-barometer.js@@
 @@SALVO_INCLUDE:environment/vellara-bellboard.js@@
 @@SALVO_INCLUDE:environment/vellara-tides.js@@
 @@SALVO_INCLUDE:environment/vellara-coil.js@@
@@ -902,6 +911,7 @@ function blobGeo(r, seed) {
 const PRODUCE = ["#e8892a", "#c8302a", "#7fae3a", "#f2c440", "#6d2a5a", "#e6d6a8"];
 
 
+@@SALVO_INCLUDE:environment/vellara-market-cloth.js@@
 @@SALVO_INCLUDE:environment/piazza.js@@
 @@SALVO_INCLUDE:environment/old-town.js@@
 function sagPoints(a, b, sag, n) {
@@ -1702,6 +1712,7 @@ function crossingContent(boxes) {
 @@SALVO_INCLUDE:environment/stores.js@@
 @@SALVO_INCLUDE:environment/vellara-cover.js@@
 @@SALVO_INCLUDE:environment/vellara-notices.js@@
+@@SALVO_INCLUDE:environment/vellara-pescheria.js@@
 @@SALVO_INCLUDE:environment/ferro-detail.js@@
 function buildWorld() {
   views();
@@ -1730,6 +1741,8 @@ function buildWorld() {
   const W = MAPID === 7 ? null : MAPID === 1 ? yardContent(renderBoxes) : MAPID === 2 ? ridgeContent(renderBoxes) : MAPID === 3 ? wellsContent(renderBoxes) : MAPID === 4 ? valleyContent(renderBoxes) : MAPID === 5 ? basinContent(renderBoxes) : MAPID === 6 ? crossingContent(renderBoxes) : townContent(renderBoxes);
   if(MAPID===0)vellaraNotices(floorplan.rooms);
   if(MAPID===0)vellaraLoanBills(floorplan.rooms);
+  if(MAPID===0)vellaraPescheria(floorplan.rooms);
+  if(MAPID===0)vellaraCortile(renderBoxes);
   vellaraSurfaces.bind(MAPID);
   if (worldGroup) { scene.remove(worldGroup); disposeTree(worldGroup); }
   worldGroup = new THREE.Group();
@@ -1739,17 +1752,19 @@ function buildWorld() {
   if(MAT.valeLime)MAT.valeLime.shadowSide=MAPID===0&&floorplan.rooms.size?THREE.DoubleSide:null;
   for (const k of Object.keys(BK)) {
     const m = BK[k].mesh(surfaceMaterial(k), k !== "lamp" && k !== "water" && k !== "glass" && k !== "ferroCasement" && k !== "saucerShade" && k !== "vellaraTrickle");
+    if(m && (k==="vellaraGobletWest"||k==="vellaraGobletEast"))m.castShadow=false;
     if(m && k==="vellaraShutter") vellaraShutters.bind(BK[k],m.geometry);
     if(m && BK[k].openings) vellaraReceivers.bind(worldGroup,BK[k],m);
+    if(MAPID===0 && m && BK[k].serviceLights) vellaraService.bind(worldGroup,BK[k],m.geometry);
     if (m) { const dm = { foliage: FOLIAGE_DEPTH, townHerb: townVerge.depth, valeBloom: valeBloomDepth, groveLeaf: groveDepth, piazzaLeaf: piazzaDepth, hedgeLeaf: hedgeDepth, needle: NEEDLE_DEPTH, frond: FROND_DEPTH }[k]; if (dm) m.customDepthMaterial = dm; } // leaf-shaped shadows, not squares
     if (m && m.geometry.attributes.bid) { makeCollapsible(m.material); m.customDepthMaterial = m.customDepthMaterial ? makeCollapsible(m.customDepthMaterial) : COLLAPSE_DEPTH; }
     if (m) worldGroup.add(m);
   }
   BK = {};
   clearPropSources();
-  if(MAPID===0)vellaraBench.finish(worldGroup);
+  if(MAPID===0)vellaraBench.finish(worldGroup,vellaraReceivers);
   if(MAPID===0)vellaraLimewash.finish(worldGroup,floorplan.rooms);
-  if(MAPID===0)vellaraMountLight.finish(worldGroup,MAT.vellaraWashCoat);
+  if(MAPID===0)vellaraMountLight.finish(worldGroup,MAT.vellaraWashCoat,undefined,MAT.vellaraWallPaperStock);
   vellaraGraffiti.finish(worldGroup,MAPID===0?floorplan.rooms:null);
   if(MAPID===0)vellaraPaste.finish(worldGroup,floorplan.rooms);
   SalvoCloth.batch();
@@ -6170,6 +6185,8 @@ function mountDestruction(h){
   const updateDeckLights=MAPID===1 ? ferroDeckLighting(worldGroup,floorplan.rooms) :
     MAPID===0 ? vellaraDeckLighting(worldGroup) : ()=>{};
   const updateShopLights=MAPID===0?vellaraBench.lighting(worldGroup):null;
+  const serviceLights=MAPID===0?worldGroup.serviceLights:null;
+  serviceLights?.forEach(update=>update());
   const extras=new Map();
   const collect=m=>{
     const {partId,partIds}=m.userData;
@@ -6199,6 +6216,7 @@ function mountDestruction(h){
     layout(removed,piles){
       updateDeckLights(removed);
       updateShopLights?.(removed);
+      serviceLights?.forEach(update=>update(removed));
       if(MAPID===0)vellaraRills.changed(removed);
       SalvoShelter.changed(removed);
       skyReach?.changed(removed);

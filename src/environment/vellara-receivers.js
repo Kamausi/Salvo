@@ -66,6 +66,9 @@ const vellaraReceivers=(()=>{
   function paint(site,removed,dirty){
     const field=vellaraOpenings.build(site.room,site.layout,site.items,removed);
     const cells=new Map(),rgb=[0,0,0];
+    // Only deliveries use the dense grid. Avoid constructing a tile field
+    // for walls that already receive the room-wide bake.
+    const ground=site.runs.some(r=>r.span.items)&&vellaraOpenings.tiles(field,site.room,site.items);
     // Positive and negative hemispheres, with a common visibility query.
     // Tangents to a wall share the same side of its reveal at cell edges.
     function at(i,j,k){
@@ -78,6 +81,7 @@ const vellaraReceivers=(()=>{
           vellaraOpenings.sample(field,i/scale,field.floor+j/scale,k/scale,n[0],n[1],n[2],rgb);
           lobes.set(rgb,3*a);
         }
+        if(ground)vellaraOpenings.returnLight(ground,i/scale,field.floor+j/scale,k/scale,lobes);
         cells.set(key,lobes);
       }
       return lobes;
@@ -146,5 +150,8 @@ const vellaraReceivers=(()=>{
     update();
     return update;
   }
-  return {tag,bind,mount,furnish(room,items){interiors.set(room,items);}};
+  function goods(group,room){
+    return groups.get(group)?.get(room)?.runs.filter(r=>r.span.items)??[];
+  }
+  return {tag,bind,mount,goods,furnish(room,items){interiors.set(room,items);}};
 })();

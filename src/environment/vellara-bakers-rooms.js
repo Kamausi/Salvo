@@ -329,6 +329,133 @@ const vellaraBakersRooms=(()=>{
     disc(x,y,.065,.011,.011,bronze,metal,6);
   }
 
+  // Beside the bed the plaited hat hangs by its inner band. The folded
+  // square on the neighbouring peg is cut from the Market Street stock.
+  function summer({put,plank,turn,disc,line},west){
+    const hand=west?1:-1;
+    const band=west?"#6a2922":"#1c3b50",edge=west?"#b05732":"#396582";
+    const straw=west?"#ffce80":"#ffde9a",cotton="vellaraDuck";
+    const shade=west?walnut:"#6a4832";
+    plank(0,0,.019,1.224,.092,.038,shade);
+    for(const s of [-1,1]){
+      plank(0,.041*s,.039,1.237,.011,.009,honey);
+      plank(0,.03*s,.039,1.212,.004,.004,dark);
+      disc(.58*s,0,.04,.009,.005,brass);
+      plank(.58*s,0,.043,.011,.002,.001,bronze,metal);
+    }
+    for(const x of [-.456,-.155,.156,.456]){
+      const at=x*hand;
+      disc(at,0,.042,.025,.009,bronze);
+      disc(at,0,.048,.018,.008,brass);
+      line(metal,brass,.0065,[[at,0,.047],[at,-.027,.073],
+        [at,-.022,.101],[at,.017,.115]],15);
+      put(metal,new THREE.SphereGeometry(.011,12,8),at,.017,.115,brass);
+    }
+    // The oval has a soft rolled edge and an asymmetric downhill dip.
+    // Lay the cotton coordinates around the crown. Small ridges pick up
+    // the light across each successive turn of the straw.
+    const x=.456*hand,y=-.103,phi=west?.155:-.21;
+    const brim=west?.171:.198,top=west?.087:.094;
+    function ring(profile,tint,textile,braid){
+      const g=turn(profile,56).rotateX(PI/2),{position:p,uv}=g.attributes;
+      const light=g.userData.hearthLight;
+      let length=0;
+      const dist=profile.map(([r,h],j)=>{
+        if(j)length+=Math.hypot(r-profile[j-1][0],h-profile[j-1][1]);
+        return length;
+      });
+      for(let i=0;i<p.count;i++){
+        const t=uv.getX(i),j=i%profile.length,[r,h]=profile[j];
+        const a=2*PI*t,crown=Math.min(1,Math.max(0,(r-.105)/.068));
+        const gap=(.006*sin(2*a+phi)+.004*cos(3*a))*crown;
+        const ripple=braid?.00058*cos(2*PI*dist[j]/.0055):0;
+        const k=1+.01*cos(4*a+.19)+.013*sin(2*a);
+        const dent=west?0:.012*Math.max(0,(h-.095)/.043)*sin(a)**2;
+        p.setXYZ(i,p.getX(i)*k*.91,p.getY(i)*k*1.07,h+gap+ripple-dent);
+        if(textile)uv.setXY(i,t*1.23,.41+dist[j]*1.72);
+        if(braid)light[i]*=(.93+.11*cos(2*PI*dist[j]/.0055))*(.95+.048*sin(a*15+6*h));
+      }
+      g.computeVertexNormals();
+      const n=g.attributes.normal,v=new THREE.Vector3(),q=v.clone();
+      for(let j=0;j<profile.length;j++){
+        const k=n.count-profile.length+j;
+        v.fromBufferAttribute(n,j).add(q.fromBufferAttribute(n,k)).normalize();
+        n.setXYZ(j,v.x,v.y,v.z);n.setXYZ(k,v.x,v.y,v.z);
+      }
+      put(textile?cotton:plain,g.rotateZ(phi),x,y,0,tint);
+    }
+    const crown=[[.099,.052,.47],[brim-.006,.053,.7],[brim,.056,.91],
+      [brim,.059,1.13],[brim-.004,.061,1.12]];
+    const run=(r1,z1,num)=>{
+      const [r0,z0]=crown.at(-1);
+      for(let j=1;j<=num;j++)crown.push([r0+(r1-r0)*j/num,z0+(z1-z0)*j/num,.97]);
+    };
+    run(.102,.065,31);
+    crown.push([.10,.068,.67],[.099,.074,.69]);
+    run(top,.148,33);
+    crown.push([top-.002,.154,1.13],[top-.009,.157,1.24]);
+    run(.002,.158,35);
+    crown.push([0,.158]);
+    ring(crown,straw,true,true);
+    ring([[brim-.001,.054],[brim+.001,.056],[brim+.001,.06],[brim-.005,.062]],
+      west?"#a97437":band,false,false);
+    ring([[.101,.069],[.101,.072],[top+.009,.104],[top+.008,.107]],band,true,false);
+    ring([[.1017,.072],[.1016,.075]],edge,false,false);
+    // Both tails lie over the band where the knot joins it to the brim.
+    const knot=x-.091*hand;
+    for(const s of [-1,1]){
+      const bow=new THREE.SphereGeometry(.017,12,7).scale(.73,1.77,1).rotateZ(.3*s);
+      put(plain,bow,knot,y+s*.027,.086,edge);
+    }
+    put(plain,new THREE.SphereGeometry(.015,12,8),knot,y,.088,band);
+
+    const scarf=vellaraPatterns.material();
+    const anchor=-.456*hand;
+    // The cloth doubles over the hook and gathers above the longer end.
+    // Separate the tails in depth. Both have stitched hems on the bias.
+    function fold(rear){
+      const cols=32,rows=30;
+      const g=new THREE.PlaneGeometry(1,1,cols,rows);
+      const {position:p,uv}=g.attributes;
+      const gain=g.userData.hearthLight=[];
+      for(let i=0;i<p.count;i++){
+        const s=uv.getX(i),t=1-uv.getY(i),q=s-.5;
+        const drop=rear?.435:west?.614:.673;
+        const f=t**.56,a=q*19+f*1.6+(rear?1.2:.26);
+        const dx=q*(.047+.166*f)+hand*f*((rear?.114:.016)+.034*sin(5*t+.9));
+        const dy=.039-t*drop+q*f*(rear?.118:-.175)+.009*f*cos(a);
+        const dz=(rear?.072:.128)+.013*sin(a)*f+.008*cos(2*a+.6)*f+.009*sin(t*8);
+        p.setXYZ(i,dx,dy,dz);
+        uv.setXY(i,(west?.5:0)+.003+.494*s,.504+.492*(1-t));
+        gain.push((rear?.68:1)*(.83+.21*cos(a))*(1-.44*Math.exp(-t*14)));
+      }
+      g.computeVertexNormals();
+      put(scarf,g,anchor,0,0,"#ffefcc");
+      const end=rows*(cols+1);
+      for(let j=0;j<=cols;j++){
+        const k=end+j,u=anchor+p.getX(k),b=p.getY(k),d=p.getZ(k);
+        line(cotton,ivory,.00115,[[u,b,d],[u-.001,b-.008,d+.002],
+          [u+.003*cos(j),b-.017-.004*sin(j*3),d-.003]],3);
+      }
+    }
+    fold(true);fold(false);
+    const loop=turn([[.021,-.028],[.034,-.018],[.038,.001],[.027,.023],[.012,.026],[0,.026]],20);
+    const t=loop.attributes.uv;
+    for(let i=0;i<t.count;i++)t.setXY(i,(west?.55:.05)+.18*t.getX(i),.75+.10*t.getY(i));
+    put(scarf,loop.rotateX(PI/2),anchor,.031,.101,"#ffe7bd");
+    // Brass ring with two house keys. The ring rests inside the bend.
+    const keyX=-.155*hand;
+    put(metal,new THREE.TorusGeometry(.034,.0024,6,30),keyX,-.053,.085,brass);
+    for(const d of [-1,1]){
+      const k=new THREE.TorusGeometry(.012,.0032,6,16);
+      const u=keyX+d*.012,h=-.095;
+      put(metal,k.rotateY(.62*d),u,h,.085,bronze);
+      const len=d>0?.068:.083;
+      plank(u,h-.012-len/2,.085,.006,len,.008,brass,metal);
+      plank(u+d*.006,h-len,.085,.017,.013,.005,bronze,metal);
+    }
+  }
+
   function dress(room,s){
     if(!s||!room.parts.some(p=>p.role==="bed"))return;
     const west=room.id===10;
@@ -339,13 +466,12 @@ const vellaraBakersRooms=(()=>{
       ["+z",-.995,1.675,1.51,1.74,chart],
       ["-x",-.227,1.865,1.398,1.398,helm]
     ];
-    if(west){
-      freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
-      vellaraBottleMaterial();
-    }
+    mounts.push([west?"+z":"-z",2.409,1.77,1.31,1.23,kit=>summer(kit,west)]);
+    freightMaterial("vellaraDuck",1024,512,vellaraDuck,.31,0,.91);
+    if(west)vellaraBottleMaterial();
     for(const [face,u,h,w,height,make] of mounts){
       const side=s.sides.find(side=>side.f.id===face);
-      if(!side||side.bays.length)continue;
+      if(!side||side.bays.some(b=>abs(b.u-u)<(b.width+w)*.5+.4))continue;
       const {f}=side,y=s.floor+h;
       const panel=vellaraBacking(room,f,u,y,w,height);
       if(!panel||s.lamps.some(l=>l.run.f===f&&abs(l.run.u-u)<w*.5+.2))continue;

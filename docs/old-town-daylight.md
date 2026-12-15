@@ -24,6 +24,16 @@ The [exporter](../tools/export_lighting.js) writes the scene, sky and a parallel
 | `roof.rgba` | Roof removed, decks present | 16,515,072 |
 | `open.rgba` | Roof, decks and landings removed | 16,515,072 |
 
+### Shop and stair lights
+
+The two spring houses have low lights beside the stair cupboards. Check both the cabinet doors and the bottles below the shade. The light follows the supporting step when a flight fails. Cabinet and wall lights follow their own panels. The local light across the stock disappears as soon as its support goes. The small diffuse contribution in the static field remains.
+
+Compare the 22 paired triangles in the scene file with the 22 light positions used by the renderer. Each pair must face down and cover its own fitting. The test also removes and restores room parts.
+
+```sh
+node tools/test_vellara_bench.cjs "$work/scene/vellara.scene"
+```
+
 ### Bookshop task light
 
 At the East Little Square desk, the exporter keeps the 104 triangles of the tilted opal lens. Its 26 downward faces emit over 0.02732 m². The rim and back absorb light. This exception matters because a normal size cutoff would remove the entire light. The [lamp test](../tools/test_vellara_ledger_light.cjs) checks area, tilt, hidden geometry and deck ownership. The district bake captures the diffuse bounce. A separate three-strip approximation adds the local pool of light across the worktop and paper vertices. The counter, lamp and pool share the same destruction ID. Removing the cabinet removes the local pool. The small, indirect lamp contribution in the district bake persists until the level resets.

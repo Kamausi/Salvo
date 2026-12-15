@@ -89,6 +89,11 @@ function audit({feet,meshes},east){
   const liner=cloth.find(m=>m.bounds.min.x<-.42&&m.bounds.max.x>.42);
   const hem=cloth.find(m=>m.bounds.max.z>.14&&m.bounds.min.y<.37);
   assert(liner&&hem&&hem.bounds.max.y>.55,'lost gathered towel');
+  function linen(x,z){
+    ray.set(a.set(x,.65,z),b.set(0,-1,0));
+    const {face,barycoord}=ray.intersectObject(liner)[0],rgb=liner.geometry.userData.roomRadiance;
+    return barycoord.dot(c.set(rgb[3*face.a],rgb[3*face.b],rgb[3*face.c]));
+  }
   assert.equal(hem.bounds.getCenter(a).x>0,east);
   const folds=new THREE.Box3(),p=hem.geometry.attributes.position;
   for(let i=0;i<p.count;i++){
@@ -111,6 +116,9 @@ function audit({feet,meshes},east){
     assert(m.bounds.max.y>.575,'crown hidden by the lip');
     assert(m.bounds.max.z<.095&&!folds.intersectsBox(m.bounds),'towel intersects crown');
     for(const other of bread)if(m!==other)assert(!m.bounds.intersectsBox(other.bounds),'loaves overlap');
+    const {x,z}=m.position,towardCentre=x<0?1:-1;
+    const heel=linen(x,z),shoulder=linen(x+.104*towardCentre,z),edge=linen(x,z>0?-.078:.078);
+    assert(heel<.27&&shoulder>heel+.05&&edge>shoulder,'liner lacks a distinct contact falloff');
     // Probe the actual underside at the centre and near the edges of its foot.
     for(const [dx,dz] of [[0,0],[-.043,0],[.043,0],[0,-.03],[0,.03]]){
       const x=m.position.x+dx,z=m.position.z+dz;
@@ -127,4 +135,63 @@ const west=build(false),east=build(true);
 assert.equal(west.digest,build(false).digest,'unstable west bake');
 assert.equal(east.digest,build(true).digest,'unstable east bake');
 assert.notEqual(east.digest,west.digest);
-console.log('Vellara bakery troughs checked, vertices per shop',audit(west,false),audit(east,true));
+const westCount=audit(west,false),eastCount=audit(east,true);
+
+// Probe the bottom of each actual leg on both installed tile meshes.
+// The 42 mm sole is far smaller than the 140 mm floor grid.
+const section=(a,b)=>game.slice(game.indexOf(a),game.indexOf(b,game.indexOf(a)));
+const {rooms,assemble}=new Function('THREE','assetBytes',[
+  section('const COLC =','const SUN ='),section('const DUMMY =','const FLOWERS ='),
+  ...['floorplan','owners','room-finish','vellara-household','vellara-damage',
+      'vellara-plots','vellara-furnishings','vellara-deliveries','vellara-trough',
+      'vellara-light'].map(k=>read('environment/'+k+'.js')),
+  `const MAPID=0,WEATHER=0,LAMPS=[],SUN=new THREE.Vector3(.46,.71,.54);
+  const MAT={entryTiles:new THREE.MeshStandardMaterial(),metal:{},vellaraCrust:{},vellaraDuck:{},vellaraOak:{}};
+  const vellaraReceivers={tag(){}};
+  function freightMaterial(){} function vellaraDuck(){}
+  function assemble(room,expand){
+    const b=room.box,t=room.thickness,layout=vellaraRoomLayout(room),{items}=vellaraHousehold(room);
+    const [{f,riser}]=vellaraDeliveryPlots(room,layout,items);
+    BK=Object.fromEntries(Object.keys(MAT).map(k=>[k,new Batch()]));
+    ferroAssembly(room,()=>{
+      vellaraSlab(room,"entryTiles",b.w-t,.018,b.d-t,b.cx,.008,b.cz,"#fff",2.24,items);
+      vellaraDeliveries(room,layout,items);
+    });
+    const tile=BK.entryTiles.mesh(MAT.entryTiles);
+    if(expand)tile.geometry=tile.geometry.toNonIndexed();
+    return {tile,riser,f,update:vellaraDeckLighting({children:[tile]})};
+  }
+  return {rooms:SalvoRooms,assemble};`
+].join('\n'))(THREE,require('./asset-bytes.cjs'));
+const X=new WebAssembly.Instance(new WebAssembly.Module(
+  fs.readFileSync(path.join(__dirname,'../src/assets/sim.wasm')))).exports;
+X.sim_set_map(0);X.sim_set_mode(0);X.sim_init(1123,0,1,1,30);
+const plan=rooms.install(X,{map:0,floorplan:rooms.revision,fracture:rooms.fractureVersion(0),cascade:2,bedrooms:1});
+const sum=X.sim_checksum();
+for(const [id,{feet}] of [[10,west],[11,east]])for(const expand of [false,true]){
+  const {tile,riser,f,update}=assemble(plan.rooms.get(id),expand);
+  const {tileFoot}=tile.geometry.attributes;
+  const field=tileFoot.array.slice(),ray=new THREE.Raycaster();
+  ray.ray.direction.set(0,-1,0);
+  function probe(x,z){
+    ray.ray.origin.set(f.cx+f.tx*x+f.nx*z,.1,f.cz+f.tz*x+f.nz*z);
+    const {barycoord,face}=ray.intersectObject(tile)[0],q=new THREE.Vector4(0,0,0,0);
+    for(const [j,i] of [face.a,face.b,face.c].entries())
+      q.addScaledVector(new THREE.Vector4().fromBufferAttribute(tileFoot,i),barycoord.getComponent(j));
+    if(q.w>-.99)return Infinity;
+    return Math.max(Math.abs(Math.abs(q.x)-q.z),Math.abs(q.y))*127/6;
+  }
+  for(const {x,z,w,d} of feet){
+    assert(probe(x,z)<.16,'foot lost its centre');
+    assert(probe(x+w/2,z+d/2)<1.17,'unshadowed sole');
+    assert(probe(x,0)>3&&probe(0,z)>3&&probe(x+2*w,z)>3,'shadow bridged the legs');
+  }
+  update(new Set([riser.i]));
+  assert.deepEqual(tileFoot.array,field,'detached tread removed a ground shadow');
+  update(new Set([-1]));
+  assert(tileFoot.array.every(v=>!v),'stale floor shadow');
+  update(new Set());
+  assert.deepEqual(tileFoot.array,field,'trough contact changed on replay rewind');
+}
+assert.equal(X.sim_checksum(),sum);
+console.log('Vellara bakery troughs, liner and floor contacts checked, vertices per shop',westCount,eastCount);

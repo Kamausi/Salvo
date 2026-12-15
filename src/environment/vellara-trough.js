@@ -6,6 +6,14 @@ function vellaraTrough(put,east){
   const bell=x=>exp(-x*x),phase=random()*2*PI;
   const wood="vellaraBoards",cloth="vellaraDuck",oak=east?"#e3cdb7":"#f5e3d1";
   const bottom=.372,rise=.155,bed=.411;
+  // Each loaf ends at this latitude. The closing ring sits flat against
+  // the liner and catches less light than the outer, raised shoulder.
+  const stop=2.34,foot=sin(stop);
+  const rounds=[
+    [-.142,-.008,.117,.113,.076,-.34+phase*.12,east],
+    [.106,.009,.114,.102,.079,.62+phase*.05,!east],
+    [.356,-.006,.121,.118,.078,.35-phase*.1,false]
+  ];
 
   // One course of the floorboard atlas per timber. Round off the exposed
   // arrises, then splay or taper across Y. The feet still land on a flat cut.
@@ -107,7 +115,14 @@ function vellaraTrough(put,east){
     // the hem and spend texture space on the part that turns upright.
     p.setXYZ(i,u*(.494+.38*lift),bed+lift,v*(.0857+(.217-.009*fold)*lift));
     uv.setXY(i,.5+.407*u+.09*a*Math.sign(u),.585+.166*v+.18*b*Math.sign(v));
-    const light=.9+edge*(.11+.043*fold)-.086*bell((edge-.77)/.121);
+    // The transfer map carries the soft room light. Trace a tighter
+    // shadow from the flat heel to the shoulder of the nearest loaf.
+    // Keep the raised portion of the folded cloth exposed.
+    let distance=2;
+    for(const [x,z,w,,d] of rounds)
+      distance=min(distance,hypot((hand*p.getX(i)-x)/w,(p.getZ(i)-z)/d));
+    const contact=bell(max(0,distance-foot)/.435)*bell(lift/.048);
+    const light=(.9+edge*(.11+.043*fold)-.086*bell((edge-.77)/.121))*(1-.76*contact);
     shade.set([light,light*.944,light*.857],3*i);
   }
   sheet.computeVertexNormals();
@@ -155,7 +170,7 @@ function vellaraTrough(put,east){
     const score=new THREE.BufferAttribute(new Float32Array(p.count*2),2);
     g.setAttribute("uv2",score);
     const seed=random()*PI*2,c=cos(angle),s=sin(angle);
-    const stop=2.34,base=cos(stop);
+    const base=cos(stop);
     for(let j=0;j<=lat;j++){
       const t=stop*min(1,j/(lat-1)),r=j===lat?0:sin(t),b=cos(t);
       for(let k=0;k<=lon;k++){
@@ -189,8 +204,6 @@ function vellaraTrough(put,east){
     }
     put("vellaraCrust",g,hand*x,bed,z,"#fffdf6");
   }
-  boule(-.142,-.008,.117,.113,.076,-.34+phase*.12,east);
-  boule(.106,.009,.114,.102,.079,.62+phase*.05,!east);
-  boule(.356,-.006,.121,.118,.078,.35-phase*.1,false);
+  for(const round of rounds)boule(...round);
   return feet;
 }

@@ -30,13 +30,13 @@ for(const name of [
   'vellaraDrain','vellaraStreetPlate','roofFor','vellaraEaves','rivieraFacadeAtlas','valeGarden',
   'vellaraStreet','vellaraEntries','vellaraWallStrip','crossesBay','rivieraPane','rivieraShutter',
   'valeGeraniums','parishService','parishFooting','shippingCase','vellaraCover','vellaraColumn','rivieraLoggia',
-  'piazzaEarth','stall','fountain','cart','barrel','tree','groveSpray','vellaraWashing','vellaraNotices','vellaraLoanBills','rivieraTownHorizon'
+  'piazzaEarth','stall','fountain','cart','barrel','tree','groveSpray','vellaraWashing','vellaraNotices','vellaraLoanBills','vellaraPescheria','vellaraCortile','rivieraTownHorizon'
 ])ctx[name]=()=>{};
 for(const name of ['FOLIAGE_DEPTH','valeBloomDepth','groveDepth','piazzaDepth','hedgeDepth','NEEDLE_DEPTH','FROND_DEPTH'])
   ctx[name]=null;
 
 const api=vm.runInNewContext([
-  env('floorplan'),env('owners'),env('shelter'),env('props'),env('vellara-bench'),env('vellara-herbarium'),verge,
+  env('floorplan'),env('owners'),env('shelter'),env('props'),env('vellara-receivers'),env('vellara-bench'),env('vellara-herbarium'),verge,
   env('vellara-fern'),env('vellara-citrus'),fronds,
   env('vellara-graffiti'),env('vellara-limewash'),env('vellara-mount-light'),env('vellara-paste'),
   section(env('vellara-keepsakes'),'function vellaraBacking','function vellaraPrintBatch'),

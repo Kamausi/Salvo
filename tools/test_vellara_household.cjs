@@ -31,9 +31,9 @@ const program=[
    function packingMaterials(){} function freightMaterial(){} function oasisWaterSkin(){} function vellaraCrust(){}
    function vellaraBoards(){} function vellaraTileMaterial(){} function vellaraCabinet(){} function vellaraRoomFinish(){return [];}
    function vellaraFurnishings(){} function vellaraReturns(){} function vellaraWashstand(){} function vellaraCrockery(){}
-   function vellaraDeliveries(){} function vellaraFornoWall(){}
+   function vellaraDeliveries(){} function vellaraFornoWall(){} function vellaraProvisions(){} function vellaraPackingWall(){}
    function vellaraMerchant(){}
-   const vellaraReceivers={furnish(){}};
+   const vellaraReceivers={furnish(){}},vellaraBench={guide(){}};
    let entries,brick;
    const putProp=fput;
    fput=(material,g,...args)=>{
@@ -61,6 +61,11 @@ const program=[
    vellaraChips=watch('chips',vellaraChips);
    vellaraRunner=watch('rug',vellaraRunner);
    return {plans:SalvoRooms,footing:vellaraFooting,layout:vellaraRoomLayout,wear:vellaraWearSites,props:vellaraHousehold,lighting:vellaraDeckLighting,
+     binding(room,item){
+       entries=[];BK={plain:new Batch()};
+       ferroAssembly(room,()=>vellaraDressFloors(room,[item]));
+       return BK.plain;
+     },
      build(room){
        entries=[];
        BK=Object.fromEntries(Object.keys(MAT).map(k=>[k,new Batch()]));
@@ -198,6 +203,57 @@ function checkDelivery(item,ranges,batches,label){
   }
   assert(pair[0].body.max.y>pair[1].body.max.y+.08,label+' deliveries must differ');
 }
+// Read the floor's signed field at actual prop vertices, via the same
+// barycentric interpolation as a fragment. A single box for both jars
+// would obscure the strip of reflective tile between their clay feet.
+function checkContacts(room,batches,expected,entries,expanded){
+  const tile=batches.entryTiles.mesh(MAT.entryTiles);
+  if(expanded)tile.geometry=tile.geometry.toNonIndexed();
+  const group={children:[tile]},update=api.lighting(group);
+  const {tileContact,tileFoot}=tile.geometry.attributes;
+  assert(tileFoot.normalized&&tileFoot.array instanceof Int8Array&&tileFoot.itemSize===4);
+  const ray=new THREE.Raycaster(),v=new THREE.Vector4(),point=new THREE.Vector4();
+  ray.ray.direction.set(0,-1,0);
+  function probe(x,y,z){
+    ray.ray.origin.set(x,y+.1,z);
+    const {barycoord,face}=ray.intersectObject(tile)[0];
+    point.set(0,0,0,0);
+    let broad=0;
+    for(const [k,i] of [face.a,face.b,face.c].entries()){
+      const w=barycoord.getComponent(k);
+      point.addScaledVector(v.fromBufferAttribute(tileFoot,i),w);
+      broad+=w*tileContact.getX(i);
+    }
+    const gap=Math.hypot(Math.abs(point.x)-point.z,point.y)*127/20;
+    return {gap,broad,live:point.w};
+  }
+  for(const [j,o] of expected.entries()){
+    const key={urn:'valeLime',flour:'vellaraDuck',barrel:'planks'}[o.type];
+    if(!key||o.level)continue;
+    let sampled=0;
+    for(const [k,a,b] of entries[j].ranges){
+      if(k!==key)continue;
+      const p=batches[k].data.position;
+      for(let i=3*a;i<3*b;i+=3){
+        if(Math.abs(p[i+1]-o.base)>eps||sampled++%6)continue;
+        const {gap,broad,live}=probe(p[i],o.base,p[i+2]);
+        assert(live>.99&&gap<1.17&&broad>.51,o.type+' outside contact profile');
+      }
+    }
+    assert(sampled>=60,o.type+' missing bottom ring');
+    if(o.type==='urn'){
+      const {gap,live}=probe((o.x0+o.x1)/2,o.base,(o.z0+o.z1)/2);
+      assert(live>.99&&gap>1.94,'joined jar contacts');
+    }
+  }
+  const shape=tileFoot.array.slice();
+  update(new Set(room.parts.map(o=>o.i)));
+  assert.deepEqual(tileFoot.array,shape,'structural damage erased ground props');
+  update(new Set([-1]));
+  assert(tileFoot.array.every(v=>!v),'stale foot after ground owner removal');
+  update(new Set());
+  assert.deepEqual(tileFoot.array,shape,'contact did not recover on replay seek');
+}
 function inspect(room,hash,totals){
   const {tables,items}=api.props(room);
   const expected=[...tables].map(p=>({...p,type:'table',level:room.levels.indexOf(p.y0)})).concat(items);
@@ -222,6 +278,8 @@ function inspect(room,hash,totals){
   checkLight(room,batches.vellaraWeave,false);
   checkLight(room,batches.vellaraWeave,true);
   assert.equal(entries.length,expected.length,room.name+' lost a prop in buildRoom');
+  if(items.some(o=>['urn','flour','barrel'].includes(o.type)))for(const expanded of [false,true])
+    checkContacts(room,batches,expected,entries,expanded);
   for(const [index,item] of expected.entries()){
     const {type,level}=item,label=room.name+' L'+level+' '+type;
     checkSpace(room,item,label);
@@ -340,5 +398,66 @@ assert(carpet.every(n=>n.gain>0&&n.attack>0&&n.duration>n.attack&&n.f0>0&&n.f1>0
 assert.notDeepEqual(carpet,recipes.step('concrete',1,()=>.4));
 const first=run();
 assert.deepEqual(run(),first,'Warm material cache changed the seeded room dressing');
+
+// Check the current bedrooms as well as the replay above. Find the ties
+// by connectivity in the actual batch, independent of vertex order.
+function checkBinding(item,b){
+  const {x,z,w,l,cross,base,level,deck}=item;
+  const {position:p,normal,color,bid}=b.data;
+  const parent=Uint32Array.from({length:b.count},(_,i)=>i),continues=new Uint8Array(b.count);
+  const along=i=>cross?p[3*i]-x:p[3*i+2]-z;
+  const reach=i=>Math.abs(along(i))-l*.5+.06;
+  function root(i){
+    while(parent[i]!==i)i=parent[i]=parent[parent[i]];
+    return i;
+  }
+  for(let i=0;i<b.used;i+=3)for(let j=0;j<3;j++){
+    const a=b.indices[i+j],c=b.indices[i+(j+1)%3];
+    parent[root(a)]=root(c);
+    if(reach(a)>reach(c)+eps)continues[c]=1;
+    if(reach(c)>reach(a)+eps)continues[a]=1;
+  }
+  const pieces=new Map();
+  for(let i=0;i<b.count;i++){
+    const d=reach(i),h=p[3*i+1]-base,u=cross?z-p[3*i+2]:p[3*i]-x;
+    assert.equal(bid[i],level?deck.i+1:0,'binding lost its floor');
+    assert(h>0&&h<.024&&d<.06&&Math.abs(u)<w/2,'binding outside the reserved cut');
+    assert(normal[3*i+1]>=0&&Math.hypot(normal[3*i],normal[3*i+1],normal[3*i+2])>.99);
+    const id=root(i);
+    if(!pieces.has(id))pieces.set(id,{end:Number(along(i)>0),near:1,far:0,top:0,dark:false,tips:[]});
+    const part=pieces.get(id);
+    part.near=Math.min(part.near,d);part.far=Math.max(part.far,d);part.top=Math.max(part.top,h);
+    if(h<.0004&&color[3*i]<.11)part.dark=true;
+    if(!continues[i]&&d>.014){
+      assert(h<.001,'floating yarn tip');
+      part.tips.push(u);
+    }
+  }
+  const counts=[0,0],lengths=new Set();
+  let threads=0;
+  for(const {near,far,top,dark,tips,end} of pieces.values()){
+    if(far<.014)continue; // rolled border
+    assert(near<.006&&top>.003&&dark,'missing knot or contact at the hem');
+    assert(tips.length>=3&&Math.max(...tips)-Math.min(...tips)>.01,'unsplit or collapsed tassel');
+    lengths.add(Math.round(far*1000));counts[end]++;threads+=tips.length;
+  }
+  assert(counts.every(n=>n>w*26)&&lengths.size>7,'missing or uniformly cut fringe');
+  return threads;
+}
+for(const mode of [0,15]){
+  const sim=new WebAssembly.Instance(new WebAssembly.Module(file('assets/sim.wasm'))).exports;
+  sim.sim_set_map(0);sim.sim_set_mode(mode);sim.sim_set_rules(0);sim.sim_init(1123,0,1,1,10000);
+  const plan=plans.install(sim,{map:0,floorplan:plans.revision,fracture:plans.fractureVersion(0),cascade:2,bedrooms:1});
+  const sum=sim.sim_checksum();
+  let rugs=0,threads=0,triangles=0;
+  for(const room of plan.rooms.values())for(const item of api.props(room).items)if(item.type==='rug'){
+    const b=api.binding(room,item);
+    threads+=checkBinding(item,b);triangles+=b.used/3;rugs++;
+  }
+  assert.equal(rugs,42);
+  assert(triangles<350000,'excessive fringe geometry');
+  assert.equal(sim.sim_checksum(),sum);
+  console.log('Old Town mode',mode,rugs,'bindings,',threads,'warp ends,',triangles,'triangles');
+}
 console.log('Lowest runner density along either axis',minRunnerDensity.toFixed(1),'texels/m');
 console.log('Old Town floor dressing passed',rooms.size,'rooms',first.totals);

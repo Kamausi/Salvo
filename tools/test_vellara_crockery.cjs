@@ -45,7 +45,7 @@ const api=new Function('THREE','loadSurfaceTexture','materials','assetBytes','as
    }};
    const submit=fput;
    fput=(key,g,...args)=>{
-     if(key==='vellaraOak'||materials[key]){
+     if((key==='vellaraOak'&&args[0].id!=='lintel')||materials[key]){
        const light=g.userData.roomRadiance;
        assert(light?.length===3*g.attributes.position.count);
        assert(light.every(v=>v>=.159&&v<=1)&&light.some(v=>v<.54)&&light.some(v=>v>.89));

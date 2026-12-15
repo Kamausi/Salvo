@@ -45,6 +45,7 @@ jobs:
       - run: python3 -m unittest discover -s tools -p test_upper_review.py
       - run: python3 -m unittest discover -s tools -p test_upstairs_gallery.py
       - run: python3 -m unittest discover -s tools -p test_compare_environments.py
+      - run: python3 -m unittest discover -s tools -p test_vellara_stills.py
       - run: python3 -m unittest discover -s tools -p test_film_sound.py
       - run: python3 -m unittest discover -s tools -p test_film_old_town.py
       - run: python3 tools/bundle.py --check
@@ -127,6 +128,21 @@ jobs:
       - run: node tools/test_vellara_bays.cjs
       - run: node tools/test_vellara_shelves.cjs
       - run: node tools/test_vellara_bench.cjs
+      - run: node tools/test_vellara_rafters.cjs
+      - run: node tools/test_vellara_court.cjs
+      - run: node tools/test_vellara_service_doors.cjs
+      - run: node tools/test_vellara_cantina.cjs
+      - run: node tools/test_vellara_showcase.cjs
+      - run: node tools/test_vellara_guide.cjs
+      - run: node tools/test_vellara_provisions.cjs
+      - run: node tools/test_vellara_prints.cjs
+      - run: node tools/test_vellara_drafting.cjs
+      - run: node tools/test_vellara_barometer.cjs
+      - run: node tools/test_vellara_needlework.cjs
+      - run: node tools/test_vellara_packing_wall.cjs
+      - run: node tools/test_vellara_pescheria.cjs
+      - run: node tools/test_vellara_market.cjs
+      - run: node tools/test_vellara_market_cloth.cjs
       - run: node tools/test_vellara_books.cjs
       - run: node tools/test_vellara_ledger_light.cjs
       - run: node tools/test_vellara_returns.cjs
@@ -146,6 +162,8 @@ jobs:
       - run: node tools/test_vellara_coverage.cjs
       - run: node tools/test_vellara_taglio.cjs
       - run: node tools/test_vellara_workshops.cjs
+      - run: node tools/test_vellara_details.cjs
+      - run: node tools/test_vellara_room_views.cjs
       - run: node tools/test_vellara_hamper.cjs
       - run: node tools/test_vellara_herbs.cjs
       - run: node tools/test_vellara_switch.cjs

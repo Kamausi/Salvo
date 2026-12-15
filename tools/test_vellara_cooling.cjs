@@ -85,6 +85,7 @@ for(const opt of [{},{fracture:2},{fracture:3,cascade:1},{fracture:3,cascade:2,b
   for(let i=0;i<uv.count;i++)assert(uv.getY(i)>.2&&uv.getY(i)<1,'linen runs into luggage stamp');
   cloth.computeBoundingBox();
   assert(cloth.boundingBox.min.y<1.30&&cloth.boundingBox.max.z>wall.z1+.144,'missing folded hem');
+  if(!opt.fracture)coolingHardware(meshes,wall.z1,cloth.boundingBox.max.y);
   const paper=meshes.find(m=>m.name==='vellaraBuoni').geometry;
   paper.computeBoundingBox();
   const bounds=paper.boundingBox;
@@ -116,6 +117,57 @@ for(const opt of [{},{fracture:2},{fracture:3,cascade:1},{fracture:3,cascade:2,b
   }
   assert.equal(X.sim_checksum(),before);
   console.log('East bakery',opt.fracture??'static','cascade',opt.cascade??'off','owner',batches.vellaraDuck.data.bid[0],'clearance and six seated loaves and coupon slips verified');
+}
+
+// Probe the visible surfaces in the final world batches, including the
+// narrow strip below the lowest stake and both slotted screws on each side.
+function coolingHardware(meshes,wall,foot){
+  const iron=meshes.find(m=>m.name==='metal'),timber=meshes.find(m=>m.name==='valeTimber');
+  const ray=new THREE.Raycaster();
+  function hit(object,x,y,z,side=0){
+    ray.ray.origin.set(x,y,wall+z);
+    ray.ray.direction.set(-side,0,side?0:-1);
+    const contact=ray.intersectObject(object)[0];
+    assert(contact,'gap in '+object.name);
+    return contact;
+  }
+  const near=(a,b)=>assert(Math.abs(a-b)<.00002,a+' should be near '+b);
+  const front=(dx,h)=>hit(timber,18.91+dx,foot+h,.15);
+  const low=front(0,.002),high=front(0,.004);
+  near(low.point.z,wall+.128);
+  assert(front(0,.00015).point.z<low.point.z-.0005,'sharp lower edge');
+  assert(Math.abs(high.uv.x-low.uv.x)>.006,'grain stretched across the cut');
+  for(const side of [-1,1]){
+    const end=hit(timber,18.91+side*.34,foot+.003,.074,side);
+    near(end.point.x,18.91+side*.287);
+    for(const cut of [low,end,front(side*.23,.003)]){
+      assert(cut.uv.y>.09&&cut.uv.y<.85,'tray samples a dark plank joint');
+      assert(timber.geometry.attributes.color.getX(cut.face.a)>.75,'black tray lip');
+    }
+    assert(side*(end.uv.y-low.uv.y)>.29,'lost the grain around the turn');
+    const x=18.91+side*.269;
+    for(const y of [1.225,1.337]){
+      const sample=(dx,dy=0)=>hit(iron,x+dx,y+dy,.026);
+      const height=dx=>sample(dx).point.z-wall;
+      near(height(.013),.012);
+      assert(height(.0159)<.0115,'square edge on support');
+      const seat=height(.007);
+      near(height(0),seat);
+      assert(seat>height(.01)&&height(.01)>.012,'missing washer bevel');
+      let cap=0,slot=0;
+      for(let i=0;i<24;i++){
+        const t=i*Math.PI/12,h=sample(.003*Math.sin(t),.003*Math.cos(t));
+        const z=h.point.z-wall;
+        if(z<seat+.00002)slot++;
+        if(z>seat+.002){
+          cap++;
+          const colour=iron.geometry.attributes.color;
+          assert(colour.getX(h.face.a)<.33,'bright bolt head');
+        }
+      }
+      assert(cap>=16&&slot>=2,'missing slotted head');
+    }
+  }
 }
 
 function support(baked){

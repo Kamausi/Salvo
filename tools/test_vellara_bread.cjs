@@ -62,6 +62,7 @@ const ctx={
   SHARED_MATS:new Set(),WEATHER:0,window:{},SalvoShelter:{uniforms:{}},
   loadSurfaceTexture:()=>new THREE.Texture(),atmosphereSurface(sh){sh.atmosphere=true;},
   vellaraBench:{underShelf(){}},
+  vellaraOak(){},
   vellaraStock(){},vellaraBobbin(){},vellaraCounter(){slabs++;},
   vellaraBalance(){assert.fail('a produce scale still occupies the dough board');},
   MarketProduce:{counter(x,y,z,seed,fruit){

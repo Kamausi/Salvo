@@ -134,7 +134,7 @@ function vellaraTileMaterial(){
       m.needsUpdate=true;
     };
     // Defaults for draws without a floor region.
-    m.defaultAttributeValues={tileContact:[0],tileTrack:[0,0],tileTraffic:[0]};
+    m.defaultAttributeValues={tileContact:[0],tileFoot:[0,0,0,0],tileTrack:[0,0],tileTraffic:[0]};
     let leaves=0;
     const traces={uLeafMask:{value:null},uLeafCentres:{value:null},uLeafBounds:{value:null}};
     m.userData.bindWindfall=field=>{
@@ -159,8 +159,10 @@ function vellaraTileMaterial(){
       if(leaves)sh.defines={...sh.defines,VELLARA_WINDFALL:leaves};
       sh.vertexShader=`
         attribute float tileContact;
+        attribute vec4 tileFoot;
         attribute float tileTraffic;
         varying float vTileContact;
+        varying vec4 vTileFoot;
         varying float vTileTraffic;
         #ifdef VELLARA_TRACK
           attribute vec2 tileTrack;
@@ -168,6 +170,8 @@ function vellaraTileMaterial(){
         #endif
       `+sh.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
         vTileContact=tileContact;
+        float scale=tileFoot.w<0.?127./6.:127./20.;
+        vTileFoot=tileFoot*vec4(vec3(scale),1.);
         vTileTraffic=tileTraffic;
         #ifdef VELLARA_TRACK
           vTileTrack=tileTrack;
@@ -191,6 +195,7 @@ function vellaraTileMaterial(){
           }
         #endif
         varying float vTileContact;
+        varying vec4 vTileFoot;
         varying float vTileTraffic;
         #ifdef VELLARA_TRACK
           varying vec2 vTileTrack;
@@ -232,6 +237,21 @@ function vellaraTileMaterial(){
         roughnessFactor=mix(roughnessFactor,.18,damp*.88);
         roughnessFactor=mix(roughnessFactor,.115,printWet);
       `).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+        // Mirror the profile across the centre of a pair. A single cask
+        // has zero separation. The fourth byte excludes the unused cells.
+        vec2 foot=vec2(abs(vTileFoot.x)-vTileFoot.z,vTileFoot.y);
+        float contact=step(.99,vTileFoot.w)*(1.-smoothstep(.86,4.4,dot(foot,foot)));
+        if(vTileFoot.w<-.99){
+          vec2 sole=max(abs(foot)-.88,vec2(0.));
+          contact=1.-smoothstep(0.,3.2,dot(sole,sole));
+        }
+        reflectedLight.directDiffuse*=1.-.81*contact;
+        reflectedLight.indirectDiffuse*=1.-.57*contact;
+        // A grazing fill light can reflect straight back at the camera.
+        // The dielectric highlight bypasses the existing vertex tint.
+        float glint=(1.-contact)*(1.-.82*smoothstep(.43,.82,vTileContact));
+        reflectedLight.directSpecular*=glint*glint;
+        reflectedLight.indirectSpecular*=glint;
         #ifdef VELLARA_WINDFALL
           reflectedLight.indirectDiffuse*=1.-.54*townLeaves.r;
         #endif
@@ -250,7 +270,7 @@ function vellaraTileMaterial(){
           float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);
           // A plinth occludes the broad wax lobe even under a bright lamp.
           // Use geometry proximity alone so dark inlays retain their gleam.
-          float visible=1.-vTileContact;
+          float visible=(1.-vTileContact)*(1.-contact);
           #ifdef VELLARA_WINDFALL
             visible*=1.-townLeaves.r;
           #endif

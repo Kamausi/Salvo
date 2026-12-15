@@ -138,5 +138,48 @@ const vellaraOpenings=(()=>{
     out[0]=r; out[1]=g; out[2]=b;
     return out;
   }
-  return {build,sample};
+  // The broad indirect field cannot resolve an individual patch of lit
+  // tile between the water jars and the door. Integrate one diffuse return
+  // from the visible ground floor. Keep this separate from the direct term
+  // so a window cannot increase its own apparent solid angle.
+  function tiles(field,room,items){
+    if(!room.box||!field.ports.length)return null;
+    const b=room.box,t=field.t;
+    const width=b.x1-b.x0-2*t,depth=b.z1-b.z0-2*t;
+    const nx=Math.ceil(width/.39),nz=Math.ceil(depth/.39);
+    const w=width/nx,d=depth/nz;
+    const y=field.floor+.023,patches=[],rgb=[0,0,0];
+    const rugs=items?.filter(p=>!p.level&&p.type==="rug")||[];
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+      const x=b.x0+t+(i+.5)*w,z=b.z0+t+(j+.5)*d;
+      sample(field,x,y,z,0,1,0,rgb);
+      if(rgb[1]<=1.e-6)continue;
+      const rug=rugs.some(p=>x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1);
+      // Diffuse tile body and the much darker pile. The specular window
+      // already exists in the floor shader and casts no extra diffuse light.
+      patches.push(x,z,rgb[0]*(rug?.207:.532),rgb[1]*(rug?.103:.433),rgb[2]*(rug?.074:.321));
+    }
+    return {patches:new Float32Array(patches),y,r2:w*d/Math.PI,boxes:field.boxes};
+  }
+
+  // Six clamped-cosine lobes at the existing daylight lattice sites.
+  // Replace the inverse square singularity near a patch by the projected
+  // area of its equal-area disk. Both end points lie on the open segment.
+  function returnLight(source,x,y,z,lobes){
+    const {patches:p,y:floor,r2,boxes}=source,dy=y-floor;
+    if(dy<=0)return;
+    for(let k=0;k<p.length;k+=5){
+      const dx=p[k]-x,dz=p[k+1]-z,sq=dx*dx+dy*dy+dz*dz+r2;
+      const weight=r2*dy/(sq*sq);
+      if(weight*sq<1.e-6||blocked(boxes,x,y,z,dx,-dy,dz))continue;
+      const ix=dx>0?0:3,iz=dz>0?12:15;
+      for(let c=0;c<3;c++){
+        const energy=weight*p[k+2+c];
+        lobes[ix+c]+=Math.abs(dx)*energy;
+        lobes[9+c]+=dy*energy;
+        lobes[iz+c]+=Math.abs(dz)*energy;
+      }
+    }
+  }
+  return {build,sample,tiles,returnLight};
 })();

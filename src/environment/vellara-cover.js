@@ -2,7 +2,7 @@
 // stay within the original native boxes, including fittings and labels.
 // Keep the current batch owner. The same kinds have different owners in
 // other districts, where the normal shippingCase and barrel still apply.
-const vellaraCover=(()=>{
+const {vellaraCover,vellaraCaskSeal}=(()=>{
   // Six faces, twelve arrises, eight worn corners. Independent corner cuts
   // leave the bearing planes true while breaking up the hard silhouette.
   function dressed(w,h,d,cut,rand,stone=false){
@@ -245,7 +245,7 @@ const vellaraCover=(()=>{
       b.cx+.166*Math.sin(start),top+.004,b.cz+.166*Math.cos(start),'#c5a673');
   }
 
-  return function vellaraCover(b){
+  function vellaraCover(b){
     if(MAPID!==0||!(b.kind===1||b.kind===3||b.kind===9))return false;
     const rand=rng32(94963+Math.imul(b.i,691));
     if(b.kind===3)parapet(b,rand);
@@ -255,5 +255,11 @@ const vellaraCover=(()=>{
       else cask(b,rand);
     }
     return true;
-  };
+  }
+  function vellaraCaskSeal(w){
+    tradeInk();
+    if(!BK.vellaraTrade)BK.vellaraTrade=new Batch();
+    return stamp(2,w);
+  }
+  return {vellaraCover,vellaraCaskSeal};
 })();

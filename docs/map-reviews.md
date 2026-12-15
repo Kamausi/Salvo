@@ -2,9 +2,15 @@
 
 **Current focus — Vellara Old Town.** Start in the fountain square and follow the market through the shops, upper rooms and both bell towers. Compare the same route in sunshine and rain. New local player matches in Old Town and Ferro Yard support structural damage. The [destruction benchmark](#destruction-benchmark) covers one building in each. Every district still needs player review and target hardware measurements.
 
-**Decision for Old Town — hold for visual work.** A passing traversal test establishes that a player can get through the building. A passing collapse test establishes the sequence of events and their physical effects. Neither is visual approval. Keep this district active until a walk of the current build covers both directions of approach, both gates, courtyards, upper floors and interiors, in dry weather and rain. Compare each of the 29 stops against its paired waterfront still and art reference. Review the 18 collapse frames separately. Record the build, views with defects, a retest after fixes and the visual decision. Leave outstanding hardware checks open.
+**Decision for Old Town — continue on this district.** The [matched in-game stills](old-town-benchmark.md) cover both gates, the east court, rear shops, upper floors and tower galleries in sun and rain. The [29-camera comparison](old-town-benchmark.md#pier-07-comparison) pairs the current views with Pier 07 and the Old Town art references. The broad approaches at 17–20 and the indirect sightline at 21 remain the clearest visual gaps. Keep player review and hardware measurements open.
 
 ### Old Town at standing height
+
+**District, shops and upper rooms · Classic `494b0faba652` (HTML digest) · Hold.** All 128 angles start from `542f7ef` with an eye height of 1.62 m. In the rain shots, compare the under-stair grain at Wine Street 9, East Well Street 24 and East Bakers’ Row 25 with the exposed tiles at 24. Local colour and light restore the wood in shadow without washing out the threshold. The [pixel readings](old-town-benchmark.md#light-under-the-stairs) use the same bounds on each original.
+
+In the two Market Street houses the fans frame the beds, while the two rooms over the shops have garment patterns and matching swatches. The Well Street houses have separate botanical prints. Compare the crust, scores and bound ends of the runners in the [bakery views](old-town-benchmark.md#bakers-row). The [surface test](old-town-textures.md) now covers 932 base UV groups. The [geometry survey](old-town-benchmark.md#verification) records an additional 56.77 MiB of geometry buffers. The [shop 16 damage check](old-town-benchmark.md#market-street-shop-16-after-damage) passed in both weathers. From the front, the roof sections still look like a single sheet at impact.
+
+### Earlier Old Town reviews
 
 **Bakers’ Row interiors · Classic `058c19e65c87` (HTML digest) · District review open.** The [ten matched camera pairs](bakers-row-interiors.md) start from `542f7ef`. Compare the tool racks against the [Pier 07 workshop](../modes/pier-07/docs/stills/workshop.jpg). The west rolling pins first blended into the dark wood. A shielded light above each rack now picks out the turned handles in the west shop and the lip of the copper mould in the east. The tile borders and painted panels carry the colour across the wall below them.
 

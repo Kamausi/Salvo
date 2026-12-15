@@ -88,6 +88,7 @@ const {rooms,inspect,lancets}=vm.runInNewContext([
   ...['floorplan','owners','vellara-patterns','room-finish','vellara-gallery','vellara-keepsakes','vellara-bellboard',
       'vellara-tides','vellara-coil','vellara-furnishings','landmarks'].map(n=>read('environment/'+n+'.js')),
   `let CUR_BID=0,collect=null;
+   function vellaraOak(){}
    function fput(m,g,f,x,y,z,c,o){
      if(collect&&f.id!=='lintel')collect(CUR_BID,g,f,x,y,z,o);
    }

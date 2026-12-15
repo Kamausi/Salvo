@@ -141,8 +141,12 @@ function review(mode){
       assert(fragmentShader.includes('#define VELLARA_LIME'));
       assert(fragmentShader.includes('valeRelief(coord,limeN.xy,plaster.a)'));
       const coatProgram=compile(lime,weather).fragmentShader;
+      assert(fragmentShader.includes('valeMineral(uLimeGrain,coord)'));
+      assert(coatProgram.includes('valeMineral(normalMap,vMapUv)'));
       for(const code of [fragmentShader,coatProgram]){
         assert(code.includes('texture2D(uValeCoatRelief,gritUv)'));
+        assert(code.includes('valeMineral(mineral,coord)'));
+        assert.equal(code.split('textureGrad(sheet,').length,4,'three mineral samples');
         assert(code.includes('fwidth(gritUv)*vec2(textureSize(uValeCoatRelief,0))'));
       }
       for(const [key,wall] of [['Lime',lime],['Stone',stone]]){

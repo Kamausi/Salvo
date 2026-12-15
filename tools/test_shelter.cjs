@@ -143,16 +143,18 @@ function checkMarket(){
     part(game,'function rng32','let RND ='),
     part(read('environment/oasis.js').toString(),'function marketFrame','function soukAwning'),
     part(read('environment/piazza.js').toString(),'function vellaraMarketRoof','function stall('),
+    read('environment/vellara-market-cloth.js').toString(),
     `({
       install(MAPID,WEATHER){
         ${part(game,'const awnings=MAPID','if(MAPID===0)skyReach=')}
       },
       mesh(b){
-        vellaraAwning(marketFrame(b),b.w>=b.d?0:-Math.PI/2,0,vellaraMarketRoof(b));
+        vellaraMarketCloth(marketFrame(b),b.w>=b.d?0:-Math.PI/2,0,vellaraMarketRoof(b));
       }
     })`
   ].join('\n'),{
     THREE,X:x,SalvoShelter:shelter,WORLD_BOXES:boxes,floorplan:plan,box(){},seg(){},
+    MAT:{vellaraTickingStripe:{}},BK:{vellaraTickingStripe:{}},SHARED_MATS:new Set(),SHARED_TEX:new Set(),
     put(key,geo,cx,y,cz,color,options){
       if(sheet)return;
       sheet=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));

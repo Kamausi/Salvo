@@ -220,12 +220,14 @@ python3 tools/pier_materials.py --review "$work/rain" --dry "$work/clear"
 
 The browser harness requires [Playwright and Chromium](visual-targets/README.md). Install ImageMagick with WebP support for the checks against decoded artwork. On a short route, the browser may have skipped some off-screen materials. After the requested images are saved the test turns a separate camera from the last eye position. It records every extra turn and the names of the newly compiled materials under `surfaceCoverage`.
 
-Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The [comparison](../tools/pier_materials.py) verifies each saved frame against its own report. Both weather runs must use the same build, check 70 openings and bind identical shared textures to the same material slots. The 174 shared textures include the slates and tile borders on one 1536 × 1536 sheet, the label atlas, the three oak maps, three runtime newspaper maps and six Kogus maps. Only the damp tread mask is rain-specific.
+Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The [comparison](../tools/pier_materials.py) verifies each saved frame against its own report. Both weather runs must use the same build, check 70 openings and bind identical shared textures to the same material slots. The 184 shared textures include the slates and tile borders on one 1536 × 1536 sheet, the label atlas, the three oak maps, three runtime newspaper maps and six Kogus maps. Only the damp tread mask is rain-specific.
 
 | Weather | Surface textures | Rectangular designs | Square layers for those designs | Already square, including two ten-layer Pier 07 arrays |
 | --- | ---: | ---: | ---: | ---: |
-| Clear | 174 | 53 | 130 | 121 |
-| Rain | 175 | 54 | 134 | 121 |
+| Clear | 184 | 54 | 134 | 130 |
+| Rain | 185 | 55 | 138 | 130 |
+
+The [standing-height review](old-town-benchmark.md) adds ten shared surfaces to the earlier set of 174. The market canvas has colour and normal maps. The spring-house and citrus sheet has colour, normal and roughness. The fishmonger sign, pressed plants, needlework, cutting patterns and hand-tinted prints each have a colour sheet. The wallpaper and plaster sample the same contact atlas. The contribution fades on the lifted edge of a paper tear. The two façade sign plates and the bedroom porcelain have separate material keys.
 
 The review excludes character textures, post-processing targets, simulation lookups and lighting atlases. Use the [tracer and probe instructions](studio-stack.md) to rebuild the lighting independently.
 
@@ -238,14 +240,7 @@ Capture the intact shops after updating their geometry, finishes and daylight ba
 ```sh
 probes=$(mktemp -d)
 python3 tools/test_environments.py --source --map vellara --tier 3 \
-  --shop-probe --out "$probes/well-street"
-python3 tools/test_environments.py --source --map vellara --tier 3 \
-  --bookseller-probe --out "$probes/bookseller"
-for site in tanners-west tanners-east
-do
-  python3 tools/test_environments.py --source --map vellara --tier 3 \
-    --tailor-probe "$site" --out "$probes/$site"
-done
+  --counter-probes --out "$probes/counters"
 python3 tools/test_environments.py --source --map vellara --tier 3 \
   --delivery-probe all --out "$probes/deliveries"
 sha256sum "$probes"/*/*.rgbe src/assets/props/vellara/*.rgbe
@@ -260,7 +255,9 @@ sha256sum "$probes"/*/*.rgbe src/assets/props/vellara/*.rgbe
 
 The [bottle material](../src/environment/vellara-deliveries.js) projects the reflected and transmitted rays onto the room’s interior box. It then samples the panorama from the same eye used to capture it. This corrects parallax at the walls. The approximation cannot resolve an object moving in front of the bottle or the exact distance to small props inside the room. Broad specular lobes gradually return to the original unprojected lookup.
 
-Use a single site stem such as `--delivery-probe well-west` to repeat one delivery capture. Room 12 has separate views for the counter and the floor stock. The [exporter](../tools/export_shop_probe.js) reads six linear 112 × 112 faces before tone mapping and averages four directions per panorama texel. A raw RGBE file is 32,768 bytes. The harness rejects empty or non-finite faces, unexpected file sizes and encoded peaks at or below 1.0. Inspect the eye position, peak and SHA-256 in `maps[0].shopProbe` or `maps[0].deliveryProbes` for the six-site run.
+The shallow tasting glasses above the Wine Street ledges use their own shop’s reflection and blend over the visible print. The opaque labels, corks and wicker around the filled bottles retain their original depth ordering. During capture, shelf glass uses a diffuse substitute so it cannot reflect a previous bake.
+
+Use a single site stem such as `--delivery-probe well-west` to repeat one delivery capture. Room 12 has separate views for the counter and the floor stock. The [exporter](../tools/export_shop_probe.js) reads six linear 112 × 112 faces before tone mapping and averages four directions per panorama texel. A raw RGBE file is 32,768 bytes. The harness rejects empty or non-finite faces, unexpected file sizes and encoded peaks at or below 1.0. Inspect the eye position, peak and SHA-256 in `maps[0].counterProbes` for the four counters or `maps[0].deliveryProbes` for the six deliveries. Single captures still use `maps[0].shopProbe`.
 
 Compare the matching filenames and review differences before replacing a capture. Renderer changes can affect the bytes. The exporter leaves the checkout untouched. After installing any approved files in `src/assets/props/vellara/`, rebuild Classic and review the corresponding rooms. View-dependent highlights use the static capture even after a weather change or a wall collapse.
 
@@ -287,7 +284,7 @@ python3 tools/test_environments.py --source --map vellara --tier 3 \
 
 Inspect `maps[0].restored` in each `environments.json`. Expect all ten shop names and the startup sky `sky-0` after loading Old Town. Rain also loads `sky-2`. The check visits every cached half-float cubemap, binds each face at each mip level and reads floating-point RGBA with `gl.readPixels`. It checks the cache reference, WebGL errors, finite samples and a minimum of 25% lit texels. It then forces context loss, requests restoration after 100 ms and repeats the readback. Restoration must complete within 60 seconds and each SHA-256 must match its own pre-loss result in that session.
 
-The clear-weather Chromium 156 review covered 11 targets. Each had six faces, six mip levels starting at 256 × 256 and 524,160 lit texels across the chain. These hashes cover the filtered GPU data. They differ from the RGBE file hashes and exclude the separate planar reflections, shadow maps and final frame. Check the player views separately for visible seams, clipped highlights and reflections from the wrong room.
+The [current Chromium 156 review](old-town-benchmark.md#supports-lighting-and-recovery) covered 11 targets in daylight and 12 in rain. Each had six faces, six mip levels starting at 256 × 256 and 524,160 lit texels across the chain. These hashes cover the filtered GPU data. They differ from the RGBE file hashes and exclude the separate planar reflections, shadow maps and final frame. Check the player views separately for visible seams, clipped highlights and reflections from the wrong room.
 
 ## Cabinet hardware
 

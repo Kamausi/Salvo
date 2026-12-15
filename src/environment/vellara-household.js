@@ -52,6 +52,21 @@ function vellaraHousehold(room){
       const obj=opts[Math.floor(r()*opts.length)];
       // Darken the tile joints and timber beneath luggage as well as the mesh.
       obj.i=obj.deck.i??-1;
+      // The reserved bay clears the widest part of the prop. The floor
+      // meets a much smaller ring. Use the bottom lathe row of each jar
+      // and cask, and the flattened first course of the two flour sacks.
+      // Rotate in ellipse coordinates so a pair can share one distance
+      // field, even where its two centres stand at different wall depths.
+      if(!level&&["urn","flour","barrel"].includes(type)){
+        const [depth,rx,rz,du,dv]=type==="urn"?[.27,.115,.115,.231,.014]:
+          type==="flour"?[.25,.173,.141,.198,.028]:[.29,.232,.232,0,0];
+        const [x,z]=fpoint(obj.f,obj.u,depth),f=obj.f;
+        const span=Math.hypot(du/rx,dv/rz);
+        const c=span?du/rx/span:1,s=span?dv/rz/span:0;
+        obj.foot={x,z,span,radius:Math.sqrt(rx*rz),
+          ux:c*f.tx/rx+s*f.nx/rz,uz:c*f.tz/rx+s*f.nz/rz,
+          vx:c*f.nx/rz-s*f.tx/rx,vz:c*f.nz/rz-s*f.tz/rx};
+      }
       clutter.push(obj);
       items.push(obj);
     }
@@ -274,44 +289,114 @@ function vellaraRunner(room,item,feet) {
     uv.setXY(i,.5*tile+.006+s*.488,.005+t*.99);
   }
   g.computeVertexNormals();
-  const n=Math.ceil(w/.021);
-  const trim=new THREE.BufferGeometry(),pts=[],indices=[],uvs=[];
-  // Drop a bound selvage to the deck, including at the curled corner.
-  // Trace clockwise from above so the side normals point outwards.
+  // Roll the bound selvage round the actual cut. Let the last turn of
+  // dyed wool meet the floor even where the pile curls up at a corner.
+  const trim=new THREE.BufferGeometry(),pts=[],indices=[],light=trim.userData.hearthLight=[];
+  function point(a,b,c,k){
+    pts.push(a,b,c);light.push(k);
+  }
   function bind(start,step,count){
-    const b=pts.length/3;
     for(let i=0;i<=count;i++){
-      const j=start+i*step,a=p.getX(j),c=p.getZ(j);
-      pts.push(a,p.getY(j),c,a,.0002,c);
-      uvs.push(0,1,0,0);
-      const k=b+i*2;
-      if(i)indices.push(k-2,k,k-1,k-1,k,k+1);
+      const j=start+i*step,a=p.getX(j),b=p.getY(j),c=p.getZ(j),k=light.length;
+      const dx=j%(nx+1)===0?-1:j%(nx+1)===nx?1:0;
+      const dz=j<=nx?-1:j>=nz*(nx+1)?1:0;
+      point(a,b,c,.23);
+      point(a+.0012*dx,b+.00034,c+.0012*dz,.51);
+      point(a+.0026*dx,.57*b,c+.0026*dz,.18);
+      point(a+.0029*dx,.00019,c+.0029*dz,.055);
+      if(i)for(let m=k;m<k+3;m++)indices.push(m-4,m,m-3,m-3,m,m+1);
     }
   }
   bind(0,1,nx);
   bind(nx,nx+1,nz);
   bind(p.count-1,-1,nx);
   bind(nz*(nx+1),-nx-1,nz);
-  for(const end of [0,1])for(let k=0;k<n;k++){
-    const j=(end?nz:0)*(nx+1);
-    const a=(nx*(k+.5))/n,i=j+Math.floor(a),m=a%1;
-    const s=p.getX(i)*(1-m)+p.getX(i+1)*m;
-    const y=p.getY(i)*(1-m)+p.getY(i+1)*m;
-    const t=p.getZ(i)*(1-m)+p.getZ(i+1)*m;
-    const wear=wearAt(x+(cross?t:s),z+(cross?-s:t));
-    if(rand()<.025+.16*wear)continue;
-    const d=(end?1:-1)*(.024+rand()*.028)*(1-.48*wear);
-    const off=(rand()-.5)*.018,b=pts.length/3;
-    pts.push(s-.007,y,t,s+.007,y,t,s+off-.005,.001,t+d,s+off+.005,.001,t+d);
-    uvs.push(0,0,1,0,0,1,1,1);
-    if(end)indices.push(b,b+2,b+1,b+2,b+3,b+1);
-    else indices.push(b,b+1,b+2,b+2,b+1,b+3);
+
+  // A small fan of warp ends per tie. Share the valley vertices at the
+  // neck, then split each yarn into its own tapered ridge on the deck.
+  const n=Math.round((w-.04)/.02325);
+  for(const end of [0,1]){
+    const sign=end?1:-1,j=end?nz*(nx+1):0;
+    function triangle(a,b,c){
+      if(end)indices.push(a,c,b);else indices.push(a,b,c);
+    }
+    function join(a,b){
+      for(let i=0;i<2;i++){
+        triangle(a+i,a+i+1,b+i);
+        triangle(a+i+1,b+i+1,b+i);
+      }
+    }
+    for(let k=0;k<n;k++){
+      const a=nx*(k+.46+.08*rand())/n,i=j+Math.floor(a),m=a%1;
+      const s=p.getX(i)*(1-m)+p.getX(i+1)*m;
+      const y=p.getY(i)*(1-m)+p.getY(i+1)*m;
+      const t=p.getZ(i)*(1-m)+p.getZ(i+1)*m;
+      const wear=wearAt(x+(cross?t:s),z+(cross?-s:t));
+      if(rand()<.018+.13*wear)continue;
+      const tone=(.78+.23*rand())*(1-.26*wear);
+      const threads=rand()<.36+.48*wear?3:4;
+      const length=(.041+.012*rand())*(1-.39*wear);
+      const rake=.0064*Math.sin(14*s+phase)+.0022*Math.cos(27*s-phase)+.0012*(rand()-.5);
+      const bend=.0024*Math.sin(21*s+phase)+.0015*(rand()-.5);
+      const width=.006+.0012*rand(),neck=.0105+.0014*rand();
+      const tilt=(rand()-.5)*.0022;
+      const start=light.length;
+      // The wrap pinches in after its raised diagonal turn. The dark
+      // lower edges sink into the binding and touch the floor on exit.
+      for(let r=0;r<3;r++){
+        const d=r===0?.001:r===1?.0057:.0084;
+        const half=width*(r===0?1.21:r===1?1:.73);
+        const low=r===0?.27*y:.00026;
+        const h=r===0?y*.96:r===1?.6*y+.0035:.34*y+.0019;
+        const u=s+d*rake*16;
+        point(u-half,low,t+sign*(d-tilt*.5),.12*tone);
+        point(u+tilt,h,t+sign*d,(r===0?.46:r===1?1.28:.43)*tone);
+        point(u+half,low,t+sign*(d+tilt*.5),.17*tone);
+        if(r)join(light.length-6,light.length-3);
+      }
+      const root=light.length;
+      for(let q=-threads;q<=threads;q++){
+        const ridge=(q+threads)%2;
+        point(s+.19*rake+q*width*.84/threads,ridge?.0023+.21*y:.00024,
+          t+sign*neck,tone*(ridge?.91+.18*rand():.21));
+      }
+      triangle(start+6,start+7,root);
+      for(let q=0;q<2*threads;q++)triangle(start+7,root+q+1,root+q);
+      triangle(start+7,start+8,root+2*threads);
+
+      // Bend the bundle together, then splay out in the same combed
+      // direction. Sample by distance so short ends stay in their lane.
+      const elbow=.31+.16*rand();
+      function lean(f,d){
+        const v=(d-neck)/.04;
+        return s+rake*(.19+.81*v)+bend*(1.55-1.52*v)+f*(.0061+.0014*v);
+      }
+      for(let q=0;q<threads;q++){
+        const f=(2*q+1-threads)/(threads-1),twist=rand()-.5;
+        const shade=tone*(.87+.25*rand()),radius=.00127+.00038*rand();
+        const reach=Math.min(.054,length*(.81+.25*rand()));
+        const tip=lean(f,reach)+.0017*twist;
+        const mid=light.length;
+        for(let r=0;r<2;r++){
+          const distance=r?neck+(reach-neck)*(.8+.12*rand()):neck+(length-neck)*elbow;
+          const u=lean(f,distance)+.00054*(rand()-.5),d=t+sign*distance;
+          const w=radius*(r?.68:1),high=w*(1.05+.41*rand());
+          const twistAt=(r?-twist:twist)*w;
+          point(u-w,.00026,d,shade*(r?.28:.2));
+          point(u+twistAt,high+.00032,d,shade*(r?.89:1.08));
+          point(u+w,.00026,d,shade*(r?.37:.46));
+          join(r?mid:root+2*q,mid+3*r);
+        }
+        point(tip,.00031+.0005*rand(),t+sign*reach,.54*shade);
+        triangle(mid+3,mid+4,mid+6);
+        triangle(mid+4,mid+5,mid+6);
+      }
+    }
   }
   trim.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));
-  trim.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
   trim.setIndex(indices);trim.computeVertexNormals();
   if(cross){g.rotateY(Math.PI/2);trim.rotateY(Math.PI/2);}
-  put("plain",trim,x,base,z,tile?"#b59773":"#976c49");
+  put("plain",trim,x,base,z,tile?"#d1a771":"#c59862");
   vellaraLitRunner(room,g,x,base,z,feet,wearAt);
 }
 
