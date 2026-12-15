@@ -1,0 +1,23 @@
+{
+  "format": "linear RGB8 diffuse transfer, west then east",
+  "samples": 768,
+  "bounces": 5,
+  "radiusMetres": 0.1,
+  "layout": [
+    {
+      "room": 22,
+      "vertices": 32770,
+      "triangles": 47730,
+      "pointsSHA256": "5e109eb8cf8c423cee78c3277f7406f95ca0ba03d8473e2a33831d657803246f",
+      "facesSHA256": "62d18c333e840790e28963b4d28b0944ca708d92ae446093a81e94fea04c1155"
+    },
+    {
+      "room": 23,
+      "vertices": 32770,
+      "triangles": 47730,
+      "pointsSHA256": "034863ddd2113724d0e380af8cb573e69ec27c951ed2c177d3749c24b3ea7066",
+      "facesSHA256": "0777e176aeef2ed224410f5e75fa49b41503fc48f6f090fee929b54f181badb5"
+    }
+  ],
+  "sha256": "1b6f27ee1bfb8674b1b4117dc1b8f905b7f82ab2c50c115a38b91a49e6c47ba8"
+}

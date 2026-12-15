@@ -76,6 +76,13 @@
     const row={id:materials.size+1,name:named.get(m)||m.name||obj.name||(sky?'sky':m.type),
       type:m.type,sky,compiled:!!info?.currentProgram,meshes:0,triangles:0,
       slots:{},owners:new Set(),rooms:new Set(),degenerateUvM2:0};
+    // PMREM targets are generated locally. Report their actual binding
+    // without counting them as additional artwork or exposing GPU handles.
+    if(m.envMap&&typeof shopReflections!=='undefined'){
+      for(const [site,texture] of shopReflections){
+        if(texture===m.envMap)row.shopProbe=site;
+      }
+    }
     materials.set(m,row);
     function slot(key,t){
       if(!t?.isTexture||t.isRenderTargetTexture||t.isDepthTexture||key==='envMap'||/shadowMap$/i.test(key))return;

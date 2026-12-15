@@ -85,7 +85,7 @@ Press **H** for [East Bakers’ Row](old-town-bakery.md). Look for a row of spli
 
 [Inspect the folded doors and sunlit threshold](old-town-joinery.md) from the square, the side street and the counter. The three panel widths follow the original openings.
 
-[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 159 shared surface textures between clear skies and rain, plus the wet footprint mask.
+[Rebuild and check the Old Town textures](old-town-textures.md). The renderer uses square texture layers without stretching the posters, curtains or gutter stone. The high-quality review compares 160 shared surface textures between clear skies and rain, plus the wet footprint mask.
 
 | Well Street scales | Upstairs key cabinet |
 | --- | --- |
@@ -101,7 +101,7 @@ Press **1** to start at the foot of the bell tower. Look at the joints along the
 
 Old Town uses [Pier 07’s original material sheets and 512 × 512 layers](visual-targets/README.md#pier-07-materials-in-old-town). Walk up to the [brass gears and stonework](visual-targets/frames/vellara-walk-gearwork.webp), then [look down at the landing](visual-targets/frames/vellara-walk-underfoot.webp). A 2048 × 2048 scan preserves the edges of the stones at arm’s length. At the market, look for the hand-painted jug, produce signs and brass scales.
 
-Visit the [tailor’s workbench on Tanners’ Lane](visual-targets/README.md#tanners-lane). Look closely at the [measuring tape, the enamel nameplate and the folded fabric](visual-targets/frames/vellara-tailor.webp).
+[Visit both workrooms on Tanners’ Lane](old-town-tanners.md). Press **7** and approach the ivory cloth. Look across the curved arm toward the flywheel, then turn to compare the pattern paper, folded cloth and woven basket. A different sketch hangs in the east shop.
 
 ## Upstairs in Vellara Old Town
 

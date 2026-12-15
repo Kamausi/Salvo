@@ -312,6 +312,30 @@ node tools/test_vellara_skies.cjs
 
 Compare the counter and both exits with the [bookshop reference](old-town-bookseller.md) before adopting a new capture. The committed 128 × 64 probe has SHA-256 `3269b5fa267a63af303cef23994d1dde8b1b0b81a640f7183b201c2d2fb3dab9`. Capture pixels can vary between renderers.
 
+## Tanners’ Lane reflections
+
+The [west](../src/assets/props/vellara/tanners-west.rgbe) and [east](../src/assets/props/vellara/tanners-east.rgbe) workbenches have different windows. Capture both after the daylight bake. The eye sits above each counter between the viewer and the arched casting. Both workshops hide the receivers while the tool renders six linear views. This keeps the enamel and metal out of their own reflections.
+
+```sh
+work=$(mktemp -d)
+for site in tanners-west tanners-east
+do
+  python3 tools/test_environments.py --source --map vellara --tier 3 \
+    --tailor-probe "$site" --out "$work/$site"
+  sha256sum "$work/$site/$site.rgbe" "src/assets/props/vellara/$site.rgbe"
+done
+node tools/test_vellara_skies.cjs
+```
+
+Inspect the eye, linear peak and checksum for each export in `environments.json`. Each 128 × 64 file occupies 32,768 bytes. After replacing a capture, rerun the decoder test and the [standing views](old-town-tanners.md). Confirm that both pieces of hardware reflect the right room in the live surface report. The two finishes in each room share a prefiltered texture.
+
+| Workroom | Capture position in metres (X, Y, Z) | Peak linear channel | RGBE SHA-256 |
+| --- | --- | ---: | --- |
+| West | −8.428, 1.202, −25.544 | 1.318 | `3892ea318d0b357bac028d1b8cbc30c09df490bf9e3ad1404f14ae634bedc239` |
+| East | 8.428, 1.202, 25.544 | 1.302 | `b8b61e305e51a7f4e173232c950670ffa0c85af7e21f063219075c8d3031bc1c` |
+
+These measurements used Chromium 156 and Mesa. The encoded samples retain highlights above display white. The [exporter](../tools/export_shop_probe.js) captures the intact rooms. The highlights move with the viewer, but breaking a wall does not recapture the room.
+
 ## Old Town plants
 
 The [plant cooker](../tools/studio/weeds.mjs) calls `getPlantData` from [WeedsJS 0.15.0](https://github.com/maxliebscher/WeedsJS/tree/5c34b7bf8db015abe195578842bc20dd0d61504c). Keep the [MIT notice](../licenses/WeedsJS.txt) with the generated assets. The cooker stages hash-checked source files and Three.js r187 in a temporary directory before importing either package. Only the cooked geometry and vertex data ship in the game.

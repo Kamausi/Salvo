@@ -45,7 +45,7 @@ def stage(work):
     files = ['tools/environment_assets.py', 'tools/pier_materials.py', 'tools/cook_props.py',
              'tools/studio/*.py', 'tools/studio/damp.cjs', 'tools/studio/shutter.cjs',
              'tools/studio/surface-tile.cjs', 'tools/studio/crust.cjs', 'tools/studio/wool.cjs',
-             str(PAPER), 'licenses/Vellara-Prints.json',
+             'tools/studio/modelli.cjs', str(PAPER), 'licenses/Vellara-Prints.json',
              'art/foliage/manifest.json', 'art/foliage/plane.png', 'modes/pier-07/src/surfaces.mjs',
              'modes/pier-07/assets/harbor.png', 'modes/pier-07/assets/paving.png',
              str(PROPS/'ewer.bin'), str(PROPS/'household.json')]
@@ -79,6 +79,7 @@ def cook(work, originals, foil):
         run('magick', source, '-strip', '-quality', str(quality), props/f'{name}.webp')
     run('node', 'tools/studio/shutter.cjs', originals/'shutter.png', props)
     run('node', 'tools/studio/crust.cjs', originals/'crust.png', props)
+    run('node', 'tools/studio/modelli.cjs', originals/'modelli.png', props)
     run('node', 'tools/studio/wool.cjs', originals/'weave.png', props)
     run('node', 'tools/studio/damp.cjs', originals, props)
     run(sys.executable, 'tools/studio/keepsakes.py', '--posters', originals,
@@ -106,7 +107,7 @@ def cook(work, originals, foil):
     run(sys.executable, 'tools/studio/brass.py', 'build')
     run(sys.executable, 'tools/studio/occlusion.py', 'build', '--foil', foil)
     for name in ('brass.json', 'pan.bin', 'weight.bin', 'ewer.uv2', 'ewer_ao.json',
-                 'damp.json', 'shutter.json', 'crust.json'):
+                 'damp.json', 'shutter.json', 'crust.json', 'modelli.json'):
         if (props/name).read_bytes() != (ROOT/PROPS/name).read_bytes():
             raise ValueError(f'Prop or recipe changed: {name}')
 

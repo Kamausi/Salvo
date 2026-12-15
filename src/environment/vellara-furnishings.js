@@ -515,10 +515,6 @@ const vellaraFurnishings=(()=>{
       }
     }
 
-    function measure(){
-      vellaraTailor(f,u,base,rand);
-    }
-
     function scoredLoaves(){
       if(stock.loaves)return stock.loaves;
       // Cut three angled vents into each domed crust. Raised toasted lips
@@ -981,9 +977,11 @@ const vellaraFurnishings=(()=>{
       for(const side of [-1,1])post(x+side*.047,.181,z,.005,.007,brass);
     }
 
-    function counter(work,roomId){
+    function counter(work,roomId,level){
       // Tall contents stay forward of the 46 mm picture-frame reveal.
-      if(work==="thread")measure();
+      // Older layouts can put a second workbench upstairs with another
+      // spool arrangement. Only the shop floor owns a local light bake.
+      if(work==="thread")vellaraTailor(f,u,base,rand,level?undefined:roomId);
       else if(work==="books")account();
       else{
         vellaraCounter(f,u,base,work);
@@ -1535,7 +1533,7 @@ const vellaraFurnishings=(()=>{
         if(!bays.some(d=>Math.abs(u-d.u)<d.width*.5+.91)){
           const slab=work==="market"||work==="bakery"||work==="water";
           FerroOwners.withId(p.i+1,()=>bed?vellaraDresser(f,u,p.h,room.id):
-            fittings(f,u,p.h+(slab?.018:0),rand).counter(work,room.id));
+            fittings(f,u,p.h+(slab?.018:0),rand).counter(work,room.id,level));
         }
       }
       const bays=wallSpace(storey);
@@ -1574,6 +1572,8 @@ const vellaraFurnishings=(()=>{
       }
       place(primary,false);
       if(!bed&&work!=="clock"&&room.box.w*room.box.d>=36)place(secondary,true);
+      if(!level&&work==="thread"&&p&&!tables?.has(p))
+        vellaraPatternWall(room,storey,p,bays,shelves);
       // East Bakers’ Row only. Require the reserved bay above the flour,
       // clear of the shop shelves, jamb, stair approach and any wall split.
       if(room.id===11&&!level&&work==="bakery"&&items){

@@ -56,6 +56,8 @@ jobs:
       - run: node tools/test_vellara_gates.cjs
       - run: node tools/test_impact.cjs
       - run: node tools/test_vellara_tailor.cjs
+      - run: python3 tools/studio/test_nearfield.py
+      - run: node tools/studio/workroom.cjs --check
       - run: node tools/test_arcade_pipes.cjs
       - run: node tools/test_vellara_clock.cjs
       - run: node tools/test_vellara_alloy.cjs
@@ -117,6 +119,9 @@ jobs:
       - run: node tools/test_vellara_cooling.cjs
       - run: node tools/test_vellara_mounts.cjs
       - run: node tools/test_vellara_coverage.cjs
+      - run: node tools/test_vellara_taglio.cjs
+      - run: node tools/test_vellara_workshops.cjs
+      - run: node tools/test_vellara_hamper.cjs
       - run: node tools/test_vellara_herbs.cjs
       - run: node tools/test_vellara_switch.cjs
       - run: node tools/test_vellara_layouts.cjs

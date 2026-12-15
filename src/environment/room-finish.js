@@ -621,7 +621,7 @@ function vellaraRoomGallery(storey,trade,room){
   if(guide){
     const {run:{f},u,right}=guide;
     fbox("metal",f,u,floor+1.51,.014,.91,.245,.028,"#ae824e");
-    storey.dressing.push({f,u,w:.91});
+    storey.dressing.push({f,u,w:.91,kind:"stair-guide"});
     vellaraRoomPanel(f,u,floor+1.51,.031,.884,.221,16+Math.min(3,level)*2+Number(right));
   }
   const middle=floor+1.526;

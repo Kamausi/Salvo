@@ -128,6 +128,27 @@ LA_FONTE = [
     ('south-counter', [21.04, 23.41, 22.81, 1.07, 26.06], 55),
 ]
 
+# Tanners' Lane. All sixteen marks have the native standing eye. Inspect
+# the same cuts at an oblique angle and both rolled ends from above.
+TANNERS_LANE = [
+    ('shop', [-8.6, -27.82, -8.45, 1.43, -25.28], 64),
+    ('prints', [-7.1, -26.41, -6.94, 1.756, -25.19], 42),
+    ('plate', [-8.16, -26.23, -8.08, 1.936, -25.19], 32),
+    ('profile', [-9.42, -26.85, -7.81, 1.576, -25.19], 42),
+    ('wicker', [-9.45, -26.72, -10.54, 0.58, -25.91], 45),
+    ('bench', [-8.34, -26.27, -8.465, 1.113, -25.43], 47),
+    ('needle-west', [-7.95, -26.13, -8.425, 1.07, -25.39], 38),
+    ('entry', [6.97, 27.31, 9.07, 1.21, 25.37], 57),
+    ('stock', [8.76, 27.05, 9.43, 1.07, 25.47], 69),
+    ('ends', [9.92, 26.26, 10.56, 0.605, 25.91], 47),
+    ('red', [8.16, 26.23, 8.08, 1.936, 25.19], 32),
+    ('tissue', [7.1, 26.41, 6.94, 1.756, 25.19], 42),
+    ('wheel-east', [9.64, 26.085, 8.72, 1.14, 25.39], 27),
+    ('return', [7.14, 26.23, 8.895, 1.57, 28.64], 68),
+    ('west-door', [-9.75, -26.22, -6.02, 1.43, -27.0], 68),
+    ('east-door', [10.11, 26.69, 6.05, 1.38, 27.06], 65),
+]
+
 # The bakery in house 11, both sides of the shop and the return toward
 # the door. Check the other kitchen's radio and the heel of the staircase.
 BAKERS_ROW = [
@@ -504,11 +525,14 @@ def main():
     probes.add_argument('--shop-probe', action='store_const', const='well-street', help='Capture the Well Street counter in linear RGBE')
     probes.add_argument('--bookseller-probe', action='store_const', dest='shop_probe', const='bookseller',
                         help='Capture the Little Square glass reflection in linear RGBE')
+    probes.add_argument('--tailor-probe', dest='shop_probe', choices=('tanners-west','tanners-east'),
+                        help='Capture the reflection at one of the Tanners’ Lane workbenches')
     parser.add_argument('--export-light', action='store_true',
                         help='Write static transport inputs in place of camera captures')
     parser.add_argument('--joinery', action='store_true', help='Check Old Town shop fronts and the light at the threshold')
     parser.add_argument('--la-fonte', action='store_true', help='Review both La Fonte ceramic displays from twelve floor marks')
     parser.add_argument('--bakers-row', action='store_true', help='Review the bakery and both worktops from sixteen floor marks')
+    parser.add_argument('--tanners-lane', action='store_true', help='Review the two tailors from sixteen standing positions')
     parser.add_argument('--bookseller', action='store_true', help='Visit the Little Square bookshop at twelve fixed camera marks')
     parser.add_argument('--inscriptions', action='store_true', help='Walk the Old Town graffiti and loan bills')
     parser.add_argument('--targets', action='store_true', help='One storyboard composition per map')
@@ -534,10 +558,10 @@ def main():
     upstairs = args.landing or args.room
     if args.surface_audit and (args.shop_probe or args.export_light):
         parser.error('--surface-audit requires a camera capture, which exports skip')
-    routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte, args.bakers_row]
+    routes = [args.bookseller, args.joinery, args.inscriptions, args.la_fonte, args.bakers_row, args.tanners_lane]
     if any(routes) and (sum(routes)>1 or args.maps!=['vellara'] or args.view or upstairs or args.targets
                         or args.coverage or args.export_light or args.collapse or args.shop_probe):
-        parser.error('Choose one of --bookseller, --joinery, --la-fonte, --bakers-row or --inscriptions with --map vellara and no other camera or export options')
+        parser.error('Choose one of --bookseller, --joinery, --la-fonte, --bakers-row, --tanners-lane or --inscriptions with --map vellara and no other camera or export options')
     if args.portals and any(key not in ('vellara', 'ferro') for key in args.maps):
         parser.error('--portals requires --map vellara, ferro or both. Use tools/test_layouts.cjs for the other districts.')
     if upstairs and (args.coverage or args.export_light or args.targets or len(args.maps)!=1):
@@ -631,7 +655,12 @@ def main():
                         raw = base64.b64decode(capture.pop('data'), validate=True)
                         if len(raw)!=128*64*4:
                             raise ValueError('Unexpected shop probe resolution')
-                        record['shopProbe'] = dict(**capture, sha256=sha256(raw).hexdigest())
+                        # Measure the shipped RGBE samples before display tone mapping.
+                        peak = max((max(raw[i:i+3]) / 255 * 2**(raw[i+3] - 128)
+                                    for i in range(0, len(raw), 4) if raw[i+3]), default=0)
+                        if peak <= 1:
+                            raise ValueError('Room capture lacks any above-white HDR samples')
+                        record['shopProbe'] = dict(**capture, peak=peak, sha256=sha256(raw).hexdigest())
                         (args.out/(args.shop_probe+'.rgbe')).write_bytes(raw)
                         output.write_text(json.dumps(report, indent=2)+'\n')
                         continue
@@ -660,6 +689,8 @@ def main():
                         plan = LA_FONTE
                     if args.bakers_row:
                         plan = BAKERS_ROW
+                    if args.tanners_lane:
+                        plan = TANNERS_LANE
                     if args.coverage:
                         angle,x,z,tx,ty,tz=TARGETS[key]
                         yaw = math.atan2(tx-x,tz-z)

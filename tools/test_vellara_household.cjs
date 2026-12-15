@@ -16,13 +16,13 @@ function between(src,from,to){
 const materials=[
   'plaster','entryTiles','vellaraBoards','plain','metal','wood','fabric','valeLime','valeTimber','valeStone',
   'planks','ply','docket','marketSkin','marketLeaf','marketReed','vellaraForno','vellaraTrade','vellaraDuck',
-  'vellaraBottle','vellaraPaper','vellaraCrust'
+  'vellaraBottle','vellaraPaper','vellaraCrust','vellaraTailorPrint'
 ];
 const MAT=Object.fromEntries(materials.map(k=>[k,new THREE.MeshStandardMaterial()]));
 const program=[
   between(game,'const COLC =','const SUN ='),between(game,'const DUMMY =','const FLOWERS ='),
   ...['floorplan','owners','room-finish','vellara-cover','vellara-stock','vellara-baggage','vellara-supper',
-    'vellara-household','vellara-damage','vellara-light','vellara-surfaces','props'].map(env),
+    'vellara-household','vellara-tailor','vellara-damage','vellara-light','vellara-surfaces','props'].map(env),
   between(env('piazza'),'const MarketProduce','const vellaraProduce'),
   env('vellara-furnishings').split('function vellaraCrust(')[0],
   between(env('stairs'),'function buildRoom(','function vellaraCabinet('),
@@ -54,6 +54,7 @@ const program=[
    vellaraWaterJars=watch('urn',vellaraWaterJars);
    vellaraBarrel=watch('barrel',vellaraBarrel);
    vellaraBaggage=watch('bag',vellaraBaggage);
+   vellaraClothHamper=watch('bolts',vellaraClothHamper);
    vellaraChips=watch('chips',vellaraChips);
    vellaraRunner=watch('rug',vellaraRunner);
    return {plans:SalvoRooms,footing:vellaraFooting,layout:vellaraRoomLayout,wear:vellaraWearSites,props:vellaraHousehold,lighting:vellaraDeckLighting,
@@ -150,7 +151,7 @@ function checkLight(room,batch,expanded){
 const details={
   chips:['vellaraSpall',.01,.098],flour:['vellaraForno',.43,.85],urn:['valeLime',.49,.85],
   table:['vellaraCrust',.94,1.17],barrel:['vellaraTrade',.79,1.15],
-  rug:['vellaraWeave',.006,.045],bag:['vellaraTravel',.30,.405]
+  rug:['vellaraWeave',.006,.045],bag:['vellaraTravel',.30,.405],bolts:['vellaraTailorPrint',.84,.9]
 };
 // Measure each delivery sack in the wall frame. A single combined box
 // could pass with one sack hanging above the floor or inside the other.
@@ -223,7 +224,8 @@ function inspect(room,hash,totals){
     for(const p of expected.slice(0,index))if(p.level===level)
       assert(separated(item,p),label+' overlaps '+p.type);
     const {ranges,type:drawn}=entries[index];
-    assert.equal(drawn,type,label);
+    const bolts=type==='bag'&&!level&&(room.id===22||room.id===23);
+    assert.equal(drawn,bolts?'bolts':type,label);
     if(type==='flour')checkDelivery(item,ranges,batches,label);
     const floor=room.levels[level]+(level?0:.017);
     if(type==='chips'){
@@ -242,7 +244,7 @@ function inspect(room,hash,totals){
     if(level&&type!=='table')assert(support,label+' crosses an upper deck edge');
     const owner=type==='table'?item.i+1:level?support.i+1:0;
     const bounds=new THREE.Box3(),v=new THREE.Vector3();
-    const [required,low,high]=details[type];
+    const [required,low,high]=details[drawn];
     assert(ranges.some(([key])=>key===required),label+' missing '+required);
     for(const [key,start,end] of ranges){
       const {position,uv,bid,color,normal}=batches[key].data;
@@ -283,7 +285,7 @@ function inspect(room,hash,totals){
     const height=max.y-floor;
     if(ranges.some(([key])=>key==='counterSkin'))totals.fruit++;
     assert(height>=low&&height<=high,label+' unexpected height '+height);
-    totals[type]++;
+    totals[drawn]++;
   }
 }
 
@@ -298,7 +300,7 @@ function run(){
     'broken-brick','brick-chips'].map(k=>[k,0]));
   for(const room of rooms.values())inspect(room,hash,totals);
   for(const [type,count] of Object.entries(totals))assert(count>0,'Missing '+type);
-  assert.deepEqual(totals,{chips:26,flour:4,urn:2,table:7,barrel:10,rug:42,bag:26,fruit:9,
+  assert.deepEqual(totals,{chips:26,flour:4,urn:2,table:7,barrel:10,rug:42,bag:24,bolts:2,fruit:9,
     'broken-brick':5,'brick-chips':3});
   assert.deepEqual(boxes(),before);
   assert.equal(x.sim_checksum(),sum);

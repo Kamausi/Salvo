@@ -1,17 +1,18 @@
 # Verify the Old Town texture bake
 
-Run [the offline verifier](../tools/studio/old_town_textures.py) to reconstruct the 51 static WebPs used by the Vellara material cache and compare each one byte for byte with its game asset. It stages the existing cookers in a temporary tree without any shipped WebPs. Only a successful run publishes the rebuilt files and a checksum list. The checkout stays unchanged.
+Run [the offline verifier](../tools/studio/old_town_textures.py) to reconstruct the 52 static WebPs used by the Vellara material cache and compare each one byte for byte with its game asset. It stages the existing cookers in a temporary tree without any shipped WebPs. Only a successful run publishes the rebuilt files and a checksum list. The checkout stays unchanged.
 
 Seven WebPs keep their rectangular layouts. These are the three pan maps, the poster and album sheets, the damp tread mask and the open ledger. The renderer handles square WebGL pages separately. This command excludes runtime procedural materials, reflection captures and the C++ lighting bake.
 
 ## Inputs
 
-Put these 41 files in one local directory. Keep the private originals outside Git. The verifier never downloads assets.
+Put these 42 files in one local directory. Keep the private originals outside Git. The verifier never downloads assets.
 
 | Count | Files | Source |
 | ---: | --- | --- |
 | 5 | `album.png`, `prints.png`, `spall.png`, `travel.png`, `weave.png` | Original project PNGs, held separately from the game. Prints, spall and luggage retain the 1254 × 1254 layout at WebP quality 91, 92 and 87. The original weave is a dye plan for the larger yarn print below. The album keeps its 1536 × 1024 dimensions. |
 | 4 | `ledger-left.png`, `ledger-right.png`, `covers.png`, `distemper.png` | Four original 1254 × 1254 paintings for the bookseller and interior walls. The verifier checks each file against its pinned SHA-256. |
+| 1 | `modelli.png` | Original 1536 × 1024 double fashion plate. [Pattern sheet recipe](../src/assets/props/vellara/modelli.json) |
 | 1 | `crust.png` | Original 1254 × 1254 crust master. [Input and output checksums](../src/assets/props/vellara/crust.json) |
 | 1 | `shutter.png` | Original 1254 × 1254 painted timber image. Keep both the grain and the exposed wood. [Recipe and SHA-256 hashes](../src/assets/props/vellara/shutter.json) |
 | 2 | `credito.jpg`, `sconto-original.jpg` | [Print sources and checksums](../licenses/Vellara-Prints.json) |
@@ -52,6 +53,12 @@ node tools/studio/crust.cjs --check src/assets/props/vellara
 
 The [runner baker](../tools/studio/wool.cjs) resamples the two motifs with a Mitchell filter. It computes thread crossings and dye variation on the 2560 × 2560 output grid before encoding at WebP quality 90. A separate 512 × 512 pile map repeats every half metre along the fabric. The new colour includes actual additional yarn detail. The ornament still has the information content of the 1254 × 1254 original. The larger colour map costs approximately 25.3 MiB extra at RGBA8 with full mip levels.
 
+### Workroom patterns
+
+[Modelli](../tools/studio/modelli.cjs) places two original 768 × 1024 portraits beside each other at their native size. Each portrait covers a 204 × 272 mm sheet in the room. The remaining two 768 × 512 cells hold sleeve and bodice markings at 12 pixels per centimetre. The 1536 × 1536 WebP retains both portrait proportions. Mesh outlines cut the tissue, so the artwork needs no opacity map.
+
+The [separate 2048 × 2048 cloth and enamel sheet](../src/environment/vellara-tailor.js) is drawn at runtime. It supplies the six fabric prints, thread, measuring tape and gilt transfer. The plate and the lettering have separate UVs. See [Tanners’ Lane](old-town-tanners.md) for the two reflection captures and the physical checks.
+
 ### Painted shutters
 
 The [shutter baker](../tools/studio/shutter.cjs) scales the original to 1152 × 1152 with a Lanczos filter. It joins opposite edges through a 128-pixel overlap along a path that minimises colour differences. A narrow blend leaves the wood grain and worn edges intact. Both outputs repeat at 1024 × 1024.
@@ -81,16 +88,16 @@ python3 tools/studio/old_town_textures.py \
 (cd ../old-town-rebuilt && sha256sum --check SHA256SUMS)
 ```
 
-The output mirrors `src/assets/` and includes diffuse and OpenGL normal pairs, foliage, Pier 07 sheets, posters, household atlases, woven runners, the three bread maps, ledger pages, book covers, wall paint, shutter grain and relief, tread wetness, brass PBR textures and ewer ambient occlusion. A mismatch fails the run. Check the named source, recipe and tool versions before replacing any production assets.
+The output mirrors `src/assets/` and includes diffuse and OpenGL normal pairs, foliage, Pier 07 sheets, posters, household atlases, woven runners, the three bread maps, Modelli fashion studies, ledger pages, book covers, wall paint, shutter grain and relief, tread wetness, brass PBR textures and ewer ambient occlusion. A mismatch fails the run. Check the named source, recipe and tool versions before replacing any production assets.
 
 ## Optional private backup
 
-Keep a separate copy of the eleven original project PNGs. This command packs only those masters, without the third-party inputs or executables. Keep the archive private and outside the checkout.
+Keep a separate copy of the twelve original project PNGs. This command packs only those masters, without the third-party inputs or executables. Keep the archive private and outside the checkout.
 
 ```sh
 (cd ../old-town-originals && python3 -m zipfile -c ../old-town-private-masters.zip \
   album.png prints.png spall.png travel.png weave.png \
-  ledger-left.png ledger-right.png covers.png distemper.png shutter.png crust.png)
+  ledger-left.png ledger-right.png covers.png distemper.png shutter.png crust.png modelli.png)
 ```
 
 ## Square textures in the renderer
@@ -125,7 +132,7 @@ python3 tools/pier_materials.py --review "$work/rain" --dry "$work/clear"
 
 The browser harness requires [Playwright and Chromium](visual-targets/README.md). Install ImageMagick with WebP support for the checks against decoded artwork. On a short route, the browser may have skipped some off-screen materials. After the requested images are saved the test turns a separate camera from the last eye position. It records every extra turn and the names of the newly compiled materials under `surfaceCoverage`.
 
-Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The wet view has 160 square surface textures, including the two ten-layer Pier 07 arrays. Of these, 54 use 134 square layers for rectangular designs. The other 106 already have square dimensions. The 159 common bindings must agree between weather states. Only the damp tread mask is rain-specific.
+Each report records SHA-256 over the CPU base level and checks the bound sampler, WebGL handle and Three.js upload version. It cannot measure driver residency. The wet view has 161 square surface textures, including the two ten-layer Pier 07 arrays. Of these, 54 use 134 square layers for rectangular designs. The other 107 already have square dimensions. The 160 common bindings must agree between weather states. Only the damp tread mask is rain-specific.
 
 The review excludes character textures, post-processing targets, simulation lookups and lighting atlases. Use the [tracer and probe instructions](studio-stack.md) to rebuild the lighting independently.
 

@@ -35,7 +35,7 @@ const kit=vm.runInNewContext([
    vellaraTowerWash=()=>{};function vellaraBellBoard(){} function vellaraTides(){} function vellaraCoil(){}
    function vellaraWallWear(){} function vellaraWainscot(){} function vellaraRoomDoor(){}
    function vellaraRoomWindow(){} function vellaraRoomStairs(){} function vellaraRosette(){}
-   function vellaraPatterns(){} function vellaraDresser(){}
+   function vellaraPatterns(){} function vellaraPatternWall(){} function vellaraDresser(){}
    const marks=[],mark=vellaraLimewash.pictureMark;
    vellaraLimewash.pictureMark=(room,s,covered,used)=>{
      const ghost=mark(room,s,covered,used);

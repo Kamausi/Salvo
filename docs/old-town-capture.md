@@ -1,6 +1,29 @@
 # Old Town walk · 4K capture
 
-The completed **20-second reel** shows the [playable browser walk](../README.md#walk-old-town-with-a-body-camera) from [build 23997f4](https://github.com/Kamausi/Salvo/commit/23997f4d0fff383022b288e76bbc86df6f9f70a6). It predates later changes to the lighting, materials and props. All 480 frames came from the game at 3840 × 2160. The footage shows exploration with one actor and no combat.
+Each **20-second reel** comes from the [playable browser walk](../README.md#walk-old-town-with-a-body-camera). All 480 frames in each reel came from the game at 3840 × 2160. The footage shows exploration with one actor and no combat. The recorder advances the game a frame at a time. Playback at 24 fps gives no measure of the live frame rate.
+
+## Daylight
+
+[Build df5bd07](https://github.com/Kamausi/Salvo/commit/df5bd07e81a40a15cdbcf9b9b6c1d9541e3a95ac) includes the East Bakers’ Row pass. It predates the changes to the two workrooms on Tanners’ Lane.
+
+![Six in-game views of West Gate, La Fonte, the account book, the bakery, the fountain square mosaic and the water in the basin](visual-targets/frames/vellara-daylight-reel.webp)
+
+*Read left to right, then down. The frames are at 3, 7, 11.96, 15.96, 18 and 19.96 seconds. The [daylight input route](#optional-daylight-route) visits the two shops with books and bread in succession. Listen for the brief change from hard floor to carpet near 9.96 and 13.92 seconds. The last two images show the approach to the fountain and the view over the rim.*
+
+The separate `SALVO-Old-Town-Daylight-4K.mp4` review copy is 82,408,736 bytes. Its SHA-256 is `5d0b1050d615622ffa32d47f6490088162cd5c3a28840bbf2a0bb2cfa92ed239`.
+
+| Daylight check | Result |
+| --- | --- |
+| Route | The simulation reproduced all 480 logged camera poses. The camera travelled 29.10 m horizontally, excluding jumps between destinations. |
+| Capture | All 480 frames used the HDR framebuffer and returned WebGL error zero. All 25 retained JPEGs matched their logged hashes. |
+| Video | H.264 SDR at 3840 × 2160, 20.000 seconds. The 480 presentation timestamps followed the 24 fps cadence within 1 µs. |
+| Audio | Stereo AAC at 48 kHz, 20.000 seconds. The game produced 11 hard-floor and two carpet contacts. The WAV sample data matched the mix report. |
+
+To compare a delivery against its source, check the frames at offsets 0, 24, 48, 72 and 95 within each cut. In this encode the mean absolute difference across the 25 frame pairs was 3.73 on the 8-bit RGB scale, comparing area reductions at 480 × 270. Keep the original JPEGs for inspecting fine detail.
+
+## Original walk
+
+[Build 23997f4](https://github.com/Kamausi/Salvo/commit/23997f4d0fff383022b288e76bbc86df6f9f70a6) predates later changes to the lighting, materials and props.
 
 ![Six game frames showing the fountain, market scales, upstairs bedroom, tower window, clock gears and opposite arcade](visual-targets/frames/vellara-walk-reel.webp)
 
@@ -16,7 +39,7 @@ The completed **20-second reel** shows the [playable browser walk](../README.md#
 
 Each four-second cut starts at a normal destination. The [input script](../tools/walk_moves.py) operates the keyboard and locked mouse. The [recorder](../tools/film_old_town.py) advances the walk loop one frame at a time and reads the WebGL canvas. The game computes movement, eye position, inertia, lighting and exposure. The camera travelled 10.98 m horizontally, excluding jumps between destinations.
 
-## Verified review copy
+### Verified review copy
 
 The separate `SALVO-Old-Town-4K.mp4` review file is 81,977,826 bytes. The complete file decoded without errors. Its SHA-256 is `24065a48a1a3c73f69fd82da9c6726bd79f71ca9024c1e2b951b17bfd29cfad6`.
 
@@ -26,8 +49,6 @@ The separate `SALVO-Old-Town-4K.mp4` review file is 81,977,826 bytes. The comple
 | Capture | All 25 retained JPEG hashes matched the frame logs. Every frame reported WebGL error zero. |
 | Replay | All 480 input records matched the route script. The native simulation reproduced every logged eye position and rotation. |
 | Audio | Stereo AAC, 48 kHz, 20.000 s. The original 16-bit WAV contained 960,000 stereo sample frames. The PCM hash matched the mix report. |
-
-**24 fps describes playback.** The software renderer took several seconds per frame. This capture cannot establish real-time performance.
 
 ## Choose a build
 
@@ -59,6 +80,18 @@ printf '%s  %s\n' 4ec0f77be3c58c479bff83cfbdfd06575c528818d4fba59f6f1c394152e759
 The default recording follows the original five cuts. A second 20-second route uses **G** West Gate, **F** La Fonte, **B** Bookshop, **H** East Bakers’ Row and **4** Fountain. In the fourth cut (12–16 seconds), the camera passes the staircase and turns toward the cooling rack. Check frames 0, 48, 72 and 95 of `shot-3` for the approach, the turn and the bread on the tray.
 
 Build the current walk with the West Gate and East Bakers’ Row stops. Set `film="$work/daylight"` and add `--route daylight` to each `film_old_town.py` command, including resumes and `--join-only`. Follow the same audio and export steps below. Keep the two recordings in separate folders. The join checks each route label and treats older logs without a label as the original route.
+
+To reproduce the recorded daylight build, use a fresh folder. Keep the current recording tools.
+
+```sh
+work=$(mktemp -d)
+entry="$work/Old-Town.html"
+film="$work/daylight"
+mkdir "$work/source"
+git archive df5bd07e81a40a15cdbcf9b9b6c1d9541e3a95ac src tools | tar -x -C "$work/source"
+python3 "$work/source/tools/build_old_town_walk.py" --out "$entry"
+printf '%s  %s\n' d330197de6ea1b9ab1e06ff058a6ca8ba940db4e97c60bd50a1cb4fb27fc4567 "$entry" | sha256sum -c -
+```
 
 ## Capture and inspect
 

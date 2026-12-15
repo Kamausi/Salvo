@@ -79,6 +79,10 @@ node tools/test_vellara_layouts.cjs
 node tools/test_vellara_horizon.cjs
 python3 tools/test_district_benchmark.py
 node tools/test_vellara_tailor.cjs
+node tools/test_vellara_hamper.cjs
+node tools/test_vellara_taglio.cjs
+node tools/test_vellara_workshops.cjs
+node tools/studio/workroom.cjs --check
 node tools/test_vellara_collapse.cjs
 python3 tools/vendor_rapier.py
 node tools/test_support.cjs
@@ -93,7 +97,7 @@ node tools/test_collapse.cjs
 python3 tools/map_review.py --check
 ```
 
-The [visual review guide](visual-targets/README.md) covers captures, source materials and the shared Pier 07 lighting tools. The [Ferro study](visual-targets/ferro-study.png) is original concept art for six locations. Only game captures appear in the map selector.
+The [visual review guide](visual-targets/README.md) covers captures, source materials and the shared Pier 07 lighting tools. For changes to a tailor’s counter, follow the [workroom lighting tests and rebuild](old-town-tanners.md) before exporting the district. The [Ferro study](visual-targets/ferro-study.png) is original concept art for six locations. Only game captures appear in the map selector.
 
 ## Check the waterfront in Classic
 

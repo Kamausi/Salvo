@@ -328,7 +328,15 @@ function vellaraDressFloors(room,items){
       else if(p.type==="boots")vellaraBoots(p.f,p.u,p.base,p.seed);
       else if(p.type==="fern")vellaraFern(p.f,p.u,p.base,p.seed);
       else if(p.type==="remnant")vellaraLostFrame(p.f,p.u,p.base,p.seed,p.side);
-      else if(p.type==="bag")vellaraBaggage(p.f,p.u,p.base,p.seed);
+      else if(p.type==="bag"){
+        // The bolt basket uses only the reserved 76 × 38 cm floor bay
+        // opposite the entrance. Leave landing bags and other maps alone.
+        const tailor=room.map===0&&!p.level&&
+          (room.id===22&&p.f.id==="-x"||room.id===23&&p.f.id==="+x")&&
+          p.z1-p.z0>=.759&&p.x1-p.x0>=.379;
+        if(tailor)vellaraClothHamper(p.f,p.u,p.base,p.seed);
+        else vellaraBaggage(p.f,p.u,p.base,p.seed);
+      }
       else if(p.type==="flour")vellaraMillDelivery(p.f,p.u,p.base,p.seed);
       else if(p.type==="urn")vellaraWaterJars(p.f,p.u,p.base,p.seed);
       else vellaraBarrel(p.f,p.u,p.base,p.seed,[8,16,17].includes(room.id));

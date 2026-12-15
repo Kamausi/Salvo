@@ -130,7 +130,16 @@ def household(code):
         if name == "weave.webp" and width != 2560:
             raise ValueError("Expected the two 1280 × 2560 woven runners")
     bread(code, folder)
-    print(f"Verified {len(sizes)} Old Town material atlases and the bread colour, normal and roughness maps")
+    paper = json.loads((folder / "modelli.json").read_text())
+    if (paper['source'] != 'modelli.png' or paper['file'] != 'modelli.webp'
+            or paper['sourceSHA256'] != 'bafc7b83b3b1b732f69992a2e21c4d7868fce818ff08669bcee7d5d5949db947'
+            or (paper['sourceWidth'], paper['sourceHeight']) != (1536, 1024)
+            or paper['plateSize'] != [768, 1024] or paper['blankSize'] != [768, 512]
+            or paper['pixelsPerCentimetre'] != 12 or paper['size'] != 1536
+            or paper['colorSpace'] != 'sRGB' or paper['quality'] != 94
+            or prop_texture(code, folder / paper['file'], paper['sha256']) != (1536, 1536, False, b'VP8 ')):
+        raise ValueError("Incorrect fashion plates or pattern chart on Tanners' Lane")
+    print(f"Verified {len(sizes) + 1} Old Town material atlases and the bread colour, normal and roughness maps")
 
 
 def check(cache=None, repack=False):

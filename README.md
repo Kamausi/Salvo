@@ -90,11 +90,13 @@ Use **WASD**, **Shift** and the mouse or arrows. **M** toggles a steady camera. 
 
 **Press F for [La Fonte on Well Street](docs/old-town-la-fonte.md).** Two water shops have hand-painted pitchers, hanging cups and striped linen under the windows. Look into a spout, then turn toward the stairs and fountain. Along the street, the bookshop, bakery and produce displays now keep their goods clear of brackets and crate rails.
 
+**Press 7 for [Tanners’ Lane](docs/old-town-tanners.md).** Step up to the handwheel and follow the thread down to the cloth. Look above the counter for the sketch, tissue patterns and pinned swatch. Cross the square to compare the fabrics and window light in the other shop.
+
 **Press H for [East Bakers’ Row](docs/old-town-bakery.md).** Walk toward the staircase for about three seconds. Turn right to inspect the loaves cooling above the flour sacks.
 
 **Press G to look down [West Gate street](docs/old-town-guide.md#along-the-gate-streets).** Compare the same view in sun and rain. Shuttered attic windows now rise above the lower roofs. Follow the cobbles indoors to compare worn limewash, stairs and woven floors. The [texture review](docs/visual-targets/README.md) checks the actual WebGL uploads, including the joins in the painted ceramics.
 
-**Press B in the walk to visit the East Little Square bookshop.** Step behind the green lamp, look down at the account book and turn toward the Piazzetta. The district includes [twelve repeatable views of the shop](docs/old-town-bookseller.md), a [51-texture rebuild](docs/old-town-textures.md) and [lighting bakes for three stages of roof and floor damage](docs/old-town-daylight.md).
+**Press B in the walk to visit the East Little Square bookshop.** Step behind the green lamp, look down at the account book and turn toward the Piazzetta. The district includes [twelve repeatable views of the shop](docs/old-town-bookseller.md), a [52-texture rebuild](docs/old-town-textures.md) and [lighting bakes for three stages of roof and floor damage](docs/old-town-daylight.md).
 
 [Shopfronts at eye height](docs/old-town-joinery.md) covers all 60 folded panels. Walk up to the ring pull and look for the screw slots and the shadow over the stepped moulding. Compare the broken plaster beside the notice with the stone underneath. Inside, watch the sunlight cross the green glass inlays. Grit catches in chipped joints near the doors. The leaves beside the jamb cast individual shadows from their curled tips. The [photographs and concept](docs/old-town-joinery.md#concept-and-photographic-references) are study references. All pictures in the table below are game captures.
 
@@ -103,7 +105,7 @@ Use **WASD**, **Shift** and the mouse or arrows. **M** toggles a steady camera. 
 | ![Olive doors and the bookshop entrance](docs/visual-targets/frames/vellara-joinery-piazzetta.webp) | ![Light on the clay and glass floor seen from outside](docs/visual-targets/frames/vellara-joinery-sunlight.webp) |
 | ![Display case, account desk and stairs](docs/visual-targets/frames/vellara-book-entry.webp) | ![Two open exits, stair parcels and tiled floor](docs/visual-targets/frames/vellara-book-return.webp) |
 
-[See six frames from the 20-second 4K walk and how it was recorded](docs/old-town-capture.md). The walk uses the game renderer. The recording predates the bookshop pass.
+[See the two 20-second 4K walks and how they were recorded](docs/old-town-capture.md). Daylight goes from West Gate to La Fonte, the bookshop, the bakery and Fountain Square. The original walk visits an upstairs bedroom and the inside of the clock tower. Each uses actual movement in a single-player exploration build.
 
 ### Structural damage in Old Town and Ferro Yard
 

@@ -9,7 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 PIER = ROOT / 'modes/pier-07'
 SRC = ROOT / 'src'
-DRY_SURFACES = 159
+DRY_SURFACES = 160
 
 
 def mirrors():
@@ -133,6 +133,7 @@ def prop_uploads(surfaces, by_name):
         ('vellaraCrust', 'normalMap', 1024, 'crust-nor.webp'),
         ('vellaraCrust', 'roughnessMap', 1024, 'crust-rough.webp'),
         ('vellaraBuoni', 'map', 1024, None),  # Bread coupons are painted on a canvas.
+        ('vellaraModelli', 'map', 1536, 'modelli.webp'),
         ('vellaraWeave', 'map', 2560, 'weave.webp'),
         ('vellaraWeave', 'normalMap', 512, None),
     ]
@@ -144,6 +145,8 @@ def prop_uploads(surfaces, by_name):
             raise ValueError(f'Missing {name} {key}')
         if name in ('vellaraCrust', 'vellaraBuoni') and 11 not in material['rooms']:
             raise ValueError(f'Missing {name} on East Bakers’ Row')
+        if name == 'vellaraModelli' and set(material['rooms']) != {22, 23}:
+            raise ValueError('The pattern charts belong in the two Tanners’ Lane shops')
         t = surfaces[material['slots'][key]]
         space = 'srgb' if key == 'map' else 'raw'
         kind = 'decoded image' if file else {'vellaraBuoni': 'canvas', 'vellaraWeave': 'data'}[name]
@@ -179,6 +182,16 @@ def room_finishes(s):
     if actual != expected or s['counts']['surfaceTextures'] != expected:
         raise ValueError(f'Expected {expected} Old Town material textures')
     prop_uploads(surfaces, by_name)
+    # Silvery trim uses no diffuse map. The gilt arm shares the yardage
+    # atlas but both batches must reflect their own room on the live map.
+    for side, room in [('West', 22), ('East', 23)]:
+        arm = by_name['vellaraEnamel' + side]
+        if arm['slots'].get('map') != by_name['vellaraTailorPrint']['slots']['map']:
+            raise ValueError('Missing lacquer transfer on ' + side)
+        for part in (arm, by_name['vellaraPolish' + side]):
+            if (not part['compiled'] or not part['triangles'] or set(part['rooms']) != {room}
+                    or part.get('shopProbe') != 'tanners-' + side.lower()):
+                raise ValueError(f"Check local reflection on {part['name']}")
     # The wall field shares a receiver with the structure it shades. It is a
     # single-channel light term, excluded from the artwork density count.
     wall = by_name['vellaraWashCoat']
@@ -275,7 +288,7 @@ def review(folder, entry):
     surfaces = {t['id']: t for t in art}
     by_name = {m['name']: m for m in s['materials']}
     sources = set()
-    for key, size in [('vellaraTailorPrint', 1024), ('vellaraWeave', 2560), ('vellaraRoomPrint', 2048),
+    for key, size in [('vellaraTailorPrint', 2048), ('vellaraWeave', 2560), ('vellaraRoomPrint', 2048),
                       ('vellaraAccounts', 1024), ('vellaraCovers', 1024), ('vellaraLetterpress', 1024),
                       ('vellaraDistemper', 1024)]:
         material = by_name[key]

@@ -642,6 +642,7 @@ let floorplan={revision:null,rooms:new Map(),shellIds:new Set()}, builtLayout=nu
 @@SALVO_INCLUDE:environment/vellara-shelves.js@@
 @@SALVO_INCLUDE:environment/vellara-cellar.js@@
 @@SALVO_INCLUDE:environment/vellara-tailor.js@@
+@@SALVO_INCLUDE:environment/vellara-taglio.js@@
 @@SALVO_INCLUDE:environment/vellara-bench.js@@
 @@SALVO_INCLUDE:environment/vellara-patterns.js@@
 @@SALVO_INCLUDE:environment/vellara-alloy.js@@
@@ -3064,13 +3065,17 @@ function filterRGBE(source) {
   return env;
 }
 function skyEnv(i) { return filterRGBE(SKY.maps[i]); }
-// Prefilter each interior once. Neither probe belongs to the outdoor
-// weather cache, so setSkyEnv cannot exchange it for a bright sky.
-let shopReflection,booksellerReflection;
+// Indoor probes are independent of setSkyEnv and filtered once per shop.
+const shopMaps={
+  "well-street":"@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@",
+  "bookseller":"@@SALVO_ASSET:assets/props/vellara/bookseller.rgbe@@",
+  "tanners-east":"@@SALVO_ASSET:assets/props/vellara/tanners-east.rgbe@@",
+  "tanners-west":"@@SALVO_ASSET:assets/props/vellara/tanners-west.rgbe@@"
+};
+const shopReflections=new Map();
 function shopFinish(m,gain,site="well-street") {
-  m.envMap=site==="bookseller"
-    ? (booksellerReflection??=filterRGBE("@@SALVO_ASSET:assets/props/vellara/bookseller.rgbe@@"))
-    : (shopReflection??=filterRGBE("@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@"));
+  if(!shopReflections.has(site))shopReflections.set(site,filterRGBE(shopMaps[site]));
+  m.envMap=shopReflections.get(site);
   m.envMapIntensity=gain;
 }
 const ENV_T = [];

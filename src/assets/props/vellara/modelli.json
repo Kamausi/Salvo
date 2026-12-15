@@ -1,0 +1,21 @@
+{
+  "source": "modelli.png",
+  "sourceSHA256": "bafc7b83b3b1b732f69992a2e21c4d7868fce818ff08669bcee7d5d5949db947",
+  "sourceWidth": 1536,
+  "sourceHeight": 1024,
+  "art": "Original SALVO dressmaking studies generated with OpenAI image generation. Tissue patterns drawn procedurally.",
+  "file": "modelli.webp",
+  "size": 1536,
+  "quality": 94,
+  "colorSpace": "sRGB",
+  "sha256": "0e0d2bf87effff5a725af858c36b8fa885025cab84d8e7113ba5315644887269",
+  "plateSize": [
+    768,
+    1024
+  ],
+  "blankSize": [
+    768,
+    512
+  ],
+  "pixelsPerCentimetre": 12
+}

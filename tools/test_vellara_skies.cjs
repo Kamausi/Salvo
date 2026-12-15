@@ -173,19 +173,36 @@ for (const [name,x,z,aim] of [
 const capture=vm.runInNewContext([
   game.slice(game.indexOf('function assetBytes('),game.indexOf('const CHAR =')),
   game.slice(game.indexOf('const SKY ='),game.indexOf('function skyEnv(')),
-  '({filterRGBE,SKY})'
+  game.slice(game.indexOf('const shopMaps='),game.indexOf('const ENV_T =')),
+  '({filterRGBE,SKY,shopMaps,shopFinish})'
 ].join('\n'),{
   atob,renderer:{},THREE:{...THREE,PMREMGenerator:class {
     fromEquirectangular(texture){return {texture};}
     dispose(){}
   }}
 });
-const {SKY,filterRGBE}=capture;
+const {SKY,filterRGBE,shopMaps,shopFinish}=capture;
 assert.throws(()=>filterRGBE('AAAA'),/RGBE dimensions/);
-for(const token of [...SKY.maps,'@@SALVO_ASSET:assets/props/vellara/well-street.rgbe@@',
-                    '@@SALVO_ASSET:assets/props/vellara/bookseller.rgbe@@']){
+assert.deepEqual(Object.keys(shopMaps).sort(),['bookseller','tanners-east','tanners-west','well-street']);
+const photos=new Set(),probes=new Set(),shopTokens=Object.values(shopMaps);
+for(const [site,token] of Object.entries(shopMaps)){
+  assert.equal(token,'@@SALVO_ASSET:assets/props/vellara/'+site+'.rgbe@@');
+  shopMaps[site]=fs.readFileSync(path.join(__dirname,'../src/assets/props/vellara',site+'.rgbe')).toString('base64');
+  const a={},b={};
+  shopFinish(a,.74,site);shopFinish(b,1.1,site);
+  assert.equal(a.envMap,b.envMap);
+  assert.equal(a.envMapIntensity,.74);
+  probes.add(a.envMap);
+}
+assert.equal(probes.size,4,'a shop used another room’s reflection');
+for(const token of [...SKY.maps,...shopTokens]){
   const filename=token.match(/^@@SALVO_ASSET:(.+)@@$/)[1];
   const raw=fs.readFileSync(path.join(__dirname,'../src',filename));
+  if(filename.includes('props/vellara/')){
+    const hash=require('node:crypto').createHash('sha256').update(raw).digest('hex');
+    assert(!photos.has(hash),'duplicate room capture '+filename);
+    photos.add(hash);
+  }
   const tex=filterRGBE(raw.toString('base64'));
   assert.equal(tex.mapping,THREE.EquirectangularReflectionMapping);
   assert.equal(tex.colorSpace,THREE.LinearSRGBColorSpace);

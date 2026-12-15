@@ -235,10 +235,10 @@ python3 tools/pier_materials.py --round-trip "$work/return"
 
 | Check | Result |
 | --- | --- |
-| High in rain, 1280 × 720 | 160 of 160 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
-| Low in dry weather, 640 × 360 | 159 of 159 meet it on both visits. The wet print mask only appears in rain. |
+| High in rain, 1280 × 720 | 161 of 161 surface textures meet the 512 px minimum on both axes. All 70 openings passed. |
+| Low in dry weather, 640 × 360 | 160 of 160 meet it on both visits. The wet print mask only appears in rain. |
 | Active materials with Pier detail, in visit order | 12 in Old Town, 0 in Kestrel, 12 back in Old Town |
-| Base colour density | All 846 measured room groups meet 512 texels/m. This includes all 42 runners. |
+| Base colour density | All 850 measured room groups meet 512 texels/m. This includes all 42 runners. |
 | Local wall shadows | 196 contact charts at 52 samples/m on both visits. These are lighting data and excluded from surface totals. |
 
 The [wool baker](../../tools/studio/wool.cjs) prints the original 1254 × 1254 carpet designs with individual yarns on a 2560 × 2560 atlas. The coarsest dyed cloth measures 573.5 texels/m. The original motifs on 27 runners still fall below 512 texels/m, down to 281 on the largest. The 512 × 512 pile detail repeats every half metre and follows the folds.
@@ -279,11 +279,15 @@ python3 tools/compare_environments.py "$work/before" "$work/after" --walk \
 
 ### Tanners’ Lane
 
-Press **7** in the standalone walk to start in the ground-floor workroom on West Tanners’ Lane. Walk forward to the counter and look slightly down. A length of ivory cloth is caught under the needle. The hanging measuring tape and the rolls on the counter each have their own pattern. Check the tiny Vellara nameplate, the wound thread on the shelves and the brass pins at the corners of the stair sign. The last capture shows the east shop in different light.
+Press **7** in the standalone walk to start in the ground-floor workroom on West Tanners’ Lane. Walk forward to the counter and look slightly down. A length of ivory cloth is caught under the needle. The hanging measuring tape and the rolls on the counter each have their own pattern. Check the gilt Vellara lettering, the wound thread on the shelves and the brass pins at the corners of the stair sign. The [sixteen-view review](../old-town-tanners.md) includes the east handwheel and both sides of the workbench under different window light.
 
-[![West Tanners’ Lane workbench at standing height](frames/vellara-tailor.webp)](frames/vellara-tailor.webp)
+| [Earlier counter](frames/vellara-tailor.webp) | [Needle, bobbin and feed plate](frames/vellara-tanners-needle-west.webp) |
+| --- | --- |
+| ![Earlier fabric stack and casting](frames/vellara-tailor.webp) | ![Current workbench from West Tanners’ Lane](frames/vellara-tanners-needle-west.webp) |
 
-**Reproduction.** The [earlier build](https://github.com/Kamausi/Salvo/commit/80ce1f9fc73665504049817bc97d44691bb6c0db) accidentally sampled both the rugs and sewing kit from the same print. The corrected kit has a separate 1024 × 1024 sheet. The stair labels and delivery slips are redrawn from vector paths at 2048 × 2048. Their UVs, physical size and positions are unchanged. The tailor test checks that either kit can load first. The surface audit checks the sources actually bound to the rendered batches.
+The two views use different framing. For matched camera comparisons use the [workroom capture route](../old-town-tanners.md#repeat-the-visual-check).
+
+**Reproduction.** The [earlier build](https://github.com/Kamausi/Salvo/commit/80ce1f9fc73665504049817bc97d44691bb6c0db) accidentally sampled both the rugs and sewing kit from the same print. The [new kit](../old-town-tanners.md) has a separate 2048 × 2048 sheet. The stair labels and delivery slips are redrawn from vector paths at 2048 × 2048. Their UVs, physical size and positions are unchanged. The tailor test checks that either kit can load first. The surface audit checks the sources actually bound to the rendered batches.
 
 ```sh
 work=$(mktemp -d)
